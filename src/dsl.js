@@ -425,7 +425,7 @@ function parseOps(block) {
         steps: Math.max(1, Math.min(48, Math.round(toNum(named.steps, Math.abs(twistVal) > 0 ? 8 : 1)))),
         round: Math.max(0, Math.min(4, Math.round(toNum(named.round, 0)))),
         bevel: Math.max(0, toNum(named.bevel, 0)),
-        bevelSteps: Math.max(1, Math.min(12, Math.round(toNum(named.bevelSteps, 3)))),
+        bevelSteps: Math.max(1, Math.min(24, Math.round(toNum(named.bevelSteps, 6)))),
         holeTwist: toNum(named.holeTwist, 0),
         color: named.color,
         innerColor: named.innerColor ?? named.inner_color,

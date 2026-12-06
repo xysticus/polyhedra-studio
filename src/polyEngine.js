@@ -282,7 +282,7 @@ export function buildPolyhedronMesh(basePoly, program) {
         const steps = Math.max(1, Math.min(48, Math.round(op.steps ?? (Math.abs(twistRad) > 1e-6 ? 8 : 1))));
         const round = Math.max(0, Math.min(4, Math.round(op.round ?? 0)));
         const bevel = Math.max(0, op.bevel ?? 0);
-        const bevelSteps = Math.max(1, Math.min(12, Math.round(op.bevelSteps ?? 3)));
+        const bevelSteps = Math.max(1, Math.min(24, Math.round(op.bevelSteps ?? 6)));
         const holeTwistRad = ((op.holeTwist ?? 0) * Math.PI) / 180;
         const solid = buildThickPiercedFace(vertices, currentRing, {
           thickness,
@@ -424,24 +424,27 @@ function buildThickPiercedFace(
     }
   }
 
-  // Build vertical profile samples { z, inset } with optional rounded bevel on back & front rims
+  // Build vertical profile samples { z, inset } with optional rounded/elliptical bevel.
+  // rZ is limited by half-thickness; rX can grow wider (up to maxRadialBevel) so
+  // increasing `bevel` on a thin petal visibly widens and softens the profile!
   const minScale = Math.min(backScale, outerScale);
-  const maxRadialBevel = avgR * minScale * (1 - holeScale) * 0.42;
-  const rB = bevel > 0 ? Math.min(bevel, thickness * 0.48, maxRadialBevel) : 0;
+  const maxRadialBevel = avgR * minScale * (1 - holeScale) * 0.45;
+  const rZ = bevel > 0 ? Math.min(bevel, thickness * 0.49) : 0;
+  const rX = bevel > 0 ? Math.min(bevel, maxRadialBevel) : 0;
 
   const profile = [];
-  if (rB > 1e-6) {
-    // Bottom quarter-circle bevel: zBack -> zBack + rB
+  if (rZ > 1e-6 && rX > 1e-6) {
+    // Bottom quarter-ellipse bevel: zBack -> zBack + rZ
     for (let s = 0; s <= bevelSteps; s++) {
       const phi = (s / bevelSteps) * (Math.PI / 2);
       profile.push({
-        z: zBack + rB * (1 - Math.cos(phi)),
-        inset: rB * (1 - Math.sin(phi)),
+        z: zBack + rZ * (1 - Math.cos(phi)),
+        inset: rX * (1 - Math.sin(phi)),
       });
     }
-    // Middle section: zBack + rB -> zFront - rB
-    const zMid0 = zBack + rB;
-    const zMid1 = zFront - rB;
+    // Middle section: zBack + rZ -> zFront - rZ
+    const zMid0 = zBack + rZ;
+    const zMid1 = zFront - rZ;
     for (let k = 1; k <= steps; k++) {
       const u = k / steps;
       profile.push({
@@ -449,12 +452,12 @@ function buildThickPiercedFace(
         inset: 0,
       });
     }
-    // Top quarter-circle bevel: zFront - rB -> zFront
+    // Top quarter-ellipse bevel: zFront - rZ -> zFront
     for (let s = 1; s <= bevelSteps; s++) {
       const phi = (s / bevelSteps) * (Math.PI / 2);
       profile.push({
-        z: zFront - rB + rB * Math.sin(phi),
-        inset: rB * (1 - Math.cos(phi)),
+        z: zFront - rZ + rZ * Math.sin(phi),
+        inset: rX * (1 - Math.cos(phi)),
       });
     }
   } else {
@@ -516,22 +519,24 @@ function buildThickPiercedFace(
     }
   }
 
+  const innerMat = innerColor === color ? material : `${material}_inner`;
+
   // Inner hole walls (step by step from front to back)
   for (let k = 0; k < ringCount - 1; k++) {
     const prev = innerRings[k];
     const curr = innerRings[k + 1];
     for (let i = 0; i < m; i++) {
       const j = (i + 1) % m;
-      localFaces.push({ indices: [curr[i], curr[j], prev[j], prev[i]], material: `${material}_inner`, color: innerColor });
+      localFaces.push({ indices: [curr[i], curr[j], prev[j], prev[i]], material: innerMat, color: innerColor });
     }
   }
 
   if (!useCustomHole) {
-    // 1-to-1 quads for front & back rims
+    // 1-to-1 quads for front & back rims (same material so smooth shading welds across bevel seams!)
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
-      localFaces.push({ indices: [OF[i], OF[j], IF[j], IF[i]], material: `${material}_front`, color });
-      localFaces.push({ indices: [IB[i], IB[j], OB[j], OB[i]], material: `${material}_back`, color });
+      localFaces.push({ indices: [OF[i], OF[j], IF[j], IF[i]], material, color });
+      localFaces.push({ indices: [IB[i], IB[j], OB[j], OB[i]], material, color });
     }
   } else {
     // Angle-merge triangulation for arbitrary (n, m) outer/inner rings
@@ -577,15 +582,15 @@ function buildThickPiercedFace(
         const i0 = i % n;
         const i1 = (i + 1) % n;
         const j0 = j % m;
-        localFaces.push({ indices: [OF[i0], OF[i1], IFrot[j0]], material: `${material}_front`, color });
-        localFaces.push({ indices: [OB[i0], IBrot[j0], OB[i1]], material: `${material}_back`, color });
+        localFaces.push({ indices: [OF[i0], OF[i1], IFrot[j0]], material, color });
+        localFaces.push({ indices: [OB[i0], IBrot[j0], OB[i1]], material, color });
         i++;
       } else {
         const i0 = i % n;
         const j0 = j % m;
         const j1 = (j + 1) % m;
-        localFaces.push({ indices: [OF[i0], IFrot[j1], IFrot[j0]], material: `${material}_front`, color });
-        localFaces.push({ indices: [OB[i0], IBrot[j0], IBrot[j1]], material: `${material}_back`, color });
+        localFaces.push({ indices: [OF[i0], IFrot[j1], IFrot[j0]], material, color });
+        localFaces.push({ indices: [OB[i0], IBrot[j0], IBrot[j1]], material, color });
         j++;
       }
     }
