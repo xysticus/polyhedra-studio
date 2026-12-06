@@ -281,6 +281,8 @@ export function buildPolyhedronMesh(basePoly, program) {
         const twistRad = ((op.twist ?? 0) * Math.PI) / 180;
         const steps = Math.max(1, Math.min(48, Math.round(op.steps ?? (Math.abs(twistRad) > 1e-6 ? 8 : 1))));
         const round = Math.max(0, Math.min(4, Math.round(op.round ?? 0)));
+        const bevel = Math.max(0, op.bevel ?? 0);
+        const bevelSteps = Math.max(1, Math.min(12, Math.round(op.bevelSteps ?? 3)));
         const holeTwistRad = ((op.holeTwist ?? 0) * Math.PI) / 180;
         const solid = buildThickPiercedFace(vertices, currentRing, {
           thickness,
@@ -292,6 +294,8 @@ export function buildPolyhedronMesh(basePoly, program) {
           twistRad,
           steps,
           round,
+          bevel,
+          bevelSteps,
           holeTwistRad,
           material: currentMat,
           color: op.color || currentColor,
@@ -376,6 +380,8 @@ function buildThickPiercedFace(
     twistRad = 0,
     steps = 1,
     round = 0,
+    bevel = 0,
+    bevelSteps = 3,
     holeTwistRad = 0,
     material,
     color,
@@ -389,6 +395,10 @@ function buildThickPiercedFace(
     baseOffsets = chaikinSubdivide(baseOffsets, round);
   }
   const n = baseOffsets.length;
+
+  let avgR = 0;
+  for (const off of baseOffsets) avgR += Math.hypot(off[0], off[1], off[2]);
+  avgR = avgR / n || 1;
 
   const zBack = outset - thickness;
   const zFront = outset;
@@ -404,9 +414,6 @@ function buildThickPiercedFace(
 
   const baseHoleOffsets = [];
   if (useCustomHole) {
-    let avgR = 0;
-    for (const off of baseOffsets) avgR += Math.hypot(off[0], off[1], off[2]);
-    avgR /= n;
     for (let j = 0; j < m; j++) {
       const ang = holeTwistRad + (2 * Math.PI * j) / m;
       baseHoleOffsets.push(add(scaleVec(U, Math.cos(ang) * avgR), scaleVec(W, Math.sin(ang) * avgR)));
@@ -417,17 +424,62 @@ function buildThickPiercedFace(
     }
   }
 
+  // Build vertical profile samples { z, inset } with optional rounded bevel on back & front rims
+  const minScale = Math.min(backScale, outerScale);
+  const maxRadialBevel = avgR * minScale * (1 - holeScale) * 0.42;
+  const rB = bevel > 0 ? Math.min(bevel, thickness * 0.48, maxRadialBevel) : 0;
+
+  const profile = [];
+  if (rB > 1e-6) {
+    // Bottom quarter-circle bevel: zBack -> zBack + rB
+    for (let s = 0; s <= bevelSteps; s++) {
+      const phi = (s / bevelSteps) * (Math.PI / 2);
+      profile.push({
+        z: zBack + rB * (1 - Math.cos(phi)),
+        inset: rB * (1 - Math.sin(phi)),
+      });
+    }
+    // Middle section: zBack + rB -> zFront - rB
+    const zMid0 = zBack + rB;
+    const zMid1 = zFront - rB;
+    for (let k = 1; k <= steps; k++) {
+      const u = k / steps;
+      profile.push({
+        z: zMid0 + (zMid1 - zMid0) * u,
+        inset: 0,
+      });
+    }
+    // Top quarter-circle bevel: zFront - rB -> zFront
+    for (let s = 1; s <= bevelSteps; s++) {
+      const phi = (s / bevelSteps) * (Math.PI / 2);
+      profile.push({
+        z: zFront - rB + rB * Math.sin(phi),
+        inset: rB * (1 - Math.cos(phi)),
+      });
+    }
+  } else {
+    for (let k = 0; k <= steps; k++) {
+      const t = k / steps;
+      profile.push({
+        z: zBack + (zFront - zBack) * t,
+        inset: 0,
+      });
+    }
+  }
+
   const localVerts = [];
   const outerRings = [];
   const innerRings = [];
 
-  for (let k = 0; k <= steps; k++) {
-    const t = k / steps;
-    const z = zBack + (zFront - zBack) * t;
-    const sOut = backScale + (outerScale - backScale) * t;
-    const sIn = sOut * holeScale;
+  for (const sample of profile) {
+    const t = thickness > 1e-9 ? (sample.z - zBack) / thickness : 0;
+    const sOutBase = backScale + (outerScale - backScale) * t;
+    const sInBase = sOutBase * holeScale;
+    const deltaS = sample.inset / avgR;
+    const sOut = sOutBase - deltaS;
+    const sIn = sInBase + deltaS;
     const ang = twistRad * t;
-    const center = add(centroid, scaleVec(normal, z));
+    const center = add(centroid, scaleVec(normal, sample.z));
 
     const oRing = [];
     for (let i = 0; i < n; i++) {
@@ -446,15 +498,16 @@ function buildThickPiercedFace(
     innerRings.push(iRing);
   }
 
+  const ringCount = outerRings.length;
   const OB = outerRings[0];
-  const OF = outerRings[steps];
+  const OF = outerRings[ringCount - 1];
   const IB = innerRings[0];
-  const IF = innerRings[steps];
+  const IF = innerRings[ringCount - 1];
 
   const localFaces = [];
 
   // Outer side walls (step by step from back to front)
-  for (let k = 0; k < steps; k++) {
+  for (let k = 0; k < ringCount - 1; k++) {
     const prev = outerRings[k];
     const curr = outerRings[k + 1];
     for (let i = 0; i < n; i++) {
@@ -464,7 +517,7 @@ function buildThickPiercedFace(
   }
 
   // Inner hole walls (step by step from front to back)
-  for (let k = 0; k < steps; k++) {
+  for (let k = 0; k < ringCount - 1; k++) {
     const prev = innerRings[k];
     const curr = innerRings[k + 1];
     for (let i = 0; i < m; i++) {

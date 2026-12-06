@@ -77,7 +77,7 @@ hide_body         # optionnel : masque les faces
 
 face(5) {         # face(3), face(4), face(*)
   color(#e05d44)
-  frame(thickness: 0.14, ratio: 0.34, outset: 0.03, scale: 1.0, holeSides: 3, holeScale: 0.6, holeTwist: 36, innerColor: #b45309)
+  frame(thickness: 0.14, ratio: 0.34, outset: 0.03, scale: 1.0, round: 3, bevel: 0.025, holeSides: 3, holeScale: 0.6, twist: 20, steps: 6, innerColor: #b45309)
   inset(0.2)
   extrude(height: 0.3, scale: 0.6, twist: 30, steps: 8)
   hollow(ratio: 0.2, depth: 0.15, scale: 0.85)

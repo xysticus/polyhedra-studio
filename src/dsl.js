@@ -34,12 +34,12 @@ smooth
 
 face(3) {
   color(#f472b6)
-  frame(thickness: 0.07, outset: 0.05, backScale: 1.0, scale: 1.42, holeScale: 0.56, round: 3, twist: 22, steps: 8, innerColor: #db2777)
+  frame(thickness: 0.075, outset: 0.05, backScale: 1.0, scale: 1.42, holeScale: 0.56, round: 3, bevel: 0.03, twist: 22, steps: 6, innerColor: #db2777)
 }
 
 face(4) {
   color(#fdba74)
-  frame(thickness: 0.065, outset: 0.045, backScale: 1.0, scale: 1.38, holeScale: 0.58, round: 3, twist: 20, steps: 8, innerColor: #ea580c)
+  frame(thickness: 0.07, outset: 0.045, backScale: 1.0, scale: 1.38, holeScale: 0.58, round: 3, bevel: 0.028, twist: 20, steps: 6, innerColor: #ea580c)
 }
 
 vertices {
@@ -424,6 +424,8 @@ function parseOps(block) {
         twist: twistVal,
         steps: Math.max(1, Math.min(48, Math.round(toNum(named.steps, Math.abs(twistVal) > 0 ? 8 : 1)))),
         round: Math.max(0, Math.min(4, Math.round(toNum(named.round, 0)))),
+        bevel: Math.max(0, toNum(named.bevel, 0)),
+        bevelSteps: Math.max(1, Math.min(12, Math.round(toNum(named.bevelSteps, 3)))),
         holeTwist: toNum(named.holeTwist, 0),
         color: named.color,
         innerColor: named.innerColor ?? named.inner_color,
