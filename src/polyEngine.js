@@ -280,6 +280,7 @@ export function buildPolyhedronMesh(basePoly, program) {
         const backScale = op.backScale ?? outerScale;
         const twistRad = ((op.twist ?? 0) * Math.PI) / 180;
         const steps = Math.max(1, Math.min(48, Math.round(op.steps ?? (Math.abs(twistRad) > 1e-6 ? 8 : 1))));
+        const round = Math.max(0, Math.min(4, Math.round(op.round ?? 0)));
         const holeTwistRad = ((op.holeTwist ?? 0) * Math.PI) / 180;
         const solid = buildThickPiercedFace(vertices, currentRing, {
           thickness,
@@ -290,6 +291,7 @@ export function buildPolyhedronMesh(basePoly, program) {
           holeSides: op.holeSides,
           twistRad,
           steps,
+          round,
           holeTwistRad,
           material: currentMat,
           color: op.color || currentColor,
@@ -328,9 +330,38 @@ export function buildPolyhedronMesh(basePoly, program) {
 }
 
 /**
+ * Chaikin corner-cutting subdivision on a closed polygon of 3D offset vectors.
+ * Turns sharp corners into smooth, soft organic curves.
+ */
+function chaikinSubdivide(offsets, iterations) {
+  let pts = offsets;
+  for (let iter = 0; iter < iterations; iter++) {
+    const next = [];
+    const len = pts.length;
+    for (let i = 0; i < len; i++) {
+      const a = pts[i];
+      const b = pts[(i + 1) % len];
+      next.push([
+        a[0] * 0.75 + b[0] * 0.25,
+        a[1] * 0.75 + b[1] * 0.25,
+        a[2] * 0.75 + b[2] * 0.25,
+      ]);
+      next.push([
+        a[0] * 0.25 + b[0] * 0.75,
+        a[1] * 0.25 + b[1] * 0.75,
+        a[2] * 0.25 + b[2] * 0.75,
+      ]);
+    }
+    pts = next;
+  }
+  return pts;
+}
+
+/**
  * Build a self-contained closed watertight toroidal slab (thick face pierced
  * by a smaller copy of itself, or by a regular polygon with `holeSides` sides),
- * with optional smooth helical `twist` over `steps` rings and `backScale -> outerScale` flare.
+ * with optional smooth helical `twist` over `steps` rings, `round` Chaikin corner
+ * softening, and `backScale -> outerScale` flare.
  */
 function buildThickPiercedFace(
   globalVertices,
@@ -344,6 +375,7 @@ function buildThickPiercedFace(
     holeSides,
     twistRad = 0,
     steps = 1,
+    round = 0,
     holeTwistRad = 0,
     material,
     color,
@@ -352,8 +384,11 @@ function buildThickPiercedFace(
 ) {
   const centroid = computePolygonCentroid(globalVertices, ring);
   const normal = computePolygonNormal(globalVertices, ring);
-  const n = ring.length;
-  const baseOffsets = ring.map((idx) => sub(globalVertices[idx], centroid));
+  let baseOffsets = ring.map((idx) => sub(globalVertices[idx], centroid));
+  if (round > 0) {
+    baseOffsets = chaikinSubdivide(baseOffsets, round);
+  }
+  const n = baseOffsets.length;
 
   const zBack = outset - thickness;
   const zFront = outset;

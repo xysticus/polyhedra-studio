@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { triangulateFaces } from './polyEngine.js';
 
 export class PolyViewer {
@@ -49,7 +50,7 @@ export class PolyViewer {
     this.scene.add(this.modelGroup);
 
     this.wireframeOverlay = false;
-    this.flatShading = true;
+    this.smoothOverride = null; // null = follow program.smooth, boolean = user override
 
     this._onResize = () => this.resize();
     window.addEventListener('resize', this._onResize);
@@ -83,6 +84,10 @@ export class PolyViewer {
         obj.visible = enabled;
       }
     });
+  }
+
+  setSmooth(enabled) {
+    this.smoothOverride = enabled;
   }
 
   setModel(meshData, program) {
@@ -123,17 +128,22 @@ export class PolyViewer {
         }
       }
 
+      const useSmooth = this.smoothOverride !== null ? this.smoothOverride : Boolean(program.smooth);
+
       for (const group of byMat.values()) {
         const positions = new Float32Array(group.positions);
-        const geom = new THREE.BufferGeometry();
+        let geom = new THREE.BufferGeometry();
         geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        if (useSmooth) {
+          geom = mergeVertices(geom, 1e-4);
+        }
         geom.computeVertexNormals();
 
         const mat = new THREE.MeshStandardMaterial({
           color: new THREE.Color(group.color),
-          roughness: 0.38,
-          metalness: 0.12,
-          flatShading: this.flatShading,
+          roughness: useSmooth ? 0.48 : 0.38,
+          metalness: useSmooth ? 0.06 : 0.12,
+          flatShading: !useSmooth,
           side: meshData.isOpen && (!meshData.solids || meshData.solids.length === 0) ? THREE.DoubleSide : THREE.FrontSide,
         });
         mat.name = group.material;

@@ -26,24 +26,24 @@ vertices {
   },
   {
     id: 'twisted_petals',
-    label: 'Fleurs vrillées (pétales aux sommets)',
+    label: 'Fleurs vrillées (pétales doux aux sommets)',
     code: `# Cuboctaèdre (2 types de faces : triangles + carrés)
-# Faces extrudées, évidées par elles-mêmes, vrillées et débordantes -> pétales autour des sommets
-# Rien aux arêtes, petite sphère dorée au cœur de chaque sommet
+# Pétales plats, arrondis (round: 3), doucement vrillés et débordants autour des sphères-cœurs
 base: Cuboctahedron
+smooth
 
 face(3) {
-  color(#f43f5e)
-  frame(thickness: 0.28, outset: 0.24, backScale: 0.95, scale: 1.42, holeScale: 0.62, twist: 38, steps: 10, innerColor: #9f1239)
+  color(#f472b6)
+  frame(thickness: 0.07, outset: 0.05, backScale: 1.0, scale: 1.42, holeScale: 0.56, round: 3, twist: 22, steps: 8, innerColor: #db2777)
 }
 
 face(4) {
-  color(#fb923c)
-  frame(thickness: 0.28, outset: 0.24, backScale: 0.95, scale: 1.38, holeScale: 0.64, twist: 34, steps: 10, innerColor: #c2410c)
+  color(#fdba74)
+  frame(thickness: 0.065, outset: 0.045, backScale: 1.0, scale: 1.38, holeScale: 0.58, round: 3, twist: 20, steps: 8, innerColor: #ea580c)
 }
 
 vertices {
-  sphere(radius: 0.085, segments: 18, color: #fde047)
+  sphere(radius: 0.095, segments: 24, color: #fde047)
 }`,
   },
   {
@@ -213,6 +213,7 @@ export function parseDSL(source) {
     base: 'TruncatedIcosahedron',
     dual: false,
     hideBody: false,
+    smooth: false,
     faceRules: [],
     edgeRule: null,
     vertexRule: null,
@@ -286,6 +287,14 @@ export function parseDSL(source) {
     if (hideMatch) {
       program.hideBody = true;
       pos += hideMatch[0].length;
+      continue;
+    }
+
+    // smooth
+    const smoothMatch = rest.match(/^smooth\b(?:\(\))?/i);
+    if (smoothMatch) {
+      program.smooth = true;
+      pos += smoothMatch[0].length;
       continue;
     }
 
@@ -414,6 +423,7 @@ function parseOps(block) {
             : undefined,
         twist: twistVal,
         steps: Math.max(1, Math.min(48, Math.round(toNum(named.steps, Math.abs(twistVal) > 0 ? 8 : 1)))),
+        round: Math.max(0, Math.min(4, Math.round(toNum(named.round, 0)))),
         holeTwist: toNum(named.holeTwist, 0),
         color: named.color,
         innerColor: named.innerColor ?? named.inner_color,

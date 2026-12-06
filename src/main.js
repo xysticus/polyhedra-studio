@@ -20,6 +20,7 @@ const codeEditor = document.getElementById('code-editor');
 const errorBox = document.getElementById('error-box');
 const runBtn = document.getElementById('run-btn');
 const toggleWire = document.getElementById('toggle-wire');
+const toggleSmooth = document.getElementById('toggle-smooth');
 const toggleRotate = document.getElementById('toggle-rotate');
 const stlScaleInput = document.getElementById('stl-scale');
 const btnSTL = document.getElementById('btn-stl');
@@ -186,6 +187,8 @@ async function rebuild() {
     }
 
     const meshData = buildPolyhedronMesh(basePoly, program);
+    toggleSmooth.checked = Boolean(program.smooth);
+    viewer.setSmooth(null);
     viewer.setModel(meshData, program);
 
     currentMeshData = meshData;
@@ -309,6 +312,12 @@ codeEditor.addEventListener('keydown', (e) => {
 
 runBtn.addEventListener('click', rebuild);
 toggleWire.addEventListener('change', () => viewer.setWireframe(toggleWire.checked));
+toggleSmooth.addEventListener('change', () => {
+  viewer.setSmooth(toggleSmooth.checked);
+  if (currentMeshData && currentProgram) {
+    viewer.setModel(currentMeshData, currentProgram);
+  }
+});
 toggleRotate.addEventListener('change', () => viewer.setAutoRotate(toggleRotate.checked));
 
 btnSTL.addEventListener('click', async () => {
