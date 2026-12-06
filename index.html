@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Polyhedra Studio — McCooey + Manifold-3D</title>
+  </head>
+  <body>
+    <div id="app">
+      <aside class="sidebar">
+        <header class="sidebar-header">
+          <h1>Polyhedra Studio</h1>
+          <span class="subtitle">922 polyèdres McCooey (local) · Face DSL · Manifold-3D</span>
+        </header>
+
+        <section class="saved-box">
+          <div class="saved-header">
+            <span>Mes sauvegardes (local)</span>
+            <div class="saved-actions">
+              <button id="btn-save" class="btn primary small" title="Sauvegarder le script actuel dans le navigateur">
+                💾 Sauvegarder
+              </button>
+              <button id="btn-delete-save" class="btn danger small" title="Supprimer la sauvegarde sélectionnée" disabled>
+                🗑
+              </button>
+            </div>
+          </div>
+          <select id="saved-select">
+            <option value="">— Aucune sauvegarde sélectionnée —</option>
+          </select>
+        </section>
+
+        <section class="controls-col">
+          <label>
+            Presets d'exemples
+            <select id="preset-select"></select>
+          </label>
+
+          <label>
+            Polyèdre de base <span id="catalog-count" class="muted-inline"></span>
+            <input
+              type="search"
+              id="poly-search"
+              placeholder="Filtrer (ex: snub, dodeca, toroid, catalan…)"
+              autocomplete="off"
+            />
+            <select id="poly-select"></select>
+          </label>
+        </section>
+
+        <section class="upload-row">
+          <label class="file-btn" title="Importer un fichier .txt ou .html McCooey">
+            📂 Importer .txt / .html
+            <input type="file" id="mccooey-file" accept=".txt,.html" hidden />
+          </label>
+          <a href="/dmccooey/polyhedra/index.html" target="_blank" rel="noreferrer" class="ext-link">
+            📖 Catalogue McCooey local ↗
+          </a>
+        </section>
+
+        <div id="poly-info" class="poly-info">Chargement…</div>
+
+        <section class="editor-section">
+          <div class="editor-bar">
+            <span>Script DSL <span class="muted-inline">(auto-sauvé)</span></span>
+            <button id="run-btn" class="btn primary small">▶ Construire</button>
+          </div>
+          <textarea id="code-editor" spellcheck="false"></textarea>
+          <div id="error-box" class="error-box hidden"></div>
+        </section>
+
+        <details class="cheatsheet">
+          <summary>Aide-mémoire du langage</summary>
+          <pre>base: TruncatedIcosahedron
+dual              # optionnel : passe au dual
+hide_body         # optionnel : masque les faces
+
+face(5) {         # face(3), face(4), face(*)
+  color(#e05d44)
+  frame(thickness: 0.14, ratio: 0.34, outset: 0.03, holeTwist: 36, innerColor: #b45309)
+  inset(0.2)
+  extrude(height: 0.3, scale: 0.6, twist: 30, steps: 8)
+  hollow(ratio: 0.2, depth: 0.15, scale: 0.85)
+  pyramid(0.25)
+  open()          # supprime le capuchon
+}
+
+edges {           # ou edges(all)
+  tube(radius: 0.025, segments: 10, color: #f59e0b)
+}
+
+vertices {        # ou vertices(all)
+  sphere(radius: 0.045, segments: 14, color: #fbbf24)
+}</pre>
+        </details>
+      </aside>
+
+      <main class="viewport-wrap">
+        <div id="viewport" class="viewport"></div>
+
+        <div class="toolbar-top">
+          <div class="tool-group">
+            <label class="toggle"><input type="checkbox" id="toggle-wire" /> Fil de fer</label>
+            <label class="toggle"><input type="checkbox" id="toggle-rotate" /> Rotation</label>
+          </div>
+
+          <div class="tool-group">
+            <label class="scale-label" title="Rayon en millimètres pour l'export STL">
+              Rayon STL
+              <input type="number" id="stl-scale" value="40" min="5" max="300" step="5" /> mm
+            </label>
+            <button id="btn-stl" class="btn accent" title="Fusion booléenne étanche via Manifold-3D">
+              ⬇ STL (Manifold 3D)
+            </button>
+            <button id="btn-glb" class="btn" title="Export GLB avec matériaux pour Blender">
+              ⬇ GLB (Blender)
+            </button>
+            <button id="btn-obj" class="btn" title="Export OBJ pour Blender">
+              ⬇ OBJ
+            </button>
+          </div>
+        </div>
+
+        <div id="status-bar" class="status-bar">Prêt</div>
+      </main>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

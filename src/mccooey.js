@@ -1,0 +1,244 @@
+/**
+ * Parser & local loader for David McCooey's Visual Polyhedra (.html and .txt)
+ * Uses the local mirror in /dmccooey/polyhedra/
+ */
+
+export const FEATURED_IDS = [
+  'TruncatedIcosahedron',
+  'Rhombicosidodecahedron',
+  'TruncatedCuboctahedron',
+  'Dodecahedron',
+  'Icosahedron',
+  'Cuboctahedron',
+  'TruncatedOctahedron',
+  'LsnubDodecahedron',
+  'RhombicTriacontahedron',
+  'DisdyakisTriacontahedron',
+];
+
+export function parseMcCooey(text, opts = {}) {
+  if (/class\s*=\s*["']?Vertices["']?/i.test(text) || /<HTML/i.test(text)) {
+    return parseMcCooeyHTML(text, opts);
+  }
+  return parseMcCooeyTXT(text, opts);
+}
+
+export function parseMcCooeyHTML(html, { normalizeRadius = 1.0 } = {}) {
+  const titleMatch = html.match(/<TITLE>([^<]+)<\/TITLE>/i);
+  const name = titleMatch ? titleMatch[1].trim() : 'Custom Polyhedron';
+
+  const constants = new Map();
+  const constMatch = html.match(/<INPUT[^>]*class\s*=\s*["']?Constants["']?[^>]*value\s*=\s*"([^"]*)"/i);
+  if (constMatch) {
+    const vals = constMatch[1]
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    vals.forEach((v, i) => {
+      const num = parseFloat(v);
+      if (!Number.isNaN(num)) constants.set(`C${i}`, num);
+    });
+  }
+
+  const vertsMatch = html.match(/<INPUT[^>]*class\s*=\s*["']?Vertices["']?[^>]*value\s*=\s*"([^"]*)"/i);
+  if (!vertsMatch) throw new Error('Balise Vertices introuvable dans le fichier HTML McCooey');
+
+  const vertices = vertsMatch[1]
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((tuple) => {
+      const parts = tuple.split(/\s+/).filter(Boolean);
+      if (parts.length < 3) throw new Error(`Sommet invalide : "${tuple}"`);
+      return [
+        evalToken(parts[0], constants),
+        evalToken(parts[1], constants),
+        evalToken(parts[2], constants),
+      ];
+    });
+
+  const facesMatch = html.match(/<INPUT[^>]*class\s*=\s*["']?Faces["']?[^>]*value\s*=\s*"([^"]*)"/i);
+  if (!facesMatch) throw new Error('Balise Faces introuvable dans le fichier HTML McCooey');
+
+  const faces = facesMatch[1]
+    .split(',')
+    .map((chunk) =>
+      chunk
+        .trim()
+        .split(/\s+/)
+        .filter((tok) => /^\d+$/.test(tok))
+        .map((tok) => parseInt(tok, 10))
+    )
+    .filter((f) => f.length >= 3);
+
+  return finalizePolyhedron(name, vertices, faces, normalizeRadius);
+}
+
+export function parseMcCooeyTXT(text, { normalizeRadius = 1.0 } = {}) {
+  const lines = text.split(/\r?\n/);
+  const constants = new Map();
+  const verticesMap = new Map();
+  const faces = [];
+  let name = 'Custom Polyhedron';
+  let inFaces = false;
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) continue;
+
+    if (
+      name === 'Custom Polyhedron' &&
+      !inFaces &&
+      constants.size === 0 &&
+      verticesMap.size === 0 &&
+      !/^C\d+\s*=/.test(line) &&
+      !/^V\d+\s*=/.test(line) &&
+      !/^Faces\s*:/i.test(line)
+    ) {
+      name = line;
+      continue;
+    }
+
+    if (/^Faces\s*:/i.test(line)) {
+      inFaces = true;
+      continue;
+    }
+
+    if (!inFaces) {
+      const cMatch = line.match(/^(C\d+)\s*=\s*([+-]?\d*\.?\d+(?:[eE][+-]?\d+)?)/);
+      if (cMatch) {
+        constants.set(cMatch[1], parseFloat(cMatch[2]));
+        continue;
+      }
+
+      const vMatch = line.match(/^V(\d+)\s*=\s*\(\s*([^,]+),\s*([^,]+),\s*([^)]+)\)/);
+      if (vMatch) {
+        const idx = parseInt(vMatch[1], 10);
+        const coords = [vMatch[2], vMatch[3], vMatch[4]].map((tok) => evalToken(tok.trim(), constants));
+        verticesMap.set(idx, coords);
+        continue;
+      }
+    } else {
+      const fMatch = line.match(/\{\s*([^}]+)\s*\}/);
+      if (fMatch) {
+        const indices = fMatch[1]
+          .split(',')
+          .map((s) => parseInt(s.trim(), 10))
+          .filter((n) => !Number.isNaN(n));
+        if (indices.length >= 3) {
+          faces.push(indices);
+        }
+      }
+    }
+  }
+
+  const maxIdx = Math.max(...verticesMap.keys());
+  const vertices = [];
+  for (let i = 0; i <= maxIdx; i++) {
+    const v = verticesMap.get(i);
+    if (!v) throw new Error(`Sommet V${i} manquant dans le fichier McCooey`);
+    vertices.push(v);
+  }
+
+  return finalizePolyhedron(name, vertices, faces, normalizeRadius);
+}
+
+function finalizePolyhedron(name, vertices, faces, normalizeRadius) {
+  let cx = 0, cy = 0, cz = 0;
+  for (const v of vertices) {
+    cx += v[0]; cy += v[1]; cz += v[2];
+  }
+  cx /= vertices.length; cy /= vertices.length; cz /= vertices.length;
+
+  let maxR = 0;
+  for (const v of vertices) {
+    v[0] -= cx; v[1] -= cy; v[2] -= cz;
+    const r = Math.hypot(v[0], v[1], v[2]);
+    if (r > maxR) maxR = r;
+  }
+
+  if (normalizeRadius > 0 && maxR > 0) {
+    const scale = normalizeRadius / maxR;
+    for (const v of vertices) {
+      v[0] *= scale; v[1] *= scale; v[2] *= scale;
+    }
+  }
+
+  for (let i = 0; i < faces.length; i++) {
+    const f = faces[i];
+    const normal = computePolygonNormal(vertices, f);
+    const centroid = computePolygonCentroid(vertices, f);
+    const dot = normal[0] * centroid[0] + normal[1] * centroid[1] + normal[2] * centroid[2];
+    if (dot < 0) {
+      faces[i] = [...f].reverse();
+    }
+  }
+
+  return { name, vertices, faces };
+}
+
+function evalToken(tok, constants) {
+  let sign = 1;
+  let clean = tok;
+  if (clean.startsWith('-')) {
+    sign = -1;
+    clean = clean.slice(1).trim();
+  } else if (clean.startsWith('+')) {
+    clean = clean.slice(1).trim();
+  }
+  if (constants.has(clean)) {
+    return sign * constants.get(clean);
+  }
+  const num = parseFloat(clean);
+  if (Number.isNaN(num)) {
+    throw new Error(`Coordonnée inconnue "${tok}"`);
+  }
+  return sign * num;
+}
+
+export function computePolygonCentroid(vertices, indices) {
+  let x = 0, y = 0, z = 0;
+  for (const idx of indices) {
+    const v = vertices[idx];
+    x += v[0]; y += v[1]; z += v[2];
+  }
+  const n = indices.length;
+  return [x / n, y / n, z / n];
+}
+
+export function computePolygonNormal(vertices, indices) {
+  let nx = 0, ny = 0, nz = 0;
+  const n = indices.length;
+  for (let i = 0; i < n; i++) {
+    const a = vertices[indices[i]];
+    const b = vertices[indices[(i + 1) % n]];
+    nx += (a[1] - b[1]) * (a[2] + b[2]);
+    ny += (a[2] - b[2]) * (a[0] + b[0]);
+    nz += (a[0] - b[0]) * (a[1] + b[1]);
+  }
+  const len = Math.hypot(nx, ny, nz) || 1;
+  return [nx / len, ny / len, nz / len];
+}
+
+let catalogPromise = null;
+const polyCache = new Map();
+
+export async function loadCatalog() {
+  if (!catalogPromise) {
+    catalogPromise = fetch('/dmccooey/catalog.json').then((res) => {
+      if (!res.ok) throw new Error(`Impossible de charger catalog.json (${res.status})`);
+      return res.json();
+    });
+  }
+  return catalogPromise;
+}
+
+export async function loadLocalPolyhedron(id) {
+  if (polyCache.has(id)) return polyCache.get(id);
+  const res = await fetch(`/dmccooey/polyhedra/${id}.html`);
+  if (!res.ok) throw new Error(`Polyèdre "${id}" introuvable dans /dmccooey/polyhedra/ (${res.status})`);
+  const html = await res.text();
+  const parsed = parseMcCooeyHTML(html);
+  polyCache.set(id, parsed);
+  return parsed;
+}

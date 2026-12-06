@@ -1,0 +1,422 @@
+/**
+ * Mini-DSL parser for per-face-type polyhedron modeling.
+ */
+
+export const PRESETS = [
+  {
+    id: 'thick_pierced_faces',
+    label: 'Faces épaisses creusées (fenêtres)',
+    code: `# Chaque face est une plaque épaisse percée par elle-même en plus petit
+# 100% étanche dans Manifold-3D pour l'impression 3D !
+base: TruncatedIcosahedron
+
+face(5) {
+  color(#f59e0b)
+  frame(thickness: 0.14, ratio: 0.34, outset: 0.03, holeTwist: 36, innerColor: #b45309)
+}
+
+face(6) {
+  color(#38bdf8)
+  frame(thickness: 0.12, ratio: 0.30, outset: 0.02, innerColor: #0369a1)
+}
+
+vertices {
+  sphere(radius: 0.036, segments: 12, color: #fde68a)
+}`,
+  },
+  {
+    id: 'overhanging_frames',
+    label: 'Cadres épais qui débordent (interlocking)',
+    code: `# Faces épaisses percées qui débordent au-delà des arêtes (scale > 1)
+# Les cadres s'entrecroisent et fusionnent proprement dans Manifold-3D !
+base: Dodecahedron
+
+face(5) {
+  color(#f97316)
+  frame(thickness: 0.12, ratio: 0.30, outset: 0.08, scale: 1.32, holeScale: 0.72, innerColor: #9a3412)
+}
+
+edges {
+  tube(radius: 0.028, segments: 10, color: #38bdf8)
+}`,
+  },
+  {
+    id: 'soccer_twist',
+    label: 'Ballon twisté + tubes & sphères',
+    code: `# Icosaèdre tronqué : pentagones twistés, hexagones creusés
+base: TruncatedIcosahedron
+
+face(5) {
+  color(#e05d44)
+  inset(0.18)
+  extrude(height: 0.32, scale: 0.52, twist: 36, steps: 8)
+}
+
+face(6) {
+  color(#3b82f6)
+  hollow(ratio: 0.22, depth: 0.14, scale: 0.85)
+}
+
+edges {
+  tube(radius: 0.022, segments: 10, color: #f59e0b)
+}
+
+vertices {
+  sphere(radius: 0.042, segments: 14, color: #fbbf24)
+}`,
+  },
+  {
+    id: 'rhombicosi_jewel',
+    label: 'Joyau Rhombicosidodécaèdre (3, 4, 5)',
+    code: `# 3 types de faces : triangles en pointes, carrés creusés, pentagones en spirale
+base: Rhombicosidodecahedron
+
+face(3) {
+  color(#f43f5e)
+  pyramid(0.24)
+}
+
+face(4) {
+  color(#14b8a6)
+  hollow(ratio: 0.28, depth: 0.12, scale: 0.8)
+}
+
+face(5) {
+  color(#8b5cf6)
+  inset(0.15)
+  extrude(height: 0.22, scale: 0.65, twist: 24, steps: 6)
+  hollow(ratio: 0.25, depth: 0.1)
+}
+
+edges {
+  tube(radius: 0.016, segments: 8, color: #e2e8f0)
+}
+
+vertices {
+  sphere(radius: 0.028, segments: 12, color: #f8fafc)
+}`,
+  },
+  {
+    id: 'dodeca_spire',
+    label: 'Dodécaèdre flèches torsadées',
+    code: `# Flèches torsadées sur chaque pentagone
+base: Dodecahedron
+
+face(5) {
+  color(#06b6d4)
+  inset(0.16)
+  extrude(height: 0.45, scale: 0.35, twist: 72, steps: 14)
+  pyramid(0.18)
+}
+
+edges {
+  tube(radius: 0.032, segments: 12, color: #334155)
+}
+
+vertices {
+  sphere(radius: 0.058, segments: 16, color: #f97316)
+}`,
+  },
+  {
+    id: 'cage_wireframe',
+    label: 'Cage ouverte (arêtes + sphères)',
+    code: `# Cage architecturale : faces évidées, arêtes tubulaires, nœuds sphériques
+base: TruncatedOctahedron
+
+face(4) {
+  color(#64748b)
+  inset(0.28)
+  open()
+}
+
+face(6) {
+  color(#0ea5e9)
+  inset(0.22)
+  extrude(height: 0.08, scale: 0.9)
+  open()
+}
+
+edges {
+  tube(radius: 0.032, segments: 12, color: #f59e0b)
+}
+
+vertices {
+  sphere(radius: 0.055, segments: 16, color: #ef4444)
+}`,
+  },
+  {
+    id: 'snub_organic',
+    label: 'Snub Dodécaèdre organique',
+    code: `# Polyèdre chiral : pentagones creusés + triangles torsadés
+base: LsnubDodecahedron
+
+face(5) {
+  color(#ec4899)
+  hollow(ratio: 0.2, depth: 0.18, scale: 0.72, twist: 30, steps: 6)
+}
+
+face(3) {
+  color(#22c55e)
+  extrude(height: 0.16, scale: 0.45, twist: 20, steps: 5)
+}
+
+vertices {
+  sphere(radius: 0.025, segments: 10, color: #fef08a)
+}`,
+  },
+];
+
+export function parseDSL(source) {
+  const program = {
+    base: 'TruncatedIcosahedron',
+    dual: false,
+    hideBody: false,
+    faceRules: [],
+    edgeRule: null,
+    vertexRule: null,
+  };
+
+  // Strip comments (# not followed by a hex color, or //)
+  const cleaned = source
+    .split(/\r?\n/)
+    .map((line) =>
+      line
+        .replace(/(^|\s)#(?![0-9a-fA-F]{3,8}\b).*$/, '')
+        .replace(/\/\/.*$/, '')
+        .trim()
+    )
+    .join('\n');
+
+  let pos = 0;
+  const len = cleaned.length;
+
+  function skipWS() {
+    while (pos < len && /\s/.test(cleaned[pos])) pos++;
+  }
+
+  function readUntil(regex) {
+    const start = pos;
+    while (pos < len && !regex.test(cleaned[pos])) pos++;
+    return cleaned.slice(start, pos).trim();
+  }
+
+  function readBlock() {
+    skipWS();
+    if (cleaned[pos] !== '{') {
+      throw new Error(`Attendu '{' près de "${cleaned.slice(pos, pos + 20)}"`);
+    }
+    pos++; // skip '{'
+    let depth = 1;
+    const start = pos;
+    while (pos < len && depth > 0) {
+      if (cleaned[pos] === '{') depth++;
+      else if (cleaned[pos] === '}') depth--;
+      pos++;
+    }
+    if (depth !== 0) throw new Error("Accolade '{' non fermée");
+    return cleaned.slice(start, pos - 1);
+  }
+
+  while (pos < len) {
+    skipWS();
+    if (pos >= len) break;
+
+    const rest = cleaned.slice(pos);
+
+    // base: PolyName
+    const baseMatch = rest.match(/^base\s*:\s*([^\s\n;]+)/i);
+    if (baseMatch) {
+      program.base = baseMatch[1].trim();
+      pos += baseMatch[0].length;
+      continue;
+    }
+
+    // dual
+    const dualMatch = rest.match(/^dual\b(?:\(\))?/i);
+    if (dualMatch) {
+      program.dual = true;
+      pos += dualMatch[0].length;
+      continue;
+    }
+
+    // hide_body
+    const hideMatch = rest.match(/^hide_body\b(?:\(\))?/i);
+    if (hideMatch) {
+      program.hideBody = true;
+      pos += hideMatch[0].length;
+      continue;
+    }
+
+    // face(N) { ... } or face(*) { ... }
+    const faceMatch = rest.match(/^face\s*\(\s*(\*|\d+)\s*\)/i);
+    if (faceMatch) {
+      pos += faceMatch[0].length;
+      const body = readBlock();
+      const sides = faceMatch[1] === '*' ? '*' : parseInt(faceMatch[1], 10);
+      program.faceRules.push({
+        sides,
+        ops: parseOps(body),
+      });
+      continue;
+    }
+
+    // edges or edges(all) { ... }
+    const edgeMatch = rest.match(/^edges(?:\s*\(\s*(base|all)\s*\))?/i);
+    if (edgeMatch) {
+      pos += edgeMatch[0].length;
+      const body = readBlock();
+      const ops = parseOps(body);
+      const tubeOp = ops.find((o) => o.type === 'tube') || { type: 'tube', radius: 0.025, segments: 10 };
+      const colorOp = ops.find((o) => o.type === 'color');
+      program.edgeRule = {
+        scope: (edgeMatch[1] || 'base').toLowerCase(),
+        radius: tubeOp.radius ?? 0.025,
+        segments: Math.max(4, Math.min(32, Math.round(tubeOp.segments ?? 10))),
+        color: tubeOp.color || colorOp?.value || '#f59e0b',
+      };
+      continue;
+    }
+
+    // vertices or vertices(all) { ... }
+    const vertMatch = rest.match(/^vertices(?:\s*\(\s*(base|all)\s*\))?/i);
+    if (vertMatch) {
+      pos += vertMatch[0].length;
+      const body = readBlock();
+      const ops = parseOps(body);
+      const sphereOp = ops.find((o) => o.type === 'sphere') || { type: 'sphere', radius: 0.045, segments: 14 };
+      const colorOp = ops.find((o) => o.type === 'color');
+      program.vertexRule = {
+        scope: (vertMatch[1] || 'base').toLowerCase(),
+        radius: sphereOp.radius ?? 0.045,
+        segments: Math.max(6, Math.min(32, Math.round(sphereOp.segments ?? 14))),
+        color: sphereOp.color || colorOp?.value || '#fbbf24',
+      };
+      continue;
+    }
+
+    // Unknown token
+    const bad = readUntil(/[\n;]/);
+    throw new Error(`Instruction inconnue : "${bad}"`);
+  }
+
+  return program;
+}
+
+function parseOps(block) {
+  const ops = [];
+  const regex = /([a-zA-Z_][a-zA-Z0-9_]*)\s*\(([^)]*)\)/g;
+  let match;
+  while ((match = regex.exec(block)) !== null) {
+    const name = match[1].toLowerCase();
+    const argsStr = match[2].trim();
+    const { positional, named } = parseArgs(argsStr);
+
+    if (name === 'color') {
+      ops.push({ type: 'color', value: String(named.value ?? positional[0] ?? '#5b8def') });
+    } else if (name === 'material') {
+      ops.push({ type: 'material', value: String(named.name ?? positional[0] ?? 'mat') });
+    } else if (name === 'inset') {
+      ops.push({
+        type: 'inset',
+        ratio: toNum(named.ratio ?? positional[0], 0.25),
+        color: named.color,
+      });
+    } else if (name === 'extrude') {
+      ops.push({
+        type: 'extrude',
+        height: toNum(named.height ?? positional[0], 0.2),
+        scale: toNum(named.scale ?? positional[1], 1.0),
+        twist: toNum(named.twist ?? named.angle ?? positional[2], 0),
+        steps: toNum(named.steps ?? positional[3], undefined),
+        color: named.color,
+      });
+    } else if (name === 'twist') {
+      ops.push({
+        type: 'twist',
+        twist: toNum(named.angle ?? named.twist ?? positional[0], 30),
+        height: toNum(named.height ?? positional[1], 0.25),
+        scale: toNum(named.scale ?? positional[2], 0.7),
+        steps: toNum(named.steps ?? positional[3], 6),
+        color: named.color,
+      });
+    } else if (name === 'hollow') {
+      ops.push({
+        type: 'hollow',
+        ratio: toNum(named.ratio ?? positional[0], 0.25),
+        depth: toNum(named.depth ?? positional[1], 0.16),
+        scale: toNum(named.scale ?? positional[2], 0.9),
+        twist: toNum(named.twist ?? named.angle ?? positional[3], 0),
+        steps: toNum(named.steps ?? positional[4], undefined),
+        color: named.color,
+        innerColor: named.innerColor ?? named.inner_color,
+      });
+    } else if (name === 'pyramid' || name === 'stellate') {
+      ops.push({
+        type: 'pyramid',
+        height: toNum(named.height ?? positional[0], 0.3),
+        color: named.color,
+      });
+    } else if (name === 'frame' || name === 'pierce') {
+      ops.push({
+        type: 'frame',
+        thickness: toNum(named.thickness ?? positional[0], 0.12),
+        ratio: toNum(named.ratio ?? positional[1], 0.32),
+        outset: toNum(named.outset ?? positional[2], undefined),
+        scale: toNum(named.scale, 1.0),
+        holeScale: named.holeScale !== undefined ? toNum(named.holeScale, undefined) : undefined,
+        holeTwist: toNum(named.holeTwist ?? named.twist ?? 0, 0),
+        color: named.color,
+        innerColor: named.innerColor ?? named.inner_color,
+      });
+    } else if (name === 'open' || name === 'delete') {
+      ops.push({ type: 'open' });
+    } else if (name === 'tube') {
+      ops.push({
+        type: 'tube',
+        radius: toNum(named.radius ?? positional[0], 0.025),
+        segments: toNum(named.segments ?? positional[1], 10),
+        color: named.color,
+      });
+    } else if (name === 'sphere') {
+      ops.push({
+        type: 'sphere',
+        radius: toNum(named.radius ?? positional[0], 0.045),
+        segments: toNum(named.segments ?? positional[1], 14),
+        color: named.color,
+      });
+    } else {
+      throw new Error(`Opération inconnue : "${name}(...)"`);
+    }
+  }
+  return ops;
+}
+
+function parseArgs(str) {
+  const positional = [];
+  const named = {};
+  if (!str) return { positional, named };
+
+  const parts = str.split(',').map((s) => s.trim()).filter(Boolean);
+  for (const part of parts) {
+    const kv = part.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\s*[:=]\s*(.+)$/);
+    if (kv) {
+      named[kv[1]] = parseVal(kv[2].trim());
+    } else {
+      positional.push(parseVal(part));
+    }
+  }
+  return { positional, named };
+}
+
+function parseVal(raw) {
+  const unquoted = raw.replace(/^['"]|['"]$/g, '');
+  if (/^[+-]?\d*\.?\d+(?:[eE][+-]?\d+)?$/.test(unquoted)) {
+    return parseFloat(unquoted);
+  }
+  return unquoted;
+}
+
+function toNum(v, fallback) {
+  if (v === undefined || v === null || Number.isNaN(Number(v))) return fallback;
+  return Number(v);
+}

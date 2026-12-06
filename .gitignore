@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+
+# Local mirror of David McCooey's Visual Polyhedra (copyrighted, kept local)
+public/dmccooey/

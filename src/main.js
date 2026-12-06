@@ -1,0 +1,370 @@
+import './style.css';
+import { FEATURED_IDS, loadCatalog, loadLocalPolyhedron, parseMcCooey } from './mccooey.js';
+import { buildPolyhedronMesh, summarizePolyhedron } from './polyEngine.js';
+import { PRESETS, parseDSL } from './dsl.js';
+import { PolyViewer } from './viewer.js';
+import { buildWatertightManifold } from './manifoldBuilder.js';
+import { exportGroupToGLB, exportGroupToOBJ, exportManifoldToSTL } from './exporters.js';
+import { deleteSavedModel, listSavedModels, loadDraft, saveDraft, saveModel } from './storage.js';
+
+const savedSelect = document.getElementById('saved-select');
+const btnSave = document.getElementById('btn-save');
+const btnDeleteSave = document.getElementById('btn-delete-save');
+const presetSelect = document.getElementById('preset-select');
+const polySearch = document.getElementById('poly-search');
+const polySelect = document.getElementById('poly-select');
+const catalogCount = document.getElementById('catalog-count');
+const mccooeyFile = document.getElementById('mccooey-file');
+const polyInfo = document.getElementById('poly-info');
+const codeEditor = document.getElementById('code-editor');
+const errorBox = document.getElementById('error-box');
+const runBtn = document.getElementById('run-btn');
+const toggleWire = document.getElementById('toggle-wire');
+const toggleRotate = document.getElementById('toggle-rotate');
+const stlScaleInput = document.getElementById('stl-scale');
+const btnSTL = document.getElementById('btn-stl');
+const btnGLB = document.getElementById('btn-glb');
+const btnOBJ = document.getElementById('btn-obj');
+const statusBar = document.getElementById('status-bar');
+
+const viewer = new PolyViewer(document.getElementById('viewport'));
+
+const customPolyhedra = new Map();
+let fullCatalog = [];
+let currentMeshData = null;
+let currentProgram = null;
+let activeSavedId = null;
+let debounceTimer = null;
+
+// Populate presets
+for (const p of PRESETS) {
+  const opt = document.createElement('option');
+  opt.value = p.id;
+  opt.textContent = p.label;
+  presetSelect.appendChild(opt);
+}
+
+function refreshSavedSelect(selectedId = activeSavedId) {
+  const saves = listSavedModels();
+  savedSelect.innerHTML = '';
+
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.textContent =
+    saves.length > 0 ? `— Mes modèles (${saves.length}) —` : '— Aucune sauvegarde —';
+  savedSelect.appendChild(placeholder);
+
+  for (const s of saves) {
+    const opt = document.createElement('option');
+    opt.value = s.id;
+    const dateStr = new Date(s.updatedAt).toLocaleDateString('fr-FR', {
+      day: '2-digit',
+      month: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    opt.textContent = `${s.name} (${dateStr})`;
+    savedSelect.appendChild(opt);
+  }
+
+  if (selectedId && saves.some((s) => s.id === selectedId)) {
+    savedSelect.value = selectedId;
+    activeSavedId = selectedId;
+  } else {
+    savedSelect.value = '';
+    activeSavedId = null;
+  }
+  btnDeleteSave.disabled = !activeSavedId;
+}
+
+function populatePolySelect(filter = '', keepValue = null) {
+  const q = filter.trim().toLowerCase();
+  const prev = keepValue || polySelect.value;
+  polySelect.innerHTML = '';
+
+  const matches = q
+    ? fullCatalog.filter(
+        (e) =>
+          e.name.toLowerCase().includes(q) ||
+          e.id.toLowerCase().includes(q) ||
+          e.category.toLowerCase().includes(q)
+      )
+    : fullCatalog;
+
+  catalogCount.textContent = q
+    ? `(${matches.length} / ${fullCatalog.length})`
+    : `(${fullCatalog.length})`;
+
+  // Featured group first when no filter
+  if (!q) {
+    const featGroup = document.createElement('optgroup');
+    featGroup.label = '★ Classiques recommandés';
+    for (const fid of FEATURED_IDS) {
+      const entry = fullCatalog.find((e) => e.id === fid);
+      if (!entry) continue;
+      featGroup.appendChild(makePolyOption(entry));
+    }
+    polySelect.appendChild(featGroup);
+  }
+
+  // Group remaining by category
+  const byCat = new Map();
+  for (const entry of matches) {
+    if (!byCat.has(entry.category)) byCat.set(entry.category, []);
+    byCat.get(entry.category).push(entry);
+  }
+
+  for (const [cat, items] of byCat.entries()) {
+    const group = document.createElement('optgroup');
+    group.label = `${cat} (${items.length})`;
+    for (const entry of items) {
+      group.appendChild(makePolyOption(entry));
+    }
+    polySelect.appendChild(group);
+  }
+
+  // Re-add any custom imported polyhedra
+  if (customPolyhedra.size > 0) {
+    const customGroup = document.createElement('optgroup');
+    customGroup.label = 'Importés';
+    for (const [id, parsed] of customPolyhedra.entries()) {
+      const opt = document.createElement('option');
+      opt.value = id;
+      opt.textContent = `${parsed.name} (importé)`;
+      customGroup.appendChild(opt);
+    }
+    polySelect.appendChild(customGroup);
+  }
+
+  if (prev && [...polySelect.options].some((o) => o.value === prev)) {
+    polySelect.value = prev;
+  }
+}
+
+function makePolyOption(entry) {
+  const opt = document.createElement('option');
+  opt.value = entry.id;
+  const sidesTxt = entry.sides?.length ? ` (${entry.sides.join(', ')})` : '';
+  opt.textContent = `${entry.name}${sidesTxt}`;
+  return opt;
+}
+
+function showError(msg) {
+  if (!msg) {
+    errorBox.classList.add('hidden');
+    errorBox.textContent = '';
+  } else {
+    errorBox.classList.remove('hidden');
+    errorBox.textContent = msg;
+  }
+}
+
+function setStatus(msg) {
+  statusBar.textContent = msg;
+}
+
+async function resolvePolyhedron(id) {
+  if (customPolyhedra.has(id)) return customPolyhedra.get(id);
+  return loadLocalPolyhedron(id);
+}
+
+async function rebuild() {
+  const t0 = performance.now();
+  try {
+    showError(null);
+    const program = parseDSL(codeEditor.value);
+    const basePoly = await resolvePolyhedron(program.base);
+    const summary = summarizePolyhedron(basePoly);
+
+    const faceBadges = summary.faceTypes
+      .map((ft) => `<strong>${ft.count}× face(${ft.sides})</strong>`)
+      .join(' · ');
+    polyInfo.innerHTML = `${summary.name}<br/>${faceBadges} · ${summary.vertexCount} sommets · ${summary.edgeCount} arêtes`;
+
+    if ([...polySelect.options].some((o) => o.value === program.base)) {
+      polySelect.value = program.base;
+    }
+
+    const meshData = buildPolyhedronMesh(basePoly, program);
+    viewer.setModel(meshData, program);
+
+    currentMeshData = meshData;
+    currentProgram = program;
+
+    const totalFaces =
+      meshData.faces.length +
+      (meshData.solids ? meshData.solids.reduce((acc, s) => acc + s.faces.length, 0) : 0);
+    const dt = (performance.now() - t0).toFixed(1);
+    setStatus(
+      `${meshData.name} — ${totalFaces} faces` +
+        (meshData.solids?.length ? ` (${meshData.solids.length} cadres épais)` : '') +
+        ` · ${dt} ms`
+    );
+  } catch (err) {
+    showError(err.message || String(err));
+    setStatus('Erreur de construction');
+  }
+}
+
+// LocalStorage Save / Load / Delete
+btnSave.addEventListener('click', () => {
+  const saves = listSavedModels();
+  const currentSave = activeSavedId ? saves.find((s) => s.id === activeSavedId) : null;
+  const defaultName = currentSave?.name || `${currentProgram?.base || 'Polyèdre'} perso`;
+  const name = window.prompt('Nom du modèle à sauvegarder :', defaultName);
+  if (!name || !name.trim()) return;
+
+  const updateSame = currentSave && name.trim().toLowerCase() === currentSave.name.toLowerCase();
+  const saved = saveModel({
+    id: updateSame ? currentSave.id : null,
+    name: name.trim(),
+    code: codeEditor.value,
+  });
+  refreshSavedSelect(saved.id);
+  setStatus(`Modèle « ${saved.name} » sauvegardé dans le navigateur`);
+});
+
+savedSelect.addEventListener('change', () => {
+  const id = savedSelect.value;
+  activeSavedId = id || null;
+  btnDeleteSave.disabled = !activeSavedId;
+  if (!id) return;
+  const found = listSavedModels().find((s) => s.id === id);
+  if (found) {
+    codeEditor.value = found.code;
+    saveDraft(found.code);
+    rebuild();
+    setStatus(`Modèle « ${found.name} » chargé`);
+  }
+});
+
+btnDeleteSave.addEventListener('click', () => {
+  if (!activeSavedId) return;
+  const found = listSavedModels().find((s) => s.id === activeSavedId);
+  if (!found) return;
+  if (!window.confirm(`Supprimer la sauvegarde « ${found.name} » ?`)) return;
+  deleteSavedModel(activeSavedId);
+  refreshSavedSelect(null);
+  setStatus(`Sauvegarde « ${found.name} » supprimée`);
+});
+
+// Presets & Polyhedra selection
+presetSelect.addEventListener('change', () => {
+  const preset = PRESETS.find((p) => p.id === presetSelect.value);
+  if (preset) {
+    activeSavedId = null;
+    savedSelect.value = '';
+    btnDeleteSave.disabled = true;
+    codeEditor.value = preset.code;
+    saveDraft(preset.code);
+    rebuild();
+  }
+});
+
+polySearch.addEventListener('input', () => {
+  populatePolySelect(polySearch.value, currentProgram?.base);
+});
+
+polySelect.addEventListener('change', () => {
+  const id = polySelect.value;
+  if (!id) return;
+  if (/^\s*base\s*:/im.test(codeEditor.value)) {
+    codeEditor.value = codeEditor.value.replace(/^(\s*base\s*:\s*)[^\s\n;]+/im, `$1${id}`);
+  } else {
+    codeEditor.value = `base: ${id}\n\n${codeEditor.value}`;
+  }
+  saveDraft(codeEditor.value);
+  rebuild();
+});
+
+mccooeyFile.addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const parsed = parseMcCooey(text);
+    const id = file.name.replace(/\.(txt|html)$/i, '').replace(/\s+/g, '_');
+    customPolyhedra.set(id, parsed);
+    populatePolySelect(polySearch.value, id);
+    polySelect.value = id;
+    polySelect.dispatchEvent(new Event('change'));
+  } catch (err) {
+    showError(`Erreur import McCooey : ${err.message}`);
+  }
+});
+
+codeEditor.addEventListener('input', () => {
+  saveDraft(codeEditor.value);
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(rebuild, 260);
+});
+
+codeEditor.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    e.preventDefault();
+    clearTimeout(debounceTimer);
+    rebuild();
+  }
+});
+
+runBtn.addEventListener('click', rebuild);
+toggleWire.addEventListener('change', () => viewer.setWireframe(toggleWire.checked));
+toggleRotate.addEventListener('change', () => viewer.setAutoRotate(toggleRotate.checked));
+
+btnSTL.addEventListener('click', async () => {
+  if (!currentMeshData || !currentProgram) return;
+  btnSTL.disabled = true;
+  setStatus('Calcul booléen Manifold-3D (WASM) en cours…');
+  try {
+    const scaleMM = Math.max(1, Number(stlScaleInput.value) || 40);
+    const t0 = performance.now();
+    const res = await buildWatertightManifold(currentMeshData, currentProgram, { scaleMM });
+    const dt = (performance.now() - t0).toFixed(0);
+    const volCM3 = (res.volumeMM3 / 1000).toFixed(2);
+    exportManifoldToSTL(res, `${currentProgram.base}_manifold.stl`);
+    setStatus(
+      `STL étanche exporté ! ${res.numTri.toLocaleString('fr-FR')} triangles · ${volCM3} cm³ · ${dt} ms`
+    );
+  } catch (err) {
+    showError(`Export STL Manifold : ${err.message}`);
+    setStatus('Échec export STL');
+  } finally {
+    btnSTL.disabled = false;
+  }
+});
+
+btnGLB.addEventListener('click', async () => {
+  if (!currentProgram) return;
+  btnGLB.disabled = true;
+  try {
+    await exportGroupToGLB(viewer.getExportGroup(), `${currentProgram.base}.glb`);
+    setStatus(`Exporté ${currentProgram.base}.glb (matériaux conservés pour Blender)`);
+  } catch (err) {
+    showError(`Export GLB : ${err.message}`);
+  } finally {
+    btnGLB.disabled = false;
+  }
+});
+
+btnOBJ.addEventListener('click', () => {
+  if (!currentProgram) return;
+  exportGroupToOBJ(viewer.getExportGroup(), `${currentProgram.base}.obj`);
+  setStatus(`Exporté ${currentProgram.base}.obj`);
+});
+
+// Boot
+async function init() {
+  refreshSavedSelect(null);
+  try {
+    fullCatalog = await loadCatalog();
+    populatePolySelect('');
+  } catch (err) {
+    showError(`Catalogue local : ${err.message}`);
+  }
+
+  const draft = loadDraft();
+  codeEditor.value = draft || PRESETS[0].code;
+  await rebuild();
+}
+
+init();
