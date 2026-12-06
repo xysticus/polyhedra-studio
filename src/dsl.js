@@ -25,6 +25,26 @@ vertices {
 }`,
   },
   {
+    id: 'mixed_hole_frames',
+    label: 'Cadres percés hybrides (trous triangles & ronds)',
+    code: `# Hexagones percés par des triangles, pentagones percés par des cercles (24 côtés)
+base: TruncatedIcosahedron
+
+face(6) {
+  color(#38bdf8)
+  frame(thickness: 0.14, outset: 0.03, holeSides: 3, holeScale: 0.62, holeTwist: 30, innerColor: #0369a1)
+}
+
+face(5) {
+  color(#f59e0b)
+  frame(thickness: 0.14, outset: 0.03, holeSides: 24, holeScale: 0.58, innerColor: #b45309)
+}
+
+vertices {
+  sphere(radius: 0.034, segments: 12, color: #fde68a)
+}`,
+  },
+  {
     id: 'overhanging_frames',
     label: 'Cadres épais qui débordent (interlocking)',
     code: `# Faces épaisses percées qui débordent au-delà des arêtes (scale > 1)
@@ -364,6 +384,10 @@ function parseOps(block) {
         outset: toNum(named.outset ?? positional[2], undefined),
         scale: toNum(named.scale, 1.0),
         holeScale: named.holeScale !== undefined ? toNum(named.holeScale, undefined) : undefined,
+        holeSides:
+          named.holeSides !== undefined
+            ? Math.max(3, Math.min(64, Math.round(toNum(named.holeSides, 3))))
+            : undefined,
         holeTwist: toNum(named.holeTwist ?? named.twist ?? 0, 0),
         color: named.color,
         innerColor: named.innerColor ?? named.inner_color,

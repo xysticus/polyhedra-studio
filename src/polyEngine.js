@@ -287,6 +287,7 @@ export function buildPolyhedronMesh(basePoly, program) {
           outset,
           outerScale,
           holeScale,
+          holeSides: op.holeSides,
           holeTwistRad,
           material: currentMat,
           color: op.color || currentColor,
@@ -326,12 +327,12 @@ export function buildPolyhedronMesh(basePoly, program) {
 
 /**
  * Build a self-contained closed watertight toroidal slab (thick face pierced
- * by a smaller copy of itself) from a polygon ring.
+ * by a smaller copy of itself, or by a regular polygon with `holeSides` sides).
  */
 function buildThickPiercedFace(
   globalVertices,
   ring,
-  { thickness, outset, outerScale, holeScale, holeTwistRad, material, color, innerColor }
+  { thickness, outset, outerScale, holeScale, holeSides, holeTwistRad, material, color, innerColor }
 ) {
   const centroid = computePolygonCentroid(globalVertices, ring);
   const normal = computePolygonNormal(globalVertices, ring);
@@ -343,12 +344,11 @@ function buildThickPiercedFace(
   const backCenter = add(centroid, scaleVec(normal, zBack));
   const frontCenter = add(centroid, scaleVec(normal, zFront));
 
-  // Slightly flare back outer ring if needed? Keep exact outerScale on front, 1.0 on back
   const localVerts = [];
-  const OB = []; // 0..n-1
-  const OF = []; // n..2n-1
-  const IF = []; // 2n..3n-1
-  const IB = []; // 3n..4n-1
+  const OB = [];
+  const OF = [];
+  const IF = [];
+  const IB = [];
 
   for (let i = 0; i < n; i++) {
     OB.push(localVerts.length);
@@ -358,28 +358,121 @@ function buildThickPiercedFace(
     OF.push(localVerts.length);
     localVerts.push(add(frontCenter, scaleVec(baseOffsets[i], outerScale)));
   }
-  for (let i = 0; i < n; i++) {
-    const holeVec = scaleVec(rotateAroundAxis(baseOffsets[i], normal, holeTwistRad), holeScale);
-    IF.push(localVerts.length);
-    localVerts.push(add(frontCenter, holeVec));
+
+  const useCustomHole = holeSides !== undefined && holeSides >= 3;
+  const m = useCustomHole ? holeSides : n;
+
+  // Tangent orthonormal basis (U, W) in the face plane
+  const b0Proj = sub(baseOffsets[0], scaleVec(normal, dot(baseOffsets[0], normal)));
+  const b0Len = Math.hypot(b0Proj[0], b0Proj[1], b0Proj[2]) || 1;
+  const U = scaleVec(b0Proj, 1 / b0Len);
+  const W = cross(normal, U);
+
+  const holeOffsets = [];
+  if (useCustomHole) {
+    let avgR = 0;
+    for (const off of baseOffsets) avgR += Math.hypot(off[0], off[1], off[2]);
+    avgR /= n;
+    const rHole = avgR * holeScale;
+    for (let j = 0; j < m; j++) {
+      const ang = holeTwistRad + (2 * Math.PI * j) / m;
+      const vec = add(scaleVec(U, Math.cos(ang) * rHole), scaleVec(W, Math.sin(ang) * rHole));
+      holeOffsets.push(vec);
+    }
+  } else {
+    for (let i = 0; i < n; i++) {
+      holeOffsets.push(scaleVec(rotateAroundAxis(baseOffsets[i], normal, holeTwistRad), holeScale));
+    }
   }
-  for (let i = 0; i < n; i++) {
-    const holeVec = scaleVec(rotateAroundAxis(baseOffsets[i], normal, holeTwistRad), holeScale);
+
+  for (let j = 0; j < m; j++) {
+    IF.push(localVerts.length);
+    localVerts.push(add(frontCenter, holeOffsets[j]));
+  }
+  for (let j = 0; j < m; j++) {
     IB.push(localVerts.length);
-    localVerts.push(add(backCenter, holeVec));
+    localVerts.push(add(backCenter, holeOffsets[j]));
   }
 
   const localFaces = [];
+
+  // Outer side wall (OB -> OF)
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n;
-    // Outer wall (OB -> OF)
     localFaces.push({ indices: [OB[i], OB[j], OF[j], OF[i]], material, color });
-    // Front rim (OF -> IF)
-    localFaces.push({ indices: [OF[i], OF[j], IF[j], IF[i]], material: `${material}_front`, color });
-    // Inner hole wall (IF -> IB)
+  }
+
+  // Inner hole wall (IF -> IB)
+  for (let i = 0; i < m; i++) {
+    const j = (i + 1) % m;
     localFaces.push({ indices: [IF[i], IF[j], IB[j], IB[i]], material: `${material}_inner`, color: innerColor });
-    // Back rim (IB -> OB)
-    localFaces.push({ indices: [IB[i], IB[j], OB[j], OB[i]], material: `${material}_back`, color });
+  }
+
+  if (!useCustomHole) {
+    // 1-to-1 quads for front & back rims
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      localFaces.push({ indices: [OF[i], OF[j], IF[j], IF[i]], material: `${material}_front`, color });
+      localFaces.push({ indices: [IB[i], IB[j], OB[j], OB[i]], material: `${material}_back`, color });
+    }
+  } else {
+    // Angle-merge triangulation for arbitrary (n, m) outer/inner rings
+    const angleOf = (vec) => Math.atan2(dot(vec, W), dot(vec, U));
+    const unwrapRing = (offsets) => {
+      const raw = offsets.map(angleOf);
+      const out = [raw[0]];
+      for (let k = 1; k < raw.length; k++) {
+        let a = raw[k];
+        while (a < out[k - 1]) a += 2 * Math.PI;
+        out.push(a);
+      }
+      return out;
+    };
+
+    const outAngBase = unwrapRing(baseOffsets);
+    const inAngRaw = holeOffsets.map(angleOf);
+
+    // Find inner index closest ahead of outAngBase[0]
+    let startJ = 0;
+    let bestDelta = Infinity;
+    for (let j = 0; j < m; j++) {
+      let d = inAngRaw[j] - outAngBase[0];
+      while (d < 0) d += 2 * Math.PI;
+      if (d < bestDelta) {
+        bestDelta = d;
+        startJ = j;
+      }
+    }
+
+    const IFrot = Array.from({ length: m }, (_, k) => IF[(startJ + k) % m]);
+    const IBrot = Array.from({ length: m }, (_, k) => IB[(startJ + k) % m]);
+    const inOffRot = Array.from({ length: m }, (_, k) => holeOffsets[(startJ + k) % m]);
+    const inAngBase = unwrapRing(inOffRot);
+    // Align inAngBase[0] >= outAngBase[0]
+    const shift = Math.ceil((outAngBase[0] - inAngBase[0]) / (2 * Math.PI)) * 2 * Math.PI;
+    const inAng = [...inAngBase.map((a) => a + shift), inAngBase[0] + shift + 2 * Math.PI];
+    const outAng = [...outAngBase, outAngBase[0] + 2 * Math.PI];
+
+    let i = 0;
+    let j = 0;
+    while (i < n || j < m) {
+      const takeOuter = i < n && (j === m || outAng[i + 1] <= inAng[j + 1]);
+      if (takeOuter) {
+        const i0 = i % n;
+        const i1 = (i + 1) % n;
+        const j0 = j % m;
+        localFaces.push({ indices: [OF[i0], OF[i1], IFrot[j0]], material: `${material}_front`, color });
+        localFaces.push({ indices: [OB[i0], IBrot[j0], OB[i1]], material: `${material}_back`, color });
+        i++;
+      } else {
+        const i0 = i % n;
+        const j0 = j % m;
+        const j1 = (j + 1) % m;
+        localFaces.push({ indices: [OF[i0], IFrot[j1], IFrot[j0]], material: `${material}_front`, color });
+        localFaces.push({ indices: [OB[i0], IBrot[j0], IBrot[j1]], material: `${material}_back`, color });
+        j++;
+      }
+    }
   }
 
   return { vertices: localVerts, faces: localFaces };
