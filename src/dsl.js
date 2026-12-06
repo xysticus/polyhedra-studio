@@ -25,6 +25,28 @@ vertices {
 }`,
   },
   {
+    id: 'twisted_petals',
+    label: 'Fleurs vrillées (pétales aux sommets)',
+    code: `# Cuboctaèdre (2 types de faces : triangles + carrés)
+# Faces extrudées, évidées par elles-mêmes, vrillées et débordantes -> pétales autour des sommets
+# Rien aux arêtes, petite sphère dorée au cœur de chaque sommet
+base: Cuboctahedron
+
+face(3) {
+  color(#f43f5e)
+  frame(thickness: 0.28, outset: 0.24, backScale: 0.95, scale: 1.42, holeScale: 0.62, twist: 38, steps: 10, innerColor: #9f1239)
+}
+
+face(4) {
+  color(#fb923c)
+  frame(thickness: 0.28, outset: 0.24, backScale: 0.95, scale: 1.38, holeScale: 0.64, twist: 34, steps: 10, innerColor: #c2410c)
+}
+
+vertices {
+  sphere(radius: 0.085, segments: 18, color: #fde047)
+}`,
+  },
+  {
     id: 'mixed_hole_frames',
     label: 'Cadres percés hybrides (trous triangles & ronds)',
     code: `# Hexagones percés par des triangles, pentagones percés par des cercles (24 côtés)
@@ -377,18 +399,22 @@ function parseOps(block) {
         color: named.color,
       });
     } else if (name === 'frame' || name === 'pierce') {
+      const twistVal = toNum(named.twist, 0);
       ops.push({
         type: 'frame',
         thickness: toNum(named.thickness ?? positional[0], 0.12),
         ratio: toNum(named.ratio ?? positional[1], 0.32),
         outset: toNum(named.outset ?? positional[2], undefined),
         scale: toNum(named.scale, 1.0),
+        backScale: named.backScale !== undefined ? toNum(named.backScale, undefined) : undefined,
         holeScale: named.holeScale !== undefined ? toNum(named.holeScale, undefined) : undefined,
         holeSides:
           named.holeSides !== undefined
             ? Math.max(3, Math.min(64, Math.round(toNum(named.holeSides, 3))))
             : undefined,
-        holeTwist: toNum(named.holeTwist ?? named.twist ?? 0, 0),
+        twist: twistVal,
+        steps: Math.max(1, Math.min(48, Math.round(toNum(named.steps, Math.abs(twistVal) > 0 ? 8 : 1)))),
+        holeTwist: toNum(named.holeTwist, 0),
         color: named.color,
         innerColor: named.innerColor ?? named.inner_color,
       });

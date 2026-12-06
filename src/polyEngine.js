@@ -281,13 +281,19 @@ export function buildPolyhedronMesh(basePoly, program) {
         const ratio = clamp(op.ratio ?? 0.32, 0.05, 0.92);
         const holeScale = op.holeScale !== undefined ? clamp(op.holeScale, 0.05, 0.95) : 1 - ratio;
         const outerScale = op.scale ?? 1.0;
+        const backScale = op.backScale ?? outerScale;
+        const twistRad = ((op.twist ?? 0) * Math.PI) / 180;
+        const steps = Math.max(1, Math.min(48, Math.round(op.steps ?? (Math.abs(twistRad) > 1e-6 ? 8 : 1))));
         const holeTwistRad = ((op.holeTwist ?? 0) * Math.PI) / 180;
         const solid = buildThickPiercedFace(vertices, currentRing, {
           thickness,
           outset,
           outerScale,
+          backScale,
           holeScale,
           holeSides: op.holeSides,
+          twistRad,
+          steps,
           holeTwistRad,
           material: currentMat,
           color: op.color || currentColor,
@@ -327,12 +333,26 @@ export function buildPolyhedronMesh(basePoly, program) {
 
 /**
  * Build a self-contained closed watertight toroidal slab (thick face pierced
- * by a smaller copy of itself, or by a regular polygon with `holeSides` sides).
+ * by a smaller copy of itself, or by a regular polygon with `holeSides` sides),
+ * with optional smooth helical `twist` over `steps` rings and `backScale -> outerScale` flare.
  */
 function buildThickPiercedFace(
   globalVertices,
   ring,
-  { thickness, outset, outerScale, holeScale, holeSides, holeTwistRad, material, color, innerColor }
+  {
+    thickness,
+    outset,
+    outerScale,
+    backScale = outerScale,
+    holeScale,
+    holeSides,
+    twistRad = 0,
+    steps = 1,
+    holeTwistRad = 0,
+    material,
+    color,
+    innerColor,
+  }
 ) {
   const centroid = computePolygonCentroid(globalVertices, ring);
   const normal = computePolygonNormal(globalVertices, ring);
@@ -341,23 +361,6 @@ function buildThickPiercedFace(
 
   const zBack = outset - thickness;
   const zFront = outset;
-  const backCenter = add(centroid, scaleVec(normal, zBack));
-  const frontCenter = add(centroid, scaleVec(normal, zFront));
-
-  const localVerts = [];
-  const OB = [];
-  const OF = [];
-  const IF = [];
-  const IB = [];
-
-  for (let i = 0; i < n; i++) {
-    OB.push(localVerts.length);
-    localVerts.push(add(backCenter, scaleVec(baseOffsets[i], outerScale)));
-  }
-  for (let i = 0; i < n; i++) {
-    OF.push(localVerts.length);
-    localVerts.push(add(frontCenter, scaleVec(baseOffsets[i], outerScale)));
-  }
 
   const useCustomHole = holeSides !== undefined && holeSides >= 3;
   const m = useCustomHole ? holeSides : n;
@@ -368,44 +371,75 @@ function buildThickPiercedFace(
   const U = scaleVec(b0Proj, 1 / b0Len);
   const W = cross(normal, U);
 
-  const holeOffsets = [];
+  const baseHoleOffsets = [];
   if (useCustomHole) {
     let avgR = 0;
     for (const off of baseOffsets) avgR += Math.hypot(off[0], off[1], off[2]);
     avgR /= n;
-    const rHole = avgR * holeScale;
     for (let j = 0; j < m; j++) {
       const ang = holeTwistRad + (2 * Math.PI * j) / m;
-      const vec = add(scaleVec(U, Math.cos(ang) * rHole), scaleVec(W, Math.sin(ang) * rHole));
-      holeOffsets.push(vec);
+      baseHoleOffsets.push(add(scaleVec(U, Math.cos(ang) * avgR), scaleVec(W, Math.sin(ang) * avgR)));
     }
   } else {
     for (let i = 0; i < n; i++) {
-      holeOffsets.push(scaleVec(rotateAroundAxis(baseOffsets[i], normal, holeTwistRad), holeScale));
+      baseHoleOffsets.push(rotateAroundAxis(baseOffsets[i], normal, holeTwistRad));
     }
   }
 
-  for (let j = 0; j < m; j++) {
-    IF.push(localVerts.length);
-    localVerts.push(add(frontCenter, holeOffsets[j]));
+  const localVerts = [];
+  const outerRings = [];
+  const innerRings = [];
+
+  for (let k = 0; k <= steps; k++) {
+    const t = k / steps;
+    const z = zBack + (zFront - zBack) * t;
+    const sOut = backScale + (outerScale - backScale) * t;
+    const sIn = sOut * holeScale;
+    const ang = twistRad * t;
+    const center = add(centroid, scaleVec(normal, z));
+
+    const oRing = [];
+    for (let i = 0; i < n; i++) {
+      const rot = rotateAroundAxis(baseOffsets[i], normal, ang);
+      oRing.push(localVerts.length);
+      localVerts.push(add(center, scaleVec(rot, sOut)));
+    }
+    outerRings.push(oRing);
+
+    const iRing = [];
+    for (let j = 0; j < m; j++) {
+      const rot = rotateAroundAxis(baseHoleOffsets[j], normal, ang);
+      iRing.push(localVerts.length);
+      localVerts.push(add(center, scaleVec(rot, sIn)));
+    }
+    innerRings.push(iRing);
   }
-  for (let j = 0; j < m; j++) {
-    IB.push(localVerts.length);
-    localVerts.push(add(backCenter, holeOffsets[j]));
-  }
+
+  const OB = outerRings[0];
+  const OF = outerRings[steps];
+  const IB = innerRings[0];
+  const IF = innerRings[steps];
 
   const localFaces = [];
 
-  // Outer side wall (OB -> OF)
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n;
-    localFaces.push({ indices: [OB[i], OB[j], OF[j], OF[i]], material, color });
+  // Outer side walls (step by step from back to front)
+  for (let k = 0; k < steps; k++) {
+    const prev = outerRings[k];
+    const curr = outerRings[k + 1];
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      localFaces.push({ indices: [prev[i], prev[j], curr[j], curr[i]], material, color });
+    }
   }
 
-  // Inner hole wall (IF -> IB)
-  for (let i = 0; i < m; i++) {
-    const j = (i + 1) % m;
-    localFaces.push({ indices: [IF[i], IF[j], IB[j], IB[i]], material: `${material}_inner`, color: innerColor });
+  // Inner hole walls (step by step from front to back)
+  for (let k = 0; k < steps; k++) {
+    const prev = innerRings[k];
+    const curr = innerRings[k + 1];
+    for (let i = 0; i < m; i++) {
+      const j = (i + 1) % m;
+      localFaces.push({ indices: [curr[i], curr[j], prev[j], prev[i]], material: `${material}_inner`, color: innerColor });
+    }
   }
 
   if (!useCustomHole) {
@@ -430,9 +464,8 @@ function buildThickPiercedFace(
     };
 
     const outAngBase = unwrapRing(baseOffsets);
-    const inAngRaw = holeOffsets.map(angleOf);
+    const inAngRaw = baseHoleOffsets.map(angleOf);
 
-    // Find inner index closest ahead of outAngBase[0]
     let startJ = 0;
     let bestDelta = Infinity;
     for (let j = 0; j < m; j++) {
@@ -446,9 +479,8 @@ function buildThickPiercedFace(
 
     const IFrot = Array.from({ length: m }, (_, k) => IF[(startJ + k) % m]);
     const IBrot = Array.from({ length: m }, (_, k) => IB[(startJ + k) % m]);
-    const inOffRot = Array.from({ length: m }, (_, k) => holeOffsets[(startJ + k) % m]);
+    const inOffRot = Array.from({ length: m }, (_, k) => baseHoleOffsets[(startJ + k) % m]);
     const inAngBase = unwrapRing(inOffRot);
-    // Align inAngBase[0] >= outAngBase[0]
     const shift = Math.ceil((outAngBase[0] - inAngBase[0]) / (2 * Math.PI)) * 2 * Math.PI;
     const inAng = [...inAngBase.map((a) => a + shift), inAngBase[0] + shift + 2 * Math.PI];
     const outAng = [...outAngBase, outAngBase[0] + 2 * Math.PI];
