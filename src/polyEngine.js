@@ -186,11 +186,7 @@ export function buildPolyhedronMesh(basePoly, program) {
     const matchingRules = specificRules.length > 0 ? specificRules : wildcardRules;
 
     if (matchingRules.length === 0) {
-      outFaces.push({
-        indices: [...origFace],
-        material: `face_${sides}`,
-        color: defaultColor,
-      });
+      isOpen = true;
       continue;
     }
 
