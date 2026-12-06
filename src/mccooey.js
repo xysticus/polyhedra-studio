@@ -220,25 +220,48 @@ export function computePolygonNormal(vertices, indices) {
   return [nx / len, ny / len, nz / len];
 }
 
+import { getBuiltinCatalog, getBuiltinPolyhedra } from './builtinPolyhedra.js';
+
 let catalogPromise = null;
 const polyCache = new Map();
 
+function getBaseUrl() {
+  try {
+    return import.meta.env?.BASE_URL || './';
+  } catch {
+    return './';
+  }
+}
+
 export async function loadCatalog() {
   if (!catalogPromise) {
-    catalogPromise = fetch('/dmccooey/catalog.json').then((res) => {
-      if (!res.ok) throw new Error(`Impossible de charger catalog.json (${res.status})`);
-      return res.json();
-    });
+    catalogPromise = fetch(`${getBaseUrl()}dmccooey/catalog.json`)
+      .then((res) => {
+        if (!res.ok) throw new Error('local catalog not found');
+        return res.json();
+      })
+      .catch(() => getBuiltinCatalog());
   }
   return catalogPromise;
 }
 
 export async function loadLocalPolyhedron(id) {
   if (polyCache.has(id)) return polyCache.get(id);
-  const res = await fetch(`/dmccooey/polyhedra/${id}.html`);
-  if (!res.ok) throw new Error(`Polyèdre "${id}" introuvable dans /dmccooey/polyhedra/ (${res.status})`);
-  const html = await res.text();
-  const parsed = parseMcCooeyHTML(html);
-  polyCache.set(id, parsed);
-  return parsed;
+  try {
+    const res = await fetch(`${getBaseUrl()}dmccooey/polyhedra/${id}.html`);
+    if (res.ok) {
+      const html = await res.text();
+      const parsed = parseMcCooeyHTML(html);
+      polyCache.set(id, parsed);
+      return parsed;
+    }
+  } catch {
+    /* fallback to built-in */
+  }
+  const builtins = getBuiltinPolyhedra();
+  if (builtins[id]) {
+    polyCache.set(id, builtins[id].poly);
+    return builtins[id].poly;
+  }
+  throw new Error(`Polyèdre "${id}" introuvable (importe son .txt / .html depuis dmccooey.com)`);
 }

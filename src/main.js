@@ -358,6 +358,11 @@ async function init() {
   try {
     fullCatalog = await loadCatalog();
     populatePolySelect('');
+    const link = document.getElementById('mccooey-link');
+    if (link && fullCatalog.length <= 20) {
+      link.href = 'https://dmccooey.com/polyhedra/';
+      link.textContent = '📖 dmccooey.com ↗';
+    }
   } catch (err) {
     showError(`Catalogue local : ${err.message}`);
   }
