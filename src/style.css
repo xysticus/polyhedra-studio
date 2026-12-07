@@ -710,3 +710,26 @@ input[type="search"]:focus, select:focus {
 .ve-add-btn {
   align-self: flex-start;
 }
+
+.ve-subpanel {
+  margin-top: 4px;
+  border: 1px solid #1e293b;
+  border-radius: 5px;
+  background: #090e1a;
+}
+
+.ve-subpanel-header {
+  padding: 4px 7px;
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: #93c5fd;
+  cursor: pointer;
+  user-select: none;
+}
+
+.ve-subpanel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 4px 7px 7px;
+}

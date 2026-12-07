@@ -479,11 +479,45 @@ export class VisualEditor {
     card.appendChild(summary);
 
     if (schema && schema.fields.length > 0) {
+      const mainFields = schema.fields.filter((f) => f.group !== 'transform');
+      const transformFields = schema.fields.filter((f) => f.group === 'transform');
+
       const fieldsWrap = document.createElement('div');
       fieldsWrap.className = 've-fields';
-      for (const field of schema.fields) {
+      for (const field of mainFields) {
         fieldsWrap.appendChild(this._buildFieldRow(op, field));
       }
+
+      if (transformFields.length > 0) {
+        const subKey = `${cardKey}:transform`;
+        const hasActiveTransform = transformFields.some((f) => {
+          const v = op[f.key];
+          if (f.optional) return v !== undefined && v !== null && v !== '';
+          return v !== undefined && v !== f.default;
+        });
+
+        const sub = document.createElement('details');
+        sub.className = 've-subpanel';
+        sub.open = this.openKeys.has(subKey) || hasActiveTransform;
+        sub.addEventListener('toggle', () => {
+          if (sub.open) this.openKeys.add(subKey);
+          else this.openKeys.delete(subKey);
+        });
+
+        const subSum = document.createElement('summary');
+        subSum.className = 've-subpanel-header';
+        subSum.textContent = 'Débordement, décalage, arrondi & chanfrein';
+        sub.appendChild(subSum);
+
+        const subBody = document.createElement('div');
+        subBody.className = 've-subpanel-body';
+        for (const field of transformFields) {
+          subBody.appendChild(this._buildFieldRow(op, field));
+        }
+        sub.appendChild(subBody);
+        fieldsWrap.appendChild(sub);
+      }
+
       card.appendChild(fieldsWrap);
     }
 

@@ -20,6 +20,7 @@ export const FACE_OP_SCHEMAS = {
       outset: 0.03,
       scale: 1.0,
       backScale: undefined,
+      roll: 0,
       holeScale: undefined,
       holeSides: undefined,
       twist: 0,
@@ -36,50 +37,91 @@ export const FACE_OP_SCHEMAS = {
       { key: 'outset', label: 'Décalage (outset)', type: 'range', min: -0.1, max: 0.25, step: 0.005, default: 0.03 },
       { key: 'ratio', label: 'Bordure (ratio)', type: 'range', min: 0.06, max: 0.85, step: 0.01, default: 0.32 },
       { key: 'scale', label: 'Échelle ext.', type: 'range', min: 0.5, max: 1.8, step: 0.01, default: 1.0 },
-      { key: 'backScale', label: 'Échelle arrière', type: 'range', min: 0.5, max: 1.8, step: 0.01, optional: true, default: 1.0 },
-      { key: 'holeScale', label: 'Échelle trou', type: 'range', min: 0.1, max: 0.92, step: 0.01, optional: true, default: 0.62 },
-      { key: 'holeSides', label: 'Côtés du trou', type: 'range', min: 3, max: 32, step: 1, optional: true, default: 6 },
-      { key: 'holeTwist', label: 'Rotation trou (°)', type: 'range', min: -180, max: 180, step: 1, default: 0 },
-      { key: 'twist', label: 'Vrille (°)', type: 'range', min: -120, max: 120, step: 1, default: 0 },
-      { key: 'steps', label: 'Étapes (steps)', type: 'range', min: 1, max: 24, step: 1, default: 1 },
-      { key: 'round', label: 'Arrondi (Chaikin)', type: 'range', min: 0, max: 3, step: 1, default: 0 },
-      { key: 'bevel', label: 'Chanfrein (bevel)', type: 'range', min: 0, max: 0.08, step: 0.002, default: 0 },
-      { key: 'bevelSteps', label: 'Finesse chanfrein', type: 'range', min: 1, max: 12, step: 1, default: 6 },
       { key: 'color', label: 'Couleur ext.', type: 'color', optional: true, default: '#38bdf8' },
       { key: 'innerColor', label: 'Couleur int.', type: 'color', optional: true, default: '#0369a1' },
+      { key: 'backScale', label: 'Échelle arrière', type: 'range', min: 0.5, max: 1.8, step: 0.01, optional: true, default: 1.0, group: 'transform' },
+      { key: 'roll', label: 'Rotation (roll °)', type: 'range', min: -180, max: 180, step: 1, default: 0, group: 'transform' },
+      { key: 'holeScale', label: 'Échelle trou', type: 'range', min: 0.1, max: 0.92, step: 0.01, optional: true, default: 0.62, group: 'transform' },
+      { key: 'holeSides', label: 'Côtés du trou', type: 'range', min: 3, max: 32, step: 1, optional: true, default: 6, group: 'transform' },
+      { key: 'holeTwist', label: 'Rotation trou (°)', type: 'range', min: -180, max: 180, step: 1, default: 0, group: 'transform' },
+      { key: 'twist', label: 'Vrille (°)', type: 'range', min: -120, max: 120, step: 1, default: 0, group: 'transform' },
+      { key: 'steps', label: 'Étapes (steps)', type: 'range', min: 1, max: 24, step: 1, default: 1, group: 'transform' },
+      { key: 'round', label: 'Arrondi (Chaikin)', type: 'range', min: 0, max: 3, step: 1, default: 0, group: 'transform' },
+      { key: 'bevel', label: 'Chanfrein (bevel)', type: 'range', min: 0, max: 0.08, step: 0.002, default: 0, group: 'transform' },
+      { key: 'bevelSteps', label: 'Finesse chanfrein', type: 'range', min: 1, max: 12, step: 1, default: 6, group: 'transform' },
     ],
   },
   inset: {
     label: 'Retrait (inset)',
     badge: '⬜',
-    defaults: () => ({ type: 'inset', ratio: 0.2, color: undefined }),
+    defaults: () => ({ type: 'inset', ratio: 0.2, outset: 0, roll: 0, color: undefined }),
     fields: [
       { key: 'ratio', label: 'Ratio', type: 'range', min: 0.02, max: 0.9, step: 0.01, default: 0.2 },
       { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#38bdf8' },
+      { key: 'outset', label: 'Décalage (outset)', type: 'range', min: -0.2, max: 0.25, step: 0.005, default: 0, group: 'transform' },
+      { key: 'roll', label: 'Rotation (roll °)', type: 'range', min: -180, max: 180, step: 1, default: 0, group: 'transform' },
     ],
   },
   extrude: {
     label: 'Extrusion (extrude)',
     badge: '⬆️',
-    defaults: () => ({ type: 'extrude', height: 0.22, scale: 0.75, twist: 0, steps: 4, color: undefined }),
+    defaults: () => ({
+      type: 'extrude',
+      height: 0.22,
+      scale: 0.75,
+      baseScale: 1.0,
+      outset: 0,
+      roll: 0,
+      twist: 0,
+      steps: 4,
+      round: 0,
+      bevel: 0,
+      bevelSteps: 4,
+      color: undefined,
+    }),
     fields: [
       { key: 'height', label: 'Hauteur', type: 'range', min: -0.4, max: 0.8, step: 0.01, default: 0.22 },
-      { key: 'scale', label: 'Échelle', type: 'range', min: 0.1, max: 1.8, step: 0.01, default: 0.75 },
+      { key: 'scale', label: 'Échelle sommet', type: 'range', min: 0.1, max: 1.8, step: 0.01, default: 0.75 },
       { key: 'twist', label: 'Vrille (°)', type: 'range', min: -180, max: 180, step: 1, default: 0 },
       { key: 'steps', label: 'Étapes', type: 'range', min: 1, max: 24, step: 1, default: 4 },
       { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#38bdf8' },
+      { key: 'baseScale', label: 'Débordement base', type: 'range', min: 0.3, max: 1.8, step: 0.01, default: 1.0, group: 'transform' },
+      { key: 'outset', label: 'Décalage (outset)', type: 'range', min: -0.2, max: 0.3, step: 0.005, default: 0, group: 'transform' },
+      { key: 'roll', label: 'Rotation (roll °)', type: 'range', min: -180, max: 180, step: 1, default: 0, group: 'transform' },
+      { key: 'round', label: 'Arrondi (Chaikin)', type: 'range', min: 0, max: 3, step: 1, default: 0, group: 'transform' },
+      { key: 'bevel', label: 'Chanfrein (bevel)', type: 'range', min: 0, max: 0.1, step: 0.002, default: 0, group: 'transform' },
+      { key: 'bevelSteps', label: 'Finesse chanfrein', type: 'range', min: 1, max: 12, step: 1, default: 4, group: 'transform' },
     ],
   },
   twist: {
     label: 'Vrille (twist)',
     badge: '🌀',
-    defaults: () => ({ type: 'twist', twist: 30, height: 0.25, scale: 0.7, steps: 6, color: undefined }),
+    defaults: () => ({
+      type: 'twist',
+      twist: 30,
+      height: 0.25,
+      scale: 0.7,
+      baseScale: 1.0,
+      outset: 0,
+      roll: 0,
+      steps: 6,
+      round: 0,
+      bevel: 0,
+      bevelSteps: 4,
+      color: undefined,
+    }),
     fields: [
       { key: 'twist', label: 'Angle (°)', type: 'range', min: -180, max: 180, step: 1, default: 30 },
       { key: 'height', label: 'Hauteur', type: 'range', min: -0.4, max: 0.8, step: 0.01, default: 0.25 },
-      { key: 'scale', label: 'Échelle', type: 'range', min: 0.1, max: 1.8, step: 0.01, default: 0.7 },
+      { key: 'scale', label: 'Échelle sommet', type: 'range', min: 0.1, max: 1.8, step: 0.01, default: 0.7 },
       { key: 'steps', label: 'Étapes', type: 'range', min: 1, max: 24, step: 1, default: 6 },
       { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#38bdf8' },
+      { key: 'baseScale', label: 'Débordement base', type: 'range', min: 0.3, max: 1.8, step: 0.01, default: 1.0, group: 'transform' },
+      { key: 'outset', label: 'Décalage (outset)', type: 'range', min: -0.2, max: 0.3, step: 0.005, default: 0, group: 'transform' },
+      { key: 'roll', label: 'Rotation (roll °)', type: 'range', min: -180, max: 180, step: 1, default: 0, group: 'transform' },
+      { key: 'round', label: 'Arrondi (Chaikin)', type: 'range', min: 0, max: 3, step: 1, default: 0, group: 'transform' },
+      { key: 'bevel', label: 'Chanfrein (bevel)', type: 'range', min: 0, max: 0.1, step: 0.002, default: 0, group: 'transform' },
+      { key: 'bevelSteps', label: 'Finesse chanfrein', type: 'range', min: 1, max: 12, step: 1, default: 4, group: 'transform' },
     ],
   },
   hollow: {
@@ -90,8 +132,11 @@ export const FACE_OP_SCHEMAS = {
       ratio: 0.24,
       depth: 0.14,
       scale: 0.85,
+      outset: 0,
+      roll: 0,
       twist: 0,
       steps: 1,
+      bevel: 0,
       color: undefined,
       innerColor: undefined,
     }),
@@ -99,19 +144,42 @@ export const FACE_OP_SCHEMAS = {
       { key: 'ratio', label: 'Bordure', type: 'range', min: 0.04, max: 0.85, step: 0.01, default: 0.24 },
       { key: 'depth', label: 'Profondeur', type: 'range', min: 0.01, max: 0.5, step: 0.01, default: 0.14 },
       { key: 'scale', label: 'Échelle fond', type: 'range', min: 0.2, max: 1.2, step: 0.01, default: 0.85 },
-      { key: 'twist', label: 'Vrille (°)', type: 'range', min: -120, max: 120, step: 1, default: 0 },
-      { key: 'steps', label: 'Étapes', type: 'range', min: 1, max: 16, step: 1, default: 1 },
       { key: 'color', label: 'Couleur bord', type: 'color', optional: true, default: '#38bdf8' },
       { key: 'innerColor', label: 'Couleur fond', type: 'color', optional: true, default: '#1e3a8a' },
+      { key: 'outset', label: 'Décalage (outset)', type: 'range', min: -0.1, max: 0.25, step: 0.005, default: 0, group: 'transform' },
+      { key: 'roll', label: 'Rotation (roll °)', type: 'range', min: -180, max: 180, step: 1, default: 0, group: 'transform' },
+      { key: 'twist', label: 'Vrille (°)', type: 'range', min: -120, max: 120, step: 1, default: 0, group: 'transform' },
+      { key: 'steps', label: 'Étapes', type: 'range', min: 1, max: 16, step: 1, default: 1, group: 'transform' },
+      { key: 'bevel', label: 'Chanfrein lèvre', type: 'range', min: 0, max: 0.06, step: 0.002, default: 0, group: 'transform' },
     ],
   },
   pyramid: {
     label: 'Pyramide (pyramid)',
     badge: '🔺',
-    defaults: () => ({ type: 'pyramid', height: 0.24, color: undefined }),
+    defaults: () => ({
+      type: 'pyramid',
+      height: 0.24,
+      baseScale: 1.0,
+      outset: 0,
+      roll: 0,
+      twist: 0,
+      steps: 8,
+      round: 0,
+      bevel: 0,
+      bevelSteps: 4,
+      color: undefined,
+    }),
     fields: [
-      { key: 'height', label: 'Hauteur', type: 'range', min: -0.3, max: 0.8, step: 0.01, default: 0.24 },
+      { key: 'height', label: 'Hauteur', type: 'range', min: -0.4, max: 1.0, step: 0.01, default: 0.24 },
       { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#f43f5e' },
+      { key: 'baseScale', label: 'Débordement base', type: 'range', min: 0.25, max: 1.8, step: 0.01, default: 1.0, group: 'transform' },
+      { key: 'outset', label: 'Décalage (outset)', type: 'range', min: -0.2, max: 0.35, step: 0.005, default: 0, group: 'transform' },
+      { key: 'roll', label: 'Rotation (roll °)', type: 'range', min: -180, max: 180, step: 1, default: 0, group: 'transform' },
+      { key: 'twist', label: 'Vrille (°)', type: 'range', min: -180, max: 180, step: 1, default: 0, group: 'transform' },
+      { key: 'steps', label: 'Étapes (steps)', type: 'range', min: 1, max: 24, step: 1, optional: true, default: 8, group: 'transform' },
+      { key: 'round', label: 'Arrondi (Chaikin)', type: 'range', min: 0, max: 3, step: 1, default: 0, group: 'transform' },
+      { key: 'bevel', label: 'Arrondi pointe', type: 'range', min: 0, max: 0.15, step: 0.004, default: 0, group: 'transform' },
+      { key: 'bevelSteps', label: 'Finesse pointe', type: 'range', min: 2, max: 12, step: 1, default: 4, group: 'transform' },
     ],
   },
   open: {
@@ -293,20 +361,42 @@ function serializeFaceOp(op) {
   if (op.type === 'open') return `open()`;
   if (op.type === 'inset') {
     const args = [['ratio', op.ratio]];
+    if (op.outset) args.push(['outset', op.outset]);
+    if (op.roll) args.push(['roll', op.roll]);
     if (op.color) args.push(['color', op.color]);
     return `inset(${formatArgs(args)})`;
   }
   if (op.type === 'pyramid') {
-    if (!op.color) return `pyramid(${fmtNum(op.height)})`;
-    return `pyramid(${formatArgs([['height', op.height], ['color', op.color]])})`;
+    const args = [['height', op.height]];
+    if (op.baseScale !== undefined && op.baseScale !== 1) args.push(['baseScale', op.baseScale]);
+    if (op.outset) args.push(['outset', op.outset]);
+    if (op.roll) args.push(['roll', op.roll]);
+    if (op.twist) args.push(['twist', op.twist]);
+    if (op.steps !== undefined && (op.twist || op.bevel)) args.push(['steps', op.steps]);
+    if (op.round) args.push(['round', op.round]);
+    if (op.bevel) {
+      args.push(['bevel', op.bevel]);
+      if (op.bevelSteps !== undefined && op.bevelSteps !== 4) args.push(['bevelSteps', op.bevelSteps]);
+    }
+    if (op.color) args.push(['color', op.color]);
+    if (args.length === 1) return `pyramid(${fmtNum(op.height)})`;
+    return `pyramid(${formatArgs(args)})`;
   }
   if (op.type === 'extrude' || op.type === 'twist') {
     const args = [
       ['height', op.height],
       ['scale', op.scale],
     ];
+    if (op.baseScale !== undefined && op.baseScale !== 1) args.push(['baseScale', op.baseScale]);
+    if (op.outset) args.push(['outset', op.outset]);
+    if (op.roll) args.push(['roll', op.roll]);
     if (op.twist) args.push(['twist', op.twist]);
     if (op.steps !== undefined && op.steps !== 1) args.push(['steps', op.steps]);
+    if (op.round) args.push(['round', op.round]);
+    if (op.bevel) {
+      args.push(['bevel', op.bevel]);
+      if (op.bevelSteps !== undefined && op.bevelSteps !== 4) args.push(['bevelSteps', op.bevelSteps]);
+    }
     if (op.color) args.push(['color', op.color]);
     return `${op.type}(${formatArgs(args)})`;
   }
@@ -316,8 +406,11 @@ function serializeFaceOp(op) {
       ['depth', op.depth],
       ['scale', op.scale],
     ];
+    if (op.outset) args.push(['outset', op.outset]);
+    if (op.roll) args.push(['roll', op.roll]);
     if (op.twist) args.push(['twist', op.twist]);
     if (op.steps !== undefined && op.steps !== 1) args.push(['steps', op.steps]);
+    if (op.bevel) args.push(['bevel', op.bevel]);
     if (op.color) args.push(['color', op.color]);
     if (op.innerColor) args.push(['innerColor', op.innerColor]);
     return `hollow(${formatArgs(args)})`;
@@ -334,6 +427,7 @@ function serializeFaceOp(op) {
     }
     if (op.scale !== undefined && op.scale !== 1) args.push(['scale', op.scale]);
     if (op.backScale !== undefined) args.push(['backScale', op.backScale]);
+    if (op.roll) args.push(['roll', op.roll]);
     if (op.holeSides !== undefined) args.push(['holeSides', op.holeSides]);
     if (op.holeTwist) args.push(['holeTwist', op.holeTwist]);
     if (op.twist) args.push(['twist', op.twist]);

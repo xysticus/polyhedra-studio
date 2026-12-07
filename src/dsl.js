@@ -433,6 +433,8 @@ function parseOps(block) {
       ops.push({
         type: 'inset',
         ratio: toNum(named.ratio ?? positional[0], 0.25),
+        outset: toNum(named.outset, 0),
+        roll: toNum(named.roll, 0),
         color: named.color,
       });
     } else if (name === 'extrude') {
@@ -440,8 +442,16 @@ function parseOps(block) {
         type: 'extrude',
         height: toNum(named.height ?? positional[0], 0.2),
         scale: toNum(named.scale ?? positional[1], 1.0),
+        baseScale: toNum(named.baseScale ?? named.base_scale, 1.0),
+        outset: toNum(named.outset, 0),
+        roll: toNum(named.roll, 0),
         twist: toNum(named.twist ?? named.angle ?? positional[2], 0),
-        steps: toNum(named.steps ?? positional[3], undefined),
+        steps: named.steps !== undefined || positional[3] !== undefined
+          ? Math.max(1, Math.min(64, Math.round(toNum(named.steps ?? positional[3], 1))))
+          : undefined,
+        round: Math.max(0, Math.min(3, Math.round(toNum(named.round, 0)))),
+        bevel: Math.max(0, toNum(named.bevel, 0)),
+        bevelSteps: Math.max(1, Math.min(16, Math.round(toNum(named.bevelSteps ?? named.bevel_steps, 4)))),
         color: named.color,
       });
     } else if (name === 'twist') {
@@ -450,7 +460,13 @@ function parseOps(block) {
         twist: toNum(named.angle ?? named.twist ?? positional[0], 30),
         height: toNum(named.height ?? positional[1], 0.25),
         scale: toNum(named.scale ?? positional[2], 0.7),
-        steps: toNum(named.steps ?? positional[3], 6),
+        baseScale: toNum(named.baseScale ?? named.base_scale, 1.0),
+        outset: toNum(named.outset, 0),
+        roll: toNum(named.roll, 0),
+        steps: Math.max(1, Math.min(64, Math.round(toNum(named.steps ?? positional[3], 6)))),
+        round: Math.max(0, Math.min(3, Math.round(toNum(named.round, 0)))),
+        bevel: Math.max(0, toNum(named.bevel, 0)),
+        bevelSteps: Math.max(1, Math.min(16, Math.round(toNum(named.bevelSteps ?? named.bevel_steps, 4)))),
         color: named.color,
       });
     } else if (name === 'hollow') {
@@ -459,8 +475,13 @@ function parseOps(block) {
         ratio: toNum(named.ratio ?? positional[0], 0.25),
         depth: toNum(named.depth ?? positional[1], 0.16),
         scale: toNum(named.scale ?? positional[2], 0.9),
+        outset: toNum(named.outset, 0),
+        roll: toNum(named.roll, 0),
         twist: toNum(named.twist ?? named.angle ?? positional[3], 0),
-        steps: toNum(named.steps ?? positional[4], undefined),
+        steps: named.steps !== undefined || positional[4] !== undefined
+          ? Math.max(1, Math.min(32, Math.round(toNum(named.steps ?? positional[4], 1))))
+          : undefined,
+        bevel: Math.max(0, toNum(named.bevel, 0)),
         color: named.color,
         innerColor: named.innerColor ?? named.inner_color,
       });
@@ -468,6 +489,14 @@ function parseOps(block) {
       ops.push({
         type: 'pyramid',
         height: toNum(named.height ?? positional[0], 0.3),
+        baseScale: toNum(named.baseScale ?? named.base_scale ?? named.scale, 1.0),
+        outset: toNum(named.outset, 0),
+        roll: toNum(named.roll, 0),
+        twist: toNum(named.twist ?? named.angle, 0),
+        steps: named.steps !== undefined ? Math.max(1, Math.min(48, Math.round(toNum(named.steps, 8)))) : undefined,
+        round: Math.max(0, Math.min(3, Math.round(toNum(named.round, 0)))),
+        bevel: Math.max(0, toNum(named.bevel, 0)),
+        bevelSteps: Math.max(1, Math.min(16, Math.round(toNum(named.bevelSteps ?? named.bevel_steps, 4)))),
         color: named.color,
       });
     } else if (name === 'frame' || name === 'pierce') {
@@ -479,6 +508,7 @@ function parseOps(block) {
         outset: toNum(named.outset ?? positional[2], undefined),
         scale: toNum(named.scale, 1.0),
         backScale: named.backScale !== undefined ? toNum(named.backScale, undefined) : undefined,
+        roll: toNum(named.roll, 0),
         holeScale: named.holeScale !== undefined ? toNum(named.holeScale, undefined) : undefined,
         holeSides:
           named.holeSides !== undefined

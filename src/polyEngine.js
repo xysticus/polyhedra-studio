@@ -315,7 +315,7 @@ export function buildPolyhedronMesh(basePoly, program) {
     // Chain all ops from matching rules on this face
     let currentRing = [...origFace];
     let closed = false;
-    let hasFrame = false;
+    let hasDetachedSolid = false;
     let hasSurfaceOp = false;
     let currentColor = defaultColor;
     let currentMat = `face_${sides}`;
@@ -338,6 +338,7 @@ export function buildPolyhedronMesh(basePoly, program) {
         const holeScale = op.holeScale !== undefined ? clamp(op.holeScale, 0.05, 0.95) : 1 - ratio;
         const outerScale = op.scale ?? 1.0;
         const backScale = op.backScale ?? outerScale;
+        const rollRad = ((op.roll ?? 0) * Math.PI) / 180;
         const twistRad = ((op.twist ?? 0) * Math.PI) / 180;
         const steps = Math.max(1, Math.min(48, Math.round(op.steps ?? (Math.abs(twistRad) > 1e-6 ? 8 : 1))));
         const round = Math.max(0, Math.min(4, Math.round(op.round ?? 0)));
@@ -349,6 +350,7 @@ export function buildPolyhedronMesh(basePoly, program) {
           outset,
           outerScale,
           backScale,
+          rollRad,
           holeScale,
           holeSides: op.holeSides,
           twistRad,
@@ -362,28 +364,52 @@ export function buildPolyhedronMesh(basePoly, program) {
           innerColor: op.innerColor || op.color || currentColor,
         });
         solids.push(solid);
-        hasFrame = true;
+        hasDetachedSolid = true;
         continue;
       }
-      if (closed) continue;
 
-      if (op.type === 'inset') {
-        const ratio = clamp(op.ratio ?? 0.25, 0.01, 0.98);
-        const scale = 1 - ratio;
-        currentRing = extrudeRing(vertices, outFaces, currentRing, {
-          height: 0,
-          scale,
-          twist: 0,
-          steps: 1,
-          material: currentMat,
-          color: op.color || currentColor,
-        });
-        hasSurfaceOp = true;
-      } else if (op.type === 'extrude' || op.type === 'twist') {
+      if (op.type === 'extrude' || op.type === 'twist') {
         const height = op.height ?? (op.type === 'twist' ? 0.25 : 0.2);
         const scale = op.scale ?? 1.0;
+        const baseScale = op.baseScale ?? 1.0;
+        const outset = op.outset ?? 0;
+        const roll = op.roll ?? 0;
         const twist = op.twist ?? op.angle ?? 0;
+        const round = Math.max(0, Math.min(3, Math.round(op.round ?? 0)));
+        const bevel = Math.max(0, op.bevel ?? 0);
+        const bevelSteps = Math.max(1, Math.min(16, Math.round(op.bevelSteps ?? 4)));
         const steps = Math.max(1, Math.min(64, Math.round(op.steps ?? (Math.abs(twist) > 0 ? 6 : 1))));
+
+        const isDetached =
+          Math.abs(outset) > 1e-6 ||
+          Math.abs(baseScale - 1) > 1e-4 ||
+          Math.abs(roll) > 1e-4 ||
+          round > 0 ||
+          bevel > 1e-6;
+
+        if (isDetached) {
+          const solid = buildDetachedExtrude(vertices, currentRing, {
+            height,
+            scale,
+            baseScale,
+            outset,
+            rollRad: (roll * Math.PI) / 180,
+            twistRad: (twist * Math.PI) / 180,
+            steps,
+            round,
+            bevel,
+            bevelSteps,
+            material: currentMat,
+            color: op.color || currentColor,
+          });
+          if (solid) {
+            solids.push(solid);
+            hasDetachedSolid = true;
+          }
+          continue;
+        }
+        if (closed) continue;
+
         currentRing = extrudeRing(vertices, outFaces, currentRing, {
           height,
           scale,
@@ -393,32 +419,49 @@ export function buildPolyhedronMesh(basePoly, program) {
           color: op.color || currentColor,
         });
         hasSurfaceOp = true;
-      } else if (op.type === 'hollow') {
-        const ratio = clamp(op.ratio ?? 0.25, 0.01, 0.95);
-        const depth = Math.abs(op.depth ?? 0.18);
-        const twist = op.twist ?? 0;
-        const steps = Math.max(1, Math.min(32, Math.round(op.steps ?? (Math.abs(twist) > 0 ? 4 : 1))));
-        // Step 1: inset rim
-        currentRing = extrudeRing(vertices, outFaces, currentRing, {
-          height: 0,
-          scale: 1 - ratio,
-          twist: 0,
-          steps: 1,
-          material: currentMat,
-          color: op.color || currentColor,
-        });
-        // Step 2: recess inward
-        currentRing = extrudeRing(vertices, outFaces, currentRing, {
-          height: -depth,
-          scale: op.scale ?? 0.92,
-          twist,
-          steps,
-          material: `${currentMat}_inner`,
-          color: op.innerColor || op.color || currentColor,
-        });
-        hasSurfaceOp = true;
-      } else if (op.type === 'pyramid' || op.type === 'stellate') {
+        continue;
+      }
+
+      if (op.type === 'pyramid' || op.type === 'stellate') {
         const height = op.height ?? 0.35;
+        const baseScale = op.baseScale ?? 1.0;
+        const outset = op.outset ?? 0;
+        const roll = op.roll ?? 0;
+        const twist = op.twist ?? 0;
+        const round = Math.max(0, Math.min(3, Math.round(op.round ?? 0)));
+        const bevel = Math.max(0, op.bevel ?? 0);
+        const bevelSteps = Math.max(1, Math.min(16, Math.round(op.bevelSteps ?? 4)));
+
+        const isDetached =
+          Math.abs(outset) > 1e-6 ||
+          Math.abs(baseScale - 1) > 1e-4 ||
+          Math.abs(roll) > 1e-4 ||
+          Math.abs(twist) > 1e-4 ||
+          round > 0 ||
+          bevel > 1e-6;
+
+        if (isDetached) {
+          const solid = buildDetachedPyramid(vertices, currentRing, {
+            height,
+            baseScale,
+            outset,
+            rollRad: (roll * Math.PI) / 180,
+            twistRad: (twist * Math.PI) / 180,
+            steps: op.steps,
+            round,
+            bevel,
+            bevelSteps,
+            material: currentMat,
+            color: op.color || currentColor,
+          });
+          if (solid) {
+            solids.push(solid);
+            hasDetachedSolid = true;
+          }
+          continue;
+        }
+        if (closed) continue;
+
         const centroid = computePolygonCentroid(vertices, currentRing);
         const normal = computePolygonNormal(vertices, currentRing);
         const apexIdx = vertices.length;
@@ -433,13 +476,69 @@ export function buildPolyhedronMesh(basePoly, program) {
         }
         hasSurfaceOp = true;
         closed = true;
+        continue;
+      }
+
+      if (closed) continue;
+
+      if (op.type === 'inset') {
+        const ratio = clamp(op.ratio ?? 0.25, 0.01, 0.98);
+        const scale = 1 - ratio;
+        currentRing = extrudeRing(vertices, outFaces, currentRing, {
+          height: op.outset ?? 0,
+          scale,
+          twist: op.roll ?? 0,
+          steps: 1,
+          material: currentMat,
+          color: op.color || currentColor,
+        });
+        hasSurfaceOp = true;
+      } else if (op.type === 'hollow') {
+        const ratio = clamp(op.ratio ?? 0.25, 0.01, 0.95);
+        const depth = Math.abs(op.depth ?? 0.18);
+        const outset = op.outset ?? 0;
+        const roll = op.roll ?? 0;
+        const twist = op.twist ?? 0;
+        const bevel = Math.max(0, op.bevel ?? 0);
+        const steps = Math.max(1, Math.min(32, Math.round(op.steps ?? (Math.abs(twist) > 0 ? 4 : 1))));
+        // Step 1: inset rim (with optional outset & roll)
+        currentRing = extrudeRing(vertices, outFaces, currentRing, {
+          height: outset,
+          scale: 1 - ratio,
+          twist: roll,
+          steps: 1,
+          material: currentMat,
+          color: op.color || currentColor,
+        });
+        // Optional chamfered lip into the recess
+        const lipBevel = bevel > 0 ? Math.min(bevel, depth * 0.4) : 0;
+        if (lipBevel > 1e-5) {
+          currentRing = extrudeRing(vertices, outFaces, currentRing, {
+            height: -lipBevel,
+            scale: 0.94,
+            twist: 0,
+            steps: 1,
+            material: `${currentMat}_inner`,
+            color: op.innerColor || op.color || currentColor,
+          });
+        }
+        // Step 2: recess inward
+        currentRing = extrudeRing(vertices, outFaces, currentRing, {
+          height: -(depth - lipBevel),
+          scale: op.scale ?? 0.92,
+          twist,
+          steps,
+          material: `${currentMat}_inner`,
+          color: op.innerColor || op.color || currentColor,
+        });
+        hasSurfaceOp = true;
       } else if (op.type === 'open' || op.type === 'delete') {
         closed = true;
         isOpen = true;
       }
     }
 
-    if (hasFrame && !hasSurfaceOp) {
+    if (hasDetachedSolid && !hasSurfaceOp) {
       isOpen = true;
     } else if (!closed && currentRing.length >= 3) {
       outFaces.push({
@@ -514,6 +613,7 @@ function buildThickPiercedFace(
     outset,
     outerScale,
     backScale = outerScale,
+    rollRad = 0,
     holeScale,
     holeSides,
     twistRad = 0,
@@ -530,6 +630,9 @@ function buildThickPiercedFace(
   const centroid = computePolygonCentroid(globalVertices, ring);
   const normal = computePolygonNormal(globalVertices, ring);
   let baseOffsets = ring.map((idx) => sub(globalVertices[idx], centroid));
+  if (Math.abs(rollRad) > 1e-6) {
+    baseOffsets = baseOffsets.map((off) => rotateAroundAxis(off, normal, rollRad));
+  }
   if (round > 0) {
     baseOffsets = chaikinSubdivide(baseOffsets, round);
   }
@@ -732,6 +835,274 @@ function buildThickPiercedFace(
         localFaces.push({ indices: [OB[i0], IBrot[j0], IBrot[j1]], material, color });
         j++;
       }
+    }
+  }
+
+  return { vertices: localVerts, faces: localFaces };
+}
+
+/**
+ * Build a self-contained closed watertight extruded prism/column on a face
+ * supporting outset, baseScale -> scale, roll, twist, Chaikin round, and bevel.
+ */
+function buildDetachedExtrude(
+  globalVertices,
+  ring,
+  {
+    height = 0.2,
+    scale = 1.0,
+    baseScale = 1.0,
+    outset = 0,
+    rollRad = 0,
+    twistRad = 0,
+    steps = 1,
+    round = 0,
+    bevel = 0,
+    bevelSteps = 4,
+    material,
+    color,
+  }
+) {
+  if (Math.abs(height) < 1e-5) return null;
+  const centroid = computePolygonCentroid(globalVertices, ring);
+  const normal = computePolygonNormal(globalVertices, ring);
+  let baseOffsets = ring.map((idx) => sub(globalVertices[idx], centroid));
+  if (Math.abs(rollRad) > 1e-6) {
+    baseOffsets = baseOffsets.map((off) => rotateAroundAxis(off, normal, rollRad));
+  }
+  if (round > 0) {
+    baseOffsets = chaikinSubdivide(baseOffsets, round);
+  }
+  const n = baseOffsets.length;
+  let avgR = 0;
+  for (const off of baseOffsets) avgR += Math.hypot(off[0], off[1], off[2]);
+  avgR = avgR / n || 1;
+
+  // Ensure monotonic zLow -> zHigh along +normal for consistent outward winding
+  const flip = height < 0;
+  const zLow = flip ? outset + height : outset;
+  const zHigh = flip ? outset : outset + height;
+  const span = zHigh - zLow;
+  const sLow = flip ? scale : baseScale;
+  const sHigh = flip ? baseScale : scale;
+  const twLow = flip ? twistRad : 0;
+  const twHigh = flip ? 0 : twistRad;
+
+  const rZ = bevel > 0 ? Math.min(bevel, span * 0.45) : 0;
+  const rX = bevel > 0 ? Math.min(bevel, avgR * Math.min(sLow, sHigh) * 0.45) : 0;
+  const bevelBottom = rZ > 1e-6 && rX > 1e-6 && Math.abs(outset) > 1e-4;
+
+  const profile = [];
+  if (rZ > 1e-6 && rX > 1e-6) {
+    if (bevelBottom) {
+      for (let s = 0; s <= bevelSteps; s++) {
+        const phi = (s / bevelSteps) * (Math.PI / 2);
+        profile.push({
+          z: zLow + rZ * (1 - Math.cos(phi)),
+          inset: rX * (1 - Math.sin(phi)),
+        });
+      }
+    } else {
+      profile.push({ z: zLow, inset: 0 });
+    }
+    const zMid0 = bevelBottom ? zLow + rZ : zLow;
+    const zMid1 = zHigh - rZ;
+    for (let k = 1; k <= steps; k++) {
+      const u = k / steps;
+      profile.push({ z: zMid0 + (zMid1 - zMid0) * u, inset: 0 });
+    }
+    for (let s = 1; s <= bevelSteps; s++) {
+      const phi = (s / bevelSteps) * (Math.PI / 2);
+      profile.push({
+        z: zHigh - rZ + rZ * Math.sin(phi),
+        inset: rX * (1 - Math.cos(phi)),
+      });
+    }
+  } else {
+    for (let k = 0; k <= steps; k++) {
+      const u = k / steps;
+      profile.push({ z: zLow + span * u, inset: 0 });
+    }
+  }
+
+  const localVerts = [];
+  const rings = [];
+  for (const sample of profile) {
+    const t = span > 1e-9 ? (sample.z - zLow) / span : 0;
+    const s = Math.max(0.02, sLow + (sHigh - sLow) * t - sample.inset / avgR);
+    const ang = twLow + (twHigh - twLow) * t;
+    const center = add(centroid, scaleVec(normal, sample.z));
+    const r = [];
+    for (let i = 0; i < n; i++) {
+      const rot = rotateAroundAxis(baseOffsets[i], normal, ang);
+      r.push(localVerts.length);
+      localVerts.push(add(center, scaleVec(rot, s)));
+    }
+    rings.push(r);
+  }
+
+  const localFaces = [];
+  for (let k = 0; k < rings.length - 1; k++) {
+    const prev = rings[k];
+    const curr = rings[k + 1];
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      localFaces.push({ indices: [prev[i], prev[j], curr[j], curr[i]], material, color });
+    }
+  }
+
+  const centerLow = localVerts.length;
+  localVerts.push(add(centroid, scaleVec(normal, zLow)));
+  const centerHigh = localVerts.length;
+  localVerts.push(add(centroid, scaleVec(normal, zHigh)));
+
+  const rFirst = rings[0];
+  const rLast = rings[rings.length - 1];
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    localFaces.push({ indices: [centerLow, rFirst[j], rFirst[i]], material, color });
+    localFaces.push({ indices: [centerHigh, rLast[i], rLast[j]], material, color });
+  }
+
+  return { vertices: localVerts, faces: localFaces };
+}
+
+/**
+ * Build a self-contained closed watertight pyramid/spire on a face
+ * supporting outset, baseScale, roll, twist, steps, Chaikin round, and tip bevel.
+ */
+function buildDetachedPyramid(
+  globalVertices,
+  ring,
+  {
+    height = 0.3,
+    baseScale = 1.0,
+    outset = 0,
+    rollRad = 0,
+    twistRad = 0,
+    steps,
+    round = 0,
+    bevel = 0,
+    bevelSteps = 4,
+    material,
+    color,
+  }
+) {
+  if (Math.abs(height) < 1e-5) return null;
+  const centroid = computePolygonCentroid(globalVertices, ring);
+  const normal = computePolygonNormal(globalVertices, ring);
+  let baseOffsets = ring.map((idx) => sub(globalVertices[idx], centroid));
+  if (Math.abs(rollRad) > 1e-6) {
+    baseOffsets = baseOffsets.map((off) => rotateAroundAxis(off, normal, rollRad));
+  }
+  if (round > 0) {
+    baseOffsets = chaikinSubdivide(baseOffsets, round);
+  }
+  const n = baseOffsets.length;
+  const dir = height >= 0 ? 1 : -1;
+  const H = Math.abs(height);
+  const numSteps = Math.max(
+    1,
+    Math.min(
+      48,
+      Math.round(
+        steps ?? (Math.abs(twistRad) > 1e-4 ? Math.max(4, Math.ceil((Math.abs(twistRad) * 180) / Math.PI / 15)) : 1)
+      )
+    )
+  );
+
+  const rZ = bevel > 0 ? Math.min(bevel, H * 0.45) : 0;
+  const tBevel = rZ > 1e-6 ? 1 - rZ / H : 1;
+
+  const samples = [];
+  if (rZ > 1e-6) {
+    // Tapered body up to tBevel
+    for (let k = 0; k <= numSteps; k++) {
+      const t = (k / numSteps) * tBevel;
+      samples.push({
+        z: outset + dir * H * t,
+        s: Math.max(0.01, baseScale * (1 - t)),
+        ang: twistRad * t,
+      });
+    }
+    // Rounded dome tip from tBevel to apex
+    const sAtB = baseScale * (1 - tBevel);
+    for (let k = 1; k < bevelSteps; k++) {
+      const phi = (k / bevelSteps) * (Math.PI / 2);
+      const t = tBevel + (1 - tBevel) * Math.sin(phi);
+      samples.push({
+        z: outset + dir * (H * tBevel + rZ * Math.sin(phi)),
+        s: Math.max(0.005, sAtB * Math.cos(phi)),
+        ang: twistRad * t,
+      });
+    }
+  } else {
+    for (let k = 0; k < numSteps; k++) {
+      const t = k / numSteps;
+      samples.push({
+        z: outset + dir * H * t,
+        s: Math.max(0.01, baseScale * (1 - t)),
+        ang: twistRad * t,
+      });
+    }
+  }
+
+  const localVerts = [];
+  const rings = [];
+  for (const sample of samples) {
+    const center = add(centroid, scaleVec(normal, sample.z));
+    const r = [];
+    for (let i = 0; i < n; i++) {
+      const rot = rotateAroundAxis(baseOffsets[i], normal, sample.ang);
+      r.push(localVerts.length);
+      localVerts.push(add(center, scaleVec(rot, sample.s)));
+    }
+    rings.push(r);
+  }
+
+  const centerBase = localVerts.length;
+  localVerts.push(add(centroid, scaleVec(normal, outset)));
+  const apexIdx = localVerts.length;
+  localVerts.push(add(centroid, scaleVec(normal, outset + height)));
+
+  const localFaces = [];
+  const r0 = rings[0];
+  const rLast = rings[rings.length - 1];
+
+  if (dir > 0) {
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      localFaces.push({ indices: [centerBase, r0[j], r0[i]], material, color });
+    }
+    for (let k = 0; k < rings.length - 1; k++) {
+      const prev = rings[k];
+      const curr = rings[k + 1];
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        localFaces.push({ indices: [prev[i], prev[j], curr[j], curr[i]], material, color });
+      }
+    }
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      localFaces.push({ indices: [rLast[i], rLast[j], apexIdx], material, color });
+    }
+  } else {
+    // Inverted pyramid (height < 0): flip winding to keep outward normals
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      localFaces.push({ indices: [centerBase, r0[i], r0[j]], material, color });
+    }
+    for (let k = 0; k < rings.length - 1; k++) {
+      const prev = rings[k];
+      const curr = rings[k + 1];
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        localFaces.push({ indices: [prev[j], prev[i], curr[i], curr[j]], material, color });
+      }
+    }
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      localFaces.push({ indices: [rLast[j], rLast[i], apexIdx], material, color });
     }
   }
 
