@@ -226,26 +226,63 @@ export class PolyViewer {
       this.modelGroup.add(edgeGroup);
     }
 
-    // 3. Vertex spheres
-    if (!program.hideVertices && program.vertexRule) {
-      const { scope, radius, segments, color } = program.vertexRule;
-      const verts = scope === 'all' ? meshData.vertices : meshData.baseVertices;
+    // 3. Sculpted vertex solids (sphere, tangent frame/extrude/pyramid) batched by material/color/shading
+    if (!program.hideVertices && meshData.vertexSolids && meshData.vertexSolids.length > 0) {
+      const useSmoothGlobal = this.smoothOverride !== null ? this.smoothOverride : Boolean(program.smooth);
+      const vertByMat = new Map();
+
+      for (const solid of meshData.vertexSolids) {
+        const smooth = useSmoothGlobal || Boolean(solid.smoothHint);
+        const tris = triangulateFaces(solid.vertices, solid.faces);
+        for (const t of tris) {
+          const key = `${t.material}__${t.color}__${smooth ? 1 : 0}`;
+          if (!vertByMat.has(key)) {
+            vertByMat.set(key, { material: t.material, color: t.color, smooth, positions: [] });
+          }
+          const arr = vertByMat.get(key).positions;
+          const va = solid.vertices[t.a];
+          const vb = solid.vertices[t.b];
+          const vc = solid.vertices[t.c];
+          arr.push(va[0], va[1], va[2], vb[0], vb[1], vb[2], vc[0], vc[1], vc[2]);
+        }
+      }
 
       const vertGroup = new THREE.Group();
-      vertGroup.name = 'VertexSpheres';
-      const sphereMat = new THREE.MeshStandardMaterial({
-        color: new THREE.Color(color),
-        roughness: 0.25,
-        metalness: 0.45,
-      });
-      sphereMat.name = 'VertexSphereMaterial';
-      const sphereGeom = new THREE.SphereGeometry(radius, segments, Math.max(6, Math.round(segments * 0.75)));
+      vertGroup.name = 'VertexSolids';
 
-      for (const v of verts) {
-        const mesh = new THREE.Mesh(sphereGeom, sphereMat);
-        mesh.position.set(v[0], v[1], v[2]);
+      for (const group of vertByMat.values()) {
+        const positions = new Float32Array(group.positions);
+        let geom = new THREE.BufferGeometry();
+        geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        if (group.smooth) {
+          geom = mergeVertices(geom, 1e-4);
+        }
+        geom.computeVertexNormals();
+
+        const vertMat = new THREE.MeshStandardMaterial({
+          color: new THREE.Color(group.color),
+          roughness: group.smooth ? 0.28 : 0.34,
+          metalness: 0.38,
+          flatShading: !group.smooth,
+        });
+        vertMat.name = group.material;
+
+        const mesh = new THREE.Mesh(geom, vertMat);
+        mesh.name = group.material;
         vertGroup.add(mesh);
+
+        const wireMat = new THREE.MeshBasicMaterial({
+          color: '#0f172a',
+          wireframe: true,
+          transparent: true,
+          opacity: 0.25,
+        });
+        const wireMesh = new THREE.Mesh(geom, wireMat);
+        wireMesh.userData.isWireOverlay = true;
+        wireMesh.visible = this.wireframeOverlay;
+        vertGroup.add(wireMesh);
       }
+
       this.modelGroup.add(vertGroup);
     }
   }

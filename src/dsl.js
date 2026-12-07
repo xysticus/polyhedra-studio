@@ -4,6 +4,32 @@
 
 export const PRESETS = [
   {
+    id: 'sculpted_vertices_catalan',
+    label: 'Sommets sculptés par type (Catalan 3 vs 5)',
+    code: `# Triacontaèdre rhombique (Catalan) : 2 types de sommets (degré 3 et degré 5)
+# Sommets de degré 5 = rosaces percées + pointes | Degré 3 = boutons chanfreinés
+base: RhombicTriacontahedron
+smooth
+
+face(4) {
+  color(#1e293b)
+  frame(thickness: 0.08, outset: 0.01, ratio: 0.28, bevel: 0.015, innerColor: #0f172a)
+}
+
+edges {
+  tube(radius: 0.016, segments: 10, color: #64748b)
+}
+
+vertices(5) {
+  frame(radius: 0.16, thickness: 0.06, outset: 0.04, ratio: 0.38, round: 2, roundSize: 0.4, bevel: 0.012, color: #f59e0b)
+  pyramid(radius: 0.08, height: 0.16, outset: 0.03, twist: 36, steps: 6, bevel: 0.02, color: #fde047)
+}
+
+vertices(3) {
+  extrude(radius: 0.10, height: 0.07, scale: 0.85, outset: 0.01, round: 2, roundSize: 0.35, bevel: 0.014, color: #38bdf8)
+}`,
+  },
+  {
     id: 'sculpted_edges_prism',
     label: 'Arêtes sculptées torsadées (prism + arc)',
     code: `# Dodécaèdre ouvert : arêtes carrées torsadées en arches + nœuds sphériques
@@ -268,7 +294,7 @@ export function parseDSL(source) {
     smooth: false,
     faceRules: [],
     edgeRules: [],
-    vertexRule: null,
+    vertexRules: [],
   };
 
   // Strip comments (# not followed by a hex color, or //)
@@ -396,20 +422,19 @@ export function parseDSL(source) {
       continue;
     }
 
-    // vertices or vertices(all) { ... }
-    const vertMatch = rest.match(/^vertices(?:\s*\(\s*(base|all)\s*\))?/i);
+    // vertices, vertices(*), vertices(base), vertices(all), vertices(5), vertices(3, 4, 4, 5)
+    const vertMatch = rest.match(/^vertices(?:\s*\(([^)]*)\))?/i);
     if (vertMatch) {
       pos += vertMatch[0].length;
       const body = readBlock();
-      const ops = parseOps(body);
-      const sphereOp = ops.find((o) => o.type === 'sphere') || { type: 'sphere', radius: 0.045, segments: 14 };
-      const colorOp = ops.find((o) => o.type === 'color');
-      program.vertexRule = {
-        scope: (vertMatch[1] || 'base').toLowerCase(),
-        radius: sphereOp.radius ?? 0.045,
-        segments: Math.max(6, Math.min(32, Math.round(sphereOp.segments ?? 14))),
-        color: sphereOp.color || colorOp?.value || '#fbbf24',
-      };
+      const selector = parseVertexSelector(vertMatch[1] || '');
+      const rawOps = parseOps(body);
+      const hidden = rawOps.some((o) => o.type === 'hide');
+      program.vertexRules.push({
+        ...selector,
+        hidden,
+        ops: rawOps.filter((o) => o.type !== 'hide'),
+      });
       continue;
     }
 
@@ -453,6 +478,8 @@ function parseOps(block) {
     } else if (name === 'extrude') {
       pushOp({
         type: 'extrude',
+        radius: named.radius !== undefined ? toNum(named.radius, undefined) : undefined,
+        sides: named.sides !== undefined ? Math.max(3, Math.min(32, Math.round(toNum(named.sides, 6)))) : undefined,
         height: toNum(named.height ?? positional[0], 0.2),
         scale: toNum(named.scale ?? positional[1], 1.0),
         baseScale: toNum(named.baseScale ?? named.base_scale, 1.0),
@@ -471,6 +498,8 @@ function parseOps(block) {
     } else if (name === 'twist') {
       pushOp({
         type: 'twist',
+        radius: named.radius !== undefined ? toNum(named.radius, undefined) : undefined,
+        sides: named.sides !== undefined ? Math.max(3, Math.min(32, Math.round(toNum(named.sides, 6)))) : undefined,
         twist: toNum(named.angle ?? named.twist ?? positional[0], 30),
         height: toNum(named.height ?? positional[1], 0.25),
         scale: toNum(named.scale ?? positional[2], 0.7),
@@ -503,6 +532,8 @@ function parseOps(block) {
     } else if (name === 'pyramid' || name === 'stellate') {
       pushOp({
         type: 'pyramid',
+        radius: named.radius !== undefined ? toNum(named.radius, undefined) : undefined,
+        sides: named.sides !== undefined ? Math.max(3, Math.min(32, Math.round(toNum(named.sides, 6)))) : undefined,
         height: toNum(named.height ?? positional[0], 0.3),
         baseScale: toNum(named.baseScale ?? named.base_scale ?? named.scale, 1.0),
         outset: toNum(named.outset, 0),
@@ -519,6 +550,8 @@ function parseOps(block) {
       const twistVal = toNum(named.twist, 0);
       pushOp({
         type: 'frame',
+        radius: named.radius !== undefined ? toNum(named.radius, undefined) : undefined,
+        sides: named.sides !== undefined ? Math.max(3, Math.min(32, Math.round(toNum(named.sides, 6)))) : undefined,
         thickness: toNum(named.thickness ?? positional[0], 0.12),
         ratio: toNum(named.ratio ?? positional[1], 0.32),
         outset: toNum(named.outset ?? positional[2], undefined),
@@ -605,7 +638,18 @@ function parseOps(block) {
       pushOp({
         type: 'sphere',
         radius: toNum(named.radius ?? positional[0], 0.045),
-        segments: toNum(named.segments ?? positional[1], 14),
+        segments: Math.max(6, Math.min(32, Math.round(toNum(named.segments ?? positional[1], 14)))),
+        stretch: clampVal(toNum(named.stretch, 1.0), 0.25, 3.0),
+        outset: toNum(named.outset, 0),
+        color: named.color,
+      });
+    } else if (name === 'corners' || name === 'nodes') {
+      pushOp({
+        type: 'corners',
+        radius: toNum(named.radius ?? positional[0], 0.032),
+        segments: Math.max(6, Math.min(28, Math.round(toNum(named.segments ?? positional[1], 12)))),
+        stretch: clampVal(toNum(named.stretch, 1.0), 0.25, 3.0),
+        outset: toNum(named.outset, 0),
         color: named.color,
       });
     } else {
@@ -701,6 +745,49 @@ function parseEdgeSelector(raw) {
   }
 
   return { scope, faceSides, lengthClass, specificity };
+}
+
+function parseVertexSelector(raw) {
+  const trimmed = (raw || '').trim();
+  if (!trimmed || trimmed === '*' || /^base$/i.test(trimmed)) {
+    return { scope: 'base', degree: null, faceSides: null, specificity: 0 };
+  }
+  if (/^all$/i.test(trimmed)) {
+    return { scope: 'all', degree: null, faceSides: null, specificity: 0 };
+  }
+
+  const { positional, named } = parseArgs(trimmed);
+  let scope = 'base';
+  let degree = null;
+
+  if (named.deg !== undefined || named.degree !== undefined) {
+    const d = Math.round(toNum(named.deg ?? named.degree, 0));
+    if (d >= 3) degree = d;
+  }
+
+  const nums = [];
+  for (const tok of positional) {
+    const s = String(tok).trim().toLowerCase();
+    if (s === 'all') scope = 'all';
+    else if (s === 'base' || s === '*') continue;
+    else if (/^\d+$/.test(s)) nums.push(parseInt(s, 10));
+    else throw new Error(`Sélecteur vertices() invalide : "${tok}"`);
+  }
+
+  let faceSides = null;
+  let specificity = 0;
+
+  if (nums.length === 1) {
+    degree = nums[0];
+    specificity = 1;
+  } else if (nums.length >= 2) {
+    faceSides = [...nums].sort((a, b) => a - b);
+    specificity = 2;
+  } else if (degree !== null) {
+    specificity = 1;
+  }
+
+  return { scope, degree, faceSides, specificity };
 }
 
 function clampVal(v, lo, hi) {

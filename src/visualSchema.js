@@ -190,6 +190,25 @@ export const FACE_OP_SCHEMAS = {
       { key: 'bevelSteps', label: 'Finesse pointe', type: 'range', min: 2, max: 12, step: 1, default: 4, group: 'transform' },
     ],
   },
+  corners: {
+    label: 'Sommets de face (corners)',
+    badge: '⚪',
+    defaults: () => ({
+      type: 'corners',
+      radius: 0.032,
+      segments: 12,
+      stretch: 1.0,
+      outset: 0,
+      color: undefined,
+    }),
+    fields: [
+      { key: 'radius', label: 'Rayon', type: 'range', min: 0.006, max: 0.12, step: 0.002, default: 0.032 },
+      { key: 'outset', label: 'Décalage (outset)', type: 'range', min: -0.1, max: 0.25, step: 0.005, default: 0 },
+      { key: 'stretch', label: 'Allongement', type: 'range', min: 0.3, max: 2.5, step: 0.05, default: 1.0 },
+      { key: 'segments', label: 'Finesse', type: 'range', min: 6, max: 24, step: 1, default: 12 },
+      { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#fde047' },
+    ],
+  },
   open: {
     label: 'Ouvrir / Supprimer (open)',
     badge: '✂️',
@@ -328,6 +347,25 @@ export const EDGE_OP_SCHEMAS = {
     defaults: () => ({ type: 'color', value: '#f59e0b' }),
     fields: [{ key: 'value', label: 'Couleur', type: 'color' }],
   },
+  corners: {
+    label: 'Sommets de face (corners)',
+    badge: '⚪',
+    defaults: () => ({
+      type: 'corners',
+      radius: 0.032,
+      segments: 12,
+      stretch: 1.0,
+      outset: 0,
+      color: undefined,
+    }),
+    fields: [
+      { key: 'radius', label: 'Rayon', type: 'range', min: 0.006, max: 0.12, step: 0.002, default: 0.032 },
+      { key: 'outset', label: 'Décalage (outset)', type: 'range', min: -0.1, max: 0.25, step: 0.005, default: 0 },
+      { key: 'stretch', label: 'Allongement', type: 'range', min: 0.3, max: 2.5, step: 0.05, default: 1.0 },
+      { key: 'segments', label: 'Finesse', type: 'range', min: 6, max: 24, step: 1, default: 12 },
+      { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#fde047' },
+    ],
+  },
   open: {
     label: 'Masquer arêtes (none)',
     badge: '🚫',
@@ -336,21 +374,98 @@ export const EDGE_OP_SCHEMAS = {
   },
 };
 
-export const VERTEX_FIELDS = [
-  {
-    key: 'scope',
-    label: 'Portée',
-    type: 'select',
-    options: [
-      { value: 'base', label: 'Sommets de base' },
-      { value: 'all', label: 'Tous les sommets' },
-    ],
-    default: 'base',
-  },
-  { key: 'radius', label: 'Rayon', type: 'range', min: 0.008, max: 0.18, step: 0.002, default: 0.045 },
-  { key: 'segments', label: 'Finesse', type: 'range', min: 6, max: 32, step: 1, default: 14 },
-  { key: 'color', label: 'Couleur', type: 'color', default: '#fbbf24' },
+const VERTEX_TANGENT_PREFIX_FIELDS = [
+  { key: 'radius', label: 'Rayon sommet', type: 'range', min: 0.02, max: 0.35, step: 0.005, default: 0.12 },
+  { key: 'sides', label: 'Côtés (auto=degré)', type: 'range', min: 3, max: 24, step: 1, optional: true, default: 5 },
 ];
+
+export const VERTEX_OP_SCHEMAS = {
+  sphere: {
+    label: 'Sphère / Perle (sphere)',
+    badge: '🟡',
+    defaults: () => ({
+      type: 'sphere',
+      radius: 0.045,
+      segments: 14,
+      stretch: 1.0,
+      outset: 0,
+      color: '#fbbf24',
+    }),
+    fields: [
+      { key: 'radius', label: 'Rayon', type: 'range', min: 0.008, max: 0.2, step: 0.002, default: 0.045 },
+      { key: 'segments', label: 'Finesse', type: 'range', min: 6, max: 32, step: 1, default: 14 },
+      { key: 'stretch', label: 'Allongement radial', type: 'range', min: 0.3, max: 2.5, step: 0.05, default: 1.0 },
+      { key: 'outset', label: 'Décalage radial', type: 'range', min: -0.1, max: 0.25, step: 0.005, default: 0 },
+      { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#fbbf24' },
+    ],
+  },
+  frame: {
+    label: 'Rosace / Cadre (frame)',
+    badge: '🪟',
+    defaults: () => ({
+      ...FACE_OP_SCHEMAS.frame.defaults(),
+      radius: 0.14,
+      sides: undefined,
+      thickness: 0.06,
+      outset: 0.03,
+      color: '#f59e0b',
+    }),
+    fields: [...VERTEX_TANGENT_PREFIX_FIELDS, ...FACE_OP_SCHEMAS.frame.fields],
+  },
+  extrude: {
+    label: 'Plot / Bouton (extrude)',
+    badge: '⬆️',
+    defaults: () => ({
+      ...FACE_OP_SCHEMAS.extrude.defaults(),
+      radius: 0.1,
+      sides: undefined,
+      height: 0.07,
+      scale: 0.85,
+      outset: 0.01,
+      bevel: 0.012,
+      color: '#38bdf8',
+    }),
+    fields: [...VERTEX_TANGENT_PREFIX_FIELDS, ...FACE_OP_SCHEMAS.extrude.fields],
+  },
+  pyramid: {
+    label: 'Pointe / Clou (pyramid)',
+    badge: '🔺',
+    defaults: () => ({
+      ...FACE_OP_SCHEMAS.pyramid.defaults(),
+      radius: 0.09,
+      sides: undefined,
+      height: 0.16,
+      outset: 0.01,
+      color: '#fde047',
+    }),
+    fields: [...VERTEX_TANGENT_PREFIX_FIELDS, ...FACE_OP_SCHEMAS.pyramid.fields],
+  },
+  twist: {
+    label: 'Vrille (twist)',
+    badge: '🌀',
+    defaults: () => ({
+      ...FACE_OP_SCHEMAS.twist.defaults(),
+      radius: 0.1,
+      sides: undefined,
+      height: 0.14,
+      scale: 0.65,
+      color: '#a78bfa',
+    }),
+    fields: [...VERTEX_TANGENT_PREFIX_FIELDS, ...FACE_OP_SCHEMAS.twist.fields],
+  },
+  color: {
+    label: 'Couleur',
+    badge: '🎨',
+    defaults: () => ({ type: 'color', value: '#fbbf24' }),
+    fields: [{ key: 'value', label: 'Couleur', type: 'color' }],
+  },
+  open: {
+    label: 'Masquer sommets (none)',
+    badge: '🚫',
+    defaults: () => ({ type: 'open' }),
+    fields: [],
+  },
+};
 
 function fmtNum(v) {
   if (typeof v !== 'number' || Number.isNaN(v)) return '0';
@@ -378,8 +493,22 @@ function serializeFaceOp(op) {
     args.push(...h);
     return `inset(${formatArgs(args)})`;
   }
+  if (op.type === 'corners') {
+    const args = [
+      ['radius', op.radius],
+      ['segments', op.segments],
+    ];
+    if (op.outset) args.push(['outset', op.outset]);
+    if (op.stretch !== undefined && op.stretch !== 1) args.push(['stretch', op.stretch]);
+    if (op.color) args.push(['color', op.color]);
+    args.push(...h);
+    return `corners(${formatArgs(args)})`;
+  }
   if (op.type === 'pyramid') {
-    const args = [['height', op.height]];
+    const args = [];
+    if (op.radius !== undefined) args.push(['radius', op.radius]);
+    if (op.sides !== undefined) args.push(['sides', op.sides]);
+    args.push(['height', op.height]);
     if (op.baseScale !== undefined && op.baseScale !== 1) args.push(['baseScale', op.baseScale]);
     if (op.outset) args.push(['outset', op.outset]);
     if (op.roll) args.push(['roll', op.roll]);
@@ -395,14 +524,14 @@ function serializeFaceOp(op) {
     }
     if (op.color) args.push(['color', op.color]);
     args.push(...h);
-    if (args.length === 1) return `pyramid(${fmtNum(op.height)})`;
+    if (args.length === 1 && args[0][0] === 'height') return `pyramid(${fmtNum(op.height)})`;
     return `pyramid(${formatArgs(args)})`;
   }
   if (op.type === 'extrude' || op.type === 'twist') {
-    const args = [
-      ['height', op.height],
-      ['scale', op.scale],
-    ];
+    const args = [];
+    if (op.radius !== undefined) args.push(['radius', op.radius]);
+    if (op.sides !== undefined) args.push(['sides', op.sides]);
+    args.push(['height', op.height], ['scale', op.scale]);
     if (op.baseScale !== undefined && op.baseScale !== 1) args.push(['baseScale', op.baseScale]);
     if (op.outset) args.push(['outset', op.outset]);
     if (op.roll) args.push(['roll', op.roll]);
@@ -437,10 +566,10 @@ function serializeFaceOp(op) {
     return `hollow(${formatArgs(args)})`;
   }
   if (op.type === 'frame') {
-    const args = [
-      ['thickness', op.thickness],
-      ['outset', op.outset],
-    ];
+    const args = [];
+    if (op.radius !== undefined) args.push(['radius', op.radius]);
+    if (op.sides !== undefined) args.push(['sides', op.sides]);
+    args.push(['thickness', op.thickness], ['outset', op.outset]);
     if (op.holeScale !== undefined) {
       args.push(['holeScale', op.holeScale]);
     } else {
@@ -543,6 +672,23 @@ function serializeEdgeOp(op) {
   return '';
 }
 
+function serializeVertexOp(op) {
+  const h = op.hidden ? [['hidden', 1]] : [];
+  if (op.type === 'sphere') {
+    const args = [
+      ['radius', op.radius],
+      ['segments', op.segments],
+    ];
+    if (op.stretch !== undefined && op.stretch !== 1) args.push(['stretch', op.stretch]);
+    if (op.outset) args.push(['outset', op.outset]);
+    if (op.color) args.push(['color', op.color]);
+    args.push(...h);
+    return `sphere(${formatArgs(args)})`;
+  }
+  if (op.type === 'open') return op.hidden ? `none(hidden: 1)` : `none()`;
+  return serializeFaceOp(op);
+}
+
 export function formatEdgeSelector(rule) {
   const parts = [];
   if (rule.scope === 'all') parts.push('all');
@@ -553,6 +699,17 @@ export function formatEdgeSelector(rule) {
     parts.push(`len: ${rule.lengthClass}`);
   }
   return parts.length > 0 ? `edges(${parts.join(', ')})` : 'edges';
+}
+
+export function formatVertexSelector(rule) {
+  if (rule.scope === 'all') return 'vertices(all)';
+  if (rule.faceSides && rule.faceSides.length > 0) {
+    return `vertices(${rule.faceSides.join(', ')})`;
+  }
+  if (rule.degree !== null && rule.degree !== undefined) {
+    return `vertices(${rule.degree})`;
+  }
+  return 'vertices';
 }
 
 export function serializeProgramToDSL(program) {
@@ -586,18 +743,14 @@ export function serializeProgramToDSL(program) {
     lines.push('}');
   }
 
-  if (program.vertexRule) {
-    const vr = program.vertexRule;
-    const header = vr.scope === 'all' ? 'vertices(all)' : 'vertices';
+  for (const vr of program.vertexRules || []) {
     lines.push('');
-    lines.push(`${header} {`);
-    lines.push(
-      `  sphere(${formatArgs([
-        ['radius', vr.radius],
-        ['segments', vr.segments],
-        ['color', vr.color],
-      ])})`
-    );
+    lines.push(`${formatVertexSelector(vr)} {`);
+    if (vr.hidden) lines.push('  hide()');
+    for (const op of vr.ops || []) {
+      const s = serializeVertexOp(op);
+      if (s) lines.push(`  ${s}`);
+    }
     lines.push('}');
   }
 

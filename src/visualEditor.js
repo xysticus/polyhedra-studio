@@ -6,8 +6,9 @@
 import {
   EDGE_OP_SCHEMAS,
   FACE_OP_SCHEMAS,
-  VERTEX_FIELDS,
+  VERTEX_OP_SCHEMAS,
   formatEdgeSelector,
+  formatVertexSelector,
 } from './visualSchema.js';
 
 const FACE_NAMES = {
@@ -395,47 +396,126 @@ export class VisualEditor {
   }
 
   _buildVerticesSection() {
-    const active = Boolean(this.program.vertexRule);
-    const { details, body } = this._makeSection('sec:vertices', 'Sommets', active ? 'ON' : 'OFF', 'hideVertices');
+    const rules = this.program.vertexRules || [];
+    const { details, body } = this._makeSection('sec:vertices', 'Sommets', `${rules.length} règle(s)`, 'hideVertices');
 
-    const card = document.createElement('div');
-    card.className = `ve-rule-card${active ? '' : ' is-off'}`;
+    rules.forEach((rule, ruleIdx) => {
+      const isHidden = Boolean(rule.hidden);
+      const card = document.createElement('div');
+      card.className = `ve-rule-card${isHidden ? ' is-hidden-item' : ''}`;
 
-    const header = document.createElement('div');
-    header.className = 've-rule-header';
+      const header = document.createElement('div');
+      header.className = 've-rule-header';
 
-    const toggleLabel = document.createElement('label');
-    toggleLabel.className = 've-rule-title';
-    const cb = document.createElement('input');
-    cb.type = 'checkbox';
-    cb.checked = active;
-    cb.addEventListener('change', () => {
-      if (cb.checked) {
-        this.program.vertexRule = {
-          scope: 'base',
-          radius: 0.045,
-          segments: 14,
-          color: '#fbbf24',
-        };
-      } else {
-        this.program.vertexRule = null;
-      }
-      this._emit(true);
+      const title = document.createElement('span');
+      title.className = 've-rule-title';
+      title.textContent = formatVertexSelector(rule);
+
+      const actions = document.createElement('span');
+      actions.className = 've-op-actions';
+
+      const eyeBtn = this._makeEyeButton(isHidden, formatVertexSelector(rule), () => {
+        rule.hidden = !rule.hidden;
+        this._emit(true);
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 've-icon-btn danger';
+      delBtn.title = 'Supprimer cette règle de sommets';
+      delBtn.textContent = '✕';
+      delBtn.addEventListener('click', () => {
+        this.program.vertexRules.splice(ruleIdx, 1);
+        this._emit(true);
+      });
+
+      actions.append(eyeBtn, delBtn);
+      header.append(title, actions);
+      card.appendChild(header);
+
+      const stack = document.createElement('div');
+      stack.className = 've-op-stack';
+
+      rule.ops.forEach((op, opIdx) => {
+        stack.appendChild(
+          this._buildOpCard({
+            op,
+            opIdx,
+            opsArray: rule.ops,
+            schemas: VERTEX_OP_SCHEMAS,
+            cardKey: `vertex:${ruleIdx}:${opIdx}:${op.type}`,
+          })
+        );
+      });
+
+      card.appendChild(stack);
+      card.appendChild(this._buildAddOpRow(rule.ops, VERTEX_OP_SCHEMAS, '+ Ajouter opération de sommet…'));
+      body.appendChild(card);
     });
-    toggleLabel.append(cb, document.createTextNode('Sphères aux sommets (vertices)'));
-    header.appendChild(toggleLabel);
-    card.appendChild(header);
 
-    if (this.program.vertexRule) {
-      const fieldsWrap = document.createElement('div');
-      fieldsWrap.className = 've-fields';
-      for (const field of VERTEX_FIELDS) {
-        fieldsWrap.appendChild(this._buildFieldRow(this.program.vertexRule, field));
+    const addRow = document.createElement('div');
+    addRow.className = 've-add-row';
+    const sel = document.createElement('select');
+    sel.className = 've-add-select';
+
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = '+ Ajouter une règle de sommets…';
+    sel.appendChild(placeholder);
+
+    const choices = [
+      {
+        label: 'Tous les sommets de base — vertices',
+        rule: { scope: 'base', degree: null, faceSides: null, specificity: 0 },
+      },
+    ];
+
+    for (const vt of this.summary?.vertexTypes || []) {
+      if (vt.needsFaceConfig) {
+        choices.push({
+          label: `${vt.count}× vertices(${vt.faceSides.join(', ')}) [degré ${vt.degree}]`,
+          rule: {
+            scope: 'base',
+            degree: null,
+            faceSides: [...vt.faceSides],
+            specificity: 2,
+          },
+        });
+      } else {
+        choices.push({
+          label: `${vt.count}× vertices(${vt.degree}) [faces ${vt.faceSides.join(',')}]`,
+          rule: {
+            scope: 'base',
+            degree: vt.degree,
+            faceSides: null,
+            specificity: 1,
+          },
+        });
       }
-      card.appendChild(fieldsWrap);
     }
 
-    body.appendChild(card);
+    choices.forEach((ch, idx) => {
+      const opt = document.createElement('option');
+      opt.value = String(idx);
+      opt.textContent = ch.label;
+      sel.appendChild(opt);
+    });
+
+    sel.addEventListener('change', () => {
+      if (sel.value === '') return;
+      const chosen = choices[Number(sel.value)];
+      if (!chosen) return;
+      this.program.vertexRules.push({
+        ...chosen.rule,
+        hidden: false,
+        ops: [VERTEX_OP_SCHEMAS.sphere.defaults()],
+      });
+      this._emit(true);
+    });
+
+    addRow.appendChild(sel);
+    body.appendChild(addRow);
+
     return details;
   }
 

@@ -92,6 +92,7 @@ face(5) {         # face(3), face(4), face(*)
   extrude(height: 0.3, scale: 0.6, twist: 30, steps: 8)
   hollow(ratio: 0.2, depth: 0.15, scale: 0.85)
   pyramid(0.25)
+  corners(radius: 0.032, outset: 0, color: #fde047)
   open()          # supprime le capuchon
 }
 
@@ -104,8 +105,11 @@ edges {           # ou edges(5, 6), edges(5, *), edges(len: 1), edges(all)
   none()          # masque ce type d'arête
 }
 
-vertices {        # ou vertices(all)
-  sphere(radius: 0.045, segments: 14, color: #fbbf24)
+vertices {        # ou vertices(3), vertices(5), vertices(3, 4, 4, 5)
+  sphere(radius: 0.045, segments: 14, stretch: 1.0, outset: 0, color: #fbbf24)
+  frame(radius: 0.14, thickness: 0.06, ratio: 0.35, round: 2, bevel: 0.012, color: #f59e0b)
+  extrude(radius: 0.10, height: 0.07, scale: 0.85, bevel: 0.012, color: #38bdf8)
+  pyramid(radius: 0.09, height: 0.16, twist: 36, bevel: 0.02, color: #fde047)
 }</pre>
         </details>
       </aside>

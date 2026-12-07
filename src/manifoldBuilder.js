@@ -74,15 +74,12 @@ export async function buildWatertightManifold(meshData, program, { scaleMM = 40 
       }
     }
 
-    // 3. Vertex spheres
-    if (!program.hideVertices && program.vertexRule) {
-      const { scope, radius, segments } = program.vertexRule;
-      const verts = scope === 'all' ? meshData.vertices : meshData.baseVertices;
-      const unitSphere = Manifold.sphere(radius, segments);
-      for (const v of verts) {
-        parts.push(unitSphere.translate([v[0], v[1], v[2]]));
+    // 3. Sculpted vertex solids (sphere, tangent frame/extrude/pyramid)
+    if (!program.hideVertices && meshData.vertexSolids && meshData.vertexSolids.length > 0) {
+      for (const solid of meshData.vertexSolids) {
+        const solidManifold = solidToManifold(Manifold, Mesh, solid);
+        if (solidManifold) parts.push(solidManifold);
       }
-      unitSphere.delete();
     }
 
     if (parts.length === 0) {

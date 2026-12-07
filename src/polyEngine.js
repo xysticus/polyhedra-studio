@@ -221,7 +221,82 @@ export function extractEdgeTopology(vertices, faces) {
 }
 
 /**
- * Inspect face and edge types of a polyhedron.
+ * Extract topological metadata for each vertex:
+ * degree (valence), sorted incident face side counts, averaged outward normal,
+ * and a canonical tangent reference direction aligned with the first incident edge.
+ */
+export function extractVertexTopology(vertices, faces) {
+  const nVerts = vertices.length;
+  const incidentSides = Array.from({ length: nVerts }, () => []);
+  const neighbors = Array.from({ length: nVerts }, () => new Set());
+  const normalSums = Array.from({ length: nVerts }, () => [0, 0, 0]);
+
+  for (let fi = 0; fi < faces.length; fi++) {
+    const f = faces[fi];
+    const fn = f.length;
+    const fNorm = computePolygonNormal(vertices, f);
+    for (let i = 0; i < fn; i++) {
+      const vi = f[i];
+      const vNext = f[(i + 1) % fn];
+      const vPrev = f[(i - 1 + fn) % fn];
+      incidentSides[vi].push(fn);
+      neighbors[vi].add(vNext);
+      neighbors[vi].add(vPrev);
+      normalSums[vi][0] += fNorm[0];
+      normalSums[vi][1] += fNorm[1];
+      normalSums[vi][2] += fNorm[2];
+    }
+  }
+
+  const out = [];
+  for (let vi = 0; vi < nVerts; vi++) {
+    const v = vertices[vi];
+    let nx = normalSums[vi][0];
+    let ny = normalSums[vi][1];
+    let nz = normalSums[vi][2];
+    let nLen = Math.hypot(nx, ny, nz);
+    if (nLen < 1e-6) {
+      nx = v[0];
+      ny = v[1];
+      nz = v[2];
+      nLen = Math.hypot(nx, ny, nz) || 1;
+    }
+    const normal = [nx / nLen, ny / nLen, nz / nLen];
+
+    const nbrArr = [...neighbors[vi]];
+    const degree = nbrArr.length;
+    const faceSides = [...incidentSides[vi]].sort((a, b) => a - b);
+
+    let refDir = null;
+    if (nbrArr.length > 0) {
+      const nb = vertices[nbrArr[0]];
+      const d = sub(nb, v);
+      const proj = sub(d, scaleVec(normal, dot(d, normal)));
+      const pLen = Math.hypot(proj[0], proj[1], proj[2]);
+      if (pLen > 1e-5) refDir = scaleVec(proj, 1 / pLen);
+    }
+    if (!refDir) {
+      const ref = Math.abs(normal[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+      const u = cross(normal, ref);
+      const uLen = Math.hypot(u[0], u[1], u[2]) || 1;
+      refDir = scaleVec(u, 1 / uLen);
+    }
+
+    out.push({
+      index: vi,
+      pos: v,
+      degree,
+      faceSides,
+      normal,
+      refDir,
+    });
+  }
+
+  return out;
+}
+
+/**
+ * Inspect face, edge, and vertex types of a polyhedron.
  */
 export function summarizePolyhedron(poly) {
   const counts = new Map();
@@ -257,6 +332,35 @@ export function summarizePolyhedron(poly) {
       (a.lengthClass || 0) - (b.lengthClass || 0)
   );
 
+  const vertMeta = extractVertexTopology(poly.vertices, poly.faces);
+  const vertCounts = new Map();
+  const degreesSeen = new Map();
+  for (const vm of vertMeta) {
+    const fKey = vm.faceSides.join(',');
+    if (!degreesSeen.has(vm.degree)) degreesSeen.set(vm.degree, new Set());
+    degreesSeen.get(vm.degree).add(fKey);
+    const key = `${vm.degree}__${fKey}`;
+    const existing = vertCounts.get(key);
+    if (existing) {
+      existing.count++;
+    } else {
+      vertCounts.set(key, {
+        degree: vm.degree,
+        faceSides: vm.faceSides,
+        count: 1,
+      });
+    }
+  }
+  const vertexTypes = [...vertCounts.values()]
+    .map((vt) => ({
+      ...vt,
+      needsFaceConfig: (degreesSeen.get(vt.degree)?.size || 0) > 1,
+    }))
+    .sort(
+      (a, b) =>
+        a.degree - b.degree || a.faceSides.join(',').localeCompare(b.faceSides.join(','))
+    );
+
   return {
     name: poly.name,
     vertexCount: poly.vertices.length,
@@ -264,6 +368,7 @@ export function summarizePolyhedron(poly) {
     faceCount: poly.faces.length,
     faceTypes,
     edgeTypes,
+    vertexTypes,
     lengthClassCount,
   };
 }
@@ -291,6 +396,7 @@ export function buildPolyhedronMesh(basePoly, program) {
 
   const baseVertices = workingPoly.vertices.map((v) => [...v]);
   const baseEdgeTopo = extractEdgeTopology(workingPoly.vertices, workingPoly.faces);
+  const baseVertexTopo = extractVertexTopology(workingPoly.vertices, workingPoly.faces);
   const baseEdges = baseEdgeTopo.edges.map((e) => [e.a, e.b]);
 
   const vertices = workingPoly.vertices.map((v) => [...v]);
@@ -333,6 +439,24 @@ export function buildPolyhedronMesh(basePoly, program) {
         currentMat = op.value;
         continue;
       }
+      if (op.type === 'corners') {
+        const fNormal = computePolygonNormal(vertices, currentRing);
+        const col = op.color || currentColor;
+        for (const vi of currentRing) {
+          const solid = buildSphereSolid(vertices[vi], fNormal, {
+            radius: op.radius ?? 0.032,
+            segments: op.segments ?? 12,
+            stretch: op.stretch ?? 1.0,
+            outset: op.outset ?? 0,
+            material: `${currentMat}_corners`,
+            color: col,
+          });
+          if (solid) solids.push(solid);
+        }
+        hasDetachedSolid = true;
+        continue;
+      }
+
       if (op.type === 'frame') {
         const thickness = Math.max(0.005, op.thickness ?? 0.12);
         const outset = op.outset ?? thickness * 0.25;
@@ -565,6 +689,12 @@ export function buildPolyhedronMesh(basePoly, program) {
     vertices,
     outFaces
   );
+  const vertexSolids = buildVertexSolidsForProgram(
+    program,
+    baseVertexTopo,
+    vertices,
+    outFaces
+  );
 
   return {
     name: workingPoly.name,
@@ -572,6 +702,7 @@ export function buildPolyhedronMesh(basePoly, program) {
     faces: outFaces,
     solids,
     edgeSolids,
+    vertexSolids,
     baseVertices,
     baseEdges,
     allEdges,
@@ -1778,4 +1909,307 @@ export function buildEdgeRings(
   }
 
   return solids;
+}
+
+/**
+ * Build a closed watertight UV sphere / ellipsoid at `center` aligned with `normal`.
+ */
+export function buildSphereSolid(
+  center,
+  normal,
+  {
+    radius = 0.045,
+    segments = 14,
+    stretch = 1.0,
+    outset = 0,
+    material = 'vertex_sphere',
+    color = '#fbbf24',
+  } = {}
+) {
+  if (radius <= 1e-6) return null;
+  const nLen = Math.hypot(normal[0], normal[1], normal[2]) || 1;
+  const Tloc = scaleVec(normal, 1 / nLen);
+  const ref = Math.abs(Tloc[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+  const uRaw = cross(Tloc, ref);
+  const uLen = Math.hypot(uRaw[0], uRaw[1], uRaw[2]) || 1;
+  const Uloc = scaleVec(uRaw, 1 / uLen);
+  const Wloc = cross(Tloc, Uloc);
+
+  const pos = add(center, scaleVec(Tloc, outset));
+  const r = radius;
+  const rt = radius * stretch;
+  const lonSegs = Math.max(6, segments);
+  const latSegs = Math.max(4, Math.round(lonSegs * 0.65));
+
+  const verts = [];
+  const faces = [];
+
+  const southIdx = verts.length;
+  verts.push(sub(pos, scaleVec(Tloc, rt)));
+
+  const latRings = [];
+  for (let la = 1; la < latSegs; la++) {
+    const theta = (Math.PI * la) / latSegs;
+    const sinT = Math.sin(theta);
+    const cosT = Math.cos(theta);
+    const ring = [];
+    for (let lo = 0; lo < lonSegs; lo++) {
+      const phi = (2 * Math.PI * lo) / lonSegs;
+      const p = add(
+        pos,
+        add(
+          add(scaleVec(Uloc, r * sinT * Math.cos(phi)), scaleVec(Wloc, r * sinT * Math.sin(phi))),
+          scaleVec(Tloc, -rt * cosT)
+        )
+      );
+      ring.push(verts.length);
+      verts.push(p);
+    }
+    latRings.push(ring);
+  }
+
+  const northIdx = verts.length;
+  verts.push(add(pos, scaleVec(Tloc, rt)));
+
+  const firstRing = latRings[0];
+  for (let lo = 0; lo < lonSegs; lo++) {
+    const next = (lo + 1) % lonSegs;
+    faces.push({ indices: [southIdx, firstRing[next], firstRing[lo]], material, color });
+  }
+
+  for (let rIdx = 0; rIdx < latRings.length - 1; rIdx++) {
+    const r0 = latRings[rIdx];
+    const r1 = latRings[rIdx + 1];
+    for (let lo = 0; lo < lonSegs; lo++) {
+      const next = (lo + 1) % lonSegs;
+      faces.push({ indices: [r0[lo], r0[next], r1[next], r1[lo]], material, color });
+    }
+  }
+
+  const lastRing = latRings[latRings.length - 1];
+  for (let lo = 0; lo < lonSegs; lo++) {
+    const next = (lo + 1) % lonSegs;
+    faces.push({ indices: [northIdx, lastRing[lo], lastRing[next]], material, color });
+  }
+
+  return { vertices: verts, faces, smoothHint: true };
+}
+
+/**
+ * Build a virtual CCW polygon in the tangent plane at vertex `vPos`
+ * so all face generators (frame, extrude, twist, pyramid) can be reused directly!
+ */
+function buildVertexTangentRing(vPos, normal, refDir, { sides = 5, radius = 0.12 }) {
+  const n = Math.max(3, Math.round(sides));
+  const U = refDir;
+  const W = cross(normal, U);
+  const verts = [];
+  const ring = [];
+  for (let i = 0; i < n; i++) {
+    const ang = (2 * Math.PI * i) / n;
+    verts.push(
+      add(vPos, add(scaleVec(U, Math.cos(ang) * radius), scaleVec(W, Math.sin(ang) * radius)))
+    );
+    ring.push(i);
+  }
+  return { verts, ring };
+}
+
+function vertexMatchesRule(vm, rule) {
+  if (rule.faceSides !== null) {
+    if (vm.faceSides.length !== rule.faceSides.length) return false;
+    for (let i = 0; i < rule.faceSides.length; i++) {
+      if (vm.faceSides[i] !== rule.faceSides[i]) return false;
+    }
+  }
+  if (rule.degree !== null && vm.degree !== rule.degree) {
+    return false;
+  }
+  return true;
+}
+
+function selectMatchingVertexRules(vm, ruleList) {
+  let bestSpec = -1;
+  const best = [];
+  for (const r of ruleList) {
+    if (!vertexMatchesRule(vm, r)) continue;
+    if (r.specificity > bestSpec) {
+      bestSpec = r.specificity;
+      best.length = 0;
+      best.push(r);
+    } else if (r.specificity === bestSpec) {
+      best.push(r);
+    }
+  }
+  return best;
+}
+
+/**
+ * Evaluate program.vertexRules against base (or all) vertices and produce closed watertight solids
+ * reusing sphere + tangent-plane face generators (frame, extrude, twist, pyramid).
+ */
+function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFaces) {
+  if (program.hideVertices) return [];
+  const rules = program.vertexRules || [];
+  if (rules.length === 0) return [];
+
+  const baseRules = rules.filter((r) => r.scope !== 'all');
+  const allRules = rules.filter((r) => r.scope === 'all');
+  const vertexSolids = [];
+
+  const applyToVerts = (vertList, ruleList) => {
+    if (ruleList.length === 0) return;
+    for (const vm of vertList) {
+      const matched = selectMatchingVertexRules(vm, ruleList);
+      if (matched.length === 0) continue;
+
+      const activeMatched = matched.filter((r) => !r.hidden);
+      if (activeMatched.length === 0) continue;
+
+      const ops = activeMatched.flatMap((r) => r.ops);
+      const visibleOps = ops.filter((o) => !o.hidden);
+      if (visibleOps.some((o) => o.type === 'open')) continue;
+
+      let currentColor = '#fbbf24';
+      let currentMat = `vertex_d${vm.degree}`;
+      let generatedAny = false;
+      const hadGeomOp = ops.some((o) => o.type !== 'color' && o.type !== 'material');
+
+      for (const op of visibleOps) {
+        if (op.type === 'color') {
+          currentColor = op.value;
+          continue;
+        }
+        if (op.type === 'material') {
+          currentMat = op.value;
+          continue;
+        }
+
+        const color = op.color || currentColor;
+        const material = currentMat;
+
+        if (op.type === 'sphere') {
+          const solid = buildSphereSolid(vm.pos, vm.normal, {
+            radius: op.radius ?? 0.045,
+            segments: op.segments ?? 14,
+            stretch: op.stretch ?? 1.0,
+            outset: op.outset ?? 0,
+            material,
+            color,
+          });
+          if (solid) vertexSolids.push(solid);
+          generatedAny = true;
+        } else if (op.type === 'frame') {
+          const { verts, ring } = buildVertexTangentRing(vm.pos, vm.normal, vm.refDir, {
+            sides: op.sides ?? Math.max(3, vm.degree || 5),
+            radius: op.radius ?? 0.12,
+          });
+          const thickness = Math.max(0.005, op.thickness ?? 0.06);
+          const outset = op.outset ?? thickness * 0.5;
+          const ratio = clamp(op.ratio ?? 0.35, 0.05, 0.92);
+          const holeScale = op.holeScale !== undefined ? clamp(op.holeScale, 0.05, 0.95) : 1 - ratio;
+          const outerScale = op.scale ?? 1.0;
+          const backScale = op.backScale ?? outerScale;
+          const twistRad = ((op.twist ?? 0) * Math.PI) / 180;
+          const solid = buildThickPiercedFace(verts, ring, {
+            thickness,
+            outset,
+            outerScale,
+            backScale,
+            rollRad: ((op.roll ?? 0) * Math.PI) / 180,
+            holeScale,
+            holeSides: op.holeSides,
+            twistRad,
+            steps: Math.max(1, Math.min(48, Math.round(op.steps ?? (Math.abs(twistRad) > 1e-6 ? 8 : 1)))),
+            round: Math.max(0, Math.min(4, Math.round(op.round ?? 0))),
+            roundSize: clamp(op.roundSize ?? 1.0, 0.02, 1.0),
+            bevel: Math.max(0, op.bevel ?? 0),
+            bevelSteps: Math.max(1, Math.min(24, Math.round(op.bevelSteps ?? 6))),
+            holeTwistRad: ((op.holeTwist ?? 0) * Math.PI) / 180,
+            material,
+            color,
+            innerColor: op.innerColor || color,
+          });
+          if (solid) {
+            solid.smoothHint = (op.round ?? 0) >= 2 || (op.bevel ?? 0) > 0;
+            vertexSolids.push(solid);
+          }
+          generatedAny = true;
+        } else if (op.type === 'extrude' || op.type === 'twist') {
+          const { verts, ring } = buildVertexTangentRing(vm.pos, vm.normal, vm.refDir, {
+            sides: op.sides ?? Math.max(3, vm.degree || 5),
+            radius: op.radius ?? 0.1,
+          });
+          const twist = op.twist ?? op.angle ?? 0;
+          const solid = buildDetachedExtrude(verts, ring, {
+            height: op.height ?? 0.08,
+            scale: op.scale ?? 0.85,
+            baseScale: op.baseScale ?? 1.0,
+            outset: op.outset ?? 0,
+            rollRad: ((op.roll ?? 0) * Math.PI) / 180,
+            twistRad: (twist * Math.PI) / 180,
+            steps: Math.max(1, Math.min(48, Math.round(op.steps ?? (Math.abs(twist) > 0 ? 6 : 1)))),
+            round: Math.max(0, Math.min(3, Math.round(op.round ?? 0))),
+            roundSize: clamp(op.roundSize ?? 1.0, 0.02, 1.0),
+            bevel: Math.max(0, op.bevel ?? 0),
+            bevelSteps: Math.max(1, Math.min(16, Math.round(op.bevelSteps ?? 4))),
+            material,
+            color,
+          });
+          if (solid) {
+            solid.smoothHint = (op.round ?? 0) >= 2 || (op.bevel ?? 0) > 0;
+            vertexSolids.push(solid);
+          }
+          generatedAny = true;
+        } else if (op.type === 'pyramid' || op.type === 'stellate') {
+          const { verts, ring } = buildVertexTangentRing(vm.pos, vm.normal, vm.refDir, {
+            sides: op.sides ?? Math.max(3, vm.degree || 5),
+            radius: op.radius ?? 0.09,
+          });
+          const solid = buildDetachedPyramid(verts, ring, {
+            height: op.height ?? 0.16,
+            baseScale: op.baseScale ?? 1.0,
+            outset: op.outset ?? 0,
+            rollRad: ((op.roll ?? 0) * Math.PI) / 180,
+            twistRad: ((op.twist ?? 0) * Math.PI) / 180,
+            steps: op.steps,
+            round: Math.max(0, Math.min(3, Math.round(op.round ?? 0))),
+            roundSize: clamp(op.roundSize ?? 1.0, 0.02, 1.0),
+            bevel: Math.max(0, op.bevel ?? 0),
+            bevelSteps: Math.max(1, Math.min(16, Math.round(op.bevelSteps ?? 4))),
+            material,
+            color,
+          });
+          if (solid) {
+            solid.smoothHint = (op.round ?? 0) >= 2 || (op.bevel ?? 0) > 0;
+            vertexSolids.push(solid);
+          }
+          generatedAny = true;
+        }
+      }
+
+      if (!generatedAny && !hadGeomOp && visibleOps.length > 0) {
+        const solid = buildSphereSolid(vm.pos, vm.normal, {
+          radius: 0.045,
+          segments: 14,
+          material: currentMat,
+          color: currentColor,
+        });
+        if (solid) vertexSolids.push(solid);
+      }
+    }
+  };
+
+  if (baseRules.length > 0) {
+    applyToVerts(baseVertexTopo, baseRules);
+  }
+  if (allRules.length > 0 && outFaces.length > 0) {
+    const allVertTopo = extractVertexTopology(
+      allVertices,
+      outFaces.map((f) => f.indices)
+    );
+    applyToVerts(allVertTopo, allRules);
+  }
+
+  return vertexSolids;
 }

@@ -237,10 +237,17 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
         return `<strong>${et.count}× edges(${et.faceSides[0]},${et.faceSides[1]}${lenPart})</strong>`;
       })
       .join(' · ');
+    const vertexBadges = (summary.vertexTypes || [])
+      .map((vt) => {
+        const sel = vt.needsFaceConfig ? vt.faceSides.join(',') : vt.degree;
+        return `<strong>${vt.count}× vertices(${sel})</strong>`;
+      })
+      .join(' · ');
     polyInfo.innerHTML =
-      `${summary.name} · ${summary.vertexCount} sommets<br/>` +
+      `${summary.name}<br/>` +
       `${faceBadges}` +
-      (edgeBadges ? `<br/>${edgeBadges}` : ` · ${summary.edgeCount} arêtes`);
+      (edgeBadges ? `<br/>${edgeBadges}` : ` · ${summary.edgeCount} arêtes`) +
+      (vertexBadges ? `<br/>${vertexBadges}` : ` · ${summary.vertexCount} sommets`);
 
     if ([...polySelect.options].some((o) => o.value === program.base)) {
       polySelect.value = program.base;
@@ -261,11 +268,13 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
     const totalFaces =
       meshData.faces.length +
       (meshData.solids ? meshData.solids.reduce((acc, s) => acc + s.faces.length, 0) : 0) +
-      (meshData.edgeSolids ? meshData.edgeSolids.reduce((acc, s) => acc + s.faces.length, 0) : 0);
+      (meshData.edgeSolids ? meshData.edgeSolids.reduce((acc, s) => acc + s.faces.length, 0) : 0) +
+      (meshData.vertexSolids ? meshData.vertexSolids.reduce((acc, s) => acc + s.faces.length, 0) : 0);
     const dt = (performance.now() - t0).toFixed(1);
     const extraParts = [];
     if (meshData.solids?.length) extraParts.push(`${meshData.solids.length} cadres`);
-    if (meshData.edgeSolids?.length) extraParts.push(`${meshData.edgeSolids.length} solides d'arêtes`);
+    if (meshData.edgeSolids?.length) extraParts.push(`${meshData.edgeSolids.length} arêtes`);
+    if (meshData.vertexSolids?.length) extraParts.push(`${meshData.vertexSolids.length} sommets`);
     setStatus(
       `${meshData.name} — ${totalFaces} faces` +
         (extraParts.length ? ` (${extraParts.join(', ')})` : '') +
