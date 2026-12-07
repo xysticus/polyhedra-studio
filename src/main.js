@@ -9,18 +9,20 @@ import { deleteSavedModel, listSavedModels, loadDraft, saveDraft, saveModel } fr
 import { VisualEditor } from './visualEditor.js';
 import { serializeProgramToDSL } from './visualSchema.js';
 
+const workspaceEl = document.querySelector('.workspace');
 const docTitleEl = document.getElementById('doc-title');
 const savedSelect = document.getElementById('saved-select');
 const btnSave = document.getElementById('btn-save');
 const btnDeleteSave = document.getElementById('btn-delete-save');
+const btnToggleCode = document.getElementById('btn-toggle-code');
+const btnCloseCode = document.getElementById('btn-close-code');
+const codeDrawerEl = document.getElementById('code-drawer');
 const presetSelect = document.getElementById('preset-select');
 const polySearch = document.getElementById('poly-search');
 const polySelect = document.getElementById('poly-select');
 const catalogCount = document.getElementById('catalog-count');
 const mccooeyFile = document.getElementById('mccooey-file');
 const polyInfo = document.getElementById('poly-info');
-const tabVisual = document.getElementById('tab-visual');
-const tabCode = document.getElementById('tab-code');
 const visualEditorLeftEl = document.getElementById('visual-editor-left');
 const visualEditorRightEl = document.getElementById('visual-editor-right');
 const codeEditor = document.getElementById('code-editor');
@@ -48,7 +50,20 @@ let activeDocName = 'Brouillon';
 let cleanCodeSnapshot = '';
 let debounceTimer = null;
 let rafBuildId = null;
-let editorMode = localStorage.getItem('polyhedra_studio_editor_mode_v1') || 'visual';
+let codeDrawerOpen = localStorage.getItem('polyhedra_studio_code_drawer_v1') === '1';
+
+function setCodeDrawerOpen(open) {
+  codeDrawerOpen = Boolean(open);
+  localStorage.setItem('polyhedra_studio_code_drawer_v1', codeDrawerOpen ? '1' : '0');
+  codeDrawerEl.classList.toggle('hidden', !codeDrawerOpen);
+  workspaceEl.classList.toggle('has-code', codeDrawerOpen);
+  btnToggleCode.classList.toggle('is-active', codeDrawerOpen);
+  btnToggleCode.setAttribute('aria-pressed', String(codeDrawerOpen));
+  requestAnimationFrame(() => viewer.resize());
+}
+
+btnToggleCode.addEventListener('click', () => setCodeDrawerOpen(!codeDrawerOpen));
+btnCloseCode.addEventListener('click', () => setCodeDrawerOpen(false));
 
 function updateDocTitle() {
   const isDirty = cleanCodeSnapshot !== '' && codeEditor.value.trim() !== cleanCodeSnapshot.trim();
@@ -75,28 +90,6 @@ const visualEditor = new VisualEditor(visualEditorLeftEl, visualEditorRightEl, {
     });
   },
 });
-
-function setEditorMode(mode) {
-  editorMode = mode === 'code' ? 'code' : 'visual';
-  localStorage.setItem('polyhedra_studio_editor_mode_v1', editorMode);
-
-  const isVisual = editorMode === 'visual';
-  tabVisual.classList.toggle('active', isVisual);
-  tabVisual.setAttribute('aria-selected', String(isVisual));
-  tabCode.classList.toggle('active', !isVisual);
-  tabCode.setAttribute('aria-selected', String(!isVisual));
-
-  visualEditorLeftEl.classList.toggle('hidden', !isVisual);
-  codeEditor.classList.toggle('hidden', isVisual);
-  runBtn.classList.toggle('hidden', isVisual);
-
-  if (isVisual && currentProgram && currentSummary) {
-    visualEditor.render(currentProgram, currentSummary);
-  }
-}
-
-tabVisual.addEventListener('click', () => setEditorMode('visual'));
-tabCode.addEventListener('click', () => setEditorMode('code'));
 
 // Populate presets
 for (const p of PRESETS) {
@@ -506,7 +499,7 @@ async function init() {
     cleanCodeSnapshot = PRESETS[0].code;
   }
   updateDocTitle();
-  setEditorMode(editorMode);
+  setCodeDrawerOpen(codeDrawerOpen);
   await rebuild();
   viewer.resize();
 }
