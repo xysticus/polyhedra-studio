@@ -410,6 +410,59 @@ input[type="search"]:focus, select:focus {
   cursor: pointer;
 }
 
+.tool-sep {
+  display: inline-block;
+  width: 1px;
+  height: 16px;
+  background: rgba(148, 163, 184, 0.35);
+  margin: 0 2px;
+}
+
+.pose-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toggle-pose-temp {
+  font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+  font-style: italic;
+  font-size: 0.76rem;
+  color: #c4b5fd;
+  letter-spacing: -0.01em;
+}
+
+.toggle-pose-opt {
+  font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+  font-size: 0.74rem;
+  color: #fde68a;
+  padding-left: 2px;
+}
+
+.pose-group.is-stale .toggle-pose-temp,
+.pose-group.is-stale .toggle-pose-opt {
+  opacity: 0.42;
+  color: #64748b;
+  filter: grayscale(0.8);
+}
+
+.btn-pose-recalc {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fde68a;
+  border: 1px solid rgba(245, 158, 11, 0.5);
+  border-radius: 5px;
+  padding: 2px 8px;
+  font-size: 0.73rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.btn-pose-recalc:hover {
+  background: rgba(245, 158, 11, 0.32);
+  border-color: rgba(245, 158, 11, 0.75);
+}
+
 .scale-label {
   display: inline-flex;
   align-items: center;

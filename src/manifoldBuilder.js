@@ -6,6 +6,7 @@
 
 import Module from 'manifold-3d';
 import { triangulateFaces } from './polyEngine.js';
+import { buildPoseAccessory, getPoseMatrix4 } from './poseSolver.js';
 
 let wasmPromise = null;
 
@@ -24,7 +25,11 @@ export async function getManifoldModule() {
  * Build a guaranteed-watertight Manifold solid from the polyhedron mesh,
  * edge tubes, and vertex spheres.
  */
-export async function buildWatertightManifold(meshData, program, { diameterMM = 80 } = {}) {
+export async function buildWatertightManifold(
+  meshData,
+  program,
+  { diameterMM = 80, poseData = null, poseOptions = null } = {}
+) {
   const wasm = await getManifoldModule();
   const { Manifold, Mesh } = wasm;
   const parts = [];
@@ -92,15 +97,42 @@ export async function buildWatertightManifold(meshData, program, { diameterMM = 
       for (const p of parts) p.delete();
     }
 
-    // Scale so the bounding sphere diameter (2 * maxR from origin) equals diameterMM
-    const rawMesh = combined.getMesh();
-    const vp = rawMesh.vertProperties;
-    const np = rawMesh.numProp;
-    let maxR = 0;
-    for (let i = 0; i < vp.length; i += np) {
-      const r = Math.hypot(vp[i], vp[i + 1], vp[i + 2]);
-      if (r > maxR) maxR = r;
+    // Measure polyhedron bounding sphere radius BEFORE pose/accessory so Ø mm stays exact
+    let maxR = poseData?.maxRadius || 0;
+    if (!(maxR > 1e-6)) {
+      const rawMesh = combined.getMesh();
+      const vp = rawMesh.vertProperties;
+      const np = rawMesh.numProp;
+      for (let i = 0; i < vp.length; i += np) {
+        const r = Math.hypot(vp[i], vp[i + 1], vp[i + 2]);
+        if (r > maxR) maxR = r;
+      }
     }
+
+    // Apply calculated pose (Posé / Suspendu) + optional watertight socle / ring
+    if (poseData) {
+      const { solid: accessorySolid, polyLiftY } = buildPoseAccessory(poseData, poseOptions || {});
+      const poseMat = getPoseMatrix4(poseData, polyLiftY);
+      const posed = combined.transform(Array.from(poseMat.elements));
+      combined.delete();
+      combined = posed;
+
+      if (accessorySolid) {
+        const accManifold = solidToManifold(Manifold, Mesh, accessorySolid);
+        if (accManifold) {
+          const merged = Manifold.union([combined, accManifold]);
+          combined.delete();
+          accManifold.delete();
+          combined = merged;
+        }
+      }
+
+      // Convert Three.js Y-up to 3D-printing Z-up (+90° around X: +Y -> +Z, bed at Z = 0)
+      const zUp = combined.rotate([90, 0, 0]);
+      combined.delete();
+      combined = zUp;
+    }
+
     const targetRadius = diameterMM / 2;
     const scaleFactor = maxR > 1e-6 ? targetRadius / maxR : targetRadius;
     const scaled = combined.scale([scaleFactor, scaleFactor, scaleFactor]);

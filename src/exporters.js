@@ -93,8 +93,8 @@ function computeGroupMaxRadius(group) {
  * Export Three.js group to GLB (preserves materials & colors for Blender).
  * Scales to meters (glTF 2.0 standard) so the bounding sphere diameter equals diameterMM.
  */
-export function exportGroupToGLB(group, filename = 'polyhedron.glb', { diameterMM = 80 } = {}) {
-  const maxR = computeGroupMaxRadius(group);
+export function exportGroupToGLB(group, filename = 'polyhedron.glb', { diameterMM = 80, referenceMaxRadius = null } = {}) {
+  const maxR = referenceMaxRadius || computeGroupMaxRadius(group);
   const targetRadiusMeters = (diameterMM / 2) / 1000;
   const scaleFactor = maxR > 1e-6 ? targetRadiusMeters / maxR : targetRadiusMeters;
   group.scale.multiplyScalar(scaleFactor);
@@ -120,8 +120,8 @@ export function exportGroupToGLB(group, filename = 'polyhedron.glb', { diameterM
  * and no orphan `usemtl` references, so MeshLab and Blender open it cleanly with colors.
  * Scales to millimeters so the bounding sphere diameter equals diameterMM.
  */
-export function exportGroupToOBJ(group, filename = 'polyhedron.obj', { diameterMM = 80 } = {}) {
-  const maxR = computeGroupMaxRadius(group);
+export function exportGroupToOBJ(group, filename = 'polyhedron.obj', { diameterMM = 80, referenceMaxRadius = null } = {}) {
+  const maxR = referenceMaxRadius || computeGroupMaxRadius(group);
   const targetRadiusMM = diameterMM / 2;
   const scaleFactor = maxR > 1e-6 ? targetRadiusMM / maxR : targetRadiusMM;
   group.scale.multiplyScalar(scaleFactor);

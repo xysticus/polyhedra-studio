@@ -3,6 +3,7 @@ import { FEATURED_IDS, loadCatalog, loadLocalPolyhedron, parseMcCooey } from './
 import { buildPolyhedronMesh, computeDual, summarizePolyhedron } from './polyEngine.js';
 import { PRESETS, parseDSL } from './dsl.js';
 import { PolyViewer } from './viewer.js';
+import { computeGeometrySignature, computePose } from './poseSolver.js';
 import { buildWatertightManifold } from './manifoldBuilder.js';
 import { downloadBlob, exportGroupToGLB, exportGroupToOBJ, exportManifoldToSTL } from './exporters.js';
 import { deleteSavedModel, listSavedModels, loadDraft, saveDraft, saveModel } from './storage.js';
@@ -32,6 +33,15 @@ const errorBox = document.getElementById('error-box');
 const toggleWire = document.getElementById('toggle-wire');
 const toggleSmooth = document.getElementById('toggle-smooth');
 const toggleRotate = document.getElementById('toggle-rotate');
+const poseGroupEl = document.getElementById('pose-group');
+const poseFreeRadio = document.getElementById('pose-free');
+const poseRestingRadio = document.getElementById('pose-resting');
+const poseHangingRadio = document.getElementById('pose-hanging');
+const poseSocleLabel = document.getElementById('pose-socle-label');
+const poseSocleCheck = document.getElementById('pose-socle');
+const poseRingLabel = document.getElementById('pose-ring-label');
+const poseRingCheck = document.getElementById('pose-ring');
+const btnPoseRecalc = document.getElementById('btn-pose-recalc');
 const stlScaleInput = document.getElementById('stl-scale');
 const btnDSL = document.getElementById('btn-dsl');
 const btnSTL = document.getElementById('btn-stl');
@@ -53,6 +63,71 @@ let cleanCodeSnapshot = '';
 let debounceTimer = null;
 let rafBuildId = null;
 let codeDrawerOpen = localStorage.getItem('polyhedra_studio_code_drawer_v1') === '1';
+
+// Temporary calculated pose state ('free' | 'resting' | 'hanging')
+let poseMode = 'free';
+let poseStale = false;
+let activePoseData = null;
+let poseGeoSignature = '';
+
+function getPoseOptions() {
+  return {
+    withSocle: Boolean(poseSocleCheck.checked),
+    withRing: Boolean(poseRingCheck.checked),
+  };
+}
+
+function updatePoseUI() {
+  poseFreeRadio.checked = poseMode === 'free';
+  poseRestingRadio.checked = poseMode === 'resting';
+  poseHangingRadio.checked = poseMode === 'hanging';
+
+  poseGroupEl.classList.toggle('is-stale', poseStale && poseMode !== 'free');
+  poseSocleLabel.classList.toggle('hidden', poseMode !== 'resting');
+  poseRingLabel.classList.toggle('hidden', poseMode !== 'hanging');
+  poseSocleCheck.disabled = poseStale;
+  poseRingCheck.disabled = poseStale;
+  btnPoseRecalc.classList.toggle('hidden', !(poseStale && poseMode !== 'free'));
+}
+
+function clearPoseToFree() {
+  poseMode = 'free';
+  poseStale = false;
+  activePoseData = null;
+  poseGeoSignature = '';
+  viewer.setPose(null);
+  updatePoseUI();
+}
+
+function runPoseCalculation(targetMode) {
+  if (!currentMeshData || !currentProgram) return;
+  poseMode = targetMode;
+  setStatus(targetMode === 'resting' ? 'Calcul de la pose stable en cours…' : 'Calcul de la suspension en cours…');
+
+  // Defer one frame so the status bar updates before convex hull computation
+  requestAnimationFrame(() => {
+    try {
+      const pose = computePose(currentMeshData, currentProgram, targetMode);
+      activePoseData = pose;
+      poseStale = false;
+      poseGeoSignature = computeGeometrySignature(currentProgram);
+      viewer.setPose(activePoseData, getPoseOptions());
+      updatePoseUI();
+
+      const dt = pose.computeMs.toFixed(1);
+      if (targetMode === 'resting') {
+        setStatus(
+          `Vue posée calculée (${pose.supportVerticesCount} pts d'appui) · ${dt} ms — utilisée pour les exports`
+        );
+      } else {
+        setStatus(`Vue suspendue calculée · ${dt} ms — utilisée pour les exports`);
+      }
+    } catch (err) {
+      showError(`Calcul de pose : ${err.message}`);
+      clearPoseToFree();
+    }
+  });
+}
 
 function setCodeDrawerOpen(open) {
   codeDrawerOpen = Boolean(open);
@@ -273,6 +348,19 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
     currentMeshData = meshData;
     currentProgram = program;
 
+    // Preserve calculated pose on color-only edits; mark stale (greyed out) on geometry changes
+    if (poseMode !== 'free') {
+      const newGeoSig = computeGeometrySignature(program);
+      if (!poseStale && activePoseData && newGeoSig === poseGeoSignature) {
+        viewer.setPose(activePoseData, getPoseOptions());
+      } else {
+        poseStale = true;
+        activePoseData = null;
+        viewer.setPose(null);
+      }
+      updatePoseUI();
+    }
+
     if (syncVisual) {
       visualEditor.render(program, summary);
     }
@@ -459,6 +547,32 @@ toggleSmooth.addEventListener('change', () => {
 });
 toggleRotate.addEventListener('change', () => viewer.setAutoRotate(toggleRotate.checked));
 
+poseFreeRadio.addEventListener('change', () => {
+  if (poseFreeRadio.checked) {
+    clearPoseToFree();
+    setStatus('Vue libre');
+  }
+});
+poseRestingRadio.addEventListener('change', () => {
+  if (poseRestingRadio.checked) runPoseCalculation('resting');
+});
+poseHangingRadio.addEventListener('change', () => {
+  if (poseHangingRadio.checked) runPoseCalculation('hanging');
+});
+btnPoseRecalc.addEventListener('click', () => {
+  if (poseMode !== 'free') runPoseCalculation(poseMode);
+});
+poseSocleCheck.addEventListener('change', () => {
+  if (activePoseData && poseMode === 'resting' && !poseStale) {
+    viewer.setPose(activePoseData, getPoseOptions());
+  }
+});
+poseRingCheck.addEventListener('change', () => {
+  if (activePoseData && poseMode === 'hanging' && !poseStale) {
+    viewer.setPose(activePoseData, getPoseOptions());
+  }
+});
+
 btnDSL.addEventListener('click', () => {
   const safeBase = (activeDocName || currentProgram?.base || 'polyhedron')
     .replace(/[^a-zA-Z0-9À-ÿ_-]+/g, '_')
@@ -474,13 +588,20 @@ btnSTL.addEventListener('click', async () => {
   setStatus('Calcul booléen Manifold-3D (WASM) en cours…');
   try {
     const diameterMM = Math.max(5, Number(stlScaleInput.value) || 80);
+    const poseData = !poseStale ? activePoseData : null;
+    const poseOptions = poseData ? getPoseOptions() : null;
     const t0 = performance.now();
-    const res = await buildWatertightManifold(currentMeshData, currentProgram, { diameterMM });
+    const res = await buildWatertightManifold(currentMeshData, currentProgram, {
+      diameterMM,
+      poseData,
+      poseOptions,
+    });
     const dt = (performance.now() - t0).toFixed(0);
     const volCM3 = (res.volumeMM3 / 1000).toFixed(2);
-    exportManifoldToSTL(res, `${currentProgram.base}_manifold.stl`);
+    const suffix = poseData ? (poseData.mode === 'resting' ? '_pose' : '_suspendu') : '';
+    exportManifoldToSTL(res, `${currentProgram.base}${suffix}_manifold.stl`);
     setStatus(
-      `STL étanche exporté (Ø ${diameterMM} mm) ! ${res.numTri.toLocaleString('fr-FR')} triangles · ${volCM3} cm³ · ${dt} ms`
+      `STL étanche exporté (Ø ${diameterMM} mm${poseData ? `, ${poseData.mode === 'resting' ? 'posé' : 'suspendu'}` : ''}) ! ${res.numTri.toLocaleString('fr-FR')} triangles · ${volCM3} cm³ · ${dt} ms`
     );
   } catch (err) {
     showError(`Export STL Manifold : ${err.message}`);
@@ -495,8 +616,13 @@ btnGLB.addEventListener('click', async () => {
   btnGLB.disabled = true;
   try {
     const diameterMM = Math.max(5, Number(stlScaleInput.value) || 80);
-    await exportGroupToGLB(viewer.getExportGroup(), `${currentProgram.base}.glb`, { diameterMM });
-    setStatus(`Exporté ${currentProgram.base}.glb (Ø ${diameterMM} mm, matériaux conservés pour Blender)`);
+    const poseData = !poseStale ? activePoseData : null;
+    const suffix = poseData ? (poseData.mode === 'resting' ? '_pose' : '_suspendu') : '';
+    await exportGroupToGLB(viewer.getExportGroup(), `${currentProgram.base}${suffix}.glb`, {
+      diameterMM,
+      referenceMaxRadius: viewer.getExportScaleRadius(),
+    });
+    setStatus(`Exporté ${currentProgram.base}${suffix}.glb (Ø ${diameterMM} mm, matériaux conservés pour Blender)`);
   } catch (err) {
     showError(`Export GLB : ${err.message}`);
   } finally {
@@ -507,8 +633,13 @@ btnGLB.addEventListener('click', async () => {
 btnOBJ.addEventListener('click', () => {
   if (!currentProgram) return;
   const diameterMM = Math.max(5, Number(stlScaleInput.value) || 80);
-  exportGroupToOBJ(viewer.getExportGroup(), `${currentProgram.base}.obj`, { diameterMM });
-  setStatus(`Exporté ${currentProgram.base}.obj (Ø ${diameterMM} mm)`);
+  const poseData = !poseStale ? activePoseData : null;
+  const suffix = poseData ? (poseData.mode === 'resting' ? '_pose' : '_suspendu') : '';
+  exportGroupToOBJ(viewer.getExportGroup(), `${currentProgram.base}${suffix}.obj`, {
+    diameterMM,
+    referenceMaxRadius: viewer.getExportScaleRadius(),
+  });
+  setStatus(`Exporté ${currentProgram.base}${suffix}.obj (Ø ${diameterMM} mm)`);
 });
 
 // Boot

@@ -1,0 +1,22 @@
+{
+  "workbench.colorTheme": "Quiet Light",
+  "workbench.colorCustomizations": {
+    "[Quiet Light]": {
+      "titleBar.activeBackground": "#EAE6F5",
+      "titleBar.activeForeground": "#3B3355",
+      "titleBar.inactiveBackground": "#F3F1FA",
+      "titleBar.inactiveForeground": "#7A7394",
+      "activityBar.background": "#EFEBF8",
+      "activityBar.foreground": "#5C4B8A",
+      "activityBar.inactiveForeground": "#9A8EB8",
+      "sideBar.background": "#F7F5FC",
+      "statusBar.background": "#E2DBF2",
+      "statusBar.foreground": "#3B3355",
+      "statusBar.noFolderBackground": "#E2DBF2",
+      "editorGroupHeader.tabsBackground": "#F3F1FA",
+      "tab.activeBackground": "#FBF9FF",
+      "tab.inactiveBackground": "#F1EEF9",
+      "editor.background": "#FBF9FF"
+    }
+  }
+}

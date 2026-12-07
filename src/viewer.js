@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { triangulateFaces } from './polyEngine.js';
+import { buildPoseAccessory } from './poseSolver.js';
 
 export class PolyViewer {
   constructor(container) {
@@ -45,10 +46,24 @@ export class PolyViewer {
     rim.position.set(0, -5, -4);
     this.scene.add(rim);
 
+    this.poseRoot = new THREE.Group();
+    this.poseRoot.name = 'PoseRoot';
+    this.scene.add(this.poseRoot);
+
     this.modelGroup = new THREE.Group();
     this.modelGroup.name = 'PolyhedronModel';
-    this.scene.add(this.modelGroup);
+    this.poseRoot.add(this.modelGroup);
 
+    this.accessoryGroup = new THREE.Group();
+    this.accessoryGroup.name = 'PoseAccessory';
+    this.poseRoot.add(this.accessoryGroup);
+
+    this.stageGroup = new THREE.Group();
+    this.stageGroup.name = 'PoseStageHelpers';
+    this.scene.add(this.stageGroup);
+
+    this.activePose = null;
+    this.poseOptions = { withSocle: false, withRing: false };
     this.wireframeOverlay = false;
     this.smoothOverride = null; // null = follow program.smooth, boolean = user override
 
@@ -79,11 +94,163 @@ export class PolyViewer {
 
   setWireframe(enabled) {
     this.wireframeOverlay = enabled;
-    this.modelGroup.traverse((obj) => {
+    this.poseRoot.traverse((obj) => {
       if (obj.isMesh && obj.userData.isWireOverlay) {
         obj.visible = enabled;
       }
     });
+  }
+
+  _disposeGroupChildren(group) {
+    while (group.children.length > 0) {
+      const child = group.children[0];
+      group.remove(child);
+      child.traverse((obj) => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
+          else obj.material.dispose();
+        }
+      });
+    }
+  }
+
+  /**
+   * Apply or clear a calculated pose ('resting' / 'hanging') and optional accessory (socle / ring).
+   */
+  setPose(poseData, options = { withSocle: false, withRing: false }) {
+    const prevMode = this.activePose?.mode || null;
+    this.activePose = poseData || null;
+    this.poseOptions = {
+      withSocle: Boolean(options?.withSocle),
+      withRing: Boolean(options?.withRing),
+    };
+
+    this._disposeGroupChildren(this.accessoryGroup);
+    this._disposeGroupChildren(this.stageGroup);
+
+    if (!poseData) {
+      this.modelGroup.position.set(0, 0, 0);
+      this.modelGroup.quaternion.identity();
+      this.controls.enablePan = true;
+      this.controls.minPolarAngle = 0;
+      this.controls.maxPolarAngle = Math.PI;
+      if (prevMode !== null) {
+        this.controls.target.set(0, 0, 0);
+      }
+      this.controls.update();
+      return;
+    }
+
+    const { solid, polyLiftY, ringTopY } = buildPoseAccessory(poseData, this.poseOptions);
+
+    this.modelGroup.quaternion.copy(poseData.quaternion);
+    this.modelGroup.position.set(
+      poseData.position.x,
+      poseData.position.y + polyLiftY,
+      poseData.position.z
+    );
+
+    // Optional accessory mesh (socle or hanging ring) — included in exports
+    if (solid) {
+      const tris = triangulateFaces(solid.vertices, solid.faces);
+      const positions = new Float32Array(tris.length * 9);
+      let ptr = 0;
+      for (const t of tris) {
+        const va = solid.vertices[t.a];
+        const vb = solid.vertices[t.b];
+        const vc = solid.vertices[t.c];
+        positions[ptr++] = va[0]; positions[ptr++] = va[1]; positions[ptr++] = va[2];
+        positions[ptr++] = vb[0]; positions[ptr++] = vb[1]; positions[ptr++] = vb[2];
+        positions[ptr++] = vc[0]; positions[ptr++] = vc[1]; positions[ptr++] = vc[2];
+      }
+      let geom = new THREE.BufferGeometry();
+      geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      if (solid.smoothHint) {
+        geom = mergeVertices(geom, 1e-4);
+      }
+      geom.computeVertexNormals();
+
+      const firstFace = solid.faces[0];
+      const isRing = firstFace?.material === 'pose_ring';
+      const mat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(firstFace?.color || '#64748b'),
+        roughness: isRing ? 0.25 : 0.45,
+        metalness: isRing ? 0.65 : 0.18,
+        flatShading: !solid.smoothHint,
+      });
+      mat.name = firstFace?.material || 'pose_accessory';
+
+      const mesh = new THREE.Mesh(geom, mat);
+      mesh.name = mat.name;
+      this.accessoryGroup.add(mesh);
+
+      const wireMat = new THREE.MeshBasicMaterial({
+        color: '#0f172a',
+        wireframe: true,
+        transparent: true,
+        opacity: 0.28,
+      });
+      const wireMesh = new THREE.Mesh(geom, wireMat);
+      wireMesh.userData.isWireOverlay = true;
+      wireMesh.visible = this.wireframeOverlay;
+      this.accessoryGroup.add(wireMesh);
+    }
+
+    // Visual-only stage helpers (ground plane for resting, vertical cord for hanging)
+    const R = poseData.maxRadius || 1;
+    if (poseData.mode === 'resting') {
+      const discGeom = new THREE.CircleGeometry(R * 2.4, 64);
+      discGeom.rotateX(-Math.PI / 2);
+      const discMat = new THREE.MeshStandardMaterial({
+        color: '#1e293b',
+        roughness: 0.85,
+        metalness: 0.05,
+        transparent: true,
+        opacity: 0.55,
+      });
+      const disc = new THREE.Mesh(discGeom, discMat);
+      disc.position.y = -0.002 * R;
+      this.stageGroup.add(disc);
+
+      const ringGrid = new THREE.PolarGridHelper(R * 2.35, 12, 4, 64, '#475569', '#334155');
+      ringGrid.position.y = -0.001 * R;
+      this.stageGroup.add(ringGrid);
+
+      const centerY = (poseData.boundsY.max + polyLiftY) * 0.48;
+      this.controls.target.set(0, centerY, 0);
+      this.controls.enablePan = false;
+      this.controls.minPolarAngle = 0.08;
+      this.controls.maxPolarAngle = Math.PI * 0.492;
+
+      // Ensure camera is above the table plane
+      if (this.camera.position.y < centerY + 0.15 * R) {
+        this.camera.position.y = centerY + 0.9 * R;
+      }
+    } else if (poseData.mode === 'hanging') {
+      const startY = solid ? ringTopY - 0.015 * R : poseData.attachPointY;
+      const cordLen = R * 6;
+      const cordGeom = new THREE.CylinderGeometry(0.006 * R, 0.006 * R, cordLen, 8);
+      const cordMat = new THREE.MeshBasicMaterial({
+        color: '#94a3b8',
+        transparent: true,
+        opacity: 0.75,
+      });
+      const cord = new THREE.Mesh(cordGeom, cordMat);
+      cord.position.set(0, startY + cordLen / 2, 0);
+      this.stageGroup.add(cord);
+
+      this.controls.target.set(0, 0, 0);
+      this.controls.enablePan = false;
+      this.controls.minPolarAngle = 0.08;
+      this.controls.maxPolarAngle = Math.PI - 0.08;
+    }
+
+    this.controls.update();
+  }
+
+  getExportScaleRadius() {
+    return this.activePose ? this.activePose.maxRadius : null;
   }
 
   setSmooth(enabled) {
@@ -288,19 +455,24 @@ export class PolyViewer {
   }
 
   getExportGroup() {
-    // Clone without wireframe overlay helper meshes
+    // Clone posed model + optional accessory without wireframe overlay helper meshes
+    this.poseRoot.updateMatrixWorld(true);
     const exportGroup = new THREE.Group();
     exportGroup.name = 'PolyhedronExport';
-    for (const child of this.modelGroup.children) {
-      if (child.userData?.isWireOverlay) continue;
-      const cloned = child.clone(true);
+
+    const addCleanBranch = (sourceGroup) => {
+      if (!sourceGroup || sourceGroup.children.length === 0) return;
+      const cloned = sourceGroup.clone(true);
       const toRemove = [];
       cloned.traverse((obj) => {
         if (obj.userData?.isWireOverlay) toRemove.push(obj);
       });
       for (const obj of toRemove) obj.parent?.remove(obj);
       exportGroup.add(cloned);
-    }
+    };
+
+    addCleanBranch(this.modelGroup);
+    addCleanBranch(this.accessoryGroup);
     return exportGroup;
   }
 }

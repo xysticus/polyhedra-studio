@@ -84,6 +84,27 @@
               <label class="toggle"><input type="checkbox" id="toggle-wire" /> Fil de fer</label>
               <label class="toggle"><input type="checkbox" id="toggle-smooth" /> Lissage</label>
               <label class="toggle"><input type="checkbox" id="toggle-rotate" /> Rotation</label>
+              <span class="tool-sep" aria-hidden="true"></span>
+              <span class="pose-group" id="pose-group">
+                <label class="toggle toggle-pose-free" title="Vue libre standard">
+                  <input type="radio" name="pose-mode" id="pose-free" value="free" checked /> Libre
+                </label>
+                <label class="toggle toggle-pose-temp" id="pose-resting-label" title="Vue temporaire calculée : posé à plat sur son appui le plus stable (utilisée pour l'export)">
+                  <input type="radio" name="pose-mode" id="pose-resting" value="resting" /> Posé
+                </label>
+                <label class="toggle toggle-pose-temp" id="pose-hanging-label" title="Vue temporaire calculée : suspendu par un sommet (utilisée pour l'export)">
+                  <input type="radio" name="pose-mode" id="pose-hanging" value="hanging" /> Suspendu
+                </label>
+                <label class="toggle toggle-pose-opt hidden" id="pose-socle-label" title="Ajouter un socle sous le polyèdre posé (fusionné dans les exports)">
+                  <input type="checkbox" id="pose-socle" /> + Socle
+                </label>
+                <label class="toggle toggle-pose-opt hidden" id="pose-ring-label" title="Ajouter un anneau au point de suspension (fusionné dans les exports)">
+                  <input type="checkbox" id="pose-ring" /> + Anneau
+                </label>
+                <button id="btn-pose-recalc" class="btn-pose-recalc hidden" type="button" title="Recalculer la pose suite à une modification géométrique">
+                  ↻ Recalculer
+                </button>
+              </span>
             </div>
             <div id="code-toggle-group" class="tool-group">
               <button id="btn-toggle-code" class="btn-subtle" type="button" aria-pressed="false" title="Afficher le volet Code Hedra">
