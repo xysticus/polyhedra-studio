@@ -2,8 +2,8 @@
  * Exporters for Blender (.obj, .glb) and 3D printing (.stl).
  */
 
+import * as THREE from 'three';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
-import { OBJExporter } from 'three/examples/jsm/exporters/OBJExporter.js';
 
 export function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
@@ -92,10 +92,86 @@ export function exportGroupToGLB(group, filename = 'polyhedron.glb') {
 }
 
 /**
- * Export Three.js group to OBJ (for Blender).
+ * Export Three.js group to OBJ with sRGB per-vertex colors (`v x y z r g b`)
+ * and no orphan `usemtl` references, so MeshLab and Blender open it cleanly with colors.
  */
 export function exportGroupToOBJ(group, filename = 'polyhedron.obj') {
-  const exporter = new OBJExporter();
-  const objText = exporter.parse(group);
+  group.updateMatrixWorld(true);
+
+  const lines = [
+    '# Polyhedra Studio — Wavefront OBJ with per-vertex sRGB colors',
+  ];
+
+  const v = new THREE.Vector3();
+  const n = new THREE.Vector3();
+  const normalMatrix = new THREE.Matrix3();
+  const defaultColor = new THREE.Color('#cbd5e1');
+
+  let vertexOffset = 1;
+  let normalOffset = 1;
+  let meshIdx = 0;
+
+  group.traverse((child) => {
+    if (!child.isMesh || !child.geometry) return;
+    const geom = child.geometry;
+    const posAttr = geom.getAttribute('position');
+    if (!posAttr || posAttr.count === 0) return;
+
+    const normAttr = geom.getAttribute('normal');
+    const idxAttr = geom.getIndex();
+
+    const mat = Array.isArray(child.material) ? child.material[0] : child.material;
+    const col = (mat?.color ? mat.color.clone() : defaultColor.clone()).convertLinearToSRGB();
+    const cr = col.r.toFixed(4);
+    const cg = col.g.toFixed(4);
+    const cb = col.b.toFixed(4);
+
+    const safeName = (child.name || `mesh_${meshIdx}`).replace(/\s+/g, '_');
+    meshIdx++;
+    lines.push(`o ${safeName}`);
+
+    for (let i = 0; i < posAttr.count; i++) {
+      v.fromBufferAttribute(posAttr, i).applyMatrix4(child.matrixWorld);
+      lines.push(`v ${v.x.toFixed(6)} ${v.y.toFixed(6)} ${v.z.toFixed(6)} ${cr} ${cg} ${cb}`);
+    }
+
+    const hasNormals = Boolean(normAttr && normAttr.count === posAttr.count);
+    if (hasNormals) {
+      normalMatrix.getNormalMatrix(child.matrixWorld);
+      for (let i = 0; i < normAttr.count; i++) {
+        n.fromBufferAttribute(normAttr, i).applyMatrix3(normalMatrix).normalize();
+        lines.push(`vn ${n.x.toFixed(6)} ${n.y.toFixed(6)} ${n.z.toFixed(6)}`);
+      }
+    }
+
+    const emitTri = (a, b, c) => {
+      const ia = a + vertexOffset;
+      const ib = b + vertexOffset;
+      const ic = c + vertexOffset;
+      if (hasNormals) {
+        const na = a + normalOffset;
+        const nb = b + normalOffset;
+        const nc = c + normalOffset;
+        lines.push(`f ${ia}//${na} ${ib}//${nb} ${ic}//${nc}`);
+      } else {
+        lines.push(`f ${ia} ${ib} ${ic}`);
+      }
+    };
+
+    if (idxAttr) {
+      for (let i = 0; i + 2 < idxAttr.count; i += 3) {
+        emitTri(idxAttr.getX(i), idxAttr.getX(i + 1), idxAttr.getX(i + 2));
+      }
+    } else {
+      for (let i = 0; i + 2 < posAttr.count; i += 3) {
+        emitTri(i, i + 1, i + 2);
+      }
+    }
+
+    vertexOffset += posAttr.count;
+    if (hasNormals) normalOffset += normAttr.count;
+  });
+
+  const objText = lines.join('\n') + '\n';
   downloadBlob(new Blob([objText], { type: 'text/plain;charset=utf-8' }), filename);
 }
