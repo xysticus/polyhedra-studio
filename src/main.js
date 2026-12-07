@@ -1,5 +1,6 @@
 import './style.css';
-import { FEATURED_IDS, loadCatalog, loadLocalPolyhedron, parseMcCooey } from './mccooey.js';
+import { loadCatalog, loadLocalPolyhedron, parseMcCooey } from './mccooey.js';
+import { PolyPicker } from './polyPicker.js';
 import { analyzeRuleActivity, buildPolyhedronMesh, computeDual, summarizePolyhedron } from './polyEngine.js';
 import { PRESETS, parseDSL } from './dsl.js';
 import { PolyViewer } from './viewer.js';
@@ -23,8 +24,7 @@ const codeDrawerEl = document.getElementById('code-drawer');
 const codeBlocksViewEl = document.getElementById('code-blocks-view');
 const btnCodeMode = document.getElementById('btn-code-mode');
 const presetSelect = document.getElementById('preset-select');
-const polySearch = document.getElementById('poly-search');
-const polySelect = document.getElementById('poly-select');
+const polyPickerHost = document.getElementById('poly-picker-host');
 const catalogCount = document.getElementById('catalog-count');
 const mccooeyFile = document.getElementById('mccooey-file');
 const dslFile = document.getElementById('dsl-file');
@@ -57,7 +57,7 @@ const statusBar = document.getElementById('status-bar');
 const viewer = new PolyViewer(document.getElementById('viewport'));
 
 const customPolyhedra = new Map();
-let fullCatalog = [];
+let fullCatalog = { categories: [], entries: {}, totalCount: 0, isLocalMirror: false };
 let currentMeshData = null;
 let currentProgram = null;
 let currentSummary = null;
@@ -352,77 +352,23 @@ function refreshSavedSelect(selectedId = activeSavedId) {
   btnDeleteSave.disabled = !activeSavedId;
 }
 
-function populatePolySelect(filter = '', keepValue = null) {
-  const q = filter.trim().toLowerCase();
-  const prev = keepValue || polySelect.value;
-  polySelect.innerHTML = '';
-
-  const matches = q
-    ? fullCatalog.filter(
-        (e) =>
-          e.name.toLowerCase().includes(q) ||
-          e.id.toLowerCase().includes(q) ||
-          e.category.toLowerCase().includes(q)
-      )
-    : fullCatalog;
-
-  catalogCount.textContent = q
-    ? `(${matches.length} / ${fullCatalog.length})`
-    : `(${fullCatalog.length})`;
-
-  // Featured group first when no filter
-  if (!q) {
-    const featGroup = document.createElement('optgroup');
-    featGroup.label = '★ Classiques recommandés';
-    for (const fid of FEATURED_IDS) {
-      const entry = fullCatalog.find((e) => e.id === fid);
-      if (!entry) continue;
-      featGroup.appendChild(makePolyOption(entry));
-    }
-    polySelect.appendChild(featGroup);
+function selectBasePolyhedron(id) {
+  if (!id) return;
+  if (/^\s*base\s*:/im.test(codeEditor.value)) {
+    codeEditor.value = codeEditor.value.replace(/^(\s*base\s*:\s*)[^\s\n;]+/im, `$1${id}`);
+  } else {
+    codeEditor.value = `base: ${id}\n\n${codeEditor.value}`;
   }
-
-  // Group remaining by category
-  const byCat = new Map();
-  for (const entry of matches) {
-    if (!byCat.has(entry.category)) byCat.set(entry.category, []);
-    byCat.get(entry.category).push(entry);
-  }
-
-  for (const [cat, items] of byCat.entries()) {
-    const group = document.createElement('optgroup');
-    group.label = `${cat} (${items.length})`;
-    for (const entry of items) {
-      group.appendChild(makePolyOption(entry));
-    }
-    polySelect.appendChild(group);
-  }
-
-  // Re-add any custom imported polyhedra
-  if (customPolyhedra.size > 0) {
-    const customGroup = document.createElement('optgroup');
-    customGroup.label = 'Importés';
-    for (const [id, parsed] of customPolyhedra.entries()) {
-      const opt = document.createElement('option');
-      opt.value = id;
-      opt.textContent = `${parsed.name} (importé)`;
-      customGroup.appendChild(opt);
-    }
-    polySelect.appendChild(customGroup);
-  }
-
-  if (prev && [...polySelect.options].some((o) => o.value === prev)) {
-    polySelect.value = prev;
-  }
+  saveDraft(codeEditor.value);
+  updateDocTitle();
+  rebuild();
 }
 
-function makePolyOption(entry) {
-  const opt = document.createElement('option');
-  opt.value = entry.id;
-  const sidesTxt = entry.sides?.length ? ` (${entry.sides.join(', ')})` : '';
-  opt.textContent = `${entry.name}${sidesTxt}`;
-  return opt;
-}
+const polyPicker = new PolyPicker(polyPickerHost, {
+  onSelect(id) {
+    selectBasePolyhedron(id);
+  },
+});
 
 function showError(msg) {
   if (!msg) {
@@ -478,9 +424,7 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
       (edgeBadges ? `<br/>${edgeBadges}` : ` · ${summary.edgeCount} arêtes`) +
       (vertexBadges ? `<br/>${vertexBadges}` : ` · ${summary.vertexCount} sommets`);
 
-    if ([...polySelect.options].some((o) => o.value === program.base)) {
-      polySelect.value = program.base;
-    }
+    polyPicker.setSelected(program.base);
 
     const meshData = buildPolyhedronMesh(basePoly, program);
     if (viewer.faceMode !== 'none') {
@@ -618,22 +562,6 @@ presetSelect.addEventListener('change', () => {
   }
 });
 
-polySearch.addEventListener('input', () => {
-  populatePolySelect(polySearch.value, currentProgram?.base);
-});
-
-polySelect.addEventListener('change', () => {
-  const id = polySelect.value;
-  if (!id) return;
-  if (/^\s*base\s*:/im.test(codeEditor.value)) {
-    codeEditor.value = codeEditor.value.replace(/^(\s*base\s*:\s*)[^\s\n;]+/im, `$1${id}`);
-  } else {
-    codeEditor.value = `base: ${id}\n\n${codeEditor.value}`;
-  }
-  saveDraft(codeEditor.value);
-  rebuild();
-});
-
 mccooeyFile.addEventListener('change', async (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
@@ -642,9 +570,9 @@ mccooeyFile.addEventListener('change', async (e) => {
     const parsed = parseMcCooey(text);
     const id = file.name.replace(/\.(txt|html)$/i, '').replace(/\s+/g, '_');
     customPolyhedra.set(id, parsed);
-    populatePolySelect(polySearch.value, id);
-    polySelect.value = id;
-    polySelect.dispatchEvent(new Event('change'));
+    polyPicker.addCustomPolyhedron(id, parsed);
+    polyPicker.setSelected(id);
+    selectBasePolyhedron(id);
   } catch (err) {
     showError(`Erreur import McCooey : ${err.message}`);
   } finally {
@@ -813,9 +741,10 @@ async function init() {
   refreshSavedSelect(null);
   try {
     fullCatalog = await loadCatalog();
-    populatePolySelect('');
+    catalogCount.textContent = `(${fullCatalog.totalCount})`;
+    polyPicker.setCatalog(fullCatalog);
     const link = document.getElementById('mccooey-link');
-    if (link && fullCatalog.length <= 20) {
+    if (link && !fullCatalog.isLocalMirror) {
       link.href = 'https://dmccooey.com/polyhedra/';
       link.textContent = '📖 dmccooey.com ↗';
     }

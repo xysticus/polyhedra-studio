@@ -297,6 +297,13 @@ export class DesignSubView {
       this.root.classList.toggle('is-expanded', this.isExpanded);
       this._resizeRenderer();
     });
+
+    if (typeof ResizeObserver !== 'undefined') {
+      this._resizeObserver = new ResizeObserver(() => {
+        this._resizeRenderer();
+      });
+      this._resizeObserver.observe(this.canvasWrap);
+    }
   }
 
   _ensureRenderer() {
@@ -596,15 +603,41 @@ export class DesignSubView {
         ? 'Poignées 3D · Shift = cran · 2×clic = défaut'
         : 'Aperçu isolé (utilise les sliders pour cette op)';
 
-    // Auto-frame camera only when switching to a new rule/kind
+    // Auto-frame camera cleanly on the exact bounding box center of the isolated element
     const frameKey = `${this.target.kind}:${this.target.ruleKey}`;
     if (this.lastFrameKey !== frameKey) {
       this.lastFrameKey = frameKey;
-      const d = Math.max(0.65, (sample.extent || 0.5) * 2.55);
-      this.camera.position.set(d * 0.85, d * 0.65, d * 0.95);
-      this.controls.target.set(0, sample.kind === 'face' ? (activeOp?.height || 0.15) * 0.35 : 0, 0);
-      this.controls.update();
+      this._frameSample();
     }
+  }
+
+  _frameSample() {
+    if (!this.camera || !this.controls) return;
+    const box = new THREE.Box3();
+    if (this.sampleGroup.children.length > 0) {
+      box.setFromObject(this.sampleGroup);
+    }
+    if (this.gizmoGroup.children.length > 0) {
+      box.expandByObject(this.gizmoGroup);
+    }
+    if (box.isEmpty()) {
+      const d = Math.max(0.65, (this.currentSample?.extent || 0.5) * 2.4);
+      this.controls.target.set(0, 0, 0);
+      this.camera.position.set(d * 0.85, d * 0.65, d * 0.95);
+      this.controls.update();
+      return;
+    }
+
+    const center = box.getCenter(new THREE.Vector3());
+    const sphere = box.getBoundingSphere(new THREE.Sphere());
+    const radius = Math.max(sphere.radius, 0.12);
+    const fovRad = (this.camera.fov * Math.PI) / 180;
+    const dist = (radius / Math.sin(fovRad / 2)) * 1.18;
+
+    const dir = new THREE.Vector3(0.75, 0.62, 0.88).normalize();
+    this.controls.target.copy(center);
+    this.camera.position.copy(center).addScaledVector(dir, dist);
+    this.controls.update();
   }
 
   _updatePointer(e) {

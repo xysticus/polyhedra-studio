@@ -233,6 +233,119 @@ function getBaseUrl() {
   }
 }
 
+const THUMB_SIDE_RGB = {
+  3: [232, 118, 92],
+  4: [242, 178, 76],
+  5: [96, 165, 250],
+  6: [74, 212, 158],
+  8: [167, 139, 250],
+  10: [244, 114, 182],
+};
+
+/**
+ * Generate an inline SVG data-URI thumbnail for built-in or user-imported polyhedra.
+ */
+export function renderPolyThumbDataURL(poly) {
+  if (!poly?.vertices?.length || !poly?.faces?.length) return '';
+  const yaw = (28 * Math.PI) / 180;
+  const pitch = (22 * Math.PI) / 180;
+  const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+  const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
+
+  const proj = poly.vertices.map(([x, y, z]) => {
+    const x1 = x * cosY + z * sinY;
+    const z1 = -x * sinY + z * cosY;
+    return [x1, y * cosP - z1 * sinP, y * sinP + z1 * cosP];
+  });
+
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const [x, y] of proj) {
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+  }
+  const span = Math.max(maxX - minX, maxY - minY, 1e-4);
+  const scale = 54 / span;
+  const cx = (minX + maxX) * 0.5;
+  const cy = (minY + maxY) * 0.5;
+  const lx = 0.42, ly = 0.62, lz = 0.66;
+
+  const drawFaces = [];
+  for (const face of poly.faces) {
+    if (face.length < 3) continue;
+    const v0 = proj[face[0]], v1 = proj[face[1]], v2 = proj[face[2]];
+    const ax = v1[0] - v0[0], ay = v1[1] - v0[1], az = v1[2] - v0[2];
+    const bx = v2[0] - v0[0], by = v2[1] - v0[1], bz = v2[2] - v0[2];
+    let nx = ay * bz - az * by;
+    let ny = az * bx - ax * bz;
+    let nz = ax * by - ay * bx;
+    const nLen = Math.hypot(nx, ny, nz) || 1;
+    nx /= nLen; ny /= nLen; nz /= nLen;
+    if (nz < -0.15) continue;
+
+    let zAvg = 0;
+    for (const idx of face) zAvg += proj[idx][2];
+    zAvg /= face.length;
+
+    const ndotl = Math.max(0.28, Math.min(1.05, 0.35 + Math.abs(nx * lx + ny * ly + nz * lz) * 0.72));
+    const [r0, g0, b0] = THUMB_SIDE_RGB[face.length] || [148, 163, 184];
+    const fill = `rgb(${Math.min(255, Math.round(r0 * ndotl))},${Math.min(255, Math.round(g0 * ndotl))},${Math.min(255, Math.round(b0 * ndotl))})`;
+    const pts = face
+      .map((idx) => `${(32 + (proj[idx][0] - cx) * scale).toFixed(1)},${(32 - (proj[idx][1] - cy) * scale).toFixed(1)}`)
+      .join(' ');
+    drawFaces.push({ zAvg, pts, fill });
+  }
+  drawFaces.sort((a, b) => a.zAvg - b.zAvg);
+  const body = drawFaces
+    .map((f) => `<polygon points="${f.pts}" fill="${f.fill}" stroke="#0f172a" stroke-width="0.55" stroke-linejoin="round"/>`)
+    .join('');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${body}</svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+function normalizeCatalogPayload(data, isLocalMirror) {
+  const baseUrl = getBaseUrl();
+  if (data && data.version === 2 && Array.isArray(data.categories) && data.entries) {
+    const entries = {};
+    for (const [id, entry] of Object.entries(data.entries)) {
+      const thumb = entry.thumb
+        ? entry.thumb.replace(/^\.\//, baseUrl)
+        : null;
+      entries[id] = { ...entry, thumb };
+    }
+    return {
+      categories: data.categories,
+      entries,
+      totalCount: Object.keys(entries).length,
+      isLocalMirror,
+    };
+  }
+
+  // Fallback for flat array (builtin catalog)
+  const arr = Array.isArray(data) ? data : [];
+  const builtins = getBuiltinPolyhedra();
+  const byCat = new Map();
+  const entries = {};
+  for (const item of arr) {
+    const thumb = builtins[item.id]?.poly ? renderPolyThumbDataURL(builtins[item.id].poly) : null;
+    entries[item.id] = { ...item, label: item.name, thumb };
+    if (!byCat.has(item.category)) byCat.set(item.category, []);
+    byCat.get(item.category).push(item.id);
+  }
+  const categories = [...byCat.entries()].map(([title, items]) => ({
+    id: title.replace(/\s+/g, '_'),
+    title,
+    items,
+  }));
+  return {
+    categories,
+    entries,
+    totalCount: arr.length,
+    isLocalMirror: false,
+  };
+}
+
 export async function loadCatalog() {
   if (!catalogPromise) {
     catalogPromise = fetch(`${getBaseUrl()}dmccooey/catalog.json`)
@@ -240,7 +353,8 @@ export async function loadCatalog() {
         if (!res.ok) throw new Error('local catalog not found');
         return res.json();
       })
-      .catch(() => getBuiltinCatalog());
+      .then((data) => normalizeCatalogPayload(data, true))
+      .catch(() => normalizeCatalogPayload(getBuiltinCatalog(), false));
   }
   return catalogPromise;
 }
