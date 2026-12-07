@@ -75,8 +75,20 @@ Phase 2 : UI graphique Pile + Sliders (schéma générique ↔ DSL)
 
 ## 4. Chantiers UI transverses à retravailler
 
-### Sélecteur de polyèdre de base (catalogue McCooey)
-- **Constat** : quand le miroir local `public/dmccooey/` est présent, la liste `<select>` charge l'intégralité du catalogue d'un coup, ce qui la rend très chargée et peu visuelle (alors que sans le miroir local, seuls les 10 polyèdres intégrés de `builtinPolyhedra.js` s'affichent).
-- **Pistes à creuser** :
-  - Remplacer le simple `<select>` par un **sélecteur visuel (modale ou tiroir avec grille de vignettes + filtres par catégorie / nombre de faces / symétrie)**.
-  - **Vignettes** : le dump local `public/dmccooey/` ne contient pas d'images (0 `.gif`/`.png`/`.jpg`, uniquement les fichiers `.html`/`.txt` de coordonnées), mais on peut générer très rapidement de **petites vignettes SVG** (projection 3D→2D légère avec tri des faces en profondeur) à la volée avec `IntersectionObserver` ou pré-calculées en cache.
+### Sélecteur de polyèdre de base (catalogue McCooey) — *fait*
+- Sélecteur hiérarchique 2 colonnes (ordre exact de `dmccooey.com/polyhedra/`, 52 catégories) + 922 polyèdres en JSON pur avec attributions + 922 vignettes SVG précalculées (`public/polyhedra-data/`).
+
+### Passe de tooltips pédagogiques dans l'UI
+- **`Dual`** : expliquer que le dual est calculé dynamiquement par centroïdes (pratique sur tout polyèdre, y compris custom), mais que pour les solides d'Archimède il vaut mieux choisir le solide de Catalan exact dans le catalogue (faces rigoureusement planes).
+- **Paramètres de vue** (`Sommets`, `Fil de fer`, `Faces` / `Faces lissées`, `Libre` / `Posé` / `Suspendu`, `+ Socle`, `+ Anneau`).
+- **Paramètres Hedra** dans le concepteur visuel (`outset`, `ratio`, `holeScale`, `midScale`, `arc`, `roll`, `twist`, `roundSize`, `bevel`, `spacing`…).
+- **Boutons d'action des règles** (`◎` Focus, `◫` Sous-vue poignées 3D, `👁` Masquer, badge `inactif`).
+
+### Import de polyèdres custom supplémentaires & classes de faces
+- **Import `.obj` / `.off`** : permettre d'importer n'importe quel maillage low-poly irrégulier créé dans Blender ou Python.
+- **Classes d'équivalence de faces** (inspiré de McCooey) : pouvoir distinguer deux familles de faces ayant le même nombre de côtés (ex. les deux types de carrés du `Rhombicuboctahedron`) via `face(4, class: 1)`.
+
+### Internationalisation (site multilingue — i18n)
+- Rendre toute l'interface (menus, éditeur visuel, tooltips, barre de statut, aide-mémoire) multilingue avec sélecteur de langue et détection automatique du navigateur :
+  - **Français** (actuel), **Anglais**, **Espagnol**, **Italien**, **Russe**, **Chinois**, **Japonais**.
+- Garder la syntaxe du langage **Hedra** (mots-clés anglais `face`, `extrude`, `frame`…) universelle afin que les fichiers `.hedra` restent portables entre toutes les langues.
