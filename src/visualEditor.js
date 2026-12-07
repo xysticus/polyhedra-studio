@@ -58,7 +58,8 @@ export class VisualEditor {
       this.openKeys.add('sec:vertices');
     }
 
-    const scrollTop = this.container.scrollTop;
+    const scrollHost = this.container.closest('.sidebar') || this.container;
+    const scrollTop = scrollHost.scrollTop;
     this.container.innerHTML = '';
 
     // 1. Global options bar
@@ -73,7 +74,7 @@ export class VisualEditor {
     // 4. Vertices section
     this.container.appendChild(this._buildVerticesSection());
 
-    this.container.scrollTop = scrollTop;
+    scrollHost.scrollTop = scrollTop;
   }
 
   _emit(structureChanged = false) {
