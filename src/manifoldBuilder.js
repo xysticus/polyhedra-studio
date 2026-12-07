@@ -24,7 +24,7 @@ export async function getManifoldModule() {
  * Build a guaranteed-watertight Manifold solid from the polyhedron mesh,
  * edge tubes, and vertex spheres.
  */
-export async function buildWatertightManifold(meshData, program, { scaleMM = 40 } = {}) {
+export async function buildWatertightManifold(meshData, program, { sizeMM = 80 } = {}) {
   const wasm = await getManifoldModule();
   const { Manifold, Mesh } = wasm;
   const parts = [];
@@ -92,8 +92,15 @@ export async function buildWatertightManifold(meshData, program, { scaleMM = 40 
       for (const p of parts) p.delete();
     }
 
-    // Scale to millimeters for 3D printing
-    const scaled = combined.scale([scaleMM, scaleMM, scaleMM]);
+    // Scale so the largest bounding-box dimension equals sizeMM (total model size in mm)
+    const bbox = combined.boundingBox();
+    const maxExtent = Math.max(
+      bbox.max[0] - bbox.min[0],
+      bbox.max[1] - bbox.min[1],
+      bbox.max[2] - bbox.min[2]
+    );
+    const scaleFactor = maxExtent > 1e-6 ? sizeMM / maxExtent : sizeMM / 2;
+    const scaled = combined.scale([scaleFactor, scaleFactor, scaleFactor]);
     combined.delete();
 
     const outMesh = scaled.getMesh();

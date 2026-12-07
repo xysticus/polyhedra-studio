@@ -143,10 +143,44 @@ html, body, #app {
   color: #cbd5e1;
 }
 
+.code-drawer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .btn.is-active {
   background: var(--accent);
   border-color: var(--accent);
   color: #fff;
+}
+
+.export-label {
+  font-size: 0.75rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.btn-subtle {
+  background: transparent;
+  color: #94a3b8;
+  border: none;
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 0.74rem;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+}
+
+.btn-subtle:hover {
+  color: #e2e8f0;
+  background: rgba(51, 65, 85, 0.5);
+}
+
+.btn-subtle.is-active {
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.2);
 }
 
 .sidebar > * {
@@ -304,7 +338,7 @@ input[type="search"]:focus, select:focus {
 }
 
 .hidden {
-  display: none;
+  display: none !important;
 }
 
 .cheatsheet {

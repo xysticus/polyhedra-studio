@@ -11,8 +11,8 @@
         <div class="topbar-left">
           <span class="brand">Polyhedra Studio</span>
           <span class="doc-pill" id="doc-title" title="Modèle en cours d'édition">Brouillon</span>
-          <button id="btn-save" class="btn primary small" title="Sauvegarder le modèle dans le navigateur">
-            💾 Sauver
+          <button id="btn-save" class="btn small" title="Sauvegarder le modèle dans le navigateur">
+            Sauver
           </button>
           <button id="btn-delete-save" class="btn danger small" title="Supprimer la sauvegarde sélectionnée" disabled>
             🗑
@@ -26,24 +26,18 @@
           <select id="preset-select" class="topbar-select" title="Charger un exemple prédéfini">
             <option value="">— Presets —</option>
           </select>
-          <label class="file-btn small" title="Importer un fichier .txt ou .html McCooey">
-            📂 Import
+          <label class="btn small" title="Importer un polyèdre McCooey (.txt / .html)">
+            ⬆ Import
             <input type="file" id="mccooey-file" accept=".txt,.html" hidden />
           </label>
           <a id="mccooey-link" href="./dmccooey/polyhedra/index.html" target="_blank" rel="noreferrer" class="ext-link" title="Catalogue McCooey">
-            📖 McCooey ↗
+            McCooey ↗
           </a>
         </div>
 
         <div class="topbar-right">
-          <button id="btn-toggle-code" class="btn small" type="button" aria-pressed="false" title="Afficher / masquer le volet Code DSL">
-            📝 Code
-          </button>
-          <label class="scale-label" title="Rayon en millimètres pour l'export STL">
-            STL
-            <input type="number" id="stl-scale" value="40" min="5" max="300" step="5" /> mm
-          </label>
-          <button id="btn-stl" class="btn accent small" title="Fusion booléenne étanche via Manifold-3D">
+          <span class="export-label">Exporter :</span>
+          <button id="btn-stl" class="btn small" title="Fusion booléenne étanche via Manifold-3D">
             ⬇ STL
           </button>
           <button id="btn-glb" class="btn small" title="Export GLB avec matériaux pour Blender">
@@ -52,6 +46,10 @@
           <button id="btn-obj" class="btn small" title="Export OBJ avec couleurs pour MeshLab / Blender">
             ⬇ OBJ
           </button>
+          <label class="scale-label" title="Taille totale (plus grande dimension) du modèle exporté en STL">
+            Taille :
+            <input type="number" id="stl-scale" value="80" min="10" max="500" step="5" /> mm
+          </label>
         </div>
       </header>
 
@@ -87,6 +85,11 @@
               <label class="toggle"><input type="checkbox" id="toggle-smooth" /> Lissage</label>
               <label class="toggle"><input type="checkbox" id="toggle-rotate" /> Rotation</label>
             </div>
+            <div id="code-toggle-group" class="tool-group">
+              <button id="btn-toggle-code" class="btn-subtle" type="button" aria-pressed="false" title="Afficher le volet Code Hedra">
+                Code
+              </button>
+            </div>
           </div>
 
           <div id="status-bar" class="status-bar">Prêt</div>
@@ -94,15 +97,21 @@
 
         <aside id="code-drawer" class="sidebar sidebar-code hidden">
           <div class="code-drawer-header">
-            <span>📝 Code DSL <span class="muted-inline">(synchro live)</span></span>
-            <div class="saved-actions">
-              <button id="run-btn" class="btn primary small" type="button">▶ Construire</button>
-              <button id="btn-close-code" class="ve-icon-btn" type="button" title="Fermer le volet Code">✕</button>
-            </div>
+            <span class="muted-inline">Hedra (synchro live)</span>
+            <button id="btn-close-code" class="ve-icon-btn" type="button" title="Fermer le volet Code">✕</button>
           </div>
           <textarea id="code-editor" spellcheck="false"></textarea>
+          <div class="code-drawer-actions">
+            <label class="btn small" title="Importer un fichier source (.hedra)">
+              ⬆ Importer .hedra
+              <input type="file" id="dsl-file" accept=".hedra,.plstd,.dsl,.txt" hidden />
+            </label>
+            <button id="btn-dsl" class="btn small" type="button" title="Télécharger le fichier source (.hedra)">
+              ⬇ Exporter .hedra
+            </button>
+          </div>
           <details class="cheatsheet">
-            <summary>Aide-mémoire du langage DSL</summary>
+            <summary>Aide-mémoire Hedra</summary>
             <pre>base: TruncatedIcosahedron
 dual              # optionnel : passe au dual
 hide_body         # masque les faces (vue & export)

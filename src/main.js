@@ -4,7 +4,7 @@ import { buildPolyhedronMesh, computeDual, summarizePolyhedron } from './polyEng
 import { PRESETS, parseDSL } from './dsl.js';
 import { PolyViewer } from './viewer.js';
 import { buildWatertightManifold } from './manifoldBuilder.js';
-import { exportGroupToGLB, exportGroupToOBJ, exportManifoldToSTL } from './exporters.js';
+import { downloadBlob, exportGroupToGLB, exportGroupToOBJ, exportManifoldToSTL } from './exporters.js';
 import { deleteSavedModel, listSavedModels, loadDraft, saveDraft, saveModel } from './storage.js';
 import { VisualEditor } from './visualEditor.js';
 import { serializeProgramToDSL } from './visualSchema.js';
@@ -15,6 +15,7 @@ const savedSelect = document.getElementById('saved-select');
 const btnSave = document.getElementById('btn-save');
 const btnDeleteSave = document.getElementById('btn-delete-save');
 const btnToggleCode = document.getElementById('btn-toggle-code');
+const codeToggleGroupEl = document.getElementById('code-toggle-group');
 const btnCloseCode = document.getElementById('btn-close-code');
 const codeDrawerEl = document.getElementById('code-drawer');
 const presetSelect = document.getElementById('preset-select');
@@ -22,16 +23,17 @@ const polySearch = document.getElementById('poly-search');
 const polySelect = document.getElementById('poly-select');
 const catalogCount = document.getElementById('catalog-count');
 const mccooeyFile = document.getElementById('mccooey-file');
+const dslFile = document.getElementById('dsl-file');
 const polyInfo = document.getElementById('poly-info');
 const visualEditorLeftEl = document.getElementById('visual-editor-left');
 const visualEditorRightEl = document.getElementById('visual-editor-right');
 const codeEditor = document.getElementById('code-editor');
 const errorBox = document.getElementById('error-box');
-const runBtn = document.getElementById('run-btn');
 const toggleWire = document.getElementById('toggle-wire');
 const toggleSmooth = document.getElementById('toggle-smooth');
 const toggleRotate = document.getElementById('toggle-rotate');
 const stlScaleInput = document.getElementById('stl-scale');
+const btnDSL = document.getElementById('btn-dsl');
 const btnSTL = document.getElementById('btn-stl');
 const btnGLB = document.getElementById('btn-glb');
 const btnOBJ = document.getElementById('btn-obj');
@@ -56,6 +58,7 @@ function setCodeDrawerOpen(open) {
   codeDrawerOpen = Boolean(open);
   localStorage.setItem('polyhedra_studio_code_drawer_v1', codeDrawerOpen ? '1' : '0');
   codeDrawerEl.classList.toggle('hidden', !codeDrawerOpen);
+  codeToggleGroupEl.classList.toggle('hidden', codeDrawerOpen);
   workspaceEl.classList.toggle('has-code', codeDrawerOpen);
   btnToggleCode.classList.toggle('is-active', codeDrawerOpen);
   btnToggleCode.setAttribute('aria-pressed', String(codeDrawerOpen));
@@ -302,7 +305,7 @@ async function rebuild() {
     await applyProgramToScene(program, { syncVisual: true });
   } catch (err) {
     showError(err.message || String(err));
-    setStatus('Erreur de syntaxe DSL');
+    setStatus('Erreur de syntaxe Hedra');
   }
 }
 
@@ -403,6 +406,32 @@ mccooeyFile.addEventListener('change', async (e) => {
     polySelect.dispatchEvent(new Event('change'));
   } catch (err) {
     showError(`Erreur import McCooey : ${err.message}`);
+  } finally {
+    mccooeyFile.value = '';
+  }
+});
+
+dslFile.addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    parseDSL(text); // validate syntax before loading
+    activeSavedId = null;
+    savedSelect.value = '';
+    presetSelect.value = '';
+    btnDeleteSave.disabled = true;
+    codeEditor.value = text;
+    saveDraft(text);
+    activeDocName = file.name.replace(/\.(hedra|plstd|dsl|txt)$/i, '');
+    cleanCodeSnapshot = text;
+    updateDocTitle();
+    await rebuild();
+    setStatus(`Script Hedra « ${file.name} » importé`);
+  } catch (err) {
+    showError(`Erreur import .hedra : ${err.message}`);
+  } finally {
+    dslFile.value = '';
   }
 });
 
@@ -421,7 +450,6 @@ codeEditor.addEventListener('keydown', (e) => {
   }
 });
 
-runBtn.addEventListener('click', rebuild);
 toggleWire.addEventListener('change', () => viewer.setWireframe(toggleWire.checked));
 toggleSmooth.addEventListener('change', () => {
   viewer.setSmooth(toggleSmooth.checked);
@@ -431,19 +459,28 @@ toggleSmooth.addEventListener('change', () => {
 });
 toggleRotate.addEventListener('change', () => viewer.setAutoRotate(toggleRotate.checked));
 
+btnDSL.addEventListener('click', () => {
+  const safeBase = (activeDocName || currentProgram?.base || 'polyhedron')
+    .replace(/[^a-zA-Z0-9À-ÿ_-]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  const filename = `${safeBase || 'polyhedron'}.hedra`;
+  downloadBlob(new Blob([codeEditor.value], { type: 'text/plain;charset=utf-8' }), filename);
+  setStatus(`Script Hedra exporté : ${filename}`);
+});
+
 btnSTL.addEventListener('click', async () => {
   if (!currentMeshData || !currentProgram) return;
   btnSTL.disabled = true;
   setStatus('Calcul booléen Manifold-3D (WASM) en cours…');
   try {
-    const scaleMM = Math.max(1, Number(stlScaleInput.value) || 40);
+    const sizeMM = Math.max(5, Number(stlScaleInput.value) || 80);
     const t0 = performance.now();
-    const res = await buildWatertightManifold(currentMeshData, currentProgram, { scaleMM });
+    const res = await buildWatertightManifold(currentMeshData, currentProgram, { sizeMM });
     const dt = (performance.now() - t0).toFixed(0);
     const volCM3 = (res.volumeMM3 / 1000).toFixed(2);
     exportManifoldToSTL(res, `${currentProgram.base}_manifold.stl`);
     setStatus(
-      `STL étanche exporté ! ${res.numTri.toLocaleString('fr-FR')} triangles · ${volCM3} cm³ · ${dt} ms`
+      `STL étanche exporté (${sizeMM} mm) ! ${res.numTri.toLocaleString('fr-FR')} triangles · ${volCM3} cm³ · ${dt} ms`
     );
   } catch (err) {
     showError(`Export STL Manifold : ${err.message}`);
