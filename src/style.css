@@ -695,6 +695,37 @@ input[type="search"]:focus, select:focus {
   text-align: right;
 }
 
+.ve-val-input {
+  font-family: ui-monospace, monospace;
+  font-size: 0.71rem;
+  color: #93c5fd;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 2px 4px;
+  width: 48px;
+  text-align: right;
+  cursor: text;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+
+.ve-val-input:hover {
+  background: rgba(30, 41, 59, 0.7);
+  border-color: #334155;
+}
+
+.ve-val-input:focus {
+  outline: none;
+  background: #0f172a;
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.ve-hex-input {
+  width: 68px;
+  text-align: left;
+}
+
 .ve-color-input {
   width: 32px;
   height: 22px;

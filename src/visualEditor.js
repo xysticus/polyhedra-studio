@@ -629,17 +629,53 @@ export class VisualEditor {
       const hex = normalizeHexColor(val || field.default || '#38bdf8');
       input.value = hex;
 
-      const hexText = document.createElement('span');
-      hexText.className = 've-val-readout';
-      hexText.textContent = hex;
+      const hexInput = document.createElement('input');
+      hexInput.type = 'text';
+      hexInput.className = 've-val-input ve-hex-input';
+      hexInput.value = hex;
+      hexInput.spellcheck = false;
+      hexInput.title = 'Cliquer pour éditer le code couleur (#rrggbb)';
+
+      const applyHex = (raw, revertIfInvalid = false) => {
+        const parsed = parseHexColorInput(raw);
+        if (parsed) {
+          targetObj[field.key] = parsed;
+          input.value = parsed;
+          hexInput.value = parsed;
+          this._emit(false);
+        } else if (revertIfInvalid) {
+          hexInput.value = input.value;
+        }
+      };
 
       input.addEventListener('input', () => {
         targetObj[field.key] = input.value;
-        hexText.textContent = input.value;
+        hexInput.value = input.value;
         this._emit(false);
       });
 
-      ctrlWrap.append(input, hexText);
+      hexInput.addEventListener('focus', () => hexInput.select());
+      hexInput.addEventListener('input', () => {
+        const parsed = parseHexColorInput(hexInput.value);
+        if (parsed) {
+          targetObj[field.key] = parsed;
+          input.value = parsed;
+          this._emit(false);
+        }
+      });
+      hexInput.addEventListener('blur', () => applyHex(hexInput.value, true));
+      hexInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          applyHex(hexInput.value, true);
+          hexInput.blur();
+        } else if (e.key === 'Escape') {
+          hexInput.value = input.value;
+          hexInput.blur();
+        }
+      });
+
+      ctrlWrap.append(input, hexInput);
     } else if (field.type === 'select') {
       const sel = document.createElement('select');
       sel.className = 've-select-input';
@@ -656,10 +692,10 @@ export class VisualEditor {
       });
       ctrlWrap.appendChild(sel);
     } else {
-      // Range slider + live value readout
-      const numVal = typeof val === 'number' && !Number.isNaN(val) ? val : field.default ?? field.min;
-      const min = Math.min(field.min, numVal);
-      const max = Math.max(field.max, numVal);
+      // Range slider + inline editable numeric readout
+      let currentNum = typeof val === 'number' && !Number.isNaN(val) ? val : field.default ?? field.min;
+      const min = Math.min(field.min, currentNum);
+      const max = Math.max(field.max, currentNum);
 
       const slider = document.createElement('input');
       slider.type = 'range';
@@ -667,20 +703,54 @@ export class VisualEditor {
       slider.min = String(min);
       slider.max = String(max);
       slider.step = String(field.step);
-      slider.value = String(numVal);
+      slider.value = String(currentNum);
 
-      const readout = document.createElement('span');
-      readout.className = 've-val-readout';
-      readout.textContent = fmtDisplay(numVal, field.step);
+      const numInput = document.createElement('input');
+      numInput.type = 'text';
+      numInput.inputMode = 'decimal';
+      numInput.className = 've-val-input';
+      numInput.value = fmtDisplay(currentNum, field.step);
+      numInput.title = 'Cliquer pour saisir une valeur précise';
+
+      const commitNumber = (raw) => {
+        const normalized = String(raw).trim().replace(',', '.');
+        const parsed = Number(normalized);
+        if (normalized === '' || Number.isNaN(parsed) || !Number.isFinite(parsed)) {
+          numInput.value = fmtDisplay(currentNum, field.step);
+          return;
+        }
+        const next = field.step >= 1 ? Math.round(parsed) : parsed;
+        currentNum = next;
+        targetObj[field.key] = next;
+        if (next < Number(slider.min)) slider.min = String(next);
+        if (next > Number(slider.max)) slider.max = String(next);
+        slider.value = String(next);
+        numInput.value = fmtDisplay(next, field.step);
+        this._emit(false);
+      };
 
       slider.addEventListener('input', () => {
         const next = parseFloat(slider.value);
+        currentNum = next;
         targetObj[field.key] = next;
-        readout.textContent = fmtDisplay(next, field.step);
+        numInput.value = fmtDisplay(next, field.step);
         this._emit(false);
       });
 
-      ctrlWrap.append(slider, readout);
+      numInput.addEventListener('focus', () => numInput.select());
+      numInput.addEventListener('blur', () => commitNumber(numInput.value));
+      numInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          commitNumber(numInput.value);
+          numInput.blur();
+        } else if (e.key === 'Escape') {
+          numInput.value = fmtDisplay(currentNum, field.step);
+          numInput.blur();
+        }
+      });
+
+      ctrlWrap.append(slider, numInput);
     }
 
     row.appendChild(ctrlWrap);
@@ -718,13 +788,19 @@ export class VisualEditor {
   }
 }
 
-function normalizeHexColor(c) {
-  if (typeof c !== 'string') return '#38bdf8';
+function parseHexColorInput(c) {
+  if (typeof c !== 'string') return null;
   const trimmed = c.trim();
-  if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) return trimmed.toLowerCase();
-  if (/^#[0-9a-fA-F]{3}$/.test(trimmed)) {
-    const r = trimmed[1], g = trimmed[2], b = trimmed[3];
-    return `#${r}${r}${g}${g}${b}${b}`.toLowerCase();
+  const m6 = trimmed.match(/^#?([0-9a-fA-F]{6})$/);
+  if (m6) return `#${m6[1].toLowerCase()}`;
+  const m3 = trimmed.match(/^#?([0-9a-fA-F]{3})$/);
+  if (m3) {
+    const [r, g, b] = m3[1].toLowerCase();
+    return `#${r}${r}${g}${g}${b}${b}`;
   }
-  return '#38bdf8';
+  return null;
+}
+
+function normalizeHexColor(c) {
+  return parseHexColorInput(c) || '#38bdf8';
 }
