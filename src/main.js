@@ -9,6 +9,7 @@ import { deleteSavedModel, listSavedModels, loadDraft, saveDraft, saveModel } fr
 import { VisualEditor } from './visualEditor.js';
 import { serializeProgramToDSL } from './visualSchema.js';
 
+const docTitleEl = document.getElementById('doc-title');
 const savedSelect = document.getElementById('saved-select');
 const btnSave = document.getElementById('btn-save');
 const btnDeleteSave = document.getElementById('btn-delete-save');
@@ -20,7 +21,8 @@ const mccooeyFile = document.getElementById('mccooey-file');
 const polyInfo = document.getElementById('poly-info');
 const tabVisual = document.getElementById('tab-visual');
 const tabCode = document.getElementById('tab-code');
-const visualEditorEl = document.getElementById('visual-editor');
+const visualEditorLeftEl = document.getElementById('visual-editor-left');
+const visualEditorRightEl = document.getElementById('visual-editor-right');
 const codeEditor = document.getElementById('code-editor');
 const errorBox = document.getElementById('error-box');
 const runBtn = document.getElementById('run-btn');
@@ -42,15 +44,29 @@ let currentProgram = null;
 let currentSummary = null;
 let currentBasePoly = null;
 let activeSavedId = null;
+let activeDocName = 'Brouillon';
+let cleanCodeSnapshot = '';
 let debounceTimer = null;
 let rafBuildId = null;
 let editorMode = localStorage.getItem('polyhedra_studio_editor_mode_v1') || 'visual';
 
-const visualEditor = new VisualEditor(visualEditorEl, {
+function updateDocTitle() {
+  const isDirty = cleanCodeSnapshot !== '' && codeEditor.value.trim() !== cleanCodeSnapshot.trim();
+  const label = isDirty ? `${activeDocName} •` : activeDocName;
+  docTitleEl.textContent = label;
+  docTitleEl.classList.toggle('is-dirty', isDirty);
+  docTitleEl.title = isDirty
+    ? `${activeDocName} (modifications non sauvegardées)`
+    : `${activeDocName} (à jour)`;
+  document.title = `${label} — Polyhedra Studio`;
+}
+
+const visualEditor = new VisualEditor(visualEditorLeftEl, visualEditorRightEl, {
   onProgramChange(updatedProgram, { structureChanged }) {
     const dsl = serializeProgramToDSL(updatedProgram);
     codeEditor.value = dsl;
     saveDraft(dsl);
+    updateDocTitle();
 
     if (rafBuildId !== null) cancelAnimationFrame(rafBuildId);
     rafBuildId = requestAnimationFrame(() => {
@@ -70,7 +86,7 @@ function setEditorMode(mode) {
   tabCode.classList.toggle('active', !isVisual);
   tabCode.setAttribute('aria-selected', String(!isVisual));
 
-  visualEditorEl.classList.toggle('hidden', !isVisual);
+  visualEditorLeftEl.classList.toggle('hidden', !isVisual);
   codeEditor.classList.toggle('hidden', isVisual);
   runBtn.classList.toggle('hidden', isVisual);
 
@@ -261,7 +277,7 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
     currentMeshData = meshData;
     currentProgram = program;
 
-    if (syncVisual && editorMode === 'visual') {
+    if (syncVisual) {
       visualEditor.render(program, summary);
     }
 
@@ -312,6 +328,9 @@ btnSave.addEventListener('click', () => {
     code: codeEditor.value,
   });
   refreshSavedSelect(saved.id);
+  activeDocName = saved.name;
+  cleanCodeSnapshot = saved.code;
+  updateDocTitle();
   setStatus(`Modèle « ${saved.name} » sauvegardé dans le navigateur`);
 });
 
@@ -322,8 +341,12 @@ savedSelect.addEventListener('change', () => {
   if (!id) return;
   const found = listSavedModels().find((s) => s.id === id);
   if (found) {
+    presetSelect.value = '';
     codeEditor.value = found.code;
     saveDraft(found.code);
+    activeDocName = found.name;
+    cleanCodeSnapshot = found.code;
+    updateDocTitle();
     rebuild();
     setStatus(`Modèle « ${found.name} » chargé`);
   }
@@ -336,6 +359,9 @@ btnDeleteSave.addEventListener('click', () => {
   if (!window.confirm(`Supprimer la sauvegarde « ${found.name} » ?`)) return;
   deleteSavedModel(activeSavedId);
   refreshSavedSelect(null);
+  activeDocName = 'Brouillon';
+  cleanCodeSnapshot = '';
+  updateDocTitle();
   setStatus(`Sauvegarde « ${found.name} » supprimée`);
 });
 
@@ -348,6 +374,9 @@ presetSelect.addEventListener('change', () => {
     btnDeleteSave.disabled = true;
     codeEditor.value = preset.code;
     saveDraft(preset.code);
+    activeDocName = preset.label;
+    cleanCodeSnapshot = preset.code;
+    updateDocTitle();
     rebuild();
   }
 });
@@ -386,6 +415,7 @@ mccooeyFile.addEventListener('change', async (e) => {
 
 codeEditor.addEventListener('input', () => {
   saveDraft(codeEditor.value);
+  updateDocTitle();
   clearTimeout(debounceTimer);
   debounceTimer = setTimeout(rebuild, 260);
 });
@@ -465,9 +495,20 @@ async function init() {
   }
 
   const draft = loadDraft();
-  codeEditor.value = draft || PRESETS[0].code;
+  if (draft) {
+    codeEditor.value = draft;
+    activeDocName = 'Brouillon';
+    cleanCodeSnapshot = '';
+  } else {
+    codeEditor.value = PRESETS[0].code;
+    presetSelect.value = PRESETS[0].id;
+    activeDocName = PRESETS[0].label;
+    cleanCodeSnapshot = PRESETS[0].code;
+  }
+  updateDocTitle();
   setEditorMode(editorMode);
   await rebuild();
+  viewer.resize();
 }
 
 init();

@@ -41,8 +41,9 @@ function fmtDisplay(v, step) {
 }
 
 export class VisualEditor {
-  constructor(container, { onProgramChange }) {
-    this.container = container;
+  constructor(leftContainer, rightContainer, { onProgramChange }) {
+    this.leftContainer = leftContainer;
+    this.rightContainer = rightContainer;
     this.onProgramChange = onProgramChange;
     this.program = null;
     this.summary = null;
@@ -54,7 +55,6 @@ export class VisualEditor {
     this.program = structuredClone(program);
     this.summary = summary;
 
-    // On first render (or after preset switch), open the first face/edge op cards by default
     if (!this._initializedOpen) {
       this._initializedOpen = true;
       this.openKeys.add('sec:faces');
@@ -62,23 +62,24 @@ export class VisualEditor {
       this.openKeys.add('sec:vertices');
     }
 
-    const scrollHost = this.container.closest('.sidebar') || this.container;
-    const scrollTop = scrollHost.scrollTop;
-    this.container.innerHTML = '';
+    const leftScrollHost = this.leftContainer.closest('.sidebar') || this.leftContainer;
+    const rightScrollHost = this.rightContainer.closest('.sidebar') || this.rightContainer;
+    const leftTop = leftScrollHost.scrollTop;
+    const rightTop = rightScrollHost.scrollTop;
 
-    // 1. Global options bar
-    this.container.appendChild(this._buildGlobalsBar());
+    this.leftContainer.innerHTML = '';
+    this.rightContainer.innerHTML = '';
 
-    // 2. Faces section
-    this.container.appendChild(this._buildFacesSection());
+    // Left panel: Global options + Faces
+    this.leftContainer.appendChild(this._buildGlobalsBar());
+    this.leftContainer.appendChild(this._buildFacesSection());
 
-    // 3. Edges section
-    this.container.appendChild(this._buildEdgesSection());
+    // Right panel: Edges + Vertices
+    this.rightContainer.appendChild(this._buildEdgesSection());
+    this.rightContainer.appendChild(this._buildVerticesSection());
 
-    // 4. Vertices section
-    this.container.appendChild(this._buildVerticesSection());
-
-    scrollHost.scrollTop = scrollTop;
+    leftScrollHost.scrollTop = leftTop;
+    rightScrollHost.scrollTop = rightTop;
   }
 
   _emit(structureChanged = false) {
