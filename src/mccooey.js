@@ -348,21 +348,45 @@ function normalizeCatalogPayload(data, isLocalMirror) {
 
 export async function loadCatalog() {
   if (!catalogPromise) {
-    catalogPromise = fetch(`${getBaseUrl()}dmccooey/catalog.json`)
+    const baseUrl = getBaseUrl();
+    catalogPromise = fetch(`${baseUrl}polyhedra-data/catalog.json`)
       .then((res) => {
-        if (!res.ok) throw new Error('local catalog not found');
+        if (!res.ok) throw new Error('polyhedra-data catalog not found');
         return res.json();
       })
       .then((data) => normalizeCatalogPayload(data, true))
-      .catch(() => normalizeCatalogPayload(getBuiltinCatalog(), false));
+      .catch(() =>
+        fetch(`${baseUrl}dmccooey/catalog.json`)
+          .then((res) => {
+            if (!res.ok) throw new Error('local catalog not found');
+            return res.json();
+          })
+          .then((data) => normalizeCatalogPayload(data, true))
+          .catch(() => normalizeCatalogPayload(getBuiltinCatalog(), false))
+      );
   }
   return catalogPromise;
 }
 
 export async function loadLocalPolyhedron(id) {
   if (polyCache.has(id)) return polyCache.get(id);
+  const baseUrl = getBaseUrl();
+  // 1. Prefer pure-JSON dataset (available on GitHub Pages & all clones)
   try {
-    const res = await fetch(`${getBaseUrl()}dmccooey/polyhedra/${id}.html`);
+    const res = await fetch(`${baseUrl}polyhedra-data/geom/${id}.json`);
+    if (res.ok) {
+      const data = await res.json();
+      const parsed = finalizePolyhedron(data.name || id, data.vertices, data.faces, 1.0);
+      if (data.references) parsed.references = data.references;
+      polyCache.set(id, parsed);
+      return parsed;
+    }
+  } catch {
+    /* fallback to local HTML mirror */
+  }
+  // 2. Fallback to local McCooey HTML mirror
+  try {
+    const res = await fetch(`${baseUrl}dmccooey/polyhedra/${id}.html`);
     if (res.ok) {
       const html = await res.text();
       const parsed = parseMcCooeyHTML(html);

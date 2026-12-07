@@ -418,11 +418,22 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
         return `<strong>${vt.count}× vertices(${sel})</strong>`;
       })
       .join(' · ');
+    const refsHtml =
+      basePoly.references && basePoly.references.length > 0
+        ? `<br/><span class="muted-inline" title="${basePoly.references.join(' | ').replace(/"/g, '&quot;')}">Réf. : ${basePoly.references[0]}</span>`
+        : '';
     polyInfo.innerHTML =
       `${summary.name}<br/>` +
       `${faceBadges}` +
       (edgeBadges ? `<br/>${edgeBadges}` : ` · ${summary.edgeCount} arêtes`) +
-      (vertexBadges ? `<br/>${vertexBadges}` : ` · ${summary.vertexCount} sommets`);
+      (vertexBadges ? `<br/>${vertexBadges}` : ` · ${summary.vertexCount} sommets`) +
+      refsHtml;
+
+    const mcLink = document.getElementById('mccooey-link');
+    if (mcLink && fullCatalog.entries?.[program.base]) {
+      mcLink.href = `https://dmccooey.com/polyhedra/${program.base}.html`;
+      mcLink.title = `Fiche Visual Polyhedra (David I. McCooey) — ${summary.name}`;
+    }
 
     polyPicker.setSelected(program.base);
 
@@ -744,9 +755,9 @@ async function init() {
     catalogCount.textContent = `(${fullCatalog.totalCount})`;
     polyPicker.setCatalog(fullCatalog);
     const link = document.getElementById('mccooey-link');
-    if (link && !fullCatalog.isLocalMirror) {
+    if (link) {
       link.href = 'https://dmccooey.com/polyhedra/';
-      link.textContent = '📖 dmccooey.com ↗';
+      link.textContent = 'McCooey ↗';
     }
   } catch (err) {
     showError(`Catalogue local : ${err.message}`);
