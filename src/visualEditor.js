@@ -1,0 +1,611 @@
+/**
+ * Visual Modifier Stack + Live Sliders editor (Blender-style),
+ * data-driven from visualSchema.js and bidirectionally synced with the DSL.
+ */
+
+import {
+  EDGE_OP_SCHEMAS,
+  FACE_OP_SCHEMAS,
+  VERTEX_FIELDS,
+  formatEdgeSelector,
+} from './visualSchema.js';
+
+const FACE_NAMES = {
+  3: 'Triangles',
+  4: 'Carrés',
+  5: 'Pentagones',
+  6: 'Hexagones',
+  7: 'Heptagones',
+  8: 'Octogones',
+  10: 'Décagones',
+  12: 'Dodécagones',
+};
+
+const DEFAULT_FACE_COLORS = ['#f59e0b', '#38bdf8', '#f472b6', '#22c55e', '#a78bfa', '#fb7185'];
+
+function faceLabel(sides, count) {
+  if (sides === '*') return 'Toutes les faces · face(*)';
+  const name = FACE_NAMES[sides] || `${sides} côtés`;
+  return count !== undefined ? `${name} · face(${sides}) (${count})` : `${name} · face(${sides})`;
+}
+
+function fmtDisplay(v, step) {
+  if (typeof v !== 'number' || Number.isNaN(v)) return '—';
+  if (step >= 1) return String(Math.round(v));
+  const decimals = step < 0.01 ? 3 : 2;
+  return v.toFixed(decimals);
+}
+
+export class VisualEditor {
+  constructor(container, { onProgramChange }) {
+    this.container = container;
+    this.onProgramChange = onProgramChange;
+    this.program = null;
+    this.summary = null;
+    this.openKeys = new Set();
+    this._initializedOpen = false;
+  }
+
+  render(program, summary) {
+    this.program = structuredClone(program);
+    this.summary = summary;
+
+    // On first render (or after preset switch), open the first face/edge op cards by default
+    if (!this._initializedOpen) {
+      this._initializedOpen = true;
+      this.openKeys.add('sec:faces');
+      this.openKeys.add('sec:edges');
+      this.openKeys.add('sec:vertices');
+    }
+
+    const scrollTop = this.container.scrollTop;
+    this.container.innerHTML = '';
+
+    // 1. Global options bar
+    this.container.appendChild(this._buildGlobalsBar());
+
+    // 2. Faces section
+    this.container.appendChild(this._buildFacesSection());
+
+    // 3. Edges section
+    this.container.appendChild(this._buildEdgesSection());
+
+    // 4. Vertices section
+    this.container.appendChild(this._buildVerticesSection());
+
+    this.container.scrollTop = scrollTop;
+  }
+
+  _emit(structureChanged = false) {
+    this.onProgramChange(structuredClone(this.program), { structureChanged });
+  }
+
+  _buildGlobalsBar() {
+    const bar = document.createElement('div');
+    bar.className = 've-globals';
+
+    const items = [
+      { key: 'dual', label: 'Dual' },
+      { key: 'smooth', label: 'Lissage (smooth)' },
+      { key: 'hideBody', label: 'Masquer corps' },
+    ];
+
+    for (const item of items) {
+      const lbl = document.createElement('label');
+      lbl.className = 've-pill-toggle';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = Boolean(this.program[item.key]);
+      cb.addEventListener('change', () => {
+        this.program[item.key] = cb.checked;
+        this._emit(item.key === 'dual');
+      });
+      lbl.append(cb, document.createTextNode(item.label));
+      bar.appendChild(lbl);
+    }
+
+    return bar;
+  }
+
+  _makeSection(key, title, badgeText) {
+    const details = document.createElement('details');
+    details.className = 've-section';
+    details.open = this.openKeys.has(key);
+    details.addEventListener('toggle', () => {
+      if (details.open) this.openKeys.add(key);
+      else this.openKeys.delete(key);
+    });
+
+    const summary = document.createElement('summary');
+    summary.className = 've-section-header';
+    const titleSpan = document.createElement('span');
+    titleSpan.textContent = title;
+    const badge = document.createElement('span');
+    badge.className = 've-badge';
+    badge.textContent = badgeText;
+    summary.append(titleSpan, badge);
+    details.appendChild(summary);
+
+    const body = document.createElement('div');
+    body.className = 've-section-body';
+    details.appendChild(body);
+    return { details, body };
+  }
+
+  _buildFacesSection() {
+    const faceTypes = this.summary?.faceTypes || [];
+    const activeCount = (this.program.faceRules || []).length;
+    const { details, body } = this._makeSection('sec:faces', 'Faces', `${activeCount} règle(s)`);
+
+    const listedSides = new Set();
+    const entries = [];
+
+    for (const ft of faceTypes) {
+      listedSides.add(ft.sides);
+      entries.push({ sides: ft.sides, count: ft.count });
+    }
+    for (const fr of this.program.faceRules || []) {
+      if (!listedSides.has(fr.sides)) {
+        listedSides.add(fr.sides);
+        entries.push({ sides: fr.sides, count: undefined });
+      }
+    }
+
+    entries.forEach((entry, idx) => {
+      const ruleIdx = this.program.faceRules.findIndex((r) => r.sides === entry.sides);
+      const rule = ruleIdx >= 0 ? this.program.faceRules[ruleIdx] : null;
+
+      const card = document.createElement('div');
+      card.className = `ve-rule-card${rule ? '' : ' is-off'}`;
+
+      const header = document.createElement('div');
+      header.className = 've-rule-header';
+
+      const toggleLabel = document.createElement('label');
+      toggleLabel.className = 've-rule-title';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = Boolean(rule);
+      cb.addEventListener('change', () => {
+        if (cb.checked) {
+          const defaultCol = DEFAULT_FACE_COLORS[idx % DEFAULT_FACE_COLORS.length];
+          this.program.faceRules.push({
+            sides: entry.sides,
+            ops: [{ type: 'color', value: defaultCol }],
+          });
+        } else {
+          this.program.faceRules = this.program.faceRules.filter((r) => r.sides !== entry.sides);
+        }
+        this._emit(true);
+      });
+      toggleLabel.append(cb, document.createTextNode(faceLabel(entry.sides, entry.count)));
+      header.appendChild(toggleLabel);
+      card.appendChild(header);
+
+      if (rule) {
+        const stack = document.createElement('div');
+        stack.className = 've-op-stack';
+
+        rule.ops.forEach((op, opIdx) => {
+          stack.appendChild(
+            this._buildOpCard({
+              op,
+              opIdx,
+              opsArray: rule.ops,
+              schemas: FACE_OP_SCHEMAS,
+              cardKey: `face:${entry.sides}:${opIdx}:${op.type}`,
+            })
+          );
+        });
+
+        card.appendChild(stack);
+        card.appendChild(this._buildAddOpRow(rule.ops, FACE_OP_SCHEMAS, '+ Ajouter opération de face…'));
+      }
+
+      body.appendChild(card);
+    });
+
+    // Offer wildcard face(*) if not already present
+    if (!listedSides.has('*')) {
+      const addWild = document.createElement('button');
+      addWild.type = 'button';
+      addWild.className = 'btn small ve-add-btn';
+      addWild.textContent = '+ Règle générique face(*)';
+      addWild.addEventListener('click', () => {
+        this.program.faceRules.push({
+          sides: '*',
+          ops: [{ type: 'color', value: '#5b8def' }],
+        });
+        this._emit(true);
+      });
+      body.appendChild(addWild);
+    }
+
+    return details;
+  }
+
+  _buildEdgesSection() {
+    const rules = this.program.edgeRules || [];
+    const { details, body } = this._makeSection('sec:edges', 'Arêtes', `${rules.length} règle(s)`);
+
+    rules.forEach((rule, ruleIdx) => {
+      const card = document.createElement('div');
+      card.className = 've-rule-card';
+
+      const header = document.createElement('div');
+      header.className = 've-rule-header';
+
+      const title = document.createElement('span');
+      title.className = 've-rule-title';
+      title.textContent = formatEdgeSelector(rule);
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 've-icon-btn danger';
+      delBtn.title = 'Supprimer cette règle d\'arêtes';
+      delBtn.textContent = '✕';
+      delBtn.addEventListener('click', () => {
+        this.program.edgeRules.splice(ruleIdx, 1);
+        this._emit(true);
+      });
+
+      header.append(title, delBtn);
+      card.appendChild(header);
+
+      const stack = document.createElement('div');
+      stack.className = 've-op-stack';
+
+      rule.ops.forEach((op, opIdx) => {
+        stack.appendChild(
+          this._buildOpCard({
+            op,
+            opIdx,
+            opsArray: rule.ops,
+            schemas: EDGE_OP_SCHEMAS,
+            cardKey: `edge:${ruleIdx}:${opIdx}:${op.type}`,
+          })
+        );
+      });
+
+      card.appendChild(stack);
+      card.appendChild(this._buildAddOpRow(rule.ops, EDGE_OP_SCHEMAS, '+ Ajouter opération d\'arête…'));
+      body.appendChild(card);
+    });
+
+    // Quick-add selector for detected edge types + global rules
+    const addRow = document.createElement('div');
+    addRow.className = 've-add-row';
+    const sel = document.createElement('select');
+    sel.className = 've-add-select';
+
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = '+ Ajouter une règle d\'arêtes…';
+    sel.appendChild(placeholder);
+
+    const choices = [
+      {
+        label: 'Toutes les arêtes de base — edges',
+        rule: { scope: 'base', faceSides: null, lengthClass: null, specificity: 0 },
+      },
+      {
+        label: 'Toutes les arêtes (après extrusion) — edges(all)',
+        rule: { scope: 'all', faceSides: null, lengthClass: null, specificity: 0 },
+      },
+    ];
+
+    for (const et of this.summary?.edgeTypes || []) {
+      const lenLabel = et.lengthClass ? `, len: ${et.lengthClass}` : '';
+      const spec = 2 + (et.lengthClass ? 3 : 0);
+      choices.push({
+        label: `${et.count}× edges(${et.faceSides[0]}, ${et.faceSides[1]}${lenLabel})`,
+        rule: {
+          scope: 'base',
+          faceSides: [...et.faceSides],
+          lengthClass: et.lengthClass ?? null,
+          specificity: spec,
+        },
+      });
+    }
+
+    choices.forEach((ch, idx) => {
+      const opt = document.createElement('option');
+      opt.value = String(idx);
+      opt.textContent = ch.label;
+      sel.appendChild(opt);
+    });
+
+    sel.addEventListener('change', () => {
+      if (sel.value === '') return;
+      const chosen = choices[Number(sel.value)];
+      if (!chosen) return;
+      this.program.edgeRules.push({
+        ...chosen.rule,
+        ops: [EDGE_OP_SCHEMAS.prism.defaults()],
+      });
+      this._emit(true);
+    });
+
+    addRow.appendChild(sel);
+    body.appendChild(addRow);
+
+    return details;
+  }
+
+  _buildVerticesSection() {
+    const active = Boolean(this.program.vertexRule);
+    const { details, body } = this._makeSection('sec:vertices', 'Sommets', active ? 'ON' : 'OFF');
+
+    const card = document.createElement('div');
+    card.className = `ve-rule-card${active ? '' : ' is-off'}`;
+
+    const header = document.createElement('div');
+    header.className = 've-rule-header';
+
+    const toggleLabel = document.createElement('label');
+    toggleLabel.className = 've-rule-title';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = active;
+    cb.addEventListener('change', () => {
+      if (cb.checked) {
+        this.program.vertexRule = {
+          scope: 'base',
+          radius: 0.045,
+          segments: 14,
+          color: '#fbbf24',
+        };
+      } else {
+        this.program.vertexRule = null;
+      }
+      this._emit(true);
+    });
+    toggleLabel.append(cb, document.createTextNode('Sphères aux sommets (vertices)'));
+    header.appendChild(toggleLabel);
+    card.appendChild(header);
+
+    if (this.program.vertexRule) {
+      const fieldsWrap = document.createElement('div');
+      fieldsWrap.className = 've-fields';
+      for (const field of VERTEX_FIELDS) {
+        fieldsWrap.appendChild(this._buildFieldRow(this.program.vertexRule, field));
+      }
+      card.appendChild(fieldsWrap);
+    }
+
+    body.appendChild(card);
+    return details;
+  }
+
+  _buildOpCard({ op, opIdx, opsArray, schemas, cardKey }) {
+    const schema = schemas[op.type];
+    const card = document.createElement('details');
+    card.className = 've-op-card';
+
+    // Default open for simple ops (color) or if user opened it
+    const isSimple = !schema || schema.fields.length <= 1;
+    card.open = isSimple || this.openKeys.has(cardKey);
+    card.addEventListener('toggle', () => {
+      if (card.open) this.openKeys.add(cardKey);
+      else this.openKeys.delete(cardKey);
+    });
+
+    const summary = document.createElement('summary');
+    summary.className = 've-op-header';
+
+    const left = document.createElement('span');
+    left.className = 've-op-title';
+    const badge = schema?.badge || '⚙️';
+    const label = schema?.label || op.type;
+    left.textContent = `${badge} ${label}`;
+
+    if (op.type === 'color' && op.value) {
+      const dot = document.createElement('span');
+      dot.className = 've-color-dot';
+      dot.style.background = op.value;
+      left.appendChild(dot);
+    }
+
+    const actions = document.createElement('span');
+    actions.className = 've-op-actions';
+
+    const mkBtn = (txt, title, disabled, onClick, extraCls = '') => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `ve-icon-btn ${extraCls}`.trim();
+      b.textContent = txt;
+      b.title = title;
+      b.disabled = disabled;
+      b.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onClick();
+      });
+      return b;
+    };
+
+    actions.append(
+      mkBtn('▲', 'Monter', opIdx === 0, () => {
+        [opsArray[opIdx - 1], opsArray[opIdx]] = [opsArray[opIdx], opsArray[opIdx - 1]];
+        this._emit(true);
+      }),
+      mkBtn('▼', 'Descendre', opIdx === opsArray.length - 1, () => {
+        [opsArray[opIdx + 1], opsArray[opIdx]] = [opsArray[opIdx], opsArray[opIdx + 1]];
+        this._emit(true);
+      }),
+      mkBtn(
+        '✕',
+        'Supprimer',
+        false,
+        () => {
+          opsArray.splice(opIdx, 1);
+          this._emit(true);
+        },
+        'danger'
+      )
+    );
+
+    summary.append(left, actions);
+    card.appendChild(summary);
+
+    if (schema && schema.fields.length > 0) {
+      const fieldsWrap = document.createElement('div');
+      fieldsWrap.className = 've-fields';
+      for (const field of schema.fields) {
+        fieldsWrap.appendChild(this._buildFieldRow(op, field));
+      }
+      card.appendChild(fieldsWrap);
+    }
+
+    return card;
+  }
+
+  _buildFieldRow(targetObj, field) {
+    const row = document.createElement('div');
+    row.className = 've-field-row';
+
+    const val = targetObj[field.key];
+    const isSet = val !== undefined && val !== null && val !== '';
+
+    const labelWrap = document.createElement('label');
+    labelWrap.className = 've-field-label';
+
+    if (field.optional) {
+      const optCb = document.createElement('input');
+      optCb.type = 'checkbox';
+      optCb.checked = isSet;
+      optCb.title = 'Activer / désactiver ce paramètre optionnel';
+      optCb.addEventListener('change', () => {
+        if (optCb.checked) {
+          targetObj[field.key] = field.default;
+        } else {
+          targetObj[field.key] = undefined;
+        }
+        this._emit(true);
+      });
+      labelWrap.appendChild(optCb);
+    }
+
+    const nameSpan = document.createElement('span');
+    nameSpan.textContent = field.label;
+    labelWrap.appendChild(nameSpan);
+    row.appendChild(labelWrap);
+
+    const ctrlWrap = document.createElement('div');
+    ctrlWrap.className = 've-field-ctrl';
+
+    if (field.optional && !isSet) {
+      const autoSpan = document.createElement('span');
+      autoSpan.className = 've-field-auto';
+      autoSpan.textContent = 'auto';
+      ctrlWrap.appendChild(autoSpan);
+      row.appendChild(ctrlWrap);
+      return row;
+    }
+
+    if (field.type === 'color') {
+      const input = document.createElement('input');
+      input.type = 'color';
+      input.className = 've-color-input';
+      const hex = normalizeHexColor(val || field.default || '#38bdf8');
+      input.value = hex;
+
+      const hexText = document.createElement('span');
+      hexText.className = 've-val-readout';
+      hexText.textContent = hex;
+
+      input.addEventListener('input', () => {
+        targetObj[field.key] = input.value;
+        hexText.textContent = input.value;
+        this._emit(false);
+      });
+
+      ctrlWrap.append(input, hexText);
+    } else if (field.type === 'select') {
+      const sel = document.createElement('select');
+      sel.className = 've-select-input';
+      for (const optDef of field.options) {
+        const opt = document.createElement('option');
+        opt.value = optDef.value;
+        opt.textContent = optDef.label;
+        sel.appendChild(opt);
+      }
+      sel.value = val ?? field.default;
+      sel.addEventListener('change', () => {
+        targetObj[field.key] = sel.value;
+        this._emit(false);
+      });
+      ctrlWrap.appendChild(sel);
+    } else {
+      // Range slider + live value readout
+      const numVal = typeof val === 'number' && !Number.isNaN(val) ? val : field.default ?? field.min;
+      const min = Math.min(field.min, numVal);
+      const max = Math.max(field.max, numVal);
+
+      const slider = document.createElement('input');
+      slider.type = 'range';
+      slider.className = 've-range';
+      slider.min = String(min);
+      slider.max = String(max);
+      slider.step = String(field.step);
+      slider.value = String(numVal);
+
+      const readout = document.createElement('span');
+      readout.className = 've-val-readout';
+      readout.textContent = fmtDisplay(numVal, field.step);
+
+      slider.addEventListener('input', () => {
+        const next = parseFloat(slider.value);
+        targetObj[field.key] = next;
+        readout.textContent = fmtDisplay(next, field.step);
+        this._emit(false);
+      });
+
+      ctrlWrap.append(slider, readout);
+    }
+
+    row.appendChild(ctrlWrap);
+    return row;
+  }
+
+  _buildAddOpRow(opsArray, schemas, placeholderText) {
+    const row = document.createElement('div');
+    row.className = 've-add-row';
+
+    const sel = document.createElement('select');
+    sel.className = 've-add-select';
+
+    const ph = document.createElement('option');
+    ph.value = '';
+    ph.textContent = placeholderText;
+    sel.appendChild(ph);
+
+    for (const [key, schema] of Object.entries(schemas)) {
+      const opt = document.createElement('option');
+      opt.value = key;
+      opt.textContent = `${schema.badge} ${schema.label}`;
+      sel.appendChild(opt);
+    }
+
+    sel.addEventListener('change', () => {
+      const type = sel.value;
+      if (!type || !schemas[type]) return;
+      opsArray.push(schemas[type].defaults());
+      this._emit(true);
+    });
+
+    row.appendChild(sel);
+    return row;
+  }
+}
+
+function normalizeHexColor(c) {
+  if (typeof c !== 'string') return '#38bdf8';
+  const trimmed = c.trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) return trimmed.toLowerCase();
+  if (/^#[0-9a-fA-F]{3}$/.test(trimmed)) {
+    const r = trimmed[1], g = trimmed[2], b = trimmed[3];
+    return `#${r}${r}${g}${g}${b}${b}`.toLowerCase();
+  }
+  return '#38bdf8';
+}

@@ -1,0 +1,474 @@
+/**
+ * Data-driven schemas for all Polyhedra Studio DSL operations
+ * plus lossless AST -> DSL text serialization for bidirectional sync.
+ */
+
+export const FACE_OP_SCHEMAS = {
+  color: {
+    label: 'Couleur',
+    badge: '🎨',
+    defaults: () => ({ type: 'color', value: '#38bdf8' }),
+    fields: [{ key: 'value', label: 'Couleur', type: 'color' }],
+  },
+  frame: {
+    label: 'Cadre percé (frame)',
+    badge: '🪟',
+    defaults: () => ({
+      type: 'frame',
+      thickness: 0.12,
+      ratio: 0.32,
+      outset: 0.03,
+      scale: 1.0,
+      backScale: undefined,
+      holeScale: undefined,
+      holeSides: undefined,
+      twist: 0,
+      steps: 1,
+      round: 0,
+      bevel: 0,
+      bevelSteps: 6,
+      holeTwist: 0,
+      color: undefined,
+      innerColor: undefined,
+    }),
+    fields: [
+      { key: 'thickness', label: 'Épaisseur', type: 'range', min: 0.01, max: 0.45, step: 0.005, default: 0.12 },
+      { key: 'outset', label: 'Décalage (outset)', type: 'range', min: -0.1, max: 0.25, step: 0.005, default: 0.03 },
+      { key: 'ratio', label: 'Bordure (ratio)', type: 'range', min: 0.06, max: 0.85, step: 0.01, default: 0.32 },
+      { key: 'scale', label: 'Échelle ext.', type: 'range', min: 0.5, max: 1.8, step: 0.01, default: 1.0 },
+      { key: 'backScale', label: 'Échelle arrière', type: 'range', min: 0.5, max: 1.8, step: 0.01, optional: true, default: 1.0 },
+      { key: 'holeScale', label: 'Échelle trou', type: 'range', min: 0.1, max: 0.92, step: 0.01, optional: true, default: 0.62 },
+      { key: 'holeSides', label: 'Côtés du trou', type: 'range', min: 3, max: 32, step: 1, optional: true, default: 6 },
+      { key: 'holeTwist', label: 'Rotation trou (°)', type: 'range', min: -180, max: 180, step: 1, default: 0 },
+      { key: 'twist', label: 'Vrille (°)', type: 'range', min: -120, max: 120, step: 1, default: 0 },
+      { key: 'steps', label: 'Étapes (steps)', type: 'range', min: 1, max: 24, step: 1, default: 1 },
+      { key: 'round', label: 'Arrondi (Chaikin)', type: 'range', min: 0, max: 3, step: 1, default: 0 },
+      { key: 'bevel', label: 'Chanfrein (bevel)', type: 'range', min: 0, max: 0.08, step: 0.002, default: 0 },
+      { key: 'bevelSteps', label: 'Finesse chanfrein', type: 'range', min: 1, max: 12, step: 1, default: 6 },
+      { key: 'color', label: 'Couleur ext.', type: 'color', optional: true, default: '#38bdf8' },
+      { key: 'innerColor', label: 'Couleur int.', type: 'color', optional: true, default: '#0369a1' },
+    ],
+  },
+  inset: {
+    label: 'Retrait (inset)',
+    badge: '⬜',
+    defaults: () => ({ type: 'inset', ratio: 0.2, color: undefined }),
+    fields: [
+      { key: 'ratio', label: 'Ratio', type: 'range', min: 0.02, max: 0.9, step: 0.01, default: 0.2 },
+      { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#38bdf8' },
+    ],
+  },
+  extrude: {
+    label: 'Extrusion (extrude)',
+    badge: '⬆️',
+    defaults: () => ({ type: 'extrude', height: 0.22, scale: 0.75, twist: 0, steps: 4, color: undefined }),
+    fields: [
+      { key: 'height', label: 'Hauteur', type: 'range', min: -0.4, max: 0.8, step: 0.01, default: 0.22 },
+      { key: 'scale', label: 'Échelle', type: 'range', min: 0.1, max: 1.8, step: 0.01, default: 0.75 },
+      { key: 'twist', label: 'Vrille (°)', type: 'range', min: -180, max: 180, step: 1, default: 0 },
+      { key: 'steps', label: 'Étapes', type: 'range', min: 1, max: 24, step: 1, default: 4 },
+      { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#38bdf8' },
+    ],
+  },
+  twist: {
+    label: 'Vrille (twist)',
+    badge: '🌀',
+    defaults: () => ({ type: 'twist', twist: 30, height: 0.25, scale: 0.7, steps: 6, color: undefined }),
+    fields: [
+      { key: 'twist', label: 'Angle (°)', type: 'range', min: -180, max: 180, step: 1, default: 30 },
+      { key: 'height', label: 'Hauteur', type: 'range', min: -0.4, max: 0.8, step: 0.01, default: 0.25 },
+      { key: 'scale', label: 'Échelle', type: 'range', min: 0.1, max: 1.8, step: 0.01, default: 0.7 },
+      { key: 'steps', label: 'Étapes', type: 'range', min: 1, max: 24, step: 1, default: 6 },
+      { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#38bdf8' },
+    ],
+  },
+  hollow: {
+    label: 'Creusement (hollow)',
+    badge: '🕳️',
+    defaults: () => ({
+      type: 'hollow',
+      ratio: 0.24,
+      depth: 0.14,
+      scale: 0.85,
+      twist: 0,
+      steps: 1,
+      color: undefined,
+      innerColor: undefined,
+    }),
+    fields: [
+      { key: 'ratio', label: 'Bordure', type: 'range', min: 0.04, max: 0.85, step: 0.01, default: 0.24 },
+      { key: 'depth', label: 'Profondeur', type: 'range', min: 0.01, max: 0.5, step: 0.01, default: 0.14 },
+      { key: 'scale', label: 'Échelle fond', type: 'range', min: 0.2, max: 1.2, step: 0.01, default: 0.85 },
+      { key: 'twist', label: 'Vrille (°)', type: 'range', min: -120, max: 120, step: 1, default: 0 },
+      { key: 'steps', label: 'Étapes', type: 'range', min: 1, max: 16, step: 1, default: 1 },
+      { key: 'color', label: 'Couleur bord', type: 'color', optional: true, default: '#38bdf8' },
+      { key: 'innerColor', label: 'Couleur fond', type: 'color', optional: true, default: '#1e3a8a' },
+    ],
+  },
+  pyramid: {
+    label: 'Pyramide (pyramid)',
+    badge: '🔺',
+    defaults: () => ({ type: 'pyramid', height: 0.24, color: undefined }),
+    fields: [
+      { key: 'height', label: 'Hauteur', type: 'range', min: -0.3, max: 0.8, step: 0.01, default: 0.24 },
+      { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#f43f5e' },
+    ],
+  },
+  open: {
+    label: 'Ouvrir / Supprimer (open)',
+    badge: '✂️',
+    defaults: () => ({ type: 'open' }),
+    fields: [],
+  },
+};
+
+export const EDGE_OP_SCHEMAS = {
+  prism: {
+    label: 'Barreau sculpté (prism)',
+    badge: '🔩',
+    defaults: () => ({
+      type: 'prism',
+      sides: 4,
+      radius: 0.032,
+      aspect: 1.0,
+      star: undefined,
+      flutes: undefined,
+      round: 0,
+      roll: 0,
+      twist: 180,
+      steps: 14,
+      midScale: 0.7,
+      arc: 0.04,
+      extend: 0.01,
+      color: '#f59e0b',
+    }),
+    fields: [
+      { key: 'sides', label: 'Côtés', type: 'range', min: 3, max: 24, step: 1, default: 4 },
+      { key: 'radius', label: 'Rayon', type: 'range', min: 0.005, max: 0.12, step: 0.002, default: 0.032 },
+      { key: 'aspect', label: 'Aplatissement', type: 'range', min: 0.2, max: 2.5, step: 0.05, default: 1.0 },
+      { key: 'star', label: 'Étoile / Cannelures', type: 'range', min: 0.25, max: 1.5, step: 0.05, optional: true, default: 0.65 },
+      { key: 'round', label: 'Arrondi (Chaikin)', type: 'range', min: 0, max: 3, step: 1, default: 0 },
+      { key: 'roll', label: 'Rotation départ (°)', type: 'range', min: -180, max: 180, step: 5, default: 0 },
+      { key: 'twist', label: 'Vrille (°)', type: 'range', min: -720, max: 720, step: 15, default: 0 },
+      { key: 'steps', label: 'Étapes', type: 'range', min: 1, max: 40, step: 1, optional: true, default: 14 },
+      { key: 'midScale', label: 'Profil milieu', type: 'range', min: 0.25, max: 2.2, step: 0.05, default: 1.0 },
+      { key: 'arc', label: 'Courbure (arc)', type: 'range', min: -0.2, max: 0.25, step: 0.005, default: 0 },
+      { key: 'extend', label: 'Dépassement', type: 'range', min: -0.05, max: 0.15, step: 0.005, default: 0 },
+      { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#f59e0b' },
+    ],
+  },
+  tube: {
+    label: 'Tube rond (tube)',
+    badge: '➖',
+    defaults: () => ({
+      type: 'tube',
+      radius: 0.024,
+      segments: 10,
+      arc: 0,
+      extend: 0,
+      color: '#f59e0b',
+    }),
+    fields: [
+      { key: 'radius', label: 'Rayon', type: 'range', min: 0.005, max: 0.12, step: 0.002, default: 0.024 },
+      { key: 'segments', label: 'Segments', type: 'range', min: 4, max: 32, step: 1, default: 10 },
+      { key: 'arc', label: 'Courbure (arc)', type: 'range', min: -0.2, max: 0.25, step: 0.005, default: 0 },
+      { key: 'extend', label: 'Dépassement', type: 'range', min: -0.05, max: 0.15, step: 0.005, default: 0 },
+      { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#f59e0b' },
+    ],
+  },
+  beads: {
+    label: 'Enfilade de perles (beads)',
+    badge: '📿',
+    defaults: () => ({
+      type: 'beads',
+      count: 5,
+      radius: 0.025,
+      midScale: 1.35,
+      stretch: 1.1,
+      margin: 0.14,
+      arc: 0,
+      segments: 12,
+      color: '#fbbf24',
+    }),
+    fields: [
+      { key: 'count', label: 'Nombre', type: 'range', min: 1, max: 20, step: 1, default: 5 },
+      { key: 'radius', label: 'Rayon', type: 'range', min: 0.006, max: 0.1, step: 0.002, default: 0.025 },
+      { key: 'midScale', label: 'Échelle milieu', type: 'range', min: 0.4, max: 2.2, step: 0.05, default: 1.0 },
+      { key: 'stretch', label: 'Allongement', type: 'range', min: 0.4, max: 2.2, step: 0.05, default: 1.0 },
+      { key: 'margin', label: 'Marge bouts', type: 'range', min: 0.0, max: 0.4, step: 0.02, default: 0.14 },
+      { key: 'arc', label: 'Courbure (arc)', type: 'range', min: -0.2, max: 0.25, step: 0.005, default: 0 },
+      { key: 'segments', label: 'Finesse', type: 'range', min: 6, max: 24, step: 1, default: 12 },
+      { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#fbbf24' },
+    ],
+  },
+  rings: {
+    label: 'Tores / Chaîne (rings)',
+    badge: '⛓️',
+    defaults: () => ({
+      type: 'rings',
+      count: 5,
+      major: 0.032,
+      minor: 0.01,
+      align: 'chain',
+      roll: 0,
+      altRoll: 90,
+      twist: 0,
+      margin: 0.1,
+      arc: 0,
+      segments: 12,
+      tubeSegments: 8,
+      color: '#38bdf8',
+    }),
+    fields: [
+      {
+        key: 'align',
+        label: 'Disposition',
+        type: 'select',
+        options: [
+          { value: 'chain', label: 'Chaîne (maillons)' },
+          { value: 'radial', label: 'Collerettes (radial)' },
+          { value: 'flat', label: 'Ruban plat (flat)' },
+        ],
+        default: 'chain',
+      },
+      { key: 'count', label: 'Nombre', type: 'range', min: 1, max: 20, step: 1, default: 5 },
+      { key: 'major', label: 'Rayon tore', type: 'range', min: 0.008, max: 0.12, step: 0.002, default: 0.032 },
+      { key: 'minor', label: 'Épaisseur', type: 'range', min: 0.003, max: 0.05, step: 0.001, default: 0.01 },
+      { key: 'altRoll', label: 'Alternance (°)', type: 'range', min: 0, max: 180, step: 5, default: 90 },
+      { key: 'roll', label: 'Rotation départ (°)', type: 'range', min: -180, max: 180, step: 5, default: 0 },
+      { key: 'twist', label: 'Vrille (°)', type: 'range', min: -360, max: 360, step: 10, default: 0 },
+      { key: 'margin', label: 'Marge bouts', type: 'range', min: 0.0, max: 0.4, step: 0.02, default: 0.1 },
+      { key: 'arc', label: 'Courbure (arc)', type: 'range', min: -0.2, max: 0.25, step: 0.005, default: 0 },
+      { key: 'segments', label: 'Segments tore', type: 'range', min: 6, max: 24, step: 1, default: 12 },
+      { key: 'tubeSegments', label: 'Segments tube', type: 'range', min: 5, max: 16, step: 1, default: 8 },
+      { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#38bdf8' },
+    ],
+  },
+  color: {
+    label: 'Couleur',
+    badge: '🎨',
+    defaults: () => ({ type: 'color', value: '#f59e0b' }),
+    fields: [{ key: 'value', label: 'Couleur', type: 'color' }],
+  },
+  open: {
+    label: 'Masquer arêtes (none)',
+    badge: '🚫',
+    defaults: () => ({ type: 'open' }),
+    fields: [],
+  },
+};
+
+export const VERTEX_FIELDS = [
+  {
+    key: 'scope',
+    label: 'Portée',
+    type: 'select',
+    options: [
+      { value: 'base', label: 'Sommets de base' },
+      { value: 'all', label: 'Tous les sommets' },
+    ],
+    default: 'base',
+  },
+  { key: 'radius', label: 'Rayon', type: 'range', min: 0.008, max: 0.18, step: 0.002, default: 0.045 },
+  { key: 'segments', label: 'Finesse', type: 'range', min: 6, max: 32, step: 1, default: 14 },
+  { key: 'color', label: 'Couleur', type: 'color', default: '#fbbf24' },
+];
+
+function fmtNum(v) {
+  if (typeof v !== 'number' || Number.isNaN(v)) return '0';
+  const rounded = Math.round(v * 10000) / 10000;
+  return String(rounded);
+}
+
+function formatArgs(pairs) {
+  return pairs
+    .filter(([, val]) => val !== undefined && val !== null && val !== '')
+    .map(([k, val]) => `${k}: ${typeof val === 'number' ? fmtNum(val) : val}`)
+    .join(', ');
+}
+
+function serializeFaceOp(op) {
+  if (op.type === 'color') return `color(${op.value})`;
+  if (op.type === 'material') return `material(${op.value})`;
+  if (op.type === 'open') return `open()`;
+  if (op.type === 'inset') {
+    const args = [['ratio', op.ratio]];
+    if (op.color) args.push(['color', op.color]);
+    return `inset(${formatArgs(args)})`;
+  }
+  if (op.type === 'pyramid') {
+    if (!op.color) return `pyramid(${fmtNum(op.height)})`;
+    return `pyramid(${formatArgs([['height', op.height], ['color', op.color]])})`;
+  }
+  if (op.type === 'extrude' || op.type === 'twist') {
+    const args = [
+      ['height', op.height],
+      ['scale', op.scale],
+    ];
+    if (op.twist) args.push(['twist', op.twist]);
+    if (op.steps !== undefined && op.steps !== 1) args.push(['steps', op.steps]);
+    if (op.color) args.push(['color', op.color]);
+    return `${op.type}(${formatArgs(args)})`;
+  }
+  if (op.type === 'hollow') {
+    const args = [
+      ['ratio', op.ratio],
+      ['depth', op.depth],
+      ['scale', op.scale],
+    ];
+    if (op.twist) args.push(['twist', op.twist]);
+    if (op.steps !== undefined && op.steps !== 1) args.push(['steps', op.steps]);
+    if (op.color) args.push(['color', op.color]);
+    if (op.innerColor) args.push(['innerColor', op.innerColor]);
+    return `hollow(${formatArgs(args)})`;
+  }
+  if (op.type === 'frame') {
+    const args = [
+      ['thickness', op.thickness],
+      ['outset', op.outset],
+    ];
+    if (op.holeScale !== undefined) {
+      args.push(['holeScale', op.holeScale]);
+    } else {
+      args.push(['ratio', op.ratio]);
+    }
+    if (op.scale !== undefined && op.scale !== 1) args.push(['scale', op.scale]);
+    if (op.backScale !== undefined) args.push(['backScale', op.backScale]);
+    if (op.holeSides !== undefined) args.push(['holeSides', op.holeSides]);
+    if (op.holeTwist) args.push(['holeTwist', op.holeTwist]);
+    if (op.twist) args.push(['twist', op.twist]);
+    if (op.steps !== undefined && (op.steps > 1 || op.twist)) args.push(['steps', op.steps]);
+    if (op.round) args.push(['round', op.round]);
+    if (op.bevel) {
+      args.push(['bevel', op.bevel]);
+      if (op.bevelSteps !== undefined && op.bevelSteps !== 6) args.push(['bevelSteps', op.bevelSteps]);
+    }
+    if (op.color) args.push(['color', op.color]);
+    if (op.innerColor) args.push(['innerColor', op.innerColor]);
+    return `frame(${formatArgs(args)})`;
+  }
+  return '';
+}
+
+function serializeEdgeOp(op) {
+  if (op.type === 'color') return `color(${op.value})`;
+  if (op.type === 'material') return `material(${op.value})`;
+  if (op.type === 'open') return `none()`;
+  if (op.type === 'tube') {
+    const args = [
+      ['radius', op.radius],
+      ['segments', op.segments],
+    ];
+    if (op.arc) args.push(['arc', op.arc]);
+    if (op.extend) args.push(['extend', op.extend]);
+    if (op.steps !== undefined) args.push(['steps', op.steps]);
+    if (op.color) args.push(['color', op.color]);
+    return `tube(${formatArgs(args)})`;
+  }
+  if (op.type === 'prism') {
+    const args = [
+      ['sides', op.sides],
+      ['radius', op.radius],
+    ];
+    if (op.aspect !== undefined && op.aspect !== 1) args.push(['aspect', op.aspect]);
+    if (op.star !== undefined) args.push(['star', op.star]);
+    if (op.flutes !== undefined) args.push(['flutes', op.flutes]);
+    if (op.round) args.push(['round', op.round]);
+    if (op.roll) args.push(['roll', op.roll]);
+    if (op.twist) args.push(['twist', op.twist]);
+    if (op.steps !== undefined) args.push(['steps', op.steps]);
+    if (op.midScale !== undefined && op.midScale !== 1) args.push(['midScale', op.midScale]);
+    if (op.arc) args.push(['arc', op.arc]);
+    if (op.extend) args.push(['extend', op.extend]);
+    if (op.color) args.push(['color', op.color]);
+    return `prism(${formatArgs(args)})`;
+  }
+  if (op.type === 'beads') {
+    const args = [
+      ['count', op.count],
+      ['radius', op.radius],
+    ];
+    if (op.midScale !== undefined && op.midScale !== 1) args.push(['midScale', op.midScale]);
+    if (op.stretch !== undefined && op.stretch !== 1) args.push(['stretch', op.stretch]);
+    if (op.margin !== undefined && op.margin !== 0.14) args.push(['margin', op.margin]);
+    if (op.arc) args.push(['arc', op.arc]);
+    if (op.segments !== undefined) args.push(['segments', op.segments]);
+    if (op.color) args.push(['color', op.color]);
+    return `beads(${formatArgs(args)})`;
+  }
+  if (op.type === 'rings') {
+    const args = [
+      ['count', op.count],
+      ['major', op.major],
+      ['minor', op.minor],
+      ['align', op.align || 'radial'],
+    ];
+    if (op.roll) args.push(['roll', op.roll]);
+    if (op.altRoll) args.push(['altRoll', op.altRoll]);
+    if (op.twist) args.push(['twist', op.twist]);
+    if (op.margin !== undefined) args.push(['margin', op.margin]);
+    if (op.arc) args.push(['arc', op.arc]);
+    if (op.segments !== undefined) args.push(['segments', op.segments]);
+    if (op.tubeSegments !== undefined) args.push(['tubeSegments', op.tubeSegments]);
+    if (op.color) args.push(['color', op.color]);
+    return `rings(${formatArgs(args)})`;
+  }
+  return '';
+}
+
+export function formatEdgeSelector(rule) {
+  const parts = [];
+  if (rule.scope === 'all') parts.push('all');
+  if (rule.faceSides) {
+    parts.push(`${rule.faceSides[0]}, ${rule.faceSides[1]}`);
+  }
+  if (rule.lengthClass !== null && rule.lengthClass !== undefined) {
+    parts.push(`len: ${rule.lengthClass}`);
+  }
+  return parts.length > 0 ? `edges(${parts.join(', ')})` : 'edges';
+}
+
+export function serializeProgramToDSL(program) {
+  const lines = [];
+  lines.push(`base: ${program.base}`);
+  if (program.dual) lines.push('dual');
+  if (program.hideBody) lines.push('hide_body');
+  if (program.smooth) lines.push('smooth');
+
+  for (const fr of program.faceRules || []) {
+    lines.push('');
+    lines.push(`face(${fr.sides}) {`);
+    for (const op of fr.ops || []) {
+      const s = serializeFaceOp(op);
+      if (s) lines.push(`  ${s}`);
+    }
+    lines.push('}');
+  }
+
+  for (const er of program.edgeRules || []) {
+    lines.push('');
+    lines.push(`${formatEdgeSelector(er)} {`);
+    for (const op of er.ops || []) {
+      const s = serializeEdgeOp(op);
+      if (s) lines.push(`  ${s}`);
+    }
+    lines.push('}');
+  }
+
+  if (program.vertexRule) {
+    const vr = program.vertexRule;
+    const header = vr.scope === 'all' ? 'vertices(all)' : 'vertices';
+    lines.push('');
+    lines.push(`${header} {`);
+    lines.push(
+      `  sphere(${formatArgs([
+        ['radius', vr.radius],
+        ['segments', vr.segments],
+        ['color', vr.color],
+      ])})`
+    );
+    lines.push('}');
+  }
+
+  return lines.join('\n') + '\n';
+}

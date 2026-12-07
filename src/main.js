@@ -1,11 +1,13 @@
 import './style.css';
 import { FEATURED_IDS, loadCatalog, loadLocalPolyhedron, parseMcCooey } from './mccooey.js';
-import { buildPolyhedronMesh, summarizePolyhedron } from './polyEngine.js';
+import { buildPolyhedronMesh, computeDual, summarizePolyhedron } from './polyEngine.js';
 import { PRESETS, parseDSL } from './dsl.js';
 import { PolyViewer } from './viewer.js';
 import { buildWatertightManifold } from './manifoldBuilder.js';
 import { exportGroupToGLB, exportGroupToOBJ, exportManifoldToSTL } from './exporters.js';
 import { deleteSavedModel, listSavedModels, loadDraft, saveDraft, saveModel } from './storage.js';
+import { VisualEditor } from './visualEditor.js';
+import { serializeProgramToDSL } from './visualSchema.js';
 
 const savedSelect = document.getElementById('saved-select');
 const btnSave = document.getElementById('btn-save');
@@ -16,6 +18,9 @@ const polySelect = document.getElementById('poly-select');
 const catalogCount = document.getElementById('catalog-count');
 const mccooeyFile = document.getElementById('mccooey-file');
 const polyInfo = document.getElementById('poly-info');
+const tabVisual = document.getElementById('tab-visual');
+const tabCode = document.getElementById('tab-code');
+const visualEditorEl = document.getElementById('visual-editor');
 const codeEditor = document.getElementById('code-editor');
 const errorBox = document.getElementById('error-box');
 const runBtn = document.getElementById('run-btn');
@@ -34,8 +39,48 @@ const customPolyhedra = new Map();
 let fullCatalog = [];
 let currentMeshData = null;
 let currentProgram = null;
+let currentSummary = null;
+let currentBasePoly = null;
 let activeSavedId = null;
 let debounceTimer = null;
+let rafBuildId = null;
+let editorMode = localStorage.getItem('polyhedra_studio_editor_mode_v1') || 'visual';
+
+const visualEditor = new VisualEditor(visualEditorEl, {
+  onProgramChange(updatedProgram, { structureChanged }) {
+    const dsl = serializeProgramToDSL(updatedProgram);
+    codeEditor.value = dsl;
+    saveDraft(dsl);
+
+    if (rafBuildId !== null) cancelAnimationFrame(rafBuildId);
+    rafBuildId = requestAnimationFrame(() => {
+      rafBuildId = null;
+      applyProgramToScene(updatedProgram, { syncVisual: structureChanged });
+    });
+  },
+});
+
+function setEditorMode(mode) {
+  editorMode = mode === 'code' ? 'code' : 'visual';
+  localStorage.setItem('polyhedra_studio_editor_mode_v1', editorMode);
+
+  const isVisual = editorMode === 'visual';
+  tabVisual.classList.toggle('active', isVisual);
+  tabVisual.setAttribute('aria-selected', String(isVisual));
+  tabCode.classList.toggle('active', !isVisual);
+  tabCode.setAttribute('aria-selected', String(!isVisual));
+
+  visualEditorEl.classList.toggle('hidden', !isVisual);
+  codeEditor.classList.toggle('hidden', isVisual);
+  runBtn.classList.toggle('hidden', isVisual);
+
+  if (isVisual && currentProgram && currentSummary) {
+    visualEditor.render(currentProgram, currentSummary);
+  }
+}
+
+tabVisual.addEventListener('click', () => setEditorMode('visual'));
+tabCode.addEventListener('click', () => setEditorMode('code'));
 
 // Populate presets
 for (const p of PRESETS) {
@@ -169,13 +214,19 @@ async function resolvePolyhedron(id) {
   return loadLocalPolyhedron(id);
 }
 
-async function rebuild() {
+async function applyProgramToScene(program, { syncVisual = true } = {}) {
   const t0 = performance.now();
   try {
     showError(null);
-    const program = parseDSL(codeEditor.value);
-    const basePoly = await resolvePolyhedron(program.base);
-    const summary = summarizePolyhedron(basePoly);
+    const basePoly =
+      currentBasePoly && currentProgram?.base === program.base
+        ? currentBasePoly
+        : await resolvePolyhedron(program.base);
+    currentBasePoly = basePoly;
+
+    const workingForSummary = program.dual ? computeDual(basePoly) : basePoly;
+    const summary = summarizePolyhedron(workingForSummary);
+    currentSummary = summary;
 
     const faceBadges = summary.faceTypes
       .map((ft) => `<strong>${ft.count}× face(${ft.sides})</strong>`)
@@ -203,6 +254,10 @@ async function rebuild() {
     currentMeshData = meshData;
     currentProgram = program;
 
+    if (syncVisual && editorMode === 'visual') {
+      visualEditor.render(program, summary);
+    }
+
     const totalFaces =
       meshData.faces.length +
       (meshData.solids ? meshData.solids.reduce((acc, s) => acc + s.faces.length, 0) : 0) +
@@ -219,6 +274,17 @@ async function rebuild() {
   } catch (err) {
     showError(err.message || String(err));
     setStatus('Erreur de construction');
+  }
+}
+
+async function rebuild() {
+  try {
+    showError(null);
+    const program = parseDSL(codeEditor.value);
+    await applyProgramToScene(program, { syncVisual: true });
+  } catch (err) {
+    showError(err.message || String(err));
+    setStatus('Erreur de syntaxe DSL');
   }
 }
 
@@ -391,6 +457,7 @@ async function init() {
 
   const draft = loadDraft();
   codeEditor.value = draft || PRESETS[0].code;
+  setEditorMode(editorMode);
   await rebuild();
 }
 

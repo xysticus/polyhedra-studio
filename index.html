@@ -62,10 +62,18 @@
 
         <section class="editor-section">
           <div class="editor-bar">
-            <span>Script DSL <span class="muted-inline">(auto-sauvé)</span></span>
-            <button id="run-btn" class="btn primary small">▶ Construire</button>
+            <div class="mode-tabs" role="tablist" aria-label="Mode d'édition">
+              <button id="tab-visual" class="mode-tab active" role="tab" aria-selected="true" type="button">
+                🎛️ Visuel
+              </button>
+              <button id="tab-code" class="mode-tab" role="tab" aria-selected="false" type="button">
+                📝 Code DSL
+              </button>
+            </div>
+            <button id="run-btn" class="btn primary small hidden" type="button">▶ Construire</button>
           </div>
-          <textarea id="code-editor" spellcheck="false"></textarea>
+          <div id="visual-editor" class="visual-editor"></div>
+          <textarea id="code-editor" class="hidden" spellcheck="false"></textarea>
           <div id="error-box" class="error-box hidden"></div>
         </section>
 
