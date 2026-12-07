@@ -473,14 +473,14 @@ btnSTL.addEventListener('click', async () => {
   btnSTL.disabled = true;
   setStatus('Calcul booléen Manifold-3D (WASM) en cours…');
   try {
-    const sizeMM = Math.max(5, Number(stlScaleInput.value) || 80);
+    const diameterMM = Math.max(5, Number(stlScaleInput.value) || 80);
     const t0 = performance.now();
-    const res = await buildWatertightManifold(currentMeshData, currentProgram, { sizeMM });
+    const res = await buildWatertightManifold(currentMeshData, currentProgram, { diameterMM });
     const dt = (performance.now() - t0).toFixed(0);
     const volCM3 = (res.volumeMM3 / 1000).toFixed(2);
     exportManifoldToSTL(res, `${currentProgram.base}_manifold.stl`);
     setStatus(
-      `STL étanche exporté (${sizeMM} mm) ! ${res.numTri.toLocaleString('fr-FR')} triangles · ${volCM3} cm³ · ${dt} ms`
+      `STL étanche exporté (Ø ${diameterMM} mm) ! ${res.numTri.toLocaleString('fr-FR')} triangles · ${volCM3} cm³ · ${dt} ms`
     );
   } catch (err) {
     showError(`Export STL Manifold : ${err.message}`);
@@ -494,8 +494,9 @@ btnGLB.addEventListener('click', async () => {
   if (!currentProgram) return;
   btnGLB.disabled = true;
   try {
-    await exportGroupToGLB(viewer.getExportGroup(), `${currentProgram.base}.glb`);
-    setStatus(`Exporté ${currentProgram.base}.glb (matériaux conservés pour Blender)`);
+    const diameterMM = Math.max(5, Number(stlScaleInput.value) || 80);
+    await exportGroupToGLB(viewer.getExportGroup(), `${currentProgram.base}.glb`, { diameterMM });
+    setStatus(`Exporté ${currentProgram.base}.glb (Ø ${diameterMM} mm, matériaux conservés pour Blender)`);
   } catch (err) {
     showError(`Export GLB : ${err.message}`);
   } finally {
@@ -505,8 +506,9 @@ btnGLB.addEventListener('click', async () => {
 
 btnOBJ.addEventListener('click', () => {
   if (!currentProgram) return;
-  exportGroupToOBJ(viewer.getExportGroup(), `${currentProgram.base}.obj`);
-  setStatus(`Exporté ${currentProgram.base}.obj`);
+  const diameterMM = Math.max(5, Number(stlScaleInput.value) || 80);
+  exportGroupToOBJ(viewer.getExportGroup(), `${currentProgram.base}.obj`, { diameterMM });
+  setStatus(`Exporté ${currentProgram.base}.obj (Ø ${diameterMM} mm)`);
 });
 
 // Boot

@@ -24,7 +24,7 @@ export async function getManifoldModule() {
  * Build a guaranteed-watertight Manifold solid from the polyhedron mesh,
  * edge tubes, and vertex spheres.
  */
-export async function buildWatertightManifold(meshData, program, { sizeMM = 80 } = {}) {
+export async function buildWatertightManifold(meshData, program, { diameterMM = 80 } = {}) {
   const wasm = await getManifoldModule();
   const { Manifold, Mesh } = wasm;
   const parts = [];
@@ -92,14 +92,17 @@ export async function buildWatertightManifold(meshData, program, { sizeMM = 80 }
       for (const p of parts) p.delete();
     }
 
-    // Scale so the largest bounding-box dimension equals sizeMM (total model size in mm)
-    const bbox = combined.boundingBox();
-    const maxExtent = Math.max(
-      bbox.max[0] - bbox.min[0],
-      bbox.max[1] - bbox.min[1],
-      bbox.max[2] - bbox.min[2]
-    );
-    const scaleFactor = maxExtent > 1e-6 ? sizeMM / maxExtent : sizeMM / 2;
+    // Scale so the bounding sphere diameter (2 * maxR from origin) equals diameterMM
+    const rawMesh = combined.getMesh();
+    const vp = rawMesh.vertProperties;
+    const np = rawMesh.numProp;
+    let maxR = 0;
+    for (let i = 0; i < vp.length; i += np) {
+      const r = Math.hypot(vp[i], vp[i + 1], vp[i + 2]);
+      if (r > maxR) maxR = r;
+    }
+    const targetRadius = diameterMM / 2;
+    const scaleFactor = maxR > 1e-6 ? targetRadius / maxR : targetRadius;
     const scaled = combined.scale([scaleFactor, scaleFactor, scaleFactor]);
     combined.delete();
 

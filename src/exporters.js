@@ -72,10 +72,34 @@ export function exportManifoldToSTL(manifoldResult, filename = 'polyhedron.stl')
   downloadBlob(new Blob([buffer], { type: 'model/stl' }), filename);
 }
 
+function computeGroupMaxRadius(group) {
+  group.updateMatrixWorld(true);
+  const v = new THREE.Vector3();
+  let maxR = 0;
+  group.traverse((child) => {
+    if (!child.isMesh || !child.geometry) return;
+    const pos = child.geometry.getAttribute('position');
+    if (!pos) return;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(child.matrixWorld);
+      const r = v.length();
+      if (r > maxR) maxR = r;
+    }
+  });
+  return maxR;
+}
+
 /**
  * Export Three.js group to GLB (preserves materials & colors for Blender).
+ * Scales to meters (glTF 2.0 standard) so the bounding sphere diameter equals diameterMM.
  */
-export function exportGroupToGLB(group, filename = 'polyhedron.glb') {
+export function exportGroupToGLB(group, filename = 'polyhedron.glb', { diameterMM = 80 } = {}) {
+  const maxR = computeGroupMaxRadius(group);
+  const targetRadiusMeters = (diameterMM / 2) / 1000;
+  const scaleFactor = maxR > 1e-6 ? targetRadiusMeters / maxR : targetRadiusMeters;
+  group.scale.multiplyScalar(scaleFactor);
+  group.updateMatrixWorld(true);
+
   return new Promise((resolve, reject) => {
     const exporter = new GLTFExporter();
     exporter.parse(
@@ -94,8 +118,13 @@ export function exportGroupToGLB(group, filename = 'polyhedron.glb') {
 /**
  * Export Three.js group to OBJ with sRGB per-vertex colors (`v x y z r g b`)
  * and no orphan `usemtl` references, so MeshLab and Blender open it cleanly with colors.
+ * Scales to millimeters so the bounding sphere diameter equals diameterMM.
  */
-export function exportGroupToOBJ(group, filename = 'polyhedron.obj') {
+export function exportGroupToOBJ(group, filename = 'polyhedron.obj', { diameterMM = 80 } = {}) {
+  const maxR = computeGroupMaxRadius(group);
+  const targetRadiusMM = diameterMM / 2;
+  const scaleFactor = maxR > 1e-6 ? targetRadiusMM / maxR : targetRadiusMM;
+  group.scale.multiplyScalar(scaleFactor);
   group.updateMatrixWorld(true);
 
   const lines = [
