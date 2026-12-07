@@ -344,6 +344,7 @@ export function buildPolyhedronMesh(basePoly, program) {
         const twistRad = ((op.twist ?? 0) * Math.PI) / 180;
         const steps = Math.max(1, Math.min(48, Math.round(op.steps ?? (Math.abs(twistRad) > 1e-6 ? 8 : 1))));
         const round = Math.max(0, Math.min(4, Math.round(op.round ?? 0)));
+        const roundSize = clamp(op.roundSize ?? 1.0, 0.02, 1.0);
         const bevel = Math.max(0, op.bevel ?? 0);
         const bevelSteps = Math.max(1, Math.min(24, Math.round(op.bevelSteps ?? 6)));
         const holeTwistRad = ((op.holeTwist ?? 0) * Math.PI) / 180;
@@ -358,6 +359,7 @@ export function buildPolyhedronMesh(basePoly, program) {
           twistRad,
           steps,
           round,
+          roundSize,
           bevel,
           bevelSteps,
           holeTwistRad,
@@ -378,6 +380,7 @@ export function buildPolyhedronMesh(basePoly, program) {
         const roll = op.roll ?? 0;
         const twist = op.twist ?? op.angle ?? 0;
         const round = Math.max(0, Math.min(3, Math.round(op.round ?? 0)));
+        const roundSize = clamp(op.roundSize ?? 1.0, 0.02, 1.0);
         const bevel = Math.max(0, op.bevel ?? 0);
         const bevelSteps = Math.max(1, Math.min(16, Math.round(op.bevelSteps ?? 4)));
         const steps = Math.max(1, Math.min(64, Math.round(op.steps ?? (Math.abs(twist) > 0 ? 6 : 1))));
@@ -399,6 +402,7 @@ export function buildPolyhedronMesh(basePoly, program) {
             twistRad: (twist * Math.PI) / 180,
             steps,
             round,
+            roundSize,
             bevel,
             bevelSteps,
             material: currentMat,
@@ -431,6 +435,7 @@ export function buildPolyhedronMesh(basePoly, program) {
         const roll = op.roll ?? 0;
         const twist = op.twist ?? 0;
         const round = Math.max(0, Math.min(3, Math.round(op.round ?? 0)));
+        const roundSize = clamp(op.roundSize ?? 1.0, 0.02, 1.0);
         const bevel = Math.max(0, op.bevel ?? 0);
         const bevelSteps = Math.max(1, Math.min(16, Math.round(op.bevelSteps ?? 4)));
 
@@ -451,6 +456,7 @@ export function buildPolyhedronMesh(basePoly, program) {
             twistRad: (twist * Math.PI) / 180,
             steps: op.steps,
             round,
+            roundSize,
             bevel,
             bevelSteps,
             material: currentMat,
@@ -574,6 +580,53 @@ export function buildPolyhedronMesh(basePoly, program) {
 }
 
 /**
+ * Corner rounding on a closed polygon of 3D offset vectors.
+ * - roundSize >= 0.99: classic full Chaikin subdivision (100% backward compatible).
+ * - 0 < roundSize < 0.99: tangent quadratic Bézier corner fillets leaving straight
+ *   edges intact between rounded corners (small roundSize = crisp corners only).
+ */
+function roundPolygonOffsets(offsets, iterations, roundSize = 1.0) {
+  if (!iterations || iterations <= 0) return offsets;
+  const size = clamp(roundSize ?? 1.0, 0.02, 1.0);
+  if (size >= 0.99) {
+    return chaikinSubdivide(offsets, iterations);
+  }
+
+  const cut = size * 0.49; // strictly < 0.5 so adjacent corner fillets never overlap
+  const segs = Math.max(2, iterations * 3);
+  const len = offsets.length;
+  const out = [];
+
+  for (let i = 0; i < len; i++) {
+    const a = offsets[(i - 1 + len) % len];
+    const b = offsets[i];
+    const c = offsets[(i + 1) % len];
+
+    const q1 = [
+      b[0] * (1 - cut) + a[0] * cut,
+      b[1] * (1 - cut) + a[1] * cut,
+      b[2] * (1 - cut) + a[2] * cut,
+    ];
+    const q2 = [
+      b[0] * (1 - cut) + c[0] * cut,
+      b[1] * (1 - cut) + c[1] * cut,
+      b[2] * (1 - cut) + c[2] * cut,
+    ];
+
+    for (let k = 0; k <= segs; k++) {
+      const u = k / segs;
+      const om = 1 - u;
+      out.push([
+        om * om * q1[0] + 2 * om * u * b[0] + u * u * q2[0],
+        om * om * q1[1] + 2 * om * u * b[1] + u * u * q2[1],
+        om * om * q1[2] + 2 * om * u * b[2] + u * u * q2[2],
+      ]);
+    }
+  }
+  return out;
+}
+
+/**
  * Chaikin corner-cutting subdivision on a closed polygon of 3D offset vectors.
  * Turns sharp corners into smooth, soft organic curves.
  */
@@ -621,6 +674,7 @@ function buildThickPiercedFace(
     twistRad = 0,
     steps = 1,
     round = 0,
+    roundSize = 1.0,
     bevel = 0,
     bevelSteps = 3,
     holeTwistRad = 0,
@@ -636,7 +690,7 @@ function buildThickPiercedFace(
     baseOffsets = baseOffsets.map((off) => rotateAroundAxis(off, normal, rollRad));
   }
   if (round > 0) {
-    baseOffsets = chaikinSubdivide(baseOffsets, round);
+    baseOffsets = roundPolygonOffsets(baseOffsets, round, roundSize);
   }
   const n = baseOffsets.length;
 
@@ -859,6 +913,7 @@ function buildDetachedExtrude(
     twistRad = 0,
     steps = 1,
     round = 0,
+    roundSize = 1.0,
     bevel = 0,
     bevelSteps = 4,
     material,
@@ -873,7 +928,7 @@ function buildDetachedExtrude(
     baseOffsets = baseOffsets.map((off) => rotateAroundAxis(off, normal, rollRad));
   }
   if (round > 0) {
-    baseOffsets = chaikinSubdivide(baseOffsets, round);
+    baseOffsets = roundPolygonOffsets(baseOffsets, round, roundSize);
   }
   const n = baseOffsets.length;
   let avgR = 0;
@@ -890,29 +945,26 @@ function buildDetachedExtrude(
   const twLow = flip ? twistRad : 0;
   const twHigh = flip ? 0 : twistRad;
 
-  const rZ = bevel > 0 ? Math.min(bevel, span * 0.45) : 0;
+  const rZ = bevel > 0 ? Math.min(bevel, span * 0.49) : 0;
   const rX = bevel > 0 ? Math.min(bevel, avgR * Math.min(sLow, sHigh) * 0.45) : 0;
-  const bevelBottom = rZ > 1e-6 && rX > 1e-6 && Math.abs(outset) > 1e-4;
 
   const profile = [];
   if (rZ > 1e-6 && rX > 1e-6) {
-    if (bevelBottom) {
-      for (let s = 0; s <= bevelSteps; s++) {
-        const phi = (s / bevelSteps) * (Math.PI / 2);
-        profile.push({
-          z: zLow + rZ * (1 - Math.cos(phi)),
-          inset: rX * (1 - Math.sin(phi)),
-        });
-      }
-    } else {
-      profile.push({ z: zLow, inset: 0 });
+    // Bottom quarter-ellipse bevel: zLow -> zLow + rZ (same as frame)
+    for (let s = 0; s <= bevelSteps; s++) {
+      const phi = (s / bevelSteps) * (Math.PI / 2);
+      profile.push({
+        z: zLow + rZ * (1 - Math.cos(phi)),
+        inset: rX * (1 - Math.sin(phi)),
+      });
     }
-    const zMid0 = bevelBottom ? zLow + rZ : zLow;
+    const zMid0 = zLow + rZ;
     const zMid1 = zHigh - rZ;
     for (let k = 1; k <= steps; k++) {
       const u = k / steps;
       profile.push({ z: zMid0 + (zMid1 - zMid0) * u, inset: 0 });
     }
+    // Top quarter-ellipse bevel: zHigh - rZ -> zHigh
     for (let s = 1; s <= bevelSteps; s++) {
       const phi = (s / bevelSteps) * (Math.PI / 2);
       profile.push({
@@ -984,6 +1036,7 @@ function buildDetachedPyramid(
     twistRad = 0,
     steps,
     round = 0,
+    roundSize = 1.0,
     bevel = 0,
     bevelSteps = 4,
     material,
@@ -998,7 +1051,7 @@ function buildDetachedPyramid(
     baseOffsets = baseOffsets.map((off) => rotateAroundAxis(off, normal, rollRad));
   }
   if (round > 0) {
-    baseOffsets = chaikinSubdivide(baseOffsets, round);
+    baseOffsets = roundPolygonOffsets(baseOffsets, round, roundSize);
   }
   const n = baseOffsets.length;
   const dir = height >= 0 ? 1 : -1;
@@ -1262,6 +1315,7 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
             star: op.star,
             flutes: op.flutes,
             round: op.round ?? 0,
+            roundSize: op.roundSize ?? 1.0,
             roll: op.roll ?? 0,
             twist: op.twist ?? 0,
             steps: op.steps,
@@ -1415,7 +1469,7 @@ function sampleEdgeCurve(aExt, Lext, T, U, W, arc, t) {
 /**
  * Build a 2D closed cross-section polygon in the (U, W) plane.
  */
-function buildEdgeSection2D({ sides = 4, radius = 0.03, aspect = 1.0, star, flutes, round = 0 }) {
+function buildEdgeSection2D({ sides = 4, radius = 0.03, aspect = 1.0, star, flutes, round = 0, roundSize = 1.0 }) {
   const pts = [];
   const hasStar = star !== undefined || flutes !== undefined;
   if (hasStar) {
@@ -1436,7 +1490,7 @@ function buildEdgeSection2D({ sides = 4, radius = 0.03, aspect = 1.0, star, flut
     }
   }
 
-  const finalPts = round > 0 ? chaikinSubdivide(pts, round) : pts;
+  const finalPts = round > 0 ? roundPolygonOffsets(pts, round, roundSize) : pts;
   return finalPts.map((p) => [p[0], p[1]]);
 }
 
@@ -1454,6 +1508,7 @@ export function buildEdgeSolid(
     star,
     flutes,
     round = 0,
+    roundSize = 1.0,
     roll = 0,
     twist = 0,
     steps,
@@ -1469,7 +1524,7 @@ export function buildEdgeSolid(
   if (!frame) return null;
   const { T, U, W, len } = frame;
 
-  const section = buildEdgeSection2D({ sides, radius, aspect, star, flutes, round });
+  const section = buildEdgeSection2D({ sides, radius, aspect, star, flutes, round, roundSize });
   const m = section.length;
 
   // Auto-adapt step count when twist, arc, or midScale is used
