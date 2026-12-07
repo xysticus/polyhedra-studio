@@ -607,6 +607,7 @@ function parseOps(block) {
       pushOp({
         type: 'beads',
         count: Math.max(1, Math.min(40, Math.round(toNum(named.count ?? positional[0], 5)))),
+        spacing: named.spacing !== undefined ? clampVal(toNum(named.spacing, 0.055), 0.005, 1.0) : undefined,
         radius: toNum(named.radius ?? positional[1], 0.026),
         midScale: clampVal(toNum(named.midScale ?? named.mid_scale, 1.0), 0.2, 3.0),
         stretch: clampVal(toNum(named.stretch, 1.0), 0.3, 3.0),
@@ -622,6 +623,7 @@ function parseOps(block) {
       pushOp({
         type: 'rings',
         count: Math.max(1, Math.min(40, Math.round(toNum(named.count ?? positional[0], 5)))),
+        spacing: named.spacing !== undefined ? clampVal(toNum(named.spacing, 0.055), 0.005, 1.0) : undefined,
         major: toNum(named.major ?? named.radius ?? positional[1], 0.032),
         minor: toNum(named.minor ?? named.tube ?? positional[2], 0.01),
         align,

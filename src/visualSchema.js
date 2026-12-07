@@ -279,6 +279,7 @@ export const EDGE_OP_SCHEMAS = {
     defaults: () => ({
       type: 'beads',
       count: 5,
+      spacing: undefined,
       radius: 0.025,
       midScale: 1.35,
       stretch: 1.1,
@@ -288,7 +289,8 @@ export const EDGE_OP_SCHEMAS = {
       color: '#fbbf24',
     }),
     fields: [
-      { key: 'count', label: 'Nombre', type: 'range', min: 1, max: 20, step: 1, default: 5 },
+      { key: 'count', label: 'Nombre fixe', type: 'range', min: 1, max: 20, step: 1, default: 5 },
+      { key: 'spacing', label: 'Espacement (auto)', type: 'range', min: 0.015, max: 0.25, step: 0.005, optional: true, default: 0.055 },
       { key: 'radius', label: 'Rayon', type: 'range', min: 0.006, max: 0.1, step: 0.002, default: 0.025 },
       { key: 'midScale', label: 'Échelle milieu', type: 'range', min: 0.4, max: 2.2, step: 0.05, default: 1.0 },
       { key: 'stretch', label: 'Allongement', type: 'range', min: 0.4, max: 2.2, step: 0.05, default: 1.0 },
@@ -304,6 +306,7 @@ export const EDGE_OP_SCHEMAS = {
     defaults: () => ({
       type: 'rings',
       count: 5,
+      spacing: undefined,
       major: 0.032,
       minor: 0.01,
       align: 'chain',
@@ -328,7 +331,8 @@ export const EDGE_OP_SCHEMAS = {
         ],
         default: 'chain',
       },
-      { key: 'count', label: 'Nombre', type: 'range', min: 1, max: 20, step: 1, default: 5 },
+      { key: 'count', label: 'Nombre fixe', type: 'range', min: 1, max: 20, step: 1, default: 5 },
+      { key: 'spacing', label: 'Espacement (auto)', type: 'range', min: 0.015, max: 0.25, step: 0.005, optional: true, default: 0.055 },
       { key: 'major', label: 'Rayon tore', type: 'range', min: 0.008, max: 0.12, step: 0.002, default: 0.032 },
       { key: 'minor', label: 'Épaisseur', type: 'range', min: 0.003, max: 0.05, step: 0.001, default: 0.01 },
       { key: 'altRoll', label: 'Alternance (°)', type: 'range', min: 0, max: 180, step: 5, default: 90 },
@@ -638,10 +642,10 @@ function serializeEdgeOp(op) {
     return `prism(${formatArgs(args)})`;
   }
   if (op.type === 'beads') {
-    const args = [
-      ['count', op.count],
-      ['radius', op.radius],
-    ];
+    const args = [];
+    if (op.spacing !== undefined) args.push(['spacing', op.spacing]);
+    else args.push(['count', op.count]);
+    args.push(['radius', op.radius]);
     if (op.midScale !== undefined && op.midScale !== 1) args.push(['midScale', op.midScale]);
     if (op.stretch !== undefined && op.stretch !== 1) args.push(['stretch', op.stretch]);
     if (op.margin !== undefined && op.margin !== 0.14) args.push(['margin', op.margin]);
@@ -652,12 +656,10 @@ function serializeEdgeOp(op) {
     return `beads(${formatArgs(args)})`;
   }
   if (op.type === 'rings') {
-    const args = [
-      ['count', op.count],
-      ['major', op.major],
-      ['minor', op.minor],
-      ['align', op.align || 'radial'],
-    ];
+    const args = [];
+    if (op.spacing !== undefined) args.push(['spacing', op.spacing]);
+    else args.push(['count', op.count]);
+    args.push(['major', op.major], ['minor', op.minor], ['align', op.align || 'radial']);
     if (op.roll) args.push(['roll', op.roll]);
     if (op.altRoll) args.push(['altRoll', op.altRoll]);
     if (op.twist) args.push(['twist', op.twist]);

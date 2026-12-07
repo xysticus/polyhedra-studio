@@ -1462,6 +1462,7 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
         } else if (op.type === 'beads') {
           const beads = buildEdgeBeads(a, b, edge.normal, {
             count: op.count ?? 5,
+            spacing: op.spacing,
             radius: op.radius ?? 0.026,
             midScale: op.midScale ?? 1.0,
             stretch: op.stretch ?? 1.0,
@@ -1476,6 +1477,7 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
         } else if (op.type === 'rings') {
           const rings = buildEdgeRings(a, b, edge.normal, {
             count: op.count ?? 5,
+            spacing: op.spacing,
             major: op.major ?? 0.032,
             minor: op.minor ?? 0.01,
             align: op.align ?? 'radial',
@@ -1733,6 +1735,7 @@ export function buildEdgeBeads(
   refNormal,
   {
     count = 5,
+    spacing,
     radius = 0.026,
     midScale = 1.0,
     stretch = 1.0,
@@ -1747,13 +1750,19 @@ export function buildEdgeBeads(
   if (!frame) return [];
   const { T, U, W, len } = frame;
 
+  const arcLen = Math.hypot(len, arc * 2);
+  const effectiveCount =
+    spacing && spacing > 1e-4
+      ? Math.max(1, Math.min(40, Math.round((arcLen * (1 - 2 * margin)) / spacing) + 1))
+      : count;
+
   const solids = [];
   const lonSegs = Math.max(6, segments);
   const latSegs = Math.max(4, Math.round(lonSegs * 0.65));
 
-  for (let idx = 0; idx < count; idx++) {
+  for (let idx = 0; idx < effectiveCount; idx++) {
     const t =
-      count === 1 ? 0.5 : margin + ((1 - 2 * margin) * idx) / (count - 1);
+      effectiveCount === 1 ? 0.5 : margin + ((1 - 2 * margin) * idx) / (effectiveCount - 1);
     const { pos, Uloc, Wloc, Tloc } = sampleEdgeCurve(a, len, T, U, W, arc, t);
     const s = 1 + (midScale - 1) * Math.sin(Math.PI * t);
     const r = radius * s;
@@ -1828,6 +1837,7 @@ export function buildEdgeRings(
   refNormal,
   {
     count = 5,
+    spacing,
     major = 0.032,
     minor = 0.01,
     align = 'radial',
@@ -1846,14 +1856,20 @@ export function buildEdgeRings(
   if (!frame) return [];
   const { T, U, W, len } = frame;
 
+  const arcLen = Math.hypot(len, arc * 2);
+  const effectiveCount =
+    spacing && spacing > 1e-4
+      ? Math.max(1, Math.min(40, Math.round((arcLen * (1 - 2 * margin)) / spacing) + 1))
+      : count;
+
   const solids = [];
   const majSegs = Math.max(6, segments);
   const minSegs = Math.max(5, tubeSegments);
   const safeMinor = Math.min(minor, major * 0.92);
 
-  for (let idx = 0; idx < count; idx++) {
+  for (let idx = 0; idx < effectiveCount; idx++) {
     const t =
-      count === 1 ? 0.5 : margin + ((1 - 2 * margin) * idx) / (count - 1);
+      effectiveCount === 1 ? 0.5 : margin + ((1 - 2 * margin) * idx) / (effectiveCount - 1);
     const { pos, Uloc, Wloc, Tloc } = sampleEdgeCurve(a, len, T, U, W, arc, t);
 
     const angRad = ((roll + idx * altRoll + twist * t) * Math.PI) / 180;
