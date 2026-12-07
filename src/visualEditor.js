@@ -10,6 +10,7 @@ import {
   formatEdgeSelector,
   formatVertexSelector,
 } from './visualSchema.js';
+import { analyzeRuleActivity } from './polyEngine.js';
 
 const FACE_NAMES = {
   3: 'Triangles',
@@ -111,6 +112,7 @@ export class VisualEditor {
   render(program, summary) {
     this.program = structuredClone(program);
     this.summary = summary;
+    this.inactiveKeys = analyzeRuleActivity(this.program, this.summary).inactiveKeys;
 
     if (!this._initializedOpen) {
       this._initializedOpen = true;
@@ -244,16 +246,33 @@ export class VisualEditor {
       const ruleIdx = this.program.faceRules.findIndex((r) => r.sides === entry.sides);
       const rule = ruleIdx >= 0 ? this.program.faceRules[ruleIdx] : null;
       const isHidden = Boolean(rule?.hidden);
+      const ruleKey = `face:${entry.sides}`;
+      const isUnused = Boolean(rule && this.inactiveKeys?.has(ruleKey));
 
-      const card = document.createElement('div');
-      card.className = `ve-rule-card${!rule ? ' is-off' : isHidden ? ' is-hidden-item' : ''}`;
+      const card = document.createElement(isUnused ? 'details' : 'div');
+      card.className = `ve-rule-card${!rule ? ' is-off' : isHidden ? ' is-hidden-item' : ''}${isUnused ? ' is-unused' : ''}`;
+      if (isUnused) {
+        const foldKey = `unused:${ruleKey}`;
+        card.open = this.openKeys.has(foldKey);
+        card.addEventListener('toggle', () => {
+          if (card.open) this.openKeys.add(foldKey);
+          else this.openKeys.delete(foldKey);
+        });
+      }
 
-      const header = document.createElement('div');
+      const header = document.createElement(isUnused ? 'summary' : 'div');
       header.className = 've-rule-header';
 
       const titleSpan = document.createElement('span');
       titleSpan.className = 've-rule-title';
       titleSpan.textContent = faceLabel(entry.sides, entry.count);
+      if (isUnused) {
+        const badge = document.createElement('span');
+        badge.className = 've-unused-badge';
+        badge.textContent = 'inactif';
+        badge.title = 'Non utilisé par ce polyèdre (conservé pour d’autres bases)';
+        titleSpan.appendChild(badge);
+      }
 
       const actions = document.createElement('span');
       actions.className = 've-op-actions';
@@ -283,17 +302,21 @@ export class VisualEditor {
         delBtn.className = 've-icon-btn danger';
         delBtn.title = `Supprimer la règle face(${entry.sides})`;
         delBtn.textContent = '✕';
-        delBtn.addEventListener('click', () => {
+        delBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
           this.program.faceRules = this.program.faceRules.filter((r) => r.sides !== entry.sides);
           this._emit(true);
         });
         actions.append(eyeBtn, delBtn);
-        this._attachRuleHeaderFocus(header, actions, `face:${entry.sides}`, {
-          kind: 'face',
-          ruleKey: `face:${entry.sides}`,
-          sides: entry.sides,
-          label: `face(${entry.sides})`,
-        });
+        if (!isUnused) {
+          this._attachRuleHeaderFocus(header, actions, ruleKey, {
+            kind: 'face',
+            ruleKey,
+            sides: entry.sides,
+            label: `face(${entry.sides})`,
+          });
+        }
       }
 
       header.append(titleSpan, actions);
@@ -353,15 +376,33 @@ export class VisualEditor {
 
     rules.forEach((rule, ruleIdx) => {
       const isHidden = Boolean(rule.hidden);
-      const card = document.createElement('div');
-      card.className = `ve-rule-card${isHidden ? ' is-hidden-item' : ''}`;
+      const edgeKey = `edge:${ruleIdx}`;
+      const isUnused = Boolean(this.inactiveKeys?.has(edgeKey));
 
-      const header = document.createElement('div');
+      const card = document.createElement(isUnused ? 'details' : 'div');
+      card.className = `ve-rule-card${isHidden ? ' is-hidden-item' : ''}${isUnused ? ' is-unused' : ''}`;
+      if (isUnused) {
+        const foldKey = `unused:${edgeKey}`;
+        card.open = this.openKeys.has(foldKey);
+        card.addEventListener('toggle', () => {
+          if (card.open) this.openKeys.add(foldKey);
+          else this.openKeys.delete(foldKey);
+        });
+      }
+
+      const header = document.createElement(isUnused ? 'summary' : 'div');
       header.className = 've-rule-header';
 
       const title = document.createElement('span');
       title.className = 've-rule-title';
       title.textContent = formatEdgeSelector(rule);
+      if (isUnused) {
+        const badge = document.createElement('span');
+        badge.className = 've-unused-badge';
+        badge.textContent = 'inactif';
+        badge.title = 'Non utilisé par ce polyèdre (conservé pour d’autres bases)';
+        title.appendChild(badge);
+      }
 
       const actions = document.createElement('span');
       actions.className = 've-op-actions';
@@ -376,7 +417,9 @@ export class VisualEditor {
       delBtn.className = 've-icon-btn danger';
       delBtn.title = 'Supprimer cette règle d\'arêtes';
       delBtn.textContent = '✕';
-      delBtn.addEventListener('click', () => {
+      delBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
         this.program.edgeRules.splice(ruleIdx, 1);
         this._emit(true);
       });
@@ -384,11 +427,13 @@ export class VisualEditor {
       actions.append(eyeBtn, delBtn);
       const edgeTarget = {
         kind: 'edge',
-        ruleKey: `edge:${ruleIdx}`,
+        ruleKey: edgeKey,
         ruleIdx,
         label: formatEdgeSelector(rule),
       };
-      this._attachRuleHeaderFocus(header, actions, edgeTarget.ruleKey, edgeTarget);
+      if (!isUnused) {
+        this._attachRuleHeaderFocus(header, actions, edgeTarget.ruleKey, edgeTarget);
+      }
       header.append(title, actions);
       card.appendChild(header);
 
@@ -479,15 +524,33 @@ export class VisualEditor {
 
     rules.forEach((rule, ruleIdx) => {
       const isHidden = Boolean(rule.hidden);
-      const card = document.createElement('div');
-      card.className = `ve-rule-card${isHidden ? ' is-hidden-item' : ''}`;
+      const vertKey = `vertex:${ruleIdx}`;
+      const isUnused = Boolean(this.inactiveKeys?.has(vertKey));
 
-      const header = document.createElement('div');
+      const card = document.createElement(isUnused ? 'details' : 'div');
+      card.className = `ve-rule-card${isHidden ? ' is-hidden-item' : ''}${isUnused ? ' is-unused' : ''}`;
+      if (isUnused) {
+        const foldKey = `unused:${vertKey}`;
+        card.open = this.openKeys.has(foldKey);
+        card.addEventListener('toggle', () => {
+          if (card.open) this.openKeys.add(foldKey);
+          else this.openKeys.delete(foldKey);
+        });
+      }
+
+      const header = document.createElement(isUnused ? 'summary' : 'div');
       header.className = 've-rule-header';
 
       const title = document.createElement('span');
       title.className = 've-rule-title';
       title.textContent = formatVertexSelector(rule);
+      if (isUnused) {
+        const badge = document.createElement('span');
+        badge.className = 've-unused-badge';
+        badge.textContent = 'inactif';
+        badge.title = 'Non utilisé par ce polyèdre (conservé pour d’autres bases)';
+        title.appendChild(badge);
+      }
 
       const actions = document.createElement('span');
       actions.className = 've-op-actions';
@@ -502,7 +565,9 @@ export class VisualEditor {
       delBtn.className = 've-icon-btn danger';
       delBtn.title = 'Supprimer cette règle de sommets';
       delBtn.textContent = '✕';
-      delBtn.addEventListener('click', () => {
+      delBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
         this.program.vertexRules.splice(ruleIdx, 1);
         this._emit(true);
       });
@@ -510,11 +575,13 @@ export class VisualEditor {
       actions.append(eyeBtn, delBtn);
       const vertexTarget = {
         kind: 'vertex',
-        ruleKey: `vertex:${ruleIdx}`,
+        ruleKey: vertKey,
         ruleIdx,
         label: formatVertexSelector(rule),
       };
-      this._attachRuleHeaderFocus(header, actions, vertexTarget.ruleKey, vertexTarget);
+      if (!isUnused) {
+        this._attachRuleHeaderFocus(header, actions, vertexTarget.ruleKey, vertexTarget);
+      }
       header.append(title, actions);
       card.appendChild(header);
 

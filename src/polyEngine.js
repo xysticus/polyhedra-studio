@@ -2258,6 +2258,52 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
 }
 
 /**
+ * Determine which face, edge, and vertex rules in `program` actually match
+ * the currently selected base polyhedron (`summary`). Unmatched ("dead") rules
+ * are kept in the Hedra program so switching polyhedra restores them automatically.
+ */
+export function analyzeRuleActivity(program, summary) {
+  const inactiveKeys = new Set();
+  if (!program || !summary) return { inactiveKeys };
+
+  const faceTypes = summary.faceTypes || [];
+  const edgeTypes = summary.edgeTypes || [];
+  const vertexTypes = summary.vertexTypes || [];
+
+  const specificSides = new Set(
+    (program.faceRules || []).filter((r) => r.sides !== '*').map((r) => r.sides)
+  );
+
+  for (const r of program.faceRules || []) {
+    let active;
+    if (r.sides === '*') {
+      active = faceTypes.some((ft) => !specificSides.has(ft.sides));
+    } else {
+      active = faceTypes.some((ft) => ft.sides === r.sides);
+    }
+    if (!active) inactiveKeys.add(`face:${r.sides}`);
+  }
+
+  (program.edgeRules || []).forEach((r, idx) => {
+    const active =
+      r.scope === 'all'
+        ? (summary.edgeCount || 0) > 0
+        : edgeTypes.some((et) => edgeMatchesRule(et, r));
+    if (!active) inactiveKeys.add(`edge:${idx}`);
+  });
+
+  (program.vertexRules || []).forEach((r, idx) => {
+    const active =
+      r.scope === 'all'
+        ? (summary.vertexCount || 0) > 0
+        : vertexTypes.some((vt) => vertexMatchesRule(vt, r));
+    if (!active) inactiveKeys.add(`vertex:${idx}`);
+  });
+
+  return { inactiveKeys };
+}
+
+/**
  * Build an ultra-fast (< 1 ms) isolated representative sample of a single face, edge,
  * or vertex rule, oriented in a canonical local frame (+Y = outward normal, centered at origin),
  * along with faint ghost neighbor polygons for context in the design sub-view.

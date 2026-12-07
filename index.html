@@ -122,9 +122,15 @@
         <aside id="code-drawer" class="sidebar sidebar-code hidden">
           <div class="code-drawer-header">
             <span class="muted-inline">Hedra (synchro live)</span>
-            <button id="btn-close-code" class="ve-icon-btn" type="button" title="Fermer le volet Code">✕</button>
+            <span class="code-drawer-head-actions">
+              <button id="btn-code-mode" class="btn-subtle is-active" type="button" title="Basculer entre la vue à blocs repliables (code mort replié) et l'édition texte brute">
+                Éditer
+              </button>
+              <button id="btn-close-code" class="ve-icon-btn" type="button" title="Fermer le volet Code">✕</button>
+            </span>
           </div>
-          <textarea id="code-editor" spellcheck="false"></textarea>
+          <div id="code-blocks-view" class="code-blocks-view" title="Cliquer sur un bloc actif ou sur « Éditer » pour modifier le texte brut"></div>
+          <textarea id="code-editor" class="hidden" spellcheck="false"></textarea>
           <div class="code-drawer-actions">
             <label class="btn small" title="Importer un fichier source (.hedra)">
               ⬆ Importer .hedra
