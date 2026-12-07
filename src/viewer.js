@@ -166,35 +166,63 @@ export class PolyViewer {
       }
     }
 
-    // 2. Edge tubes (individual meshes in a named subgroup so OBJ/GLB export cleanly!)
-    if (program.edgeRule) {
-      const { scope, radius, segments, color } = program.edgeRule;
-      const verts = scope === 'all' ? meshData.vertices : meshData.baseVertices;
-      const edges = scope === 'all' ? meshData.allEdges : meshData.baseEdges;
+    // 2. Sculpted edge solids (prism, tube, beads, rings) batched by material/color/shading
+    if (meshData.edgeSolids && meshData.edgeSolids.length > 0) {
+      const useSmoothGlobal = this.smoothOverride !== null ? this.smoothOverride : Boolean(program.smooth);
+      const edgeByMat = new Map();
+
+      for (const solid of meshData.edgeSolids) {
+        const smooth = useSmoothGlobal || Boolean(solid.smoothHint);
+        const tris = triangulateFaces(solid.vertices, solid.faces);
+        for (const t of tris) {
+          const key = `${t.material}__${t.color}__${smooth ? 1 : 0}`;
+          if (!edgeByMat.has(key)) {
+            edgeByMat.set(key, { material: t.material, color: t.color, smooth, positions: [] });
+          }
+          const arr = edgeByMat.get(key).positions;
+          const va = solid.vertices[t.a];
+          const vb = solid.vertices[t.b];
+          const vc = solid.vertices[t.c];
+          arr.push(va[0], va[1], va[2], vb[0], vb[1], vb[2], vc[0], vc[1], vc[2]);
+        }
+      }
 
       const edgeGroup = new THREE.Group();
-      edgeGroup.name = 'EdgeTubes';
-      const tubeMat = new THREE.MeshStandardMaterial({
-        color: new THREE.Color(color),
-        roughness: 0.3,
-        metalness: 0.35,
-      });
-      tubeMat.name = 'EdgeTubeMaterial';
+      edgeGroup.name = 'EdgeSolids';
 
-      const up = new THREE.Vector3(0, 1, 0);
-      for (const [ia, ib] of edges) {
-        const a = new THREE.Vector3(...verts[ia]);
-        const b = new THREE.Vector3(...verts[ib]);
-        const dir = new THREE.Vector3().subVectors(b, a);
-        const len = dir.length();
-        if (len < 1e-6) continue;
+      for (const group of edgeByMat.values()) {
+        const positions = new Float32Array(group.positions);
+        let geom = new THREE.BufferGeometry();
+        geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        if (group.smooth) {
+          geom = mergeVertices(geom, 1e-4);
+        }
+        geom.computeVertexNormals();
 
-        const cylGeom = new THREE.CylinderGeometry(radius, radius, len, segments, 1, false);
-        const mesh = new THREE.Mesh(cylGeom, tubeMat);
-        mesh.position.copy(a).add(b).multiplyScalar(0.5);
-        mesh.quaternion.setFromUnitVectors(up, dir.normalize());
+        const edgeMat = new THREE.MeshStandardMaterial({
+          color: new THREE.Color(group.color),
+          roughness: group.smooth ? 0.3 : 0.34,
+          metalness: 0.32,
+          flatShading: !group.smooth,
+        });
+        edgeMat.name = group.material;
+
+        const mesh = new THREE.Mesh(geom, edgeMat);
+        mesh.name = group.material;
         edgeGroup.add(mesh);
+
+        const wireMat = new THREE.MeshBasicMaterial({
+          color: '#0f172a',
+          wireframe: true,
+          transparent: true,
+          opacity: 0.25,
+        });
+        const wireMesh = new THREE.Mesh(geom, wireMat);
+        wireMesh.userData.isWireOverlay = true;
+        wireMesh.visible = this.wireframeOverlay;
+        edgeGroup.add(wireMesh);
       }
+
       this.modelGroup.add(edgeGroup);
     }
 
@@ -228,7 +256,13 @@ export class PolyViewer {
     exportGroup.name = 'PolyhedronExport';
     for (const child of this.modelGroup.children) {
       if (child.userData?.isWireOverlay) continue;
-      exportGroup.add(child.clone(true));
+      const cloned = child.clone(true);
+      const toRemove = [];
+      cloned.traverse((obj) => {
+        if (obj.userData?.isWireOverlay) toRemove.push(obj);
+      });
+      for (const obj of toRemove) obj.parent?.remove(obj);
+      exportGroup.add(cloned);
     }
     return exportGroup;
   }

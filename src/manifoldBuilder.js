@@ -61,42 +61,16 @@ export async function buildWatertightManifold(meshData, program, { scaleMM = 40 
     // 1b. Independent closed solid components (e.g. frame() thick pierced faces)
     if (!program.hideBody && meshData.solids && meshData.solids.length > 0) {
       for (const solid of meshData.solids) {
-        const tris = triangulateFaces(solid.vertices, solid.faces);
-        const vertProperties = new Float32Array(solid.vertices.length * 3);
-        for (let i = 0; i < solid.vertices.length; i++) {
-          vertProperties[i * 3] = solid.vertices[i][0];
-          vertProperties[i * 3 + 1] = solid.vertices[i][1];
-          vertProperties[i * 3 + 2] = solid.vertices[i][2];
-        }
-        const triVerts = new Uint32Array(tris.length * 3);
-        for (let i = 0; i < tris.length; i++) {
-          triVerts[i * 3] = tris[i].a;
-          triVerts[i * 3 + 1] = tris[i].b;
-          triVerts[i * 3 + 2] = tris[i].c;
-        }
-        const mMesh = new Mesh({ numProp: 3, vertProperties, triVerts });
-        mMesh.merge();
-        const solidManifold = new Manifold(mMesh);
-        const st = solidManifold.status();
-        if ((st === 'NoError' || st === 0) && solidManifold.numTri() > 0) {
-          parts.push(solidManifold);
-        } else {
-          solidManifold.delete();
-        }
+        const solidManifold = solidToManifold(Manifold, Mesh, solid);
+        if (solidManifold) parts.push(solidManifold);
       }
     }
 
-    // 2. Edge tubes
-    if (program.edgeRule) {
-      const { scope, radius, segments } = program.edgeRule;
-      const verts = scope === 'all' ? meshData.vertices : meshData.baseVertices;
-      const edges = scope === 'all' ? meshData.allEdges : meshData.baseEdges;
-
-      for (const [ia, ib] of edges) {
-        const a = verts[ia];
-        const b = verts[ib];
-        const cyl = createCylinderBetween(Manifold, a, b, radius, segments);
-        if (cyl) parts.push(cyl);
+    // 2. Sculpted edge solids (prism, tube, beads, rings)
+    if (meshData.edgeSolids && meshData.edgeSolids.length > 0) {
+      for (const solid of meshData.edgeSolids) {
+        const solidManifold = solidToManifold(Manifold, Mesh, solid);
+        if (solidManifold) parts.push(solidManifold);
       }
     }
 
@@ -148,42 +122,28 @@ export async function buildWatertightManifold(meshData, program, { scaleMM = 40 
   }
 }
 
-function createCylinderBetween(Manifold, a, b, radius, segments) {
-  const dx = b[0] - a[0];
-  const dy = b[1] - a[1];
-  const dz = b[2] - a[2];
-  const len = Math.hypot(dx, dy, dz);
-  if (len < 1e-6) return null;
-
-  // Build cylinder along +Z from 0 to len, then transform via 4x3 affine matrix
-  const ux = dx / len, uy = dy / len, uz = dz / len;
-  // Choose orthonormal basis (e1, e2, u)
-  let rx = 1, ry = 0, rz = 0;
-  if (Math.abs(ux) > 0.9) {
-    rx = 0; ry = 1; rz = 0;
+function solidToManifold(Manifold, Mesh, solid) {
+  if (!solid || !solid.faces || solid.faces.length === 0) return null;
+  const tris = triangulateFaces(solid.vertices, solid.faces);
+  const vertProperties = new Float32Array(solid.vertices.length * 3);
+  for (let i = 0; i < solid.vertices.length; i++) {
+    vertProperties[i * 3] = solid.vertices[i][0];
+    vertProperties[i * 3 + 1] = solid.vertices[i][1];
+    vertProperties[i * 3 + 2] = solid.vertices[i][2];
   }
-  // e1 = normalize(u x r)
-  let e1x = uy * rz - uz * ry;
-  let e1y = uz * rx - ux * rz;
-  let e1z = ux * ry - uy * rx;
-  const e1Len = Math.hypot(e1x, e1y, e1z) || 1;
-  e1x /= e1Len; e1y /= e1Len; e1z /= e1Len;
-
-  // e2 = u x e1
-  const e2x = uy * e1z - uz * e1y;
-  const e2y = uz * e1x - ux * e1z;
-  const e2z = ux * e1y - uy * e1x;
-
-  // Column-major 4x4 matrix (16 numbers) for Manifold.transform
-  const mat = [
-    e1x, e1y, e1z, 0,
-    e2x, e2y, e2z, 0,
-    ux,  uy,  uz,  0,
-    a[0], a[1], a[2], 1,
-  ];
-
-  const baseCyl = Manifold.cylinder(len, radius, radius, segments, false);
-  const transformed = baseCyl.transform(mat);
-  baseCyl.delete();
-  return transformed;
+  const triVerts = new Uint32Array(tris.length * 3);
+  for (let i = 0; i < tris.length; i++) {
+    triVerts[i * 3] = tris[i].a;
+    triVerts[i * 3 + 1] = tris[i].b;
+    triVerts[i * 3 + 2] = tris[i].c;
+  }
+  const mMesh = new Mesh({ numProp: 3, vertProperties, triVerts });
+  mMesh.merge();
+  const solidManifold = new Manifold(mMesh);
+  const st = solidManifold.status();
+  if ((st === 'NoError' || st === 0) && solidManifold.numTri() > 0) {
+    return solidManifold;
+  }
+  solidManifold.delete();
+  return null;
 }

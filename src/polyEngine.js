@@ -127,7 +127,101 @@ export function extractUniqueEdges(faces) {
 }
 
 /**
- * Inspect face types of a polyhedron (grouped by vertex count).
+ * Extract unique undirected edges with topological metadata:
+ * adjacent face side counts [minN, maxN], averaged outward normal,
+ * length, and 1-based lengthClass (grouped within 1e-3 relative tolerance).
+ */
+export function extractEdgeTopology(vertices, faces) {
+  const edgeMap = new Map();
+  const faceNormals = faces.map((f) => computePolygonNormal(vertices, f));
+
+  for (let fi = 0; fi < faces.length; fi++) {
+    const f = faces[fi];
+    const n = f.length;
+    const fNorm = faceNormals[fi];
+    for (let i = 0; i < n; i++) {
+      const a = f[i];
+      const b = f[(i + 1) % n];
+      const u = a < b ? a : b;
+      const v = a < b ? b : a;
+      const key = `${u}_${v}`;
+      let rec = edgeMap.get(key);
+      if (!rec) {
+        rec = {
+          a: u,
+          b: v,
+          sides: [],
+          normalSum: [0, 0, 0],
+        };
+        edgeMap.set(key, rec);
+      }
+      rec.sides.push(n);
+      rec.normalSum[0] += fNorm[0];
+      rec.normalSum[1] += fNorm[1];
+      rec.normalSum[2] += fNorm[2];
+    }
+  }
+
+  const edges = [];
+  for (const rec of edgeMap.values()) {
+    const va = vertices[rec.a];
+    const vb = vertices[rec.b];
+    const length = Math.hypot(vb[0] - va[0], vb[1] - va[1], vb[2] - va[2]);
+
+    let nx = rec.normalSum[0];
+    let ny = rec.normalSum[1];
+    let nz = rec.normalSum[2];
+    let nLen = Math.hypot(nx, ny, nz);
+    if (nLen < 1e-6) {
+      nx = (va[0] + vb[0]) * 0.5;
+      ny = (va[1] + vb[1]) * 0.5;
+      nz = (va[2] + vb[2]) * 0.5;
+      nLen = Math.hypot(nx, ny, nz) || 1;
+    }
+
+    const sortedSides = [...rec.sides].sort((x, y) => x - y);
+    const faceSides =
+      sortedSides.length >= 2
+        ? [sortedSides[0], sortedSides[sortedSides.length - 1]]
+        : [sortedSides[0] || 0, sortedSides[0] || 0];
+
+    edges.push({
+      a: rec.a,
+      b: rec.b,
+      faceSides,
+      normal: [nx / nLen, ny / nLen, nz / nLen],
+      length,
+      lengthClass: 1,
+    });
+  }
+
+  // Group lengths into 1-based classes sorted from shortest to longest
+  const uniqueLengths = [];
+  const sortedByLen = [...edges].sort((e1, e2) => e1.length - e2.length);
+  for (const e of sortedByLen) {
+    let clsIdx = -1;
+    for (let k = 0; k < uniqueLengths.length; k++) {
+      const ref = uniqueLengths[k];
+      if (Math.abs(e.length - ref) <= Math.max(1e-4, ref * 1e-3)) {
+        clsIdx = k;
+        break;
+      }
+    }
+    if (clsIdx === -1) {
+      clsIdx = uniqueLengths.length;
+      uniqueLengths.push(e.length);
+    }
+    e.lengthClass = clsIdx + 1;
+  }
+
+  return {
+    edges,
+    lengthClassCount: uniqueLengths.length,
+  };
+}
+
+/**
+ * Inspect face and edge types of a polyhedron.
  */
 export function summarizePolyhedron(poly) {
   const counts = new Map();
@@ -138,12 +232,39 @@ export function summarizePolyhedron(poly) {
     .sort((a, b) => a[0] - b[0])
     .map(([sides, count]) => ({ sides, count }));
 
+  const { edges, lengthClassCount } = extractEdgeTopology(poly.vertices, poly.faces);
+  const edgeCounts = new Map();
+  for (const e of edges) {
+    const key =
+      lengthClassCount > 1
+        ? `${e.faceSides[0]}_${e.faceSides[1]}_${e.lengthClass}`
+        : `${e.faceSides[0]}_${e.faceSides[1]}`;
+    const existing = edgeCounts.get(key);
+    if (existing) {
+      existing.count++;
+    } else {
+      edgeCounts.set(key, {
+        faceSides: e.faceSides,
+        lengthClass: lengthClassCount > 1 ? e.lengthClass : null,
+        count: 1,
+      });
+    }
+  }
+  const edgeTypes = [...edgeCounts.values()].sort(
+    (a, b) =>
+      a.faceSides[0] - b.faceSides[0] ||
+      a.faceSides[1] - b.faceSides[1] ||
+      (a.lengthClass || 0) - (b.lengthClass || 0)
+  );
+
   return {
     name: poly.name,
     vertexCount: poly.vertices.length,
-    edgeCount: extractUniqueEdges(poly.faces).length,
+    edgeCount: edges.length,
     faceCount: poly.faces.length,
     faceTypes,
+    edgeTypes,
+    lengthClassCount,
   };
 }
 
@@ -169,7 +290,8 @@ export function buildPolyhedronMesh(basePoly, program) {
   }
 
   const baseVertices = workingPoly.vertices.map((v) => [...v]);
-  const baseEdges = extractUniqueEdges(workingPoly.faces);
+  const baseEdgeTopo = extractEdgeTopology(workingPoly.vertices, workingPoly.faces);
+  const baseEdges = baseEdgeTopo.edges.map((e) => [e.a, e.b]);
 
   const vertices = workingPoly.vertices.map((v) => [...v]);
   const outFaces = [];
@@ -320,12 +442,20 @@ export function buildPolyhedronMesh(basePoly, program) {
   }
 
   const allEdges = extractUniqueEdges(outFaces.map((f) => f.indices));
+  const edgeSolids = buildEdgeSolidsForProgram(
+    program,
+    baseVertices,
+    baseEdgeTopo.edges,
+    vertices,
+    outFaces
+  );
 
   return {
     name: workingPoly.name,
     vertices,
     faces: outFaces,
     solids,
+    edgeSolids,
     baseVertices,
     baseEdges,
     allEdges,
@@ -677,4 +807,532 @@ function distSq(a, b) {
   const dy = a[1] - b[1];
   const dz = a[2] - b[2];
   return dx * dx + dy * dy + dz * dz;
+}
+
+/**
+ * Evaluate program.edgeRules against base or all edges and generate closed watertight solids.
+ */
+function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVertices, outFaces) {
+  const rules = program.edgeRules || [];
+  if (rules.length === 0) return [];
+
+  const baseRules = rules.filter((r) => r.scope !== 'all');
+  const allRules = rules.filter((r) => r.scope === 'all');
+  const edgeSolids = [];
+
+  const applyRulesToEdgeList = (edgeList, verts, ruleList) => {
+    if (ruleList.length === 0) return;
+    for (const edge of edgeList) {
+      const matched = selectMatchingEdgeRules(edge, ruleList);
+      if (matched.length === 0) continue;
+
+      const ops = matched.flatMap((r) => r.ops);
+      if (ops.some((o) => o.type === 'open')) continue;
+
+      const a = verts[edge.a];
+      const b = verts[edge.b];
+      let currentColor = '#f59e0b';
+      let currentMat = `edge_${edge.faceSides[0]}_${edge.faceSides[1]}`;
+      let generatedAny = false;
+
+      for (const op of ops) {
+        if (op.type === 'color') {
+          currentColor = op.value;
+          continue;
+        }
+        if (op.type === 'material') {
+          currentMat = op.value;
+          continue;
+        }
+
+        const color = op.color || currentColor;
+        const material = currentMat;
+
+        if (op.type === 'tube') {
+          const solid = buildEdgeSolid(a, b, edge.normal, {
+            sides: op.segments ?? 10,
+            radius: op.radius ?? 0.025,
+            aspect: 1.0,
+            round: 0,
+            roll: 0,
+            twist: 0,
+            steps: op.steps,
+            midScale: 1.0,
+            arc: op.arc ?? 0,
+            extend: op.extend ?? 0,
+            material,
+            color,
+            smoothHint: true,
+          });
+          if (solid) edgeSolids.push(solid);
+          generatedAny = true;
+        } else if (op.type === 'prism') {
+          const solid = buildEdgeSolid(a, b, edge.normal, {
+            sides: op.sides ?? 4,
+            radius: op.radius ?? 0.03,
+            aspect: op.aspect ?? 1.0,
+            star: op.star,
+            flutes: op.flutes,
+            round: op.round ?? 0,
+            roll: op.roll ?? 0,
+            twist: op.twist ?? 0,
+            steps: op.steps,
+            midScale: op.midScale ?? 1.0,
+            arc: op.arc ?? 0,
+            extend: op.extend ?? 0,
+            material,
+            color,
+            smoothHint: (op.sides ?? 4) >= 12 || (op.round ?? 0) >= 2,
+          });
+          if (solid) edgeSolids.push(solid);
+          generatedAny = true;
+        } else if (op.type === 'beads') {
+          const beads = buildEdgeBeads(a, b, edge.normal, {
+            count: op.count ?? 5,
+            radius: op.radius ?? 0.026,
+            midScale: op.midScale ?? 1.0,
+            stretch: op.stretch ?? 1.0,
+            margin: op.margin ?? 0.14,
+            arc: op.arc ?? 0,
+            segments: op.segments ?? 12,
+            material,
+            color,
+          });
+          for (const s of beads) edgeSolids.push(s);
+          generatedAny = true;
+        } else if (op.type === 'rings') {
+          const rings = buildEdgeRings(a, b, edge.normal, {
+            count: op.count ?? 5,
+            major: op.major ?? 0.032,
+            minor: op.minor ?? 0.01,
+            align: op.align ?? 'radial',
+            roll: op.roll ?? 0,
+            altRoll: op.altRoll ?? 0,
+            twist: op.twist ?? 0,
+            margin: op.margin ?? 0.12,
+            arc: op.arc ?? 0,
+            segments: op.segments ?? 12,
+            tubeSegments: op.tubeSegments ?? 8,
+            material,
+            color,
+          });
+          for (const s of rings) edgeSolids.push(s);
+          generatedAny = true;
+        }
+      }
+
+      // If a rule only specified color/material without an explicit geometry op, default to tube
+      if (!generatedAny) {
+        const solid = buildEdgeSolid(a, b, edge.normal, {
+          sides: 10,
+          radius: 0.025,
+          material: currentMat,
+          color: currentColor,
+          smoothHint: true,
+        });
+        if (solid) edgeSolids.push(solid);
+      }
+    }
+  };
+
+  if (baseRules.length > 0) {
+    applyRulesToEdgeList(baseEdgeMeta, baseVertices, baseRules);
+  }
+  if (allRules.length > 0 && outFaces.length > 0) {
+    const allTopo = extractEdgeTopology(
+      allVertices,
+      outFaces.map((f) => f.indices)
+    );
+    applyRulesToEdgeList(allTopo.edges, allVertices, allRules);
+  }
+
+  return edgeSolids;
+}
+
+function edgeMatchesRule(edge, rule) {
+  if (rule.lengthClass !== null && edge.lengthClass !== rule.lengthClass) {
+    return false;
+  }
+  if (rule.faceSides !== null) {
+    const [r0, r1] = rule.faceSides;
+    const [e0, e1] = edge.faceSides;
+    if (r1 === '*') {
+      if (e0 !== r0 && e1 !== r0) return false;
+    } else {
+      if (e0 !== r0 || e1 !== r1) return false;
+    }
+  }
+  return true;
+}
+
+function selectMatchingEdgeRules(edge, ruleList) {
+  let bestSpec = -1;
+  const best = [];
+  for (const r of ruleList) {
+    if (!edgeMatchesRule(edge, r)) continue;
+    if (r.specificity > bestSpec) {
+      bestSpec = r.specificity;
+      best.length = 0;
+      best.push(r);
+    } else if (r.specificity === bestSpec) {
+      best.push(r);
+    }
+  }
+  return best;
+}
+
+/**
+ * Compute canonical right-handed orthonormal frame (U, W, T) for an edge A -> B.
+ * U points radially outward along the averaged adjacent face normal; W = T x U.
+ */
+function computeEdgeFrame(a, b, refNormal) {
+  const dir = sub(b, a);
+  const len = Math.hypot(dir[0], dir[1], dir[2]);
+  if (len < 1e-6) return null;
+  const T = scaleVec(dir, 1 / len);
+
+  const tryOrtho = (vec) => {
+    if (!vec) return null;
+    const proj = sub(vec, scaleVec(T, dot(vec, T)));
+    const pLen = Math.hypot(proj[0], proj[1], proj[2]);
+    return pLen > 1e-5 ? scaleVec(proj, 1 / pLen) : null;
+  };
+
+  let U = tryOrtho(refNormal);
+  if (!U) U = tryOrtho(scaleVec(add(a, b), 0.5));
+  if (!U) U = tryOrtho(Math.abs(T[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0]);
+  const W = cross(T, U);
+
+  return { T, U, W, len };
+}
+
+/**
+ * Sample position and right-handed frame (U_loc, W, T_loc) along an optionally arced edge.
+ */
+function sampleEdgeCurve(aExt, Lext, T, U, W, arc, t) {
+  const pos = add(
+    add(aExt, scaleVec(T, Lext * t)),
+    scaleVec(U, arc * Math.sin(Math.PI * t))
+  );
+  if (Math.abs(arc) < 1e-7) {
+    return { pos, Uloc: U, Wloc: W, Tloc: T };
+  }
+  const dPos = add(scaleVec(T, Lext), scaleVec(U, arc * Math.PI * Math.cos(Math.PI * t)));
+  const dLen = Math.hypot(dPos[0], dPos[1], dPos[2]) || 1;
+  const Tloc = scaleVec(dPos, 1 / dLen);
+  const Uloc = cross(W, Tloc);
+  return { pos, Uloc, Wloc: W, Tloc };
+}
+
+/**
+ * Build a 2D closed cross-section polygon in the (U, W) plane.
+ */
+function buildEdgeSection2D({ sides = 4, radius = 0.03, aspect = 1.0, star, flutes, round = 0 }) {
+  const pts = [];
+  const hasStar = star !== undefined || flutes !== undefined;
+  if (hasStar) {
+    const n = Math.max(3, flutes ?? sides);
+    const innerRatio = star ?? 0.65;
+    for (let i = 0; i < n * 2; i++) {
+      const ang = (Math.PI * i) / n;
+      const r = i % 2 === 0 ? radius : radius * innerRatio;
+      pts.push([Math.cos(ang) * r * aspect, Math.sin(ang) * r, 0]);
+    }
+  } else {
+    const n = Math.max(3, sides);
+    // Offset square/even prisms by pi/n so flat faces align with U/W
+    const offset = n === 4 ? Math.PI / 4 : 0;
+    for (let i = 0; i < n; i++) {
+      const ang = offset + (2 * Math.PI * i) / n;
+      pts.push([Math.cos(ang) * radius * aspect, Math.sin(ang) * radius, 0]);
+    }
+  }
+
+  const finalPts = round > 0 ? chaikinSubdivide(pts, round) : pts;
+  return finalPts.map((p) => [p[0], p[1]]);
+}
+
+/**
+ * Build a closed watertight sculpted edge bar (`prism` or `tube`) between A and B.
+ */
+export function buildEdgeSolid(
+  a,
+  b,
+  refNormal,
+  {
+    sides = 4,
+    radius = 0.03,
+    aspect = 1.0,
+    star,
+    flutes,
+    round = 0,
+    roll = 0,
+    twist = 0,
+    steps,
+    midScale = 1.0,
+    arc = 0,
+    extend = 0,
+    material = 'edge',
+    color = '#f59e0b',
+    smoothHint = false,
+  } = {}
+) {
+  const frame = computeEdgeFrame(a, b, refNormal);
+  if (!frame) return null;
+  const { T, U, W, len } = frame;
+
+  const section = buildEdgeSection2D({ sides, radius, aspect, star, flutes, round });
+  const m = section.length;
+
+  // Auto-adapt step count when twist, arc, or midScale is used
+  let numSteps = steps;
+  if (numSteps === undefined) {
+    const twistSteps = Math.abs(twist) > 1e-4 ? Math.ceil(Math.abs(twist) / 15) : 1;
+    const arcSteps = Math.abs(arc) > 1e-4 ? 12 : 1;
+    const scaleSteps = Math.abs(midScale - 1) > 1e-3 ? 10 : 1;
+    numSteps = Math.max(1, Math.min(48, Math.max(twistSteps, arcSteps, scaleSteps)));
+  }
+
+  const aExt = sub(a, scaleVec(T, extend));
+  const Lext = Math.max(1e-5, len + 2 * extend);
+  const rollRad = (roll * Math.PI) / 180;
+  const twistRad = (twist * Math.PI) / 180;
+
+  const localVerts = [];
+  const rings = [];
+
+  for (let k = 0; k <= numSteps; k++) {
+    const t = k / numSteps;
+    const { pos, Uloc, Wloc } = sampleEdgeCurve(aExt, Lext, T, U, W, arc, t);
+    const s = 1 + (midScale - 1) * Math.sin(Math.PI * t);
+    const theta = rollRad + twistRad * t;
+    const c = Math.cos(theta);
+    const sn = Math.sin(theta);
+
+    const ring = [];
+    for (let i = 0; i < m; i++) {
+      const sx = section[i][0] * s;
+      const sy = section[i][1] * s;
+      const rx = sx * c - sy * sn;
+      const ry = sx * sn + sy * c;
+      ring.push(localVerts.length);
+      localVerts.push(add(pos, add(scaleVec(Uloc, rx), scaleVec(Wloc, ry))));
+    }
+    rings.push(ring);
+  }
+
+  const localFaces = [];
+
+  // Side walls (outward normals verified: (prev[j]-prev[i]) x (curr[i]-prev[i]) = +U)
+  for (let k = 0; k < numSteps; k++) {
+    const prev = rings[k];
+    const curr = rings[k + 1];
+    for (let i = 0; i < m; i++) {
+      const j = (i + 1) % m;
+      localFaces.push({ indices: [prev[i], prev[j], curr[j], curr[i]], material, color });
+    }
+  }
+
+  // Center-fan end caps (works for both convex and star/concave cross-sections)
+  const capACenterIdx = localVerts.length;
+  localVerts.push(sampleEdgeCurve(aExt, Lext, T, U, W, arc, 0).pos);
+  const capBCenterIdx = localVerts.length;
+  localVerts.push(sampleEdgeCurve(aExt, Lext, T, U, W, arc, 1).pos);
+
+  const rStart = rings[0];
+  const rEnd = rings[numSteps];
+  for (let i = 0; i < m; i++) {
+    const j = (i + 1) % m;
+    localFaces.push({ indices: [capACenterIdx, rStart[j], rStart[i]], material, color });
+    localFaces.push({ indices: [capBCenterIdx, rEnd[i], rEnd[j]], material, color });
+  }
+
+  return { vertices: localVerts, faces: localFaces, smoothHint };
+}
+
+/**
+ * Build a string of closed watertight beads (spheres / ellipsoids) along edge A -> B.
+ */
+export function buildEdgeBeads(
+  a,
+  b,
+  refNormal,
+  {
+    count = 5,
+    radius = 0.026,
+    midScale = 1.0,
+    stretch = 1.0,
+    margin = 0.14,
+    arc = 0,
+    segments = 12,
+    material = 'edge_beads',
+    color = '#fbbf24',
+  } = {}
+) {
+  const frame = computeEdgeFrame(a, b, refNormal);
+  if (!frame) return [];
+  const { T, U, W, len } = frame;
+
+  const solids = [];
+  const lonSegs = Math.max(6, segments);
+  const latSegs = Math.max(4, Math.round(lonSegs * 0.65));
+
+  for (let idx = 0; idx < count; idx++) {
+    const t =
+      count === 1 ? 0.5 : margin + ((1 - 2 * margin) * idx) / (count - 1);
+    const { pos, Uloc, Wloc, Tloc } = sampleEdgeCurve(a, len, T, U, W, arc, t);
+    const s = 1 + (midScale - 1) * Math.sin(Math.PI * t);
+    const r = radius * s;
+    const rt = r * stretch;
+
+    const verts = [];
+    const faces = [];
+
+    const southIdx = verts.length;
+    verts.push(sub(pos, scaleVec(Tloc, rt)));
+
+    const latRings = [];
+    for (let la = 1; la < latSegs; la++) {
+      const theta = (Math.PI * la) / latSegs;
+      const sinT = Math.sin(theta);
+      const cosT = Math.cos(theta);
+      const ring = [];
+      for (let lo = 0; lo < lonSegs; lo++) {
+        const phi = (2 * Math.PI * lo) / lonSegs;
+        const p = add(
+          pos,
+          add(
+            add(scaleVec(Uloc, r * sinT * Math.cos(phi)), scaleVec(Wloc, r * sinT * Math.sin(phi))),
+            scaleVec(Tloc, -rt * cosT)
+          )
+        );
+        ring.push(verts.length);
+        verts.push(p);
+      }
+      latRings.push(ring);
+    }
+
+    const northIdx = verts.length;
+    verts.push(add(pos, scaleVec(Tloc, rt)));
+
+    // South cap
+    const firstRing = latRings[0];
+    for (let lo = 0; lo < lonSegs; lo++) {
+      const next = (lo + 1) % lonSegs;
+      faces.push({ indices: [southIdx, firstRing[next], firstRing[lo]], material, color });
+    }
+
+    // Middle latitude bands
+    for (let rIdx = 0; rIdx < latRings.length - 1; rIdx++) {
+      const r0 = latRings[rIdx];
+      const r1 = latRings[rIdx + 1];
+      for (let lo = 0; lo < lonSegs; lo++) {
+        const next = (lo + 1) % lonSegs;
+        faces.push({ indices: [r0[lo], r0[next], r1[next], r1[lo]], material, color });
+      }
+    }
+
+    // North cap
+    const lastRing = latRings[latRings.length - 1];
+    for (let lo = 0; lo < lonSegs; lo++) {
+      const next = (lo + 1) % lonSegs;
+      faces.push({ indices: [northIdx, lastRing[lo], lastRing[next]], material, color });
+    }
+
+    solids.push({ vertices: verts, faces, smoothHint: true });
+  }
+
+  return solids;
+}
+
+/**
+ * Build a string of closed watertight tori (`rings` / `chain`) along edge A -> B.
+ */
+export function buildEdgeRings(
+  a,
+  b,
+  refNormal,
+  {
+    count = 5,
+    major = 0.032,
+    minor = 0.01,
+    align = 'radial',
+    roll = 0,
+    altRoll = 0,
+    twist = 0,
+    margin = 0.12,
+    arc = 0,
+    segments = 12,
+    tubeSegments = 8,
+    material = 'edge_rings',
+    color = '#38bdf8',
+  } = {}
+) {
+  const frame = computeEdgeFrame(a, b, refNormal);
+  if (!frame) return [];
+  const { T, U, W, len } = frame;
+
+  const solids = [];
+  const majSegs = Math.max(6, segments);
+  const minSegs = Math.max(5, tubeSegments);
+  const safeMinor = Math.min(minor, major * 0.92);
+
+  for (let idx = 0; idx < count; idx++) {
+    const t =
+      count === 1 ? 0.5 : margin + ((1 - 2 * margin) * idx) / (count - 1);
+    const { pos, Uloc, Wloc, Tloc } = sampleEdgeCurve(a, len, T, U, W, arc, t);
+
+    const angRad = ((roll + idx * altRoll + twist * t) * Math.PI) / 180;
+    const c = Math.cos(angRad);
+    const sn = Math.sin(angRad);
+    const Urot = add(scaleVec(Uloc, c), scaleVec(Wloc, sn));
+    const Wrot = add(scaleVec(Uloc, -sn), scaleVec(Wloc, c));
+
+    let E1, E2, Axis;
+    if (align === 'radial') {
+      // Torus perpendicular to edge Tloc (collars / washers)
+      E1 = Urot;
+      E2 = Wrot;
+      Axis = Tloc;
+    } else {
+      // 'chain' or 'flat': torus lies in a plane containing Tloc
+      E1 = Wrot;
+      E2 = Tloc;
+      Axis = Urot;
+    }
+
+    const verts = [];
+    const faces = [];
+
+    for (let i = 0; i < majSegs; i++) {
+      const u = (2 * Math.PI * i) / majSegs;
+      const cosU = Math.cos(u);
+      const sinU = Math.sin(u);
+      const Rhat = add(scaleVec(E1, cosU), scaleVec(E2, sinU));
+      for (let j = 0; j < minSegs; j++) {
+        const v = (2 * Math.PI * j) / minSegs;
+        const cosV = Math.cos(v);
+        const sinV = Math.sin(v);
+        const rOut = major + safeMinor * cosV;
+        const p = add(pos, add(scaleVec(Rhat, rOut), scaleVec(Axis, safeMinor * sinV)));
+        verts.push(p);
+      }
+    }
+
+    for (let i = 0; i < majSegs; i++) {
+      const iNext = (i + 1) % majSegs;
+      for (let j = 0; j < minSegs; j++) {
+        const jNext = (j + 1) % minSegs;
+        const v00 = i * minSegs + j;
+        const v10 = iNext * minSegs + j;
+        const v11 = iNext * minSegs + jNext;
+        const v01 = i * minSegs + jNext;
+        faces.push({ indices: [v00, v10, v11, v01], material, color });
+      }
+    }
+
+    solids.push({ vertices: verts, faces, smoothHint: true });
+  }
+
+  return solids;
 }

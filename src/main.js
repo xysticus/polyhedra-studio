@@ -180,7 +180,16 @@ async function rebuild() {
     const faceBadges = summary.faceTypes
       .map((ft) => `<strong>${ft.count}× face(${ft.sides})</strong>`)
       .join(' · ');
-    polyInfo.innerHTML = `${summary.name}<br/>${faceBadges} · ${summary.vertexCount} sommets · ${summary.edgeCount} arêtes`;
+    const edgeBadges = (summary.edgeTypes || [])
+      .map((et) => {
+        const lenPart = et.lengthClass ? `, len:${et.lengthClass}` : '';
+        return `<strong>${et.count}× edges(${et.faceSides[0]},${et.faceSides[1]}${lenPart})</strong>`;
+      })
+      .join(' · ');
+    polyInfo.innerHTML =
+      `${summary.name} · ${summary.vertexCount} sommets<br/>` +
+      `${faceBadges}` +
+      (edgeBadges ? `<br/>${edgeBadges}` : ` · ${summary.edgeCount} arêtes`);
 
     if ([...polySelect.options].some((o) => o.value === program.base)) {
       polySelect.value = program.base;
@@ -196,11 +205,15 @@ async function rebuild() {
 
     const totalFaces =
       meshData.faces.length +
-      (meshData.solids ? meshData.solids.reduce((acc, s) => acc + s.faces.length, 0) : 0);
+      (meshData.solids ? meshData.solids.reduce((acc, s) => acc + s.faces.length, 0) : 0) +
+      (meshData.edgeSolids ? meshData.edgeSolids.reduce((acc, s) => acc + s.faces.length, 0) : 0);
     const dt = (performance.now() - t0).toFixed(1);
+    const extraParts = [];
+    if (meshData.solids?.length) extraParts.push(`${meshData.solids.length} cadres`);
+    if (meshData.edgeSolids?.length) extraParts.push(`${meshData.edgeSolids.length} solides d'arêtes`);
     setStatus(
       `${meshData.name} — ${totalFaces} faces` +
-        (meshData.solids?.length ? ` (${meshData.solids.length} cadres épais)` : '') +
+        (extraParts.length ? ` (${extraParts.join(', ')})` : '') +
         ` · ${dt} ms`
     );
   } catch (err) {

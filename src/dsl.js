@@ -4,6 +4,56 @@
 
 export const PRESETS = [
   {
+    id: 'sculpted_edges_prism',
+    label: 'Arêtes sculptées torsadées (prism + arc)',
+    code: `# Dodécaèdre ouvert : arêtes carrées torsadées en arches + nœuds sphériques
+base: Dodecahedron
+
+face(5) {
+  color(#1e293b)
+  frame(thickness: 0.08, outset: 0.01, ratio: 0.24, innerColor: #0f172a)
+}
+
+edges {
+  prism(sides: 4, radius: 0.036, twist: 180, steps: 16, midScale: 0.65, arc: 0.07, extend: 0.02, color: #f59e0b)
+}
+
+vertices {
+  sphere(radius: 0.062, segments: 16, color: #fbbf24)
+}`,
+  },
+  {
+    id: 'beads_and_chains_by_edge_type',
+    label: 'Perles & chaînes par type d\'arête (5,6 vs 6,6)',
+    code: `# Icosaèdre tronqué : 2 types d'arêtes distincts !
+# edges(5, 6) = fil + enfilade de perles | edges(6, 6) = chaînette de tores
+base: TruncatedIcosahedron
+smooth
+
+face(5) {
+  color(#f59e0b)
+  frame(thickness: 0.11, ratio: 0.34, outset: 0.02, innerColor: #b45309)
+}
+
+face(6) {
+  color(#0ea5e9)
+  frame(thickness: 0.10, ratio: 0.32, outset: 0.015, innerColor: #0369a1)
+}
+
+edges(5, 6) {
+  tube(radius: 0.012, segments: 8, extend: 0.015, color: #cbd5e1)
+  beads(count: 5, radius: 0.025, midScale: 1.4, stretch: 1.15, segments: 12, color: #fbbf24)
+}
+
+edges(6, 6) {
+  chain(count: 5, major: 0.032, minor: 0.010, arc: 0.035, segments: 12, tubeSegments: 8, color: #38bdf8)
+}
+
+vertices {
+  sphere(radius: 0.036, segments: 12, color: #fde68a)
+}`,
+  },
+  {
     id: 'thick_pierced_faces',
     label: 'Faces épaisses creusées (fenêtres)',
     code: `# Chaque face est une plaque épaisse percée par elle-même en plus petit
@@ -215,7 +265,7 @@ export function parseDSL(source) {
     hideBody: false,
     smooth: false,
     faceRules: [],
-    edgeRule: null,
+    edgeRules: [],
     vertexRule: null,
   };
 
@@ -311,20 +361,17 @@ export function parseDSL(source) {
       continue;
     }
 
-    // edges or edges(all) { ... }
-    const edgeMatch = rest.match(/^edges(?:\s*\(\s*(base|all)\s*\))?/i);
+    // edges, edges(*), edges(base), edges(all), edges(5, 6), edges(5, *), edges(len: 1), edges(4, 4, len: 2)
+    const edgeMatch = rest.match(/^edges(?:\s*\(([^)]*)\))?/i);
     if (edgeMatch) {
       pos += edgeMatch[0].length;
       const body = readBlock();
+      const selector = parseEdgeSelector(edgeMatch[1] || '');
       const ops = parseOps(body);
-      const tubeOp = ops.find((o) => o.type === 'tube') || { type: 'tube', radius: 0.025, segments: 10 };
-      const colorOp = ops.find((o) => o.type === 'color');
-      program.edgeRule = {
-        scope: (edgeMatch[1] || 'base').toLowerCase(),
-        radius: tubeOp.radius ?? 0.025,
-        segments: Math.max(4, Math.min(32, Math.round(tubeOp.segments ?? 10))),
-        color: tubeOp.color || colorOp?.value || '#f59e0b',
-      };
+      program.edgeRules.push({
+        ...selector,
+        ops,
+      });
       continue;
     }
 
@@ -430,13 +477,64 @@ function parseOps(block) {
         color: named.color,
         innerColor: named.innerColor ?? named.inner_color,
       });
-    } else if (name === 'open' || name === 'delete') {
+    } else if (name === 'open' || name === 'delete' || name === 'none') {
       ops.push({ type: 'open' });
     } else if (name === 'tube') {
       ops.push({
         type: 'tube',
         radius: toNum(named.radius ?? positional[0], 0.025),
-        segments: toNum(named.segments ?? positional[1], 10),
+        segments: Math.max(3, Math.min(48, Math.round(toNum(named.segments ?? positional[1], 10)))),
+        extend: toNum(named.extend, 0),
+        arc: toNum(named.arc, 0),
+        steps: named.steps !== undefined ? Math.max(1, Math.min(64, Math.round(toNum(named.steps, 1)))) : undefined,
+        color: named.color,
+      });
+    } else if (name === 'prism') {
+      ops.push({
+        type: 'prism',
+        sides: Math.max(3, Math.min(48, Math.round(toNum(named.sides ?? positional[0], 4)))),
+        radius: toNum(named.radius ?? positional[1], 0.03),
+        aspect: clampVal(toNum(named.aspect, 1.0), 0.1, 5.0),
+        star: named.star !== undefined ? clampVal(toNum(named.star, 0.65), 0.15, 2.0) : undefined,
+        flutes: named.flutes !== undefined ? Math.max(3, Math.min(32, Math.round(toNum(named.flutes, 6)))) : undefined,
+        round: Math.max(0, Math.min(3, Math.round(toNum(named.round, 0)))),
+        roll: toNum(named.roll, 0),
+        twist: toNum(named.twist ?? named.angle, 0),
+        steps: named.steps !== undefined ? Math.max(1, Math.min(64, Math.round(toNum(named.steps, 12)))) : undefined,
+        midScale: clampVal(toNum(named.midScale ?? named.mid_scale, 1.0), 0.1, 4.0),
+        arc: toNum(named.arc, 0),
+        extend: toNum(named.extend, 0),
+        color: named.color,
+      });
+    } else if (name === 'beads') {
+      ops.push({
+        type: 'beads',
+        count: Math.max(1, Math.min(40, Math.round(toNum(named.count ?? positional[0], 5)))),
+        radius: toNum(named.radius ?? positional[1], 0.026),
+        midScale: clampVal(toNum(named.midScale ?? named.mid_scale, 1.0), 0.2, 3.0),
+        stretch: clampVal(toNum(named.stretch, 1.0), 0.3, 3.0),
+        margin: clampVal(toNum(named.margin, 0.14), 0.0, 0.45),
+        arc: toNum(named.arc, 0),
+        segments: Math.max(6, Math.min(32, Math.round(toNum(named.segments, 12)))),
+        color: named.color,
+      });
+    } else if (name === 'rings' || name === 'chain') {
+      const defaultAlign = name === 'chain' ? 'chain' : 'radial';
+      const alignRaw = String(named.align ?? defaultAlign).toLowerCase();
+      const align = ['radial', 'chain', 'flat'].includes(alignRaw) ? alignRaw : defaultAlign;
+      ops.push({
+        type: 'rings',
+        count: Math.max(1, Math.min(40, Math.round(toNum(named.count ?? positional[0], 5)))),
+        major: toNum(named.major ?? named.radius ?? positional[1], 0.032),
+        minor: toNum(named.minor ?? named.tube ?? positional[2], 0.01),
+        align,
+        roll: toNum(named.roll, 0),
+        altRoll: toNum(named.altRoll ?? named.alt_roll, align === 'chain' ? 90 : 0),
+        twist: toNum(named.twist, 0),
+        margin: clampVal(toNum(named.margin, align === 'chain' ? 0.1 : 0.12), 0.0, 0.45),
+        arc: toNum(named.arc, 0),
+        segments: Math.max(6, Math.min(32, Math.round(toNum(named.segments, 12)))),
+        tubeSegments: Math.max(5, Math.min(24, Math.round(toNum(named.tubeSegments ?? named.tube_segments, 8)))),
         color: named.color,
       });
     } else if (name === 'sphere') {
@@ -476,6 +574,73 @@ function parseVal(raw) {
     return parseFloat(unquoted);
   }
   return unquoted;
+}
+
+function parseEdgeSelector(raw) {
+  const trimmed = (raw || '').trim();
+  if (!trimmed || trimmed === '*' || /^base$/i.test(trimmed)) {
+    return { scope: 'base', faceSides: null, lengthClass: null, specificity: 0 };
+  }
+  if (/^all$/i.test(trimmed)) {
+    return { scope: 'all', faceSides: null, lengthClass: null, specificity: 0 };
+  }
+
+  const { positional, named } = parseArgs(trimmed);
+  let scope = 'base';
+  let lengthClass = null;
+
+  if (named.len !== undefined || named.length !== undefined) {
+    const lc = Math.round(toNum(named.len ?? named.length, 0));
+    if (lc >= 1) lengthClass = lc;
+  }
+
+  const sidesTokens = [];
+  for (const tok of positional) {
+    const s = String(tok).trim().toLowerCase();
+    if (s === 'all') {
+      scope = 'all';
+    } else if (s === 'base') {
+      scope = 'base';
+    } else if (s === '*') {
+      sidesTokens.push('*');
+    } else if (/^\d+$/.test(s)) {
+      sidesTokens.push(parseInt(s, 10));
+    } else {
+      throw new Error(`Sélecteur edges() invalide : "${tok}"`);
+    }
+  }
+
+  let faceSides = null;
+  let specificity = 0;
+
+  if (sidesTokens.length === 1) {
+    if (sidesTokens[0] !== '*') {
+      faceSides = [sidesTokens[0], '*'];
+      specificity += 1;
+    }
+  } else if (sidesTokens.length >= 2) {
+    const a = sidesTokens[0];
+    const b = sidesTokens[1];
+    if (a === '*' && b === '*') {
+      faceSides = null;
+    } else if (a === '*' || b === '*') {
+      faceSides = [a === '*' ? b : a, '*'];
+      specificity += 1;
+    } else {
+      faceSides = a <= b ? [a, b] : [b, a];
+      specificity += 2;
+    }
+  }
+
+  if (lengthClass !== null) {
+    specificity += 3;
+  }
+
+  return { scope, faceSides, lengthClass, specificity };
+}
+
+function clampVal(v, lo, hi) {
+  return Math.max(lo, Math.min(hi, v));
 }
 
 function toNum(v, fallback) {
