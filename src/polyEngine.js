@@ -315,6 +315,8 @@ export function buildPolyhedronMesh(basePoly, program) {
     // Chain all ops from matching rules on this face
     let currentRing = [...origFace];
     let closed = false;
+    let hasFrame = false;
+    let hasSurfaceOp = false;
     let currentColor = defaultColor;
     let currentMat = `face_${sides}`;
 
@@ -329,71 +331,7 @@ export function buildPolyhedronMesh(basePoly, program) {
         currentMat = op.value;
         continue;
       }
-      if (closed) continue;
-
-      if (op.type === 'inset') {
-        const ratio = clamp(op.ratio ?? 0.25, 0.01, 0.98);
-        const scale = 1 - ratio;
-        currentRing = extrudeRing(vertices, outFaces, currentRing, {
-          height: 0,
-          scale,
-          twist: 0,
-          steps: 1,
-          material: currentMat,
-          color: op.color || currentColor,
-        });
-      } else if (op.type === 'extrude' || op.type === 'twist') {
-        const height = op.height ?? (op.type === 'twist' ? 0.25 : 0.2);
-        const scale = op.scale ?? 1.0;
-        const twist = op.twist ?? op.angle ?? 0;
-        const steps = Math.max(1, Math.min(64, Math.round(op.steps ?? (Math.abs(twist) > 0 ? 6 : 1))));
-        currentRing = extrudeRing(vertices, outFaces, currentRing, {
-          height,
-          scale,
-          twist,
-          steps,
-          material: currentMat,
-          color: op.color || currentColor,
-        });
-      } else if (op.type === 'hollow') {
-        const ratio = clamp(op.ratio ?? 0.25, 0.01, 0.95);
-        const depth = Math.abs(op.depth ?? 0.18);
-        const twist = op.twist ?? 0;
-        const steps = Math.max(1, Math.min(32, Math.round(op.steps ?? (Math.abs(twist) > 0 ? 4 : 1))));
-        // Step 1: inset rim
-        currentRing = extrudeRing(vertices, outFaces, currentRing, {
-          height: 0,
-          scale: 1 - ratio,
-          twist: 0,
-          steps: 1,
-          material: currentMat,
-          color: op.color || currentColor,
-        });
-        // Step 2: recess inward
-        currentRing = extrudeRing(vertices, outFaces, currentRing, {
-          height: -depth,
-          scale: op.scale ?? 0.92,
-          twist,
-          steps,
-          material: `${currentMat}_inner`,
-          color: op.innerColor || op.color || currentColor,
-        });
-      } else if (op.type === 'pyramid' || op.type === 'stellate') {
-        const height = op.height ?? 0.35;
-        const centroid = computePolygonCentroid(vertices, currentRing);
-        const normal = computePolygonNormal(vertices, currentRing);
-        const apexIdx = vertices.length;
-        vertices.push(add(centroid, scaleVec(normal, height)));
-        const n = currentRing.length;
-        for (let i = 0; i < n; i++) {
-          outFaces.push({
-            indices: [currentRing[i], currentRing[(i + 1) % n], apexIdx],
-            material: currentMat,
-            color: op.color || currentColor,
-          });
-        }
-        closed = true;
-      } else if (op.type === 'frame') {
+      if (op.type === 'frame') {
         const thickness = Math.max(0.005, op.thickness ?? 0.12);
         const outset = op.outset ?? thickness * 0.25;
         const ratio = clamp(op.ratio ?? 0.32, 0.05, 0.92);
@@ -424,15 +362,86 @@ export function buildPolyhedronMesh(basePoly, program) {
           innerColor: op.innerColor || op.color || currentColor,
         });
         solids.push(solid);
+        hasFrame = true;
+        continue;
+      }
+      if (closed) continue;
+
+      if (op.type === 'inset') {
+        const ratio = clamp(op.ratio ?? 0.25, 0.01, 0.98);
+        const scale = 1 - ratio;
+        currentRing = extrudeRing(vertices, outFaces, currentRing, {
+          height: 0,
+          scale,
+          twist: 0,
+          steps: 1,
+          material: currentMat,
+          color: op.color || currentColor,
+        });
+        hasSurfaceOp = true;
+      } else if (op.type === 'extrude' || op.type === 'twist') {
+        const height = op.height ?? (op.type === 'twist' ? 0.25 : 0.2);
+        const scale = op.scale ?? 1.0;
+        const twist = op.twist ?? op.angle ?? 0;
+        const steps = Math.max(1, Math.min(64, Math.round(op.steps ?? (Math.abs(twist) > 0 ? 6 : 1))));
+        currentRing = extrudeRing(vertices, outFaces, currentRing, {
+          height,
+          scale,
+          twist,
+          steps,
+          material: currentMat,
+          color: op.color || currentColor,
+        });
+        hasSurfaceOp = true;
+      } else if (op.type === 'hollow') {
+        const ratio = clamp(op.ratio ?? 0.25, 0.01, 0.95);
+        const depth = Math.abs(op.depth ?? 0.18);
+        const twist = op.twist ?? 0;
+        const steps = Math.max(1, Math.min(32, Math.round(op.steps ?? (Math.abs(twist) > 0 ? 4 : 1))));
+        // Step 1: inset rim
+        currentRing = extrudeRing(vertices, outFaces, currentRing, {
+          height: 0,
+          scale: 1 - ratio,
+          twist: 0,
+          steps: 1,
+          material: currentMat,
+          color: op.color || currentColor,
+        });
+        // Step 2: recess inward
+        currentRing = extrudeRing(vertices, outFaces, currentRing, {
+          height: -depth,
+          scale: op.scale ?? 0.92,
+          twist,
+          steps,
+          material: `${currentMat}_inner`,
+          color: op.innerColor || op.color || currentColor,
+        });
+        hasSurfaceOp = true;
+      } else if (op.type === 'pyramid' || op.type === 'stellate') {
+        const height = op.height ?? 0.35;
+        const centroid = computePolygonCentroid(vertices, currentRing);
+        const normal = computePolygonNormal(vertices, currentRing);
+        const apexIdx = vertices.length;
+        vertices.push(add(centroid, scaleVec(normal, height)));
+        const n = currentRing.length;
+        for (let i = 0; i < n; i++) {
+          outFaces.push({
+            indices: [currentRing[i], currentRing[(i + 1) % n], apexIdx],
+            material: currentMat,
+            color: op.color || currentColor,
+          });
+        }
+        hasSurfaceOp = true;
         closed = true;
-        isOpen = true;
       } else if (op.type === 'open' || op.type === 'delete') {
         closed = true;
         isOpen = true;
       }
     }
 
-    if (!closed && currentRing.length >= 3) {
+    if (hasFrame && !hasSurfaceOp) {
+      isOpen = true;
+    } else if (!closed && currentRing.length >= 3) {
       outFaces.push({
         indices: currentRing,
         material: `${currentMat}_cap`,
