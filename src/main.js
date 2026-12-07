@@ -30,7 +30,9 @@ const visualEditorLeftEl = document.getElementById('visual-editor-left');
 const visualEditorRightEl = document.getElementById('visual-editor-right');
 const codeEditor = document.getElementById('code-editor');
 const errorBox = document.getElementById('error-box');
+const toggleVertices = document.getElementById('toggle-vertices');
 const toggleWire = document.getElementById('toggle-wire');
+const toggleFaces = document.getElementById('toggle-faces');
 const toggleSmooth = document.getElementById('toggle-smooth');
 const toggleRotate = document.getElementById('toggle-rotate');
 const poseGroupEl = document.getElementById('pose-group');
@@ -341,8 +343,13 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
     }
 
     const meshData = buildPolyhedronMesh(basePoly, program);
-    toggleSmooth.checked = Boolean(program.smooth);
-    viewer.setSmooth(null);
+    if (viewer.faceMode !== 'none') {
+      const isSmooth = Boolean(program.smooth);
+      toggleFaces.checked = !isSmooth;
+      toggleSmooth.checked = isSmooth;
+      viewer.faceMode = isSmooth ? 'smooth' : 'flat';
+      viewer.setSmooth(null);
+    }
     viewer.setModel(meshData, program);
 
     currentMeshData = meshData;
@@ -538,13 +545,26 @@ codeEditor.addEventListener('keydown', (e) => {
   }
 });
 
+toggleVertices.addEventListener('change', () => viewer.setVerticesVisible(toggleVertices.checked));
 toggleWire.addEventListener('change', () => viewer.setWireframe(toggleWire.checked));
-toggleSmooth.addEventListener('change', () => {
-  viewer.setSmooth(toggleSmooth.checked);
-  if (currentMeshData && currentProgram) {
+
+function applyFaceModeSelection(mode) {
+  toggleFaces.checked = mode === 'flat';
+  toggleSmooth.checked = mode === 'smooth';
+  const needsRebuild = viewer.setFaceMode(mode);
+  if (needsRebuild && currentMeshData && currentProgram) {
     viewer.setModel(currentMeshData, currentProgram);
   }
+}
+
+toggleFaces.addEventListener('change', () => {
+  applyFaceModeSelection(toggleFaces.checked ? 'flat' : 'none');
 });
+
+toggleSmooth.addEventListener('change', () => {
+  applyFaceModeSelection(toggleSmooth.checked ? 'smooth' : 'none');
+});
+
 toggleRotate.addEventListener('change', () => viewer.setAutoRotate(toggleRotate.checked));
 
 poseFreeRadio.addEventListener('change', () => {

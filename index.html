@@ -81,9 +81,12 @@
 
           <div class="toolbar-top">
             <div class="tool-group">
-              <label class="toggle"><input type="checkbox" id="toggle-wire" /> Fil de fer</label>
-              <label class="toggle"><input type="checkbox" id="toggle-smooth" /> Lissage</label>
-              <label class="toggle"><input type="checkbox" id="toggle-rotate" /> Rotation</label>
+              <label class="toggle" title="Afficher les sommets (points)"><input type="checkbox" id="toggle-vertices" /> Sommets</label>
+              <label class="toggle" title="Afficher le maillage fil de fer"><input type="checkbox" id="toggle-wire" /> Fil de fer</label>
+              <label class="toggle" title="Afficher les faces facettées"><input type="checkbox" id="toggle-faces" checked /> Faces</label>
+              <label class="toggle" title="Afficher les faces lissées"><input type="checkbox" id="toggle-smooth" /> Faces lissées</label>
+              <span class="tool-sep" aria-hidden="true"></span>
+              <label class="toggle" title="Rotation automatique de la caméra"><input type="checkbox" id="toggle-rotate" /> Rotation</label>
               <span class="tool-sep" aria-hidden="true"></span>
               <span class="pose-group" id="pose-group">
                 <label class="toggle toggle-pose-free" title="Vue libre standard">

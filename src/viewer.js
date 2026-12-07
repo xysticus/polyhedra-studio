@@ -65,6 +65,8 @@ export class PolyViewer {
     this.activePose = null;
     this.poseOptions = { withSocle: false, withRing: false };
     this.wireframeOverlay = false;
+    this.verticesOverlay = false;
+    this.faceMode = 'flat'; // 'flat' | 'smooth' | 'none'
     this.smoothOverride = null; // null = follow program.smooth, boolean = user override
 
     this._onResize = () => this.resize();
@@ -93,12 +95,78 @@ export class PolyViewer {
   }
 
   setWireframe(enabled) {
-    this.wireframeOverlay = enabled;
+    this.wireframeOverlay = Boolean(enabled);
+    this._syncRenderOverlays();
+  }
+
+  setVerticesVisible(enabled) {
+    this.verticesOverlay = Boolean(enabled);
+    this._syncRenderOverlays();
+  }
+
+  /**
+   * Set face rendering mode: 'flat' | 'smooth' | 'none'.
+   * Returns true if geometry needs to be rebuilt (flat <-> smooth transition).
+   */
+  setFaceMode(mode) {
+    const prevSmooth = this.smoothOverride;
+    this.faceMode = mode;
+    if (mode === 'smooth') {
+      this.smoothOverride = true;
+    } else if (mode === 'flat') {
+      this.smoothOverride = false;
+    }
+    const needsRebuild =
+      (mode === 'smooth' && prevSmooth !== true) ||
+      (mode === 'flat' && prevSmooth !== false);
+    if (!needsRebuild) {
+      this._syncRenderOverlays();
+    }
+    return needsRebuild;
+  }
+
+  _syncRenderOverlays() {
+    const showFaces = this.faceMode !== 'none';
+    const wireColor = showFaces ? '#0f172a' : '#93c5fd';
+    const wireOpacity = showFaces ? 0.3 : 0.78;
+
     this.poseRoot.traverse((obj) => {
-      if (obj.isMesh && obj.userData.isWireOverlay) {
-        obj.visible = enabled;
+      if (obj.userData?.isWireOverlay) {
+        obj.visible = this.wireframeOverlay;
+        if (obj.material) {
+          obj.material.color.set(wireColor);
+          obj.material.opacity = wireOpacity;
+        }
+      } else if (obj.userData?.isVertexOverlay) {
+        obj.visible = this.verticesOverlay;
+      } else if (obj.isMesh) {
+        obj.visible = showFaces;
       }
     });
+  }
+
+  _addMeshOverlays(parent, geom) {
+    const showFaces = this.faceMode !== 'none';
+    const wireMat = new THREE.MeshBasicMaterial({
+      color: showFaces ? '#0f172a' : '#93c5fd',
+      wireframe: true,
+      transparent: true,
+      opacity: showFaces ? 0.3 : 0.78,
+    });
+    const wireMesh = new THREE.Mesh(geom, wireMat);
+    wireMesh.userData.isWireOverlay = true;
+    wireMesh.visible = this.wireframeOverlay;
+    parent.add(wireMesh);
+
+    const ptsMat = new THREE.PointsMaterial({
+      color: '#fbbf24',
+      size: 4,
+      sizeAttenuation: false,
+    });
+    const pts = new THREE.Points(geom, ptsMat);
+    pts.userData.isVertexOverlay = true;
+    pts.visible = this.verticesOverlay;
+    parent.add(pts);
   }
 
   _disposeGroupChildren(group) {
@@ -183,18 +251,10 @@ export class PolyViewer {
 
       const mesh = new THREE.Mesh(geom, mat);
       mesh.name = mat.name;
+      mesh.visible = this.faceMode !== 'none';
       this.accessoryGroup.add(mesh);
 
-      const wireMat = new THREE.MeshBasicMaterial({
-        color: '#0f172a',
-        wireframe: true,
-        transparent: true,
-        opacity: 0.28,
-      });
-      const wireMesh = new THREE.Mesh(geom, wireMat);
-      wireMesh.userData.isWireOverlay = true;
-      wireMesh.visible = this.wireframeOverlay;
-      this.accessoryGroup.add(wireMesh);
+      this._addMeshOverlays(this.accessoryGroup, geom);
     }
 
     // Visual-only stage helpers (ground plane for resting, vertical cord for hanging)
@@ -317,19 +377,10 @@ export class PolyViewer {
 
         const mesh = new THREE.Mesh(geom, mat);
         mesh.name = group.material;
+        mesh.visible = this.faceMode !== 'none';
         this.modelGroup.add(mesh);
 
-        // Optional wireframe overlay
-        const wireMat = new THREE.MeshBasicMaterial({
-          color: '#0f172a',
-          wireframe: true,
-          transparent: true,
-          opacity: 0.3,
-        });
-        const wireMesh = new THREE.Mesh(geom, wireMat);
-        wireMesh.userData.isWireOverlay = true;
-        wireMesh.visible = this.wireframeOverlay;
-        this.modelGroup.add(wireMesh);
+        this._addMeshOverlays(this.modelGroup, geom);
       }
     }
 
@@ -376,18 +427,10 @@ export class PolyViewer {
 
         const mesh = new THREE.Mesh(geom, edgeMat);
         mesh.name = group.material;
+        mesh.visible = this.faceMode !== 'none';
         edgeGroup.add(mesh);
 
-        const wireMat = new THREE.MeshBasicMaterial({
-          color: '#0f172a',
-          wireframe: true,
-          transparent: true,
-          opacity: 0.25,
-        });
-        const wireMesh = new THREE.Mesh(geom, wireMat);
-        wireMesh.userData.isWireOverlay = true;
-        wireMesh.visible = this.wireframeOverlay;
-        edgeGroup.add(wireMesh);
+        this._addMeshOverlays(edgeGroup, geom);
       }
 
       this.modelGroup.add(edgeGroup);
@@ -436,18 +479,10 @@ export class PolyViewer {
 
         const mesh = new THREE.Mesh(geom, vertMat);
         mesh.name = group.material;
+        mesh.visible = this.faceMode !== 'none';
         vertGroup.add(mesh);
 
-        const wireMat = new THREE.MeshBasicMaterial({
-          color: '#0f172a',
-          wireframe: true,
-          transparent: true,
-          opacity: 0.25,
-        });
-        const wireMesh = new THREE.Mesh(geom, wireMat);
-        wireMesh.userData.isWireOverlay = true;
-        wireMesh.visible = this.wireframeOverlay;
-        vertGroup.add(wireMesh);
+        this._addMeshOverlays(vertGroup, geom);
       }
 
       this.modelGroup.add(vertGroup);
@@ -465,7 +500,11 @@ export class PolyViewer {
       const cloned = sourceGroup.clone(true);
       const toRemove = [];
       cloned.traverse((obj) => {
-        if (obj.userData?.isWireOverlay) toRemove.push(obj);
+        if (obj.userData?.isWireOverlay || obj.userData?.isVertexOverlay) {
+          toRemove.push(obj);
+        } else if (obj.isMesh) {
+          obj.visible = true;
+        }
       });
       for (const obj of toRemove) obj.parent?.remove(obj);
       exportGroup.add(cloned);
