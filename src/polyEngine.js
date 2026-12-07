@@ -420,6 +420,9 @@ export function buildPolyhedronMesh(basePoly, program) {
     }
 
     // Chain all ops from matching rules on this face
+    const faceRuleKey = specificRules.length > 0 ? `face:${sides}` : 'face:*';
+    const faceStartIdx = outFaces.length;
+    const solidStartIdx = solids.length;
     let currentRing = [...origFace];
     let closed = false;
     let hasDetachedSolid = false;
@@ -678,6 +681,13 @@ export function buildPolyhedronMesh(basePoly, program) {
         material: `${currentMat}_cap`,
         color: currentColor,
       });
+    }
+
+    for (let k = faceStartIdx; k < outFaces.length; k++) {
+      outFaces[k].ruleKey = faceRuleKey;
+    }
+    for (let k = solidStartIdx; k < solids.length; k++) {
+      solids[k].ruleKey = faceRuleKey;
     }
   }
 
@@ -1345,23 +1355,24 @@ export function triangulateFaces(vertices, faces) {
   const triangles = [];
   for (const face of faces) {
     const idx = face.indices;
+    const ruleKey = face.ruleKey || null;
     if (idx.length === 3) {
-      triangles.push({ a: idx[0], b: idx[1], c: idx[2], material: face.material, color: face.color });
+      triangles.push({ a: idx[0], b: idx[1], c: idx[2], material: face.material, color: face.color, ruleKey });
     } else if (idx.length === 4) {
       // Split along shorter diagonal for cleaner twisted quads
       const d02 = distSq(vertices[idx[0]], vertices[idx[2]]);
       const d13 = distSq(vertices[idx[1]], vertices[idx[3]]);
       if (d02 <= d13) {
-        triangles.push({ a: idx[0], b: idx[1], c: idx[2], material: face.material, color: face.color });
-        triangles.push({ a: idx[0], b: idx[2], c: idx[3], material: face.material, color: face.color });
+        triangles.push({ a: idx[0], b: idx[1], c: idx[2], material: face.material, color: face.color, ruleKey });
+        triangles.push({ a: idx[0], b: idx[2], c: idx[3], material: face.material, color: face.color, ruleKey });
       } else {
-        triangles.push({ a: idx[1], b: idx[2], c: idx[3], material: face.material, color: face.color });
-        triangles.push({ a: idx[1], b: idx[3], c: idx[0], material: face.material, color: face.color });
+        triangles.push({ a: idx[1], b: idx[2], c: idx[3], material: face.material, color: face.color, ruleKey });
+        triangles.push({ a: idx[1], b: idx[3], c: idx[0], material: face.material, color: face.color, ruleKey });
       }
     } else if (idx.length > 4) {
       // Centroid fan or ear fan — vertex-0 fan is exact for convex polygons and preserves watertightness without new vertices!
       for (let i = 1; i < idx.length - 1; i++) {
-        triangles.push({ a: idx[0], b: idx[i], c: idx[i + 1], material: face.material, color: face.color });
+        triangles.push({ a: idx[0], b: idx[i], c: idx[i + 1], material: face.material, color: face.color, ruleKey });
       }
     }
   }
@@ -1395,6 +1406,10 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
 
       const activeMatched = matched.filter((r) => !r.hidden);
       if (activeMatched.length === 0) continue;
+
+      const edgeRuleIdx = rules.indexOf(activeMatched[0]);
+      const edgeRuleKey = `edge:${edgeRuleIdx}`;
+      const edgeStartIdx = edgeSolids.length;
 
       const ops = activeMatched.flatMap((r) => r.ops);
       const visibleOps = ops.filter((o) => !o.hidden);
@@ -1506,6 +1521,10 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
           smoothHint: true,
         });
         if (solid) edgeSolids.push(solid);
+      }
+
+      for (let k = edgeStartIdx; k < edgeSolids.length; k++) {
+        edgeSolids[k].ruleKey = edgeRuleKey;
       }
     }
   };
@@ -2082,6 +2101,10 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
       const activeMatched = matched.filter((r) => !r.hidden);
       if (activeMatched.length === 0) continue;
 
+      const vertRuleIdx = rules.indexOf(activeMatched[0]);
+      const vertRuleKey = `vertex:${vertRuleIdx}`;
+      const vertStartIdx = vertexSolids.length;
+
       const ops = activeMatched.flatMap((r) => r.ops);
       const visibleOps = ops.filter((o) => !o.hidden);
       if (visibleOps.some((o) => o.type === 'open')) continue;
@@ -2213,6 +2236,10 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
         });
         if (solid) vertexSolids.push(solid);
       }
+
+      for (let k = vertStartIdx; k < vertexSolids.length; k++) {
+        vertexSolids[k].ruleKey = vertRuleKey;
+      }
     }
   };
 
@@ -2228,4 +2255,215 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
   }
 
   return vertexSolids;
+}
+
+/**
+ * Build an ultra-fast (< 1 ms) isolated representative sample of a single face, edge,
+ * or vertex rule, oriented in a canonical local frame (+Y = outward normal, centered at origin),
+ * along with faint ghost neighbor polygons for context in the design sub-view.
+ */
+export function buildRepresentativeSample(basePoly, program, target) {
+  if (!basePoly || !program || !target) return null;
+  const working = program.dual ? computeDual(basePoly) : basePoly;
+  const verts = working.vertices;
+  const faces = working.faces;
+  if (!verts?.length || !faces?.length) return null;
+
+  const vecLen = (v) => Math.hypot(v[0], v[1], v[2]);
+  const vecNorm = (v) => {
+    const l = vecLen(v) || 1;
+    return [v[0] / l, v[1] / l, v[2] / l];
+  };
+
+  const makeLocalizer = (origin, axisX, axisY, axisZ) => (p) => {
+    const rx = p[0] - origin[0];
+    const ry = p[1] - origin[1];
+    const rz = p[2] - origin[2];
+    return [
+      rx * axisX[0] + ry * axisX[1] + rz * axisX[2],
+      rx * axisY[0] + ry * axisY[1] + rz * axisY[2],
+      rx * axisZ[0] + ry * axisZ[1] + rz * axisZ[2],
+    ];
+  };
+
+  if (target.kind === 'face') {
+    const wantSides = target.sides;
+    let fIdx = wantSides === '*' ? 0 : faces.findIndex((f) => f.length === wantSides);
+    if (fIdx < 0) fIdx = 0;
+    const face = faces[fIdx];
+    const center = computePolygonCentroid(verts, face);
+    const axisY = computePolygonNormal(verts, face);
+    const toV0 = sub(verts[face[0]], center);
+    const proj = sub(toV0, scaleVec(axisY, dot(toV0, axisY)));
+    const axisX = vecNorm(vecLen(proj) > 1e-6 ? proj : (Math.abs(axisY[0]) < 0.9 ? [1, 0, 0] : [0, 0, 1]));
+    const axisZ = vecNorm(cross(axisX, axisY));
+    const toLocal = makeLocalizer(center, axisX, axisY, axisZ);
+
+    const localVerts = face.map((vi) => toLocal(verts[vi]));
+    let faceRadius = 0;
+    for (const lv of localVerts) {
+      const r = Math.hypot(lv[0], lv[2]);
+      if (r > faceRadius) faceRadius = r;
+    }
+
+    const miniPoly = {
+      name: `Sample face(${wantSides})`,
+      vertices: localVerts,
+      faces: [localVerts.map((_, i) => i)],
+    };
+    const miniProgram = {
+      ...program,
+      dual: false,
+      hideBody: false,
+      hideEdges: true,
+      hideVertices: true,
+      edgeRules: [],
+      vertexRules: [],
+    };
+    const meshData = buildPolyhedronMesh(miniPoly, miniProgram);
+
+    const faceSet = new Set(face);
+    const ghostPolygons = [];
+    for (let i = 0; i < faces.length; i++) {
+      if (i === fIdx) continue;
+      let shared = 0;
+      for (const vi of faces[i]) {
+        if (faceSet.has(vi)) shared++;
+      }
+      if (shared >= 2) {
+        ghostPolygons.push(faces[i].map((vi) => toLocal(verts[vi])));
+      }
+    }
+
+    return {
+      kind: 'face',
+      meshData,
+      program: miniProgram,
+      ghostPolygons,
+      extent: faceRadius || 0.5,
+      faceRadius: faceRadius || 0.5,
+    };
+  }
+
+  if (target.kind === 'edge') {
+    const rule = (program.edgeRules || [])[target.ruleIdx];
+    if (!rule) return null;
+    const edgeTopo = extractEdgeTopology(verts, faces);
+    let edge = edgeTopo.edges.find((e) => selectMatchingEdgeRules(e, [rule]).length > 0);
+    if (!edge) edge = edgeTopo.edges[0];
+    if (!edge) return null;
+
+    const va = verts[edge.a];
+    const vb = verts[edge.b];
+    const mid = scaleVec(add(va, vb), 0.5);
+    const edgeVec = sub(vb, va);
+    const edgeLength = vecLen(edgeVec) || 1;
+    const axisX = scaleVec(edgeVec, 1 / edgeLength);
+    const nRaw = sub(edge.normal, scaleVec(axisX, dot(edge.normal, axisX)));
+    const axisY = vecNorm(vecLen(nRaw) > 1e-6 ? nRaw : [0, 1, 0]);
+    const axisZ = vecNorm(cross(axisX, axisY));
+    const toLocal = makeLocalizer(mid, axisX, axisY, axisZ);
+
+    const localVerts = [toLocal(va), toLocal(vb)];
+    const localEdge = {
+      ...edge,
+      a: 0,
+      b: 1,
+      normal: [0, 1, 0],
+    };
+    const singleRule = { ...rule, hidden: false, scope: rule.scope === 'all' ? 'base' : rule.scope };
+    const miniProgram = {
+      ...program,
+      dual: false,
+      hideBody: true,
+      hideEdges: false,
+      hideVertices: true,
+      edgeRules: [singleRule],
+      vertexRules: [],
+    };
+    const edgeSolids = buildEdgeSolidsForProgram(miniProgram, localVerts, [localEdge], localVerts, []);
+
+    const ghostPolygons = [];
+    for (const f of faces) {
+      if (f.includes(edge.a) && f.includes(edge.b)) {
+        ghostPolygons.push(f.map((vi) => toLocal(verts[vi])));
+      }
+    }
+
+    return {
+      kind: 'edge',
+      meshData: {
+        name: 'Sample edge',
+        vertices: [],
+        faces: [],
+        solids: [],
+        edgeSolids,
+        vertexSolids: [],
+        isOpen: false,
+      },
+      program: miniProgram,
+      ghostPolygons,
+      extent: edgeLength * 0.55,
+      edgeLength,
+    };
+  }
+
+  if (target.kind === 'vertex') {
+    const rule = (program.vertexRules || [])[target.ruleIdx];
+    if (!rule) return null;
+    const vertTopo = extractVertexTopology(verts, faces);
+    let vm = vertTopo.find((v) => selectMatchingVertexRules(v, [rule]).length > 0);
+    if (!vm) vm = vertTopo[0];
+    if (!vm) return null;
+
+    const axisY = vecNorm(vm.normal);
+    const refProj = sub(vm.refDir, scaleVec(axisY, dot(vm.refDir, axisY)));
+    const axisX = vecNorm(vecLen(refProj) > 1e-6 ? refProj : (Math.abs(axisY[0]) < 0.9 ? [1, 0, 0] : [0, 0, 1]));
+    const axisZ = vecNorm(cross(axisX, axisY));
+    const toLocal = makeLocalizer(vm.pos, axisX, axisY, axisZ);
+
+    const localVm = {
+      ...vm,
+      pos: [0, 0, 0],
+      normal: [0, 1, 0],
+      refDir: [1, 0, 0],
+    };
+    const singleRule = { ...rule, hidden: false, scope: rule.scope === 'all' ? 'base' : rule.scope };
+    const miniProgram = {
+      ...program,
+      dual: false,
+      hideBody: true,
+      hideEdges: true,
+      hideVertices: false,
+      edgeRules: [],
+      vertexRules: [singleRule],
+    };
+    const vertexSolids = buildVertexSolidsForProgram(miniProgram, [localVm], [[0, 0, 0]], []);
+
+    const ghostPolygons = [];
+    for (const f of faces) {
+      if (f.includes(vm.index)) {
+        ghostPolygons.push(f.map((vi) => toLocal(verts[vi])));
+      }
+    }
+
+    return {
+      kind: 'vertex',
+      meshData: {
+        name: 'Sample vertex',
+        vertices: [],
+        faces: [],
+        solids: [],
+        edgeSolids: [],
+        vertexSolids,
+        isOpen: false,
+      },
+      program: miniProgram,
+      ghostPolygons,
+      extent: 0.35,
+      faceRadius: 0.2,
+    };
+  }
+
+  return null;
 }

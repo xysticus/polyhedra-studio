@@ -5,6 +5,7 @@ Ce document synthétise et ordonne les **3 grandes pistes d'évolution** étudi�
 1. **Programmation / édition graphique** → [etude-edition-graphique.md](etude-edition-graphique.md)
 2. **Sculpture avancée des arêtes** (sections, twist, fuseaux, arches) → [etude-aretes.md](etude-aretes.md)
 3. **Gravure de motifs sur les faces** (SVG vectoriel & cartes de gris) → [etude-gravure-faces.md](etude-gravure-faces.md)
+4. **Focus des règles & sous-vue de manipulation directe (gizmos)** → [etude-focus-et-manipulation-directe.md](etude-focus-et-manipulation-directe.md)
 
 ---
 
@@ -69,3 +70,13 @@ Phase 2 : UI graphique Pile + Sliders (schéma générique ↔ DSL)
    │
    └──▶ Phase 5 (si besoin) : Éditeur Nodal (multi-polyèdres, booléens, formules)
 ```
+
+---
+
+## 4. Chantiers UI transverses à retravailler
+
+### Sélecteur de polyèdre de base (catalogue McCooey)
+- **Constat** : quand le miroir local `public/dmccooey/` est présent, la liste `<select>` charge l'intégralité du catalogue d'un coup, ce qui la rend très chargée et peu visuelle (alors que sans le miroir local, seuls les 10 polyèdres intégrés de `builtinPolyhedra.js` s'affichent).
+- **Pistes à creuser** :
+  - Remplacer le simple `<select>` par un **sélecteur visuel (modale ou tiroir avec grille de vignettes + filtres par catégorie / nombre de faces / symétrie)**.
+  - **Vignettes** : le dump local `public/dmccooey/` ne contient pas d'images (0 `.gif`/`.png`/`.jpg`, uniquement les fichiers `.html`/`.txt` de coordonnées), mais on peut générer très rapidement de **petites vignettes SVG** (projection 3D→2D légère avec tri des faces en profondeur) à la volée avec `IntersectionObserver` ou pré-calculées en cache.

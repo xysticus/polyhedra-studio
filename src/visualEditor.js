@@ -41,14 +41,71 @@ function fmtDisplay(v, step) {
 }
 
 export class VisualEditor {
-  constructor(leftContainer, rightContainer, { onProgramChange }) {
+  constructor(
+    leftContainer,
+    rightContainer,
+    { onProgramChange, onRuleHover = null, onRuleFocus = null, onOpInteract = null }
+  ) {
     this.leftContainer = leftContainer;
     this.rightContainer = rightContainer;
     this.onProgramChange = onProgramChange;
+    this.onRuleHover = onRuleHover;
+    this.onRuleFocus = onRuleFocus;
+    this.onOpInteract = onOpInteract;
     this.program = null;
     this.summary = null;
     this.openKeys = new Set();
     this._initializedOpen = false;
+    this.lockedFocusKey = null;
+    this._hoverTimer = null;
+  }
+
+  setLockedFocus(ruleKey) {
+    this.lockedFocusKey = ruleKey || null;
+    for (const root of [this.leftContainer, this.rightContainer]) {
+      root.querySelectorAll('.ve-focus-btn').forEach((btn) => {
+        btn.classList.toggle('is-active', btn.dataset.ruleKey === this.lockedFocusKey);
+      });
+    }
+  }
+
+  _attachRuleHeaderFocus(header, actions, ruleKey, targetMeta) {
+    header.addEventListener('mouseenter', () => {
+      clearTimeout(this._hoverTimer);
+      this._hoverTimer = setTimeout(() => {
+        this.onRuleHover?.(ruleKey);
+      }, 120);
+    });
+    header.addEventListener('mouseleave', () => {
+      clearTimeout(this._hoverTimer);
+      this._hoverTimer = null;
+      this.onRuleHover?.(null);
+    });
+
+    const subBtn = document.createElement('button');
+    subBtn.type = 'button';
+    subBtn.className = 've-icon-btn ve-subview-btn';
+    subBtn.title = 'Ouvrir dans la sous-vue de conception (poignées 3D)';
+    subBtn.textContent = '◫';
+    subBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.onOpInteract?.({ ...targetMeta, opIdx: 0, openSubView: true, pin: true });
+    });
+
+    const focusBtn = document.createElement('button');
+    focusBtn.type = 'button';
+    focusBtn.className = `ve-icon-btn ve-focus-btn${this.lockedFocusKey === ruleKey ? ' is-active' : ''}`;
+    focusBtn.dataset.ruleKey = ruleKey;
+    focusBtn.title = 'Focus / Isoler cette règle dans la vue 3D principale';
+    focusBtn.textContent = '◎';
+    focusBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const next = this.lockedFocusKey === ruleKey ? null : ruleKey;
+      this.setLockedFocus(next);
+      this.onRuleFocus?.(next);
+    });
+
+    actions.prepend(subBtn, focusBtn);
   }
 
   render(program, summary) {
@@ -231,6 +288,12 @@ export class VisualEditor {
           this._emit(true);
         });
         actions.append(eyeBtn, delBtn);
+        this._attachRuleHeaderFocus(header, actions, `face:${entry.sides}`, {
+          kind: 'face',
+          ruleKey: `face:${entry.sides}`,
+          sides: entry.sides,
+          label: `face(${entry.sides})`,
+        });
       }
 
       header.append(titleSpan, actions);
@@ -248,6 +311,12 @@ export class VisualEditor {
               opsArray: rule.ops,
               schemas: FACE_OP_SCHEMAS,
               cardKey: `face:${entry.sides}:${opIdx}:${op.type}`,
+              ruleTarget: {
+                kind: 'face',
+                ruleKey: `face:${entry.sides}`,
+                sides: entry.sides,
+                label: `face(${entry.sides})`,
+              },
             })
           );
         });
@@ -313,6 +382,13 @@ export class VisualEditor {
       });
 
       actions.append(eyeBtn, delBtn);
+      const edgeTarget = {
+        kind: 'edge',
+        ruleKey: `edge:${ruleIdx}`,
+        ruleIdx,
+        label: formatEdgeSelector(rule),
+      };
+      this._attachRuleHeaderFocus(header, actions, edgeTarget.ruleKey, edgeTarget);
       header.append(title, actions);
       card.appendChild(header);
 
@@ -327,6 +403,7 @@ export class VisualEditor {
             opsArray: rule.ops,
             schemas: EDGE_OP_SCHEMAS,
             cardKey: `edge:${ruleIdx}:${opIdx}:${op.type}`,
+            ruleTarget: edgeTarget,
           })
         );
       });
@@ -431,6 +508,13 @@ export class VisualEditor {
       });
 
       actions.append(eyeBtn, delBtn);
+      const vertexTarget = {
+        kind: 'vertex',
+        ruleKey: `vertex:${ruleIdx}`,
+        ruleIdx,
+        label: formatVertexSelector(rule),
+      };
+      this._attachRuleHeaderFocus(header, actions, vertexTarget.ruleKey, vertexTarget);
       header.append(title, actions);
       card.appendChild(header);
 
@@ -445,6 +529,7 @@ export class VisualEditor {
             opsArray: rule.ops,
             schemas: VERTEX_OP_SCHEMAS,
             cardKey: `vertex:${ruleIdx}:${opIdx}:${op.type}`,
+            ruleTarget: vertexTarget,
           })
         );
       });
@@ -537,11 +622,24 @@ export class VisualEditor {
     return eyeBtn;
   }
 
-  _buildOpCard({ op, opIdx, opsArray, schemas, cardKey }) {
+  _buildOpCard({ op, opIdx, opsArray, schemas, cardKey, ruleTarget = null }) {
     const schema = schemas[op.type];
     const isHidden = Boolean(op.hidden);
     const card = document.createElement('details');
     card.className = `ve-op-card${isHidden ? ' is-hidden-item' : ''}`;
+
+    if (ruleTarget && op.type !== 'color' && op.type !== 'open') {
+      const notifyInteract = () => {
+        this.onOpInteract?.({
+          ...ruleTarget,
+          opIdx,
+          opType: op.type,
+          openSubView: true,
+        });
+      };
+      card.addEventListener('pointerdown', notifyInteract);
+      card.addEventListener('focusin', notifyInteract);
+    }
 
     // Default open for simple ops (color) or if user opened it
     const isSimple = !schema || schema.fields.length <= 1;

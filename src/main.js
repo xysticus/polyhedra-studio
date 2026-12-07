@@ -3,6 +3,7 @@ import { FEATURED_IDS, loadCatalog, loadLocalPolyhedron, parseMcCooey } from './
 import { buildPolyhedronMesh, computeDual, summarizePolyhedron } from './polyEngine.js';
 import { PRESETS, parseDSL } from './dsl.js';
 import { PolyViewer } from './viewer.js';
+import { DesignSubView } from './designSubView.js';
 import { computeGeometrySignature, computePose } from './poseSolver.js';
 import { buildWatertightManifold } from './manifoldBuilder.js';
 import { downloadBlob, exportGroupToGLB, exportGroupToOBJ, exportManifoldToSTL } from './exporters.js';
@@ -156,6 +157,28 @@ function updateDocTitle() {
   document.title = `${label} — Polyhedra Studio`;
 }
 
+let lockedFocusRuleKey = null;
+let hoverFocusRuleKey = null;
+
+function syncViewerFocus() {
+  viewer.setFocusRule(lockedFocusRuleKey || hoverFocusRuleKey);
+}
+
+const designSubView = new DesignSubView(document.querySelector('.viewport-wrap'), {
+  onParamChange(updatedProgram, { commit }) {
+    const dsl = serializeProgramToDSL(updatedProgram);
+    codeEditor.value = dsl;
+    saveDraft(dsl);
+    updateDocTitle();
+
+    if (rafBuildId !== null) cancelAnimationFrame(rafBuildId);
+    rafBuildId = requestAnimationFrame(() => {
+      rafBuildId = null;
+      applyProgramToScene(updatedProgram, { syncVisual: Boolean(commit) });
+    });
+  },
+});
+
 const visualEditor = new VisualEditor(visualEditorLeftEl, visualEditorRightEl, {
   onProgramChange(updatedProgram, { structureChanged }) {
     const dsl = serializeProgramToDSL(updatedProgram);
@@ -168,6 +191,20 @@ const visualEditor = new VisualEditor(visualEditorLeftEl, visualEditorRightEl, {
       rafBuildId = null;
       applyProgramToScene(updatedProgram, { syncVisual: structureChanged });
     });
+  },
+  onRuleHover(ruleKey) {
+    hoverFocusRuleKey = ruleKey;
+    syncViewerFocus();
+  },
+  onRuleFocus(ruleKey) {
+    lockedFocusRuleKey = ruleKey;
+    syncViewerFocus();
+  },
+  onOpInteract(target) {
+    if (!currentBasePoly || !currentProgram) return;
+    if (target?.openSubView) {
+      designSubView.open(currentBasePoly, currentProgram, target);
+    }
   },
 });
 
@@ -370,6 +407,9 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
 
     if (syncVisual) {
       visualEditor.render(program, summary);
+    }
+    if (designSubView.isOpen && !designSubView.dragState) {
+      designSubView.updateData(basePoly, program);
     }
 
     const totalFaces =

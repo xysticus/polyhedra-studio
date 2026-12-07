@@ -64,6 +64,7 @@ export class PolyViewer {
 
     this.activePose = null;
     this.poseOptions = { withSocle: false, withRing: false };
+    this.focusRuleKey = null;
     this.wireframeOverlay = false;
     this.verticesOverlay = false;
     this.faceMode = 'flat'; // 'flat' | 'smooth' | 'none'
@@ -104,6 +105,13 @@ export class PolyViewer {
     this._syncRenderOverlays();
   }
 
+  setFocusRule(ruleKey) {
+    const next = ruleKey || null;
+    if (this.focusRuleKey === next) return;
+    this.focusRuleKey = next;
+    this._syncRenderOverlays();
+  }
+
   /**
    * Set face rendering mode: 'flat' | 'smooth' | 'none'.
    * Returns true if geometry needs to be rebuilt (flat <-> smooth transition).
@@ -127,25 +135,79 @@ export class PolyViewer {
 
   _syncRenderOverlays() {
     const showFaces = this.faceMode !== 'none';
+    const focus = this.focusRuleKey;
     const wireColor = showFaces ? '#0f172a' : '#93c5fd';
     const wireOpacity = showFaces ? 0.3 : 0.78;
 
     this.poseRoot.traverse((obj) => {
+      const rk = obj.userData?.ruleKey || null;
+      const isFocused = Boolean(focus && rk === focus);
+      const isDimmed = Boolean(focus && rk !== focus);
+
       if (obj.userData?.isWireOverlay) {
-        obj.visible = this.wireframeOverlay;
-        if (obj.material) {
-          obj.material.color.set(wireColor);
-          obj.material.opacity = wireOpacity;
+        if (focus) {
+          // Only show wireframe on dimmed parts if user enabled wireframe (very faint),
+          // and on focused part keep it crisp without smothering the solid faces.
+          if (isFocused) {
+            obj.visible = !showFaces || this.wireframeOverlay;
+            if (obj.material) {
+              obj.material.color.set(showFaces ? '#0f172a' : '#38bdf8');
+              obj.material.opacity = showFaces ? 0.32 : 0.95;
+            }
+          } else {
+            obj.visible = !showFaces || this.wireframeOverlay;
+            if (obj.material) {
+              obj.material.color.set('#475569');
+              obj.material.opacity = 0.1;
+            }
+          }
+        } else {
+          obj.visible = this.wireframeOverlay;
+          if (obj.material) {
+            obj.material.color.set(wireColor);
+            obj.material.opacity = wireOpacity;
+          }
         }
       } else if (obj.userData?.isVertexOverlay) {
-        obj.visible = this.verticesOverlay;
+        obj.visible = this.verticesOverlay && !isDimmed;
+      } else if (obj.isMesh && obj.material && obj.userData?.baseColor) {
+        obj.visible = showFaces;
+        const mat = obj.material;
+        if (isDimmed) {
+          obj.renderOrder = 0;
+          mat.color.set('#475569');
+          mat.emissive.set('#000000');
+          mat.emissiveIntensity = 0;
+          mat.transparent = true;
+          mat.opacity = 0.08;
+          mat.depthWrite = false;
+          mat.needsUpdate = true;
+        } else if (isFocused) {
+          obj.renderOrder = 2;
+          mat.color.copy(obj.userData.baseColor);
+          mat.emissive.copy(obj.userData.baseColor);
+          mat.emissiveIntensity = 0.35;
+          mat.transparent = false;
+          mat.opacity = 1;
+          mat.depthWrite = true;
+          mat.needsUpdate = true;
+        } else {
+          obj.renderOrder = 0;
+          mat.color.copy(obj.userData.baseColor);
+          mat.emissive.set('#000000');
+          mat.emissiveIntensity = 0;
+          mat.transparent = false;
+          mat.opacity = 1;
+          mat.depthWrite = true;
+          mat.needsUpdate = true;
+        }
       } else if (obj.isMesh) {
         obj.visible = showFaces;
       }
     });
   }
 
-  _addMeshOverlays(parent, geom) {
+  _addMeshOverlays(parent, geom, ruleKey = null) {
     const showFaces = this.faceMode !== 'none';
     const wireMat = new THREE.MeshBasicMaterial({
       color: showFaces ? '#0f172a' : '#93c5fd',
@@ -155,6 +217,7 @@ export class PolyViewer {
     });
     const wireMesh = new THREE.Mesh(geom, wireMat);
     wireMesh.userData.isWireOverlay = true;
+    wireMesh.userData.ruleKey = ruleKey;
     wireMesh.visible = this.wireframeOverlay;
     parent.add(wireMesh);
 
@@ -165,6 +228,7 @@ export class PolyViewer {
     });
     const pts = new THREE.Points(geom, ptsMat);
     pts.userData.isVertexOverlay = true;
+    pts.userData.ruleKey = ruleKey;
     pts.visible = this.verticesOverlay;
     parent.add(pts);
   }
@@ -331,15 +395,16 @@ export class PolyViewer {
       });
     }
 
-    // 1. Main body + independent thick frame solids grouped by material/color
+    // 1. Main body + independent thick frame solids grouped by material/color/ruleKey
     if (!program.hideBody) {
       const byMat = new Map();
-      const addMeshFaces = (verts, faces) => {
+      const addMeshFaces = (verts, faces, fallbackRuleKey = null) => {
         if (!faces || faces.length === 0) return;
         const tris = triangulateFaces(verts, faces);
         for (const t of tris) {
-          const key = `${t.material}__${t.color}`;
-          if (!byMat.has(key)) byMat.set(key, { material: t.material, color: t.color, positions: [] });
+          const rk = t.ruleKey || fallbackRuleKey || '';
+          const key = `${t.material}__${t.color}__${rk}`;
+          if (!byMat.has(key)) byMat.set(key, { material: t.material, color: t.color, ruleKey: rk || null, positions: [] });
           const arr = byMat.get(key).positions;
           const va = verts[t.a];
           const vb = verts[t.b];
@@ -351,7 +416,7 @@ export class PolyViewer {
       addMeshFaces(meshData.vertices, meshData.faces);
       if (meshData.solids) {
         for (const solid of meshData.solids) {
-          addMeshFaces(solid.vertices, solid.faces);
+          addMeshFaces(solid.vertices, solid.faces, solid.ruleKey || null);
         }
       }
 
@@ -377,10 +442,12 @@ export class PolyViewer {
 
         const mesh = new THREE.Mesh(geom, mat);
         mesh.name = group.material;
+        mesh.userData.ruleKey = group.ruleKey;
+        mesh.userData.baseColor = new THREE.Color(group.color);
         mesh.visible = this.faceMode !== 'none';
         this.modelGroup.add(mesh);
 
-        this._addMeshOverlays(this.modelGroup, geom);
+        this._addMeshOverlays(this.modelGroup, geom, group.ruleKey);
       }
     }
 
@@ -391,11 +458,12 @@ export class PolyViewer {
 
       for (const solid of meshData.edgeSolids) {
         const smooth = useSmoothGlobal || Boolean(solid.smoothHint);
+        const rk = solid.ruleKey || '';
         const tris = triangulateFaces(solid.vertices, solid.faces);
         for (const t of tris) {
-          const key = `${t.material}__${t.color}__${smooth ? 1 : 0}`;
+          const key = `${t.material}__${t.color}__${smooth ? 1 : 0}__${rk}`;
           if (!edgeByMat.has(key)) {
-            edgeByMat.set(key, { material: t.material, color: t.color, smooth, positions: [] });
+            edgeByMat.set(key, { material: t.material, color: t.color, smooth, ruleKey: rk || null, positions: [] });
           }
           const arr = edgeByMat.get(key).positions;
           const va = solid.vertices[t.a];
@@ -427,10 +495,12 @@ export class PolyViewer {
 
         const mesh = new THREE.Mesh(geom, edgeMat);
         mesh.name = group.material;
+        mesh.userData.ruleKey = group.ruleKey;
+        mesh.userData.baseColor = new THREE.Color(group.color);
         mesh.visible = this.faceMode !== 'none';
         edgeGroup.add(mesh);
 
-        this._addMeshOverlays(edgeGroup, geom);
+        this._addMeshOverlays(edgeGroup, geom, group.ruleKey);
       }
 
       this.modelGroup.add(edgeGroup);
@@ -443,11 +513,12 @@ export class PolyViewer {
 
       for (const solid of meshData.vertexSolids) {
         const smooth = useSmoothGlobal || Boolean(solid.smoothHint);
+        const rk = solid.ruleKey || '';
         const tris = triangulateFaces(solid.vertices, solid.faces);
         for (const t of tris) {
-          const key = `${t.material}__${t.color}__${smooth ? 1 : 0}`;
+          const key = `${t.material}__${t.color}__${smooth ? 1 : 0}__${rk}`;
           if (!vertByMat.has(key)) {
-            vertByMat.set(key, { material: t.material, color: t.color, smooth, positions: [] });
+            vertByMat.set(key, { material: t.material, color: t.color, smooth, ruleKey: rk || null, positions: [] });
           }
           const arr = vertByMat.get(key).positions;
           const va = solid.vertices[t.a];
@@ -479,13 +550,19 @@ export class PolyViewer {
 
         const mesh = new THREE.Mesh(geom, vertMat);
         mesh.name = group.material;
+        mesh.userData.ruleKey = group.ruleKey;
+        mesh.userData.baseColor = new THREE.Color(group.color);
         mesh.visible = this.faceMode !== 'none';
         vertGroup.add(mesh);
 
-        this._addMeshOverlays(vertGroup, geom);
+        this._addMeshOverlays(vertGroup, geom, group.ruleKey);
       }
 
       this.modelGroup.add(vertGroup);
+    }
+
+    if (this.focusRuleKey) {
+      this._syncRenderOverlays();
     }
   }
 
@@ -504,6 +581,15 @@ export class PolyViewer {
           toRemove.push(obj);
         } else if (obj.isMesh) {
           obj.visible = true;
+          if (obj.material && obj.userData?.baseColor) {
+            obj.material = obj.material.clone();
+            obj.material.color.copy(obj.userData.baseColor);
+            obj.material.emissive.set('#000000');
+            obj.material.emissiveIntensity = 0;
+            obj.material.transparent = false;
+            obj.material.opacity = 1;
+            obj.material.depthWrite = true;
+          }
         }
       });
       for (const obj of toRemove) obj.parent?.remove(obj);

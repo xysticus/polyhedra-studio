@@ -463,6 +463,104 @@ input[type="search"]:focus, select:focus {
   border-color: rgba(245, 158, 11, 0.75);
 }
 
+/* Focus & Sub-View buttons in rule headers */
+.ve-focus-btn.is-active {
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.22);
+  border-color: rgba(56, 189, 248, 0.55);
+}
+
+.ve-subview-btn:hover {
+  color: #fde68a;
+}
+
+/* Floating Design Sub-View (Picture-in-Picture with 3D gizmos) */
+.subview-panel {
+  position: absolute;
+  right: 12px;
+  bottom: 44px;
+  width: 300px;
+  height: 264px;
+  display: flex;
+  flex-direction: column;
+  background: rgba(12, 20, 37, 0.94);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(2, 6, 23, 0.65);
+  overflow: hidden;
+  z-index: 20;
+  transition: width 0.16s ease, height 0.16s ease;
+}
+
+.subview-panel.is-expanded {
+  width: 440px;
+  height: 376px;
+}
+
+.subview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 9px;
+  background: rgba(15, 23, 42, 0.9);
+  border-bottom: 1px solid rgba(51, 65, 85, 0.7);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #bae6fd;
+  flex-shrink: 0;
+}
+
+.subview-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+.subview-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.subview-canvas-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.subview-canvas-wrap canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.subview-tooltip {
+  position: absolute;
+  top: 7px;
+  left: 8px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  color: #f8fafc;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.72rem;
+  pointer-events: none;
+}
+
+.subview-hint {
+  position: absolute;
+  left: 8px;
+  bottom: 6px;
+  font-size: 0.66rem;
+  color: rgba(148, 163, 184, 0.85);
+  pointer-events: none;
+}
+
 .scale-label {
   display: inline-flex;
   align-items: center;
