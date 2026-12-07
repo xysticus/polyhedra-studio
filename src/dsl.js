@@ -370,9 +370,12 @@ export function parseDSL(source) {
       pos += faceMatch[0].length;
       const body = readBlock();
       const sides = faceMatch[1] === '*' ? '*' : parseInt(faceMatch[1], 10);
+      const rawOps = parseOps(body);
+      const hidden = rawOps.some((o) => o.type === 'hide');
       program.faceRules.push({
         sides,
-        ops: parseOps(body),
+        hidden,
+        ops: rawOps.filter((o) => o.type !== 'hide'),
       });
       continue;
     }
@@ -383,10 +386,12 @@ export function parseDSL(source) {
       pos += edgeMatch[0].length;
       const body = readBlock();
       const selector = parseEdgeSelector(edgeMatch[1] || '');
-      const ops = parseOps(body);
+      const rawOps = parseOps(body);
+      const hidden = rawOps.some((o) => o.type === 'hide');
       program.edgeRules.push({
         ...selector,
-        ops,
+        hidden,
+        ops: rawOps.filter((o) => o.type !== 'hide'),
       });
       continue;
     }
@@ -424,13 +429,21 @@ function parseOps(block) {
     const name = match[1].toLowerCase();
     const argsStr = match[2].trim();
     const { positional, named } = parseArgs(argsStr);
+    const isHiddenOp =
+      named.hidden === 1 || named.hidden === true || String(named.hidden).toLowerCase() === 'true';
+    const pushOp = (obj) => {
+      if (isHiddenOp) obj.hidden = true;
+      ops.push(obj);
+    };
 
-    if (name === 'color') {
-      ops.push({ type: 'color', value: String(named.value ?? positional[0] ?? '#5b8def') });
+    if (name === 'hide') {
+      ops.push({ type: 'hide' });
+    } else if (name === 'color') {
+      pushOp({ type: 'color', value: String(named.value ?? positional[0] ?? '#5b8def') });
     } else if (name === 'material') {
-      ops.push({ type: 'material', value: String(named.name ?? positional[0] ?? 'mat') });
+      pushOp({ type: 'material', value: String(named.name ?? positional[0] ?? 'mat') });
     } else if (name === 'inset') {
-      ops.push({
+      pushOp({
         type: 'inset',
         ratio: toNum(named.ratio ?? positional[0], 0.25),
         outset: toNum(named.outset, 0),
@@ -438,7 +451,7 @@ function parseOps(block) {
         color: named.color,
       });
     } else if (name === 'extrude') {
-      ops.push({
+      pushOp({
         type: 'extrude',
         height: toNum(named.height ?? positional[0], 0.2),
         scale: toNum(named.scale ?? positional[1], 1.0),
@@ -455,7 +468,7 @@ function parseOps(block) {
         color: named.color,
       });
     } else if (name === 'twist') {
-      ops.push({
+      pushOp({
         type: 'twist',
         twist: toNum(named.angle ?? named.twist ?? positional[0], 30),
         height: toNum(named.height ?? positional[1], 0.25),
@@ -470,7 +483,7 @@ function parseOps(block) {
         color: named.color,
       });
     } else if (name === 'hollow') {
-      ops.push({
+      pushOp({
         type: 'hollow',
         ratio: toNum(named.ratio ?? positional[0], 0.25),
         depth: toNum(named.depth ?? positional[1], 0.16),
@@ -486,7 +499,7 @@ function parseOps(block) {
         innerColor: named.innerColor ?? named.inner_color,
       });
     } else if (name === 'pyramid' || name === 'stellate') {
-      ops.push({
+      pushOp({
         type: 'pyramid',
         height: toNum(named.height ?? positional[0], 0.3),
         baseScale: toNum(named.baseScale ?? named.base_scale ?? named.scale, 1.0),
@@ -501,7 +514,7 @@ function parseOps(block) {
       });
     } else if (name === 'frame' || name === 'pierce') {
       const twistVal = toNum(named.twist, 0);
-      ops.push({
+      pushOp({
         type: 'frame',
         thickness: toNum(named.thickness ?? positional[0], 0.12),
         ratio: toNum(named.ratio ?? positional[1], 0.32),
@@ -524,9 +537,9 @@ function parseOps(block) {
         innerColor: named.innerColor ?? named.inner_color,
       });
     } else if (name === 'open' || name === 'delete' || name === 'none') {
-      ops.push({ type: 'open' });
+      pushOp({ type: 'open' });
     } else if (name === 'tube') {
-      ops.push({
+      pushOp({
         type: 'tube',
         radius: toNum(named.radius ?? positional[0], 0.025),
         segments: Math.max(3, Math.min(48, Math.round(toNum(named.segments ?? positional[1], 10)))),
@@ -536,7 +549,7 @@ function parseOps(block) {
         color: named.color,
       });
     } else if (name === 'prism') {
-      ops.push({
+      pushOp({
         type: 'prism',
         sides: Math.max(3, Math.min(48, Math.round(toNum(named.sides ?? positional[0], 4)))),
         radius: toNum(named.radius ?? positional[1], 0.03),
@@ -553,7 +566,7 @@ function parseOps(block) {
         color: named.color,
       });
     } else if (name === 'beads') {
-      ops.push({
+      pushOp({
         type: 'beads',
         count: Math.max(1, Math.min(40, Math.round(toNum(named.count ?? positional[0], 5)))),
         radius: toNum(named.radius ?? positional[1], 0.026),
@@ -568,7 +581,7 @@ function parseOps(block) {
       const defaultAlign = name === 'chain' ? 'chain' : 'radial';
       const alignRaw = String(named.align ?? defaultAlign).toLowerCase();
       const align = ['radial', 'chain', 'flat'].includes(alignRaw) ? alignRaw : defaultAlign;
-      ops.push({
+      pushOp({
         type: 'rings',
         count: Math.max(1, Math.min(40, Math.round(toNum(named.count ?? positional[0], 5)))),
         major: toNum(named.major ?? named.radius ?? positional[1], 0.032),
@@ -584,7 +597,7 @@ function parseOps(block) {
         color: named.color,
       });
     } else if (name === 'sphere') {
-      ops.push({
+      pushOp({
         type: 'sphere',
         radius: toNum(named.radius ?? positional[0], 0.045),
         segments: toNum(named.segments ?? positional[1], 14),

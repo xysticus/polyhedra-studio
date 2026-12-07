@@ -495,13 +495,27 @@ input[type="search"]:focus, select:focus {
   border-color: #475569;
 }
 
-.ve-section.is-hidden-group .ve-section-title {
+.ve-eye-btn.small {
+  width: 22px;
+  height: 20px;
+}
+
+.ve-eye-btn.small svg {
+  width: 12px;
+  height: 12px;
+}
+
+.ve-section.is-hidden-group .ve-section-title,
+.ve-rule-card.is-hidden-item > .ve-rule-header .ve-rule-title,
+.ve-op-card.is-hidden-item > .ve-op-header .ve-op-title {
   color: #64748b;
   text-decoration: line-through;
 }
 
-.ve-section.is-hidden-group .ve-section-body {
-  opacity: 0.55;
+.ve-section.is-hidden-group .ve-section-body,
+.ve-rule-card.is-hidden-item > .ve-op-stack,
+.ve-op-card.is-hidden-item > .ve-fields {
+  opacity: 0.45;
 }
 
 .ve-badge {

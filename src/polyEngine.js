@@ -306,8 +306,9 @@ export function buildPolyhedronMesh(basePoly, program) {
     const specificRules = program.faceRules.filter((r) => r.sides === sides);
     const wildcardRules = program.faceRules.filter((r) => r.sides === '*');
     const matchingRules = specificRules.length > 0 ? specificRules : wildcardRules;
+    const activeRules = matchingRules.filter((r) => !r.hidden);
 
-    if (matchingRules.length === 0) {
+    if (activeRules.length === 0) {
       isOpen = true;
       continue;
     }
@@ -320,9 +321,10 @@ export function buildPolyhedronMesh(basePoly, program) {
     let currentColor = defaultColor;
     let currentMat = `face_${sides}`;
 
-    const ops = matchingRules.flatMap((r) => r.ops);
+    const ops = activeRules.flatMap((r) => r.ops);
 
     for (const op of ops) {
+      if (op.hidden) continue;
       if (op.type === 'color') {
         currentColor = op.value;
         continue;
@@ -1207,16 +1209,21 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
       const matched = selectMatchingEdgeRules(edge, ruleList);
       if (matched.length === 0) continue;
 
-      const ops = matched.flatMap((r) => r.ops);
-      if (ops.some((o) => o.type === 'open')) continue;
+      const activeMatched = matched.filter((r) => !r.hidden);
+      if (activeMatched.length === 0) continue;
+
+      const ops = activeMatched.flatMap((r) => r.ops);
+      const visibleOps = ops.filter((o) => !o.hidden);
+      if (visibleOps.some((o) => o.type === 'open')) continue;
 
       const a = verts[edge.a];
       const b = verts[edge.b];
       let currentColor = '#f59e0b';
       let currentMat = `edge_${edge.faceSides[0]}_${edge.faceSides[1]}`;
       let generatedAny = false;
+      const hadGeomOp = ops.some((o) => o.type !== 'color' && o.type !== 'material');
 
-      for (const op of ops) {
+      for (const op of visibleOps) {
         if (op.type === 'color') {
           currentColor = op.value;
           continue;
@@ -1303,7 +1310,7 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
       }
 
       // If a rule only specified color/material without an explicit geometry op, default to tube
-      if (!generatedAny) {
+      if (!generatedAny && !hadGeomOp && visibleOps.length > 0) {
         const solid = buildEdgeSolid(a, b, edge.normal, {
           sides: 10,
           radius: 0.025,

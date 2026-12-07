@@ -184,32 +184,54 @@ export class VisualEditor {
     entries.forEach((entry, idx) => {
       const ruleIdx = this.program.faceRules.findIndex((r) => r.sides === entry.sides);
       const rule = ruleIdx >= 0 ? this.program.faceRules[ruleIdx] : null;
+      const isHidden = Boolean(rule?.hidden);
 
       const card = document.createElement('div');
-      card.className = `ve-rule-card${rule ? '' : ' is-off'}`;
+      card.className = `ve-rule-card${!rule ? ' is-off' : isHidden ? ' is-hidden-item' : ''}`;
 
       const header = document.createElement('div');
       header.className = 've-rule-header';
 
-      const toggleLabel = document.createElement('label');
-      toggleLabel.className = 've-rule-title';
-      const cb = document.createElement('input');
-      cb.type = 'checkbox';
-      cb.checked = Boolean(rule);
-      cb.addEventListener('change', () => {
-        if (cb.checked) {
+      const titleSpan = document.createElement('span');
+      titleSpan.className = 've-rule-title';
+      titleSpan.textContent = faceLabel(entry.sides, entry.count);
+
+      const actions = document.createElement('span');
+      actions.className = 've-op-actions';
+
+      if (!rule) {
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'btn small';
+        addBtn.textContent = '+ Activer';
+        addBtn.addEventListener('click', () => {
           const defaultCol = DEFAULT_FACE_COLORS[idx % DEFAULT_FACE_COLORS.length];
           this.program.faceRules.push({
             sides: entry.sides,
+            hidden: false,
             ops: [{ type: 'color', value: defaultCol }],
           });
-        } else {
+          this._emit(true);
+        });
+        actions.appendChild(addBtn);
+      } else {
+        const eyeBtn = this._makeEyeButton(isHidden, `face(${entry.sides})`, () => {
+          rule.hidden = !rule.hidden;
+          this._emit(true);
+        });
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 've-icon-btn danger';
+        delBtn.title = `Supprimer la règle face(${entry.sides})`;
+        delBtn.textContent = '✕';
+        delBtn.addEventListener('click', () => {
           this.program.faceRules = this.program.faceRules.filter((r) => r.sides !== entry.sides);
-        }
-        this._emit(true);
-      });
-      toggleLabel.append(cb, document.createTextNode(faceLabel(entry.sides, entry.count)));
-      header.appendChild(toggleLabel);
+          this._emit(true);
+        });
+        actions.append(eyeBtn, delBtn);
+      }
+
+      header.append(titleSpan, actions);
       card.appendChild(header);
 
       if (rule) {
@@ -259,8 +281,9 @@ export class VisualEditor {
     const { details, body } = this._makeSection('sec:edges', 'Arêtes', `${rules.length} règle(s)`, 'hideEdges');
 
     rules.forEach((rule, ruleIdx) => {
+      const isHidden = Boolean(rule.hidden);
       const card = document.createElement('div');
-      card.className = 've-rule-card';
+      card.className = `ve-rule-card${isHidden ? ' is-hidden-item' : ''}`;
 
       const header = document.createElement('div');
       header.className = 've-rule-header';
@@ -268,6 +291,14 @@ export class VisualEditor {
       const title = document.createElement('span');
       title.className = 've-rule-title';
       title.textContent = formatEdgeSelector(rule);
+
+      const actions = document.createElement('span');
+      actions.className = 've-op-actions';
+
+      const eyeBtn = this._makeEyeButton(isHidden, formatEdgeSelector(rule), () => {
+        rule.hidden = !rule.hidden;
+        this._emit(true);
+      });
 
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
@@ -279,7 +310,8 @@ export class VisualEditor {
         this._emit(true);
       });
 
-      header.append(title, delBtn);
+      actions.append(eyeBtn, delBtn);
+      header.append(title, actions);
       card.appendChild(header);
 
       const stack = document.createElement('div');
@@ -407,10 +439,28 @@ export class VisualEditor {
     return details;
   }
 
+  _makeEyeButton(isHidden, label, onToggle, small = false) {
+    const eyeBtn = document.createElement('button');
+    eyeBtn.type = 'button';
+    eyeBtn.className = `ve-eye-btn${small ? ' small' : ''}${isHidden ? ' is-off' : ''}`;
+    eyeBtn.innerHTML = isHidden ? EYE_OFF_SVG : EYE_OPEN_SVG;
+    eyeBtn.title = isHidden
+      ? `Afficher ${label} (vue & export)`
+      : `Masquer ${label} (vue & export)`;
+    eyeBtn.setAttribute('aria-pressed', String(!isHidden));
+    eyeBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      onToggle();
+    });
+    return eyeBtn;
+  }
+
   _buildOpCard({ op, opIdx, opsArray, schemas, cardKey }) {
     const schema = schemas[op.type];
+    const isHidden = Boolean(op.hidden);
     const card = document.createElement('details');
-    card.className = 've-op-card';
+    card.className = `ve-op-card${isHidden ? ' is-hidden-item' : ''}`;
 
     // Default open for simple ops (color) or if user opened it
     const isSimple = !schema || schema.fields.length <= 1;
@@ -455,6 +505,11 @@ export class VisualEditor {
     };
 
     actions.append(
+      this._makeEyeButton(isHidden, label, () => {
+        op.hidden = !op.hidden;
+        if (!op.hidden) delete op.hidden;
+        this._emit(true);
+      }, true),
       mkBtn('▲', 'Monter', opIdx === 0, () => {
         [opsArray[opIdx - 1], opsArray[opIdx]] = [opsArray[opIdx], opsArray[opIdx - 1]];
         this._emit(true);

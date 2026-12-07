@@ -356,14 +356,16 @@ function formatArgs(pairs) {
 }
 
 function serializeFaceOp(op) {
-  if (op.type === 'color') return `color(${op.value})`;
-  if (op.type === 'material') return `material(${op.value})`;
-  if (op.type === 'open') return `open()`;
+  const h = op.hidden ? [['hidden', 1]] : [];
+  if (op.type === 'color') return op.hidden ? `color(${op.value}, hidden: 1)` : `color(${op.value})`;
+  if (op.type === 'material') return op.hidden ? `material(${op.value}, hidden: 1)` : `material(${op.value})`;
+  if (op.type === 'open') return op.hidden ? `open(hidden: 1)` : `open()`;
   if (op.type === 'inset') {
     const args = [['ratio', op.ratio]];
     if (op.outset) args.push(['outset', op.outset]);
     if (op.roll) args.push(['roll', op.roll]);
     if (op.color) args.push(['color', op.color]);
+    args.push(...h);
     return `inset(${formatArgs(args)})`;
   }
   if (op.type === 'pyramid') {
@@ -379,6 +381,7 @@ function serializeFaceOp(op) {
       if (op.bevelSteps !== undefined && op.bevelSteps !== 4) args.push(['bevelSteps', op.bevelSteps]);
     }
     if (op.color) args.push(['color', op.color]);
+    args.push(...h);
     if (args.length === 1) return `pyramid(${fmtNum(op.height)})`;
     return `pyramid(${formatArgs(args)})`;
   }
@@ -398,6 +401,7 @@ function serializeFaceOp(op) {
       if (op.bevelSteps !== undefined && op.bevelSteps !== 4) args.push(['bevelSteps', op.bevelSteps]);
     }
     if (op.color) args.push(['color', op.color]);
+    args.push(...h);
     return `${op.type}(${formatArgs(args)})`;
   }
   if (op.type === 'hollow') {
@@ -413,6 +417,7 @@ function serializeFaceOp(op) {
     if (op.bevel) args.push(['bevel', op.bevel]);
     if (op.color) args.push(['color', op.color]);
     if (op.innerColor) args.push(['innerColor', op.innerColor]);
+    args.push(...h);
     return `hollow(${formatArgs(args)})`;
   }
   if (op.type === 'frame') {
@@ -439,15 +444,17 @@ function serializeFaceOp(op) {
     }
     if (op.color) args.push(['color', op.color]);
     if (op.innerColor) args.push(['innerColor', op.innerColor]);
+    args.push(...h);
     return `frame(${formatArgs(args)})`;
   }
   return '';
 }
 
 function serializeEdgeOp(op) {
-  if (op.type === 'color') return `color(${op.value})`;
-  if (op.type === 'material') return `material(${op.value})`;
-  if (op.type === 'open') return `none()`;
+  const h = op.hidden ? [['hidden', 1]] : [];
+  if (op.type === 'color') return op.hidden ? `color(${op.value}, hidden: 1)` : `color(${op.value})`;
+  if (op.type === 'material') return op.hidden ? `material(${op.value}, hidden: 1)` : `material(${op.value})`;
+  if (op.type === 'open') return op.hidden ? `none(hidden: 1)` : `none()`;
   if (op.type === 'tube') {
     const args = [
       ['radius', op.radius],
@@ -457,6 +464,7 @@ function serializeEdgeOp(op) {
     if (op.extend) args.push(['extend', op.extend]);
     if (op.steps !== undefined) args.push(['steps', op.steps]);
     if (op.color) args.push(['color', op.color]);
+    args.push(...h);
     return `tube(${formatArgs(args)})`;
   }
   if (op.type === 'prism') {
@@ -475,6 +483,7 @@ function serializeEdgeOp(op) {
     if (op.arc) args.push(['arc', op.arc]);
     if (op.extend) args.push(['extend', op.extend]);
     if (op.color) args.push(['color', op.color]);
+    args.push(...h);
     return `prism(${formatArgs(args)})`;
   }
   if (op.type === 'beads') {
@@ -488,6 +497,7 @@ function serializeEdgeOp(op) {
     if (op.arc) args.push(['arc', op.arc]);
     if (op.segments !== undefined) args.push(['segments', op.segments]);
     if (op.color) args.push(['color', op.color]);
+    args.push(...h);
     return `beads(${formatArgs(args)})`;
   }
   if (op.type === 'rings') {
@@ -505,6 +515,7 @@ function serializeEdgeOp(op) {
     if (op.segments !== undefined) args.push(['segments', op.segments]);
     if (op.tubeSegments !== undefined) args.push(['tubeSegments', op.tubeSegments]);
     if (op.color) args.push(['color', op.color]);
+    args.push(...h);
     return `rings(${formatArgs(args)})`;
   }
   return '';
@@ -534,6 +545,7 @@ export function serializeProgramToDSL(program) {
   for (const fr of program.faceRules || []) {
     lines.push('');
     lines.push(`face(${fr.sides}) {`);
+    if (fr.hidden) lines.push('  hide()');
     for (const op of fr.ops || []) {
       const s = serializeFaceOp(op);
       if (s) lines.push(`  ${s}`);
@@ -544,6 +556,7 @@ export function serializeProgramToDSL(program) {
   for (const er of program.edgeRules || []) {
     lines.push('');
     lines.push(`${formatEdgeSelector(er)} {`);
+    if (er.hidden) lines.push('  hide()');
     for (const op of er.ops || []) {
       const s = serializeEdgeOp(op);
       if (s) lines.push(`  ${s}`);
