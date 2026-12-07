@@ -67,7 +67,7 @@ export async function buildWatertightManifold(meshData, program, { scaleMM = 40 
     }
 
     // 2. Sculpted edge solids (prism, tube, beads, rings)
-    if (meshData.edgeSolids && meshData.edgeSolids.length > 0) {
+    if (!program.hideEdges && meshData.edgeSolids && meshData.edgeSolids.length > 0) {
       for (const solid of meshData.edgeSolids) {
         const solidManifold = solidToManifold(Manifold, Mesh, solid);
         if (solidManifold) parts.push(solidManifold);
@@ -75,7 +75,7 @@ export async function buildWatertightManifold(meshData, program, { scaleMM = 40 
     }
 
     // 3. Vertex spheres
-    if (program.vertexRule) {
+    if (!program.hideVertices && program.vertexRule) {
       const { scope, radius, segments } = program.vertexRule;
       const verts = scope === 'all' ? meshData.vertices : meshData.baseVertices;
       const unitSphere = Manifold.sphere(radius, segments);

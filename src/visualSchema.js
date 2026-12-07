@@ -433,6 +433,8 @@ export function serializeProgramToDSL(program) {
   lines.push(`base: ${program.base}`);
   if (program.dual) lines.push('dual');
   if (program.hideBody) lines.push('hide_body');
+  if (program.hideEdges) lines.push('hide_edges');
+  if (program.hideVertices) lines.push('hide_vertices');
   if (program.smooth) lines.push('smooth');
 
   for (const fr of program.faceRules || []) {

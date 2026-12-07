@@ -263,6 +263,8 @@ export function parseDSL(source) {
     base: 'TruncatedIcosahedron',
     dual: false,
     hideBody: false,
+    hideEdges: false,
+    hideVertices: false,
     smooth: false,
     faceRules: [],
     edgeRules: [],
@@ -332,11 +334,25 @@ export function parseDSL(source) {
       continue;
     }
 
-    // hide_body
+    // hide_body / hide_edges / hide_vertices
     const hideMatch = rest.match(/^hide_body\b(?:\(\))?/i);
     if (hideMatch) {
       program.hideBody = true;
       pos += hideMatch[0].length;
+      continue;
+    }
+
+    const hideEdgesMatch = rest.match(/^hide_edges\b(?:\(\))?/i);
+    if (hideEdgesMatch) {
+      program.hideEdges = true;
+      pos += hideEdgesMatch[0].length;
+      continue;
+    }
+
+    const hideVertsMatch = rest.match(/^hide_vertices\b(?:\(\))?/i);
+    if (hideVertsMatch) {
+      program.hideVertices = true;
+      pos += hideVertsMatch[0].length;
       continue;
     }
 

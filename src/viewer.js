@@ -167,7 +167,7 @@ export class PolyViewer {
     }
 
     // 2. Sculpted edge solids (prism, tube, beads, rings) batched by material/color/shading
-    if (meshData.edgeSolids && meshData.edgeSolids.length > 0) {
+    if (!program.hideEdges && meshData.edgeSolids && meshData.edgeSolids.length > 0) {
       const useSmoothGlobal = this.smoothOverride !== null ? this.smoothOverride : Boolean(program.smooth);
       const edgeByMat = new Map();
 
@@ -227,7 +227,7 @@ export class PolyViewer {
     }
 
     // 3. Vertex spheres
-    if (program.vertexRule) {
+    if (!program.hideVertices && program.vertexRule) {
       const { scope, radius, segments, color } = program.vertexRule;
       const verts = scope === 'all' ? meshData.vertices : meshData.baseVertices;
 

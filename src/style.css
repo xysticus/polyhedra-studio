@@ -458,6 +458,52 @@ input[type="search"]:focus, select:focus {
   display: none;
 }
 
+.ve-section-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ve-eye-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  background: rgba(59, 130, 246, 0.14);
+  color: #93c5fd;
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.ve-eye-btn:hover {
+  background: rgba(59, 130, 246, 0.28);
+  color: #fff;
+}
+
+.ve-eye-btn.is-off {
+  background: rgba(100, 116, 139, 0.15);
+  color: #64748b;
+  border-color: #334155;
+}
+
+.ve-eye-btn.is-off:hover {
+  color: #cbd5e1;
+  border-color: #475569;
+}
+
+.ve-section.is-hidden-group .ve-section-title {
+  color: #64748b;
+  text-decoration: line-through;
+}
+
+.ve-section.is-hidden-group .ve-section-body {
+  opacity: 0.55;
+}
+
 .ve-badge {
   font-size: 0.68rem;
   font-weight: 500;

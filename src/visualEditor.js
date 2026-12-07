@@ -23,6 +23,9 @@ const FACE_NAMES = {
 
 const DEFAULT_FACE_COLORS = ['#f59e0b', '#38bdf8', '#f472b6', '#22c55e', '#a78bfa', '#fb7185'];
 
+const EYE_OPEN_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`;
+const EYE_OFF_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>`;
+
 function faceLabel(sides, count) {
   if (sides === '*') return 'Toutes les faces · face(*)';
   const name = FACE_NAMES[sides] || `${sides} côtés`;
@@ -88,7 +91,6 @@ export class VisualEditor {
     const items = [
       { key: 'dual', label: 'Dual' },
       { key: 'smooth', label: 'Lissage (smooth)' },
-      { key: 'hideBody', label: 'Masquer corps' },
     ];
 
     for (const item of items) {
@@ -108,9 +110,10 @@ export class VisualEditor {
     return bar;
   }
 
-  _makeSection(key, title, badgeText) {
+  _makeSection(key, title, badgeText, hideProp) {
+    const isHidden = Boolean(hideProp && this.program[hideProp]);
     const details = document.createElement('details');
-    details.className = 've-section';
+    details.className = `ve-section${isHidden ? ' is-hidden-group' : ''}`;
     details.open = this.openKeys.has(key);
     details.addEventListener('toggle', () => {
       if (details.open) this.openKeys.add(key);
@@ -119,12 +122,38 @@ export class VisualEditor {
 
     const summary = document.createElement('summary');
     summary.className = 've-section-header';
-    const titleSpan = document.createElement('span');
-    titleSpan.textContent = title;
+
+    const left = document.createElement('span');
+    left.className = 've-section-title';
+    left.textContent = title;
+
+    const right = document.createElement('span');
+    right.className = 've-section-right';
+
     const badge = document.createElement('span');
     badge.className = 've-badge';
     badge.textContent = badgeText;
-    summary.append(titleSpan, badge);
+    right.appendChild(badge);
+
+    if (hideProp) {
+      const eyeBtn = document.createElement('button');
+      eyeBtn.type = 'button';
+      eyeBtn.className = `ve-eye-btn${isHidden ? ' is-off' : ''}`;
+      eyeBtn.innerHTML = isHidden ? EYE_OFF_SVG : EYE_OPEN_SVG;
+      eyeBtn.title = isHidden
+        ? `Afficher ${title.toLowerCase()} (vue & export)`
+        : `Masquer ${title.toLowerCase()} (vue & export)`;
+      eyeBtn.setAttribute('aria-pressed', String(!isHidden));
+      eyeBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.program[hideProp] = !this.program[hideProp];
+        this._emit(true);
+      });
+      right.appendChild(eyeBtn);
+    }
+
+    summary.append(left, right);
     details.appendChild(summary);
 
     const body = document.createElement('div');
@@ -136,7 +165,7 @@ export class VisualEditor {
   _buildFacesSection() {
     const faceTypes = this.summary?.faceTypes || [];
     const activeCount = (this.program.faceRules || []).length;
-    const { details, body } = this._makeSection('sec:faces', 'Faces', `${activeCount} règle(s)`);
+    const { details, body } = this._makeSection('sec:faces', 'Faces', `${activeCount} règle(s)`, 'hideBody');
 
     const listedSides = new Set();
     const entries = [];
@@ -227,7 +256,7 @@ export class VisualEditor {
 
   _buildEdgesSection() {
     const rules = this.program.edgeRules || [];
-    const { details, body } = this._makeSection('sec:edges', 'Arêtes', `${rules.length} règle(s)`);
+    const { details, body } = this._makeSection('sec:edges', 'Arêtes', `${rules.length} règle(s)`, 'hideEdges');
 
     rules.forEach((rule, ruleIdx) => {
       const card = document.createElement('div');
@@ -335,7 +364,7 @@ export class VisualEditor {
 
   _buildVerticesSection() {
     const active = Boolean(this.program.vertexRule);
-    const { details, body } = this._makeSection('sec:vertices', 'Sommets', active ? 'ON' : 'OFF');
+    const { details, body } = this._makeSection('sec:vertices', 'Sommets', active ? 'ON' : 'OFF', 'hideVertices');
 
     const card = document.createElement('div');
     card.className = `ve-rule-card${active ? '' : ' is-off'}`;

@@ -813,6 +813,7 @@ function distSq(a, b) {
  * Evaluate program.edgeRules against base or all edges and generate closed watertight solids.
  */
 function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVertices, outFaces) {
+  if (program.hideEdges) return [];
   const rules = program.edgeRules || [];
   if (rules.length === 0) return [];
 
