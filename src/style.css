@@ -470,6 +470,33 @@ input[type="search"]:focus, select:focus {
   border-color: rgba(56, 189, 248, 0.55);
 }
 
+.ve-rule-card.is-highlighted {
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.55), 0 0 14px rgba(56, 189, 248, 0.18);
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.ve-pill-size {
+  gap: 4px;
+  transition: opacity 0.14s;
+}
+
+.ve-pill-size.is-unset {
+  opacity: 0.5;
+  border-style: dashed;
+}
+
+.ve-pill-size.is-unset:hover {
+  opacity: 0.85;
+}
+
+.ve-size-input {
+  width: 50px !important;
+  padding: 1px 4px !important;
+  font-size: 0.74rem !important;
+  text-align: right;
+}
+
 .ve-subview-btn:hover {
   color: #fde68a;
 }

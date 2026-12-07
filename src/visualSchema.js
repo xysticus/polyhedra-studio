@@ -721,7 +721,22 @@ export function serializeProgramToDSL(program) {
   if (program.hideBody) lines.push('hide_body');
   if (program.hideEdges) lines.push('hide_edges');
   if (program.hideVertices) lines.push('hide_vertices');
-  if (program.smooth) lines.push('smooth');
+
+  const stlSize = program.stl?.size;
+  if (typeof stlSize === 'number' && stlSize > 0) {
+    lines.push('');
+    lines.push('stl {');
+    lines.push(`  size: ${stlSize}`);
+    lines.push('}');
+  }
+
+  const blenderSmooth = Boolean(program.blender?.smooth ?? program.smooth);
+  if (blenderSmooth) {
+    lines.push('');
+    lines.push('blender {');
+    lines.push('  smooth: true');
+    lines.push('}');
+  }
 
   for (const fr of program.faceRules || []) {
     lines.push('');

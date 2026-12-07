@@ -27,7 +27,7 @@ export function computeGeometrySignature(program) {
     if (val && typeof val === 'object') {
       const out = {};
       for (const [k, v] of Object.entries(val)) {
-        if (k === 'color' || k === 'innerColor' || k === 'smooth') continue;
+        if (k === 'color' || k === 'innerColor' || k === 'smooth' || k === 'stl' || k === 'blender') continue;
         out[k] = stripColors(v);
       }
       return out;

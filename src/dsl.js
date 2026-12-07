@@ -292,6 +292,8 @@ export function parseDSL(source) {
     hideEdges: false,
     hideVertices: false,
     smooth: false,
+    stl: { size: null },
+    blender: { smooth: false },
     faceRules: [],
     edgeRules: [],
     vertexRules: [],
@@ -382,11 +384,40 @@ export function parseDSL(source) {
       continue;
     }
 
-    // smooth
+    // Legacy top-level smooth (mapped to blender { smooth: true })
     const smoothMatch = rest.match(/^smooth\b(?:\(\))?/i);
     if (smoothMatch) {
       program.smooth = true;
+      program.blender.smooth = true;
       pos += smoothMatch[0].length;
+      continue;
+    }
+
+    // stl { size: 80 } — 3D printing export directive
+    const stlMatch = rest.match(/^stl\b/i);
+    if (stlMatch) {
+      pos += stlMatch[0].length;
+      const body = readBlock();
+      const sizeMatch = body.match(/\b(?:size|diameter)\s*(?::|\()\s*([+-]?\d*\.?\d+)/i);
+      if (sizeMatch) {
+        const val = parseFloat(sizeMatch[1]);
+        if (!Number.isNaN(val) && val > 0) program.stl.size = val;
+      }
+      continue;
+    }
+
+    // blender { smooth: true } — Blender GLB/OBJ export directive
+    const blenderMatch = rest.match(/^blender\b/i);
+    if (blenderMatch) {
+      pos += blenderMatch[0].length;
+      const body = readBlock();
+      const smMatch = body.match(/\bsmooth\b(?:\s*:\s*(true|false|1|0)|\s*\(\s*(true|false)?\s*\))?/i);
+      if (smMatch) {
+        const raw = (smMatch[1] ?? smMatch[2] ?? 'true').toLowerCase();
+        const isSmooth = raw === 'true' || raw === '1';
+        program.blender.smooth = isSmooth;
+        program.smooth = isSmooth;
+      }
       continue;
     }
 

@@ -47,7 +47,6 @@ const poseSocleCheck = document.getElementById('pose-socle');
 const poseRingLabel = document.getElementById('pose-ring-label');
 const poseRingCheck = document.getElementById('pose-ring');
 const btnPoseRecalc = document.getElementById('btn-pose-recalc');
-const stlScaleInput = document.getElementById('stl-scale');
 const btnDSL = document.getElementById('btn-dsl');
 const btnSTL = document.getElementById('btn-stl');
 const btnGLB = document.getElementById('btn-glb');
@@ -262,10 +261,18 @@ function updateDocTitle() {
 
 let lockedFocusRuleKey = null;
 let hoverFocusRuleKey = null;
+let viewportHoverRuleKey = null;
 
-function syncViewerFocus() {
-  viewer.setFocusRule(lockedFocusRuleKey || hoverFocusRuleKey);
+function syncViewerFocus({ scrollDesigner = false } = {}) {
+  const effective = lockedFocusRuleKey || hoverFocusRuleKey || viewportHoverRuleKey;
+  viewer.setFocusRule(effective);
+  visualEditor.setHighlightedRule(effective, { scroll: scrollDesigner });
 }
+
+viewer.onMeshHover = (ruleKey) => {
+  viewportHoverRuleKey = ruleKey;
+  syncViewerFocus({ scrollDesigner: Boolean(ruleKey) });
+};
 
 const designSubView = new DesignSubView(document.querySelector('.viewport-wrap'), {
   onParamChange(updatedProgram, { commit }) {
@@ -439,7 +446,7 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
 
     const meshData = buildPolyhedronMesh(basePoly, program);
     if (viewer.faceMode !== 'none') {
-      const isSmooth = Boolean(program.smooth);
+      const isSmooth = Boolean(program.blender?.smooth ?? program.smooth);
       toggleFaces.checked = !isSmooth;
       toggleSmooth.checked = isSmooth;
       viewer.faceMode = isSmooth ? 'smooth' : 'flat';
@@ -692,7 +699,7 @@ btnSTL.addEventListener('click', async () => {
   btnSTL.disabled = true;
   setStatus('Calcul booléen Manifold-3D (WASM) en cours…');
   try {
-    const diameterMM = Math.max(5, Number(stlScaleInput.value) || 80);
+    const diameterMM = Math.max(5, Number(currentProgram?.stl?.size) || 80);
     const poseData = !poseStale ? activePoseData : null;
     const poseOptions = poseData ? getPoseOptions() : null;
     const t0 = performance.now();
@@ -720,7 +727,7 @@ btnGLB.addEventListener('click', async () => {
   if (!currentProgram) return;
   btnGLB.disabled = true;
   try {
-    const diameterMM = Math.max(5, Number(stlScaleInput.value) || 80);
+    const diameterMM = Math.max(5, Number(currentProgram?.stl?.size) || 80);
     const poseData = !poseStale ? activePoseData : null;
     const suffix = poseData ? (poseData.mode === 'resting' ? '_pose' : '_suspendu') : '';
     await exportGroupToGLB(viewer.getExportGroup(), `${currentProgram.base}${suffix}.glb`, {
@@ -737,7 +744,7 @@ btnGLB.addEventListener('click', async () => {
 
 btnOBJ.addEventListener('click', () => {
   if (!currentProgram) return;
-  const diameterMM = Math.max(5, Number(stlScaleInput.value) || 80);
+  const diameterMM = Math.max(5, Number(currentProgram?.stl?.size) || 80);
   const poseData = !poseStale ? activePoseData : null;
   const suffix = poseData ? (poseData.mode === 'resting' ? '_pose' : '_suspendu') : '';
   exportGroupToOBJ(viewer.getExportGroup(), `${currentProgram.base}${suffix}.obj`, {

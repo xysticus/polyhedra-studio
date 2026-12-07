@@ -70,12 +70,27 @@ export class VisualEditor {
     }
   }
 
+  setHighlightedRule(ruleKey, { scroll = false } = {}) {
+    const key = ruleKey || null;
+    let matchedCard = null;
+    for (const root of [this.leftContainer, this.rightContainer]) {
+      root.querySelectorAll('.ve-rule-card[data-rule-key]').forEach((card) => {
+        const isMatch = Boolean(key && card.dataset.ruleKey === key);
+        card.classList.toggle('is-highlighted', isMatch);
+        if (isMatch) matchedCard = card;
+      });
+    }
+    if (scroll && matchedCard) {
+      matchedCard.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  }
+
   _attachRuleHeaderFocus(header, actions, ruleKey, targetMeta) {
     header.addEventListener('mouseenter', () => {
       clearTimeout(this._hoverTimer);
       this._hoverTimer = setTimeout(() => {
         this.onRuleHover?.(ruleKey);
-      }, 120);
+      }, 160);
     });
     header.addEventListener('mouseleave', () => {
       clearTimeout(this._hoverTimer);
@@ -150,23 +165,83 @@ export class VisualEditor {
     bar.className = 've-globals';
 
     const items = [
-      { key: 'dual', label: 'Dual' },
-      { key: 'smooth', label: 'Lissage (smooth)' },
+      {
+        label: 'Dual',
+        title: 'Calcule le dual topologique par centroïdes à la volée (pour un solide de Catalan exact à faces planes, préfère le catalogue)',
+        structure: true,
+        get: () => Boolean(this.program.dual),
+        set: (v) => { this.program.dual = v; },
+      },
+      {
+        label: 'Blender : lissé',
+        title: 'Directive blender { smooth: true } — exporte les normales lissées en GLB/OBJ (sans effet sur le STL)',
+        structure: false,
+        get: () => Boolean(this.program.blender?.smooth ?? this.program.smooth),
+        set: (v) => {
+          this.program.blender = { ...(this.program.blender || {}), smooth: v };
+          this.program.smooth = v;
+        },
+      },
     ];
 
     for (const item of items) {
       const lbl = document.createElement('label');
       lbl.className = 've-pill-toggle';
+      lbl.title = item.title;
       const cb = document.createElement('input');
       cb.type = 'checkbox';
-      cb.checked = Boolean(this.program[item.key]);
+      cb.checked = item.get();
       cb.addEventListener('change', () => {
-        this.program[item.key] = cb.checked;
-        this._emit(item.key === 'dual');
+        item.set(cb.checked);
+        this._emit(item.structure);
       });
       lbl.append(cb, document.createTextNode(item.label));
       bar.appendChild(lbl);
     }
+
+    // STL target diameter (mm) — optional directive stl { size: N }
+    const hasStlSize = typeof this.program.stl?.size === 'number' && this.program.stl.size > 0;
+    const sizeLbl = document.createElement('label');
+    sizeLbl.className = `ve-pill-toggle ve-pill-size${hasStlSize ? '' : ' is-unset'}`;
+    sizeLbl.title =
+      'Directive optionnelle stl { size: … } — cocher ou modifier la valeur pour fixer le diamètre cible (mm) dans le fichier Hedra (80 mm par défaut)';
+
+    const sizeCb = document.createElement('input');
+    sizeCb.type = 'checkbox';
+    sizeCb.checked = hasStlSize;
+
+    const sizeInput = document.createElement('input');
+    sizeInput.type = 'number';
+    sizeInput.className = 've-size-input';
+    sizeInput.min = '5';
+    sizeInput.max = '500';
+    sizeInput.step = '5';
+    sizeInput.value = String(hasStlSize ? this.program.stl.size : 80);
+
+    sizeCb.addEventListener('change', () => {
+      if (sizeCb.checked) {
+        const val = Math.max(5, Math.min(500, Number(sizeInput.value) || 80));
+        sizeInput.value = String(val);
+        this.program.stl = { ...(this.program.stl || {}), size: val };
+        sizeLbl.classList.remove('is-unset');
+      } else {
+        this.program.stl = { ...(this.program.stl || {}), size: null };
+        sizeLbl.classList.add('is-unset');
+      }
+      this._emit(false);
+    });
+
+    sizeInput.addEventListener('change', () => {
+      const val = Math.max(5, Math.min(500, Number(sizeInput.value) || 80));
+      sizeInput.value = String(val);
+      sizeCb.checked = true;
+      sizeLbl.classList.remove('is-unset');
+      this.program.stl = { ...(this.program.stl || {}), size: val };
+      this._emit(false);
+    });
+
+    sizeLbl.append(sizeCb, document.createTextNode('STL Ø'), sizeInput, document.createTextNode('mm'));
+    bar.appendChild(sizeLbl);
 
     return bar;
   }
@@ -251,6 +326,7 @@ export class VisualEditor {
 
       const card = document.createElement(isUnused ? 'details' : 'div');
       card.className = `ve-rule-card${!rule ? ' is-off' : isHidden ? ' is-hidden-item' : ''}${isUnused ? ' is-unused' : ''}`;
+      if (rule) card.dataset.ruleKey = ruleKey;
       if (isUnused) {
         const foldKey = `unused:${ruleKey}`;
         card.open = this.openKeys.has(foldKey);
@@ -381,6 +457,7 @@ export class VisualEditor {
 
       const card = document.createElement(isUnused ? 'details' : 'div');
       card.className = `ve-rule-card${isHidden ? ' is-hidden-item' : ''}${isUnused ? ' is-unused' : ''}`;
+      card.dataset.ruleKey = edgeKey;
       if (isUnused) {
         const foldKey = `unused:${edgeKey}`;
         card.open = this.openKeys.has(foldKey);
@@ -529,6 +606,7 @@ export class VisualEditor {
 
       const card = document.createElement(isUnused ? 'details' : 'div');
       card.className = `ve-rule-card${isHidden ? ' is-hidden-item' : ''}${isUnused ? ' is-unused' : ''}`;
+      card.dataset.ruleKey = vertKey;
       if (isUnused) {
         const foldKey = `unused:${vertKey}`;
         card.open = this.openKeys.has(foldKey);

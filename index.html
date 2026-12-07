@@ -46,10 +46,6 @@
           <button id="btn-obj" class="btn small" title="Export OBJ avec couleurs pour MeshLab / Blender">
             ⬇ OBJ
           </button>
-          <label class="scale-label" title="Diamètre de la sphère englobante (en mm) pour les exports STL, GLB et OBJ">
-            Ø :
-            <input type="number" id="stl-scale" value="80" min="10" max="500" step="5" /> mm
-          </label>
         </div>
       </header>
 
@@ -140,6 +136,13 @@ dual              # optionnel : passe au dual
 hide_body         # masque les faces (vue & export)
 hide_edges        # masque les arêtes (vue & export)
 hide_vertices     # masque les sommets (vue & export)
+
+stl {             # directive d'export impression 3D
+  size: 80        # diamètre cible (mm)
+}
+blender {         # directive d'export Blender (GLB/OBJ)
+  smooth: true    # normales lissées
+}
 
 face(5) {         # face(3), face(4), face(*)
   color(#e05d44)

@@ -65,6 +65,12 @@ export class PolyViewer {
     this.activePose = null;
     this.poseOptions = { withSocle: false, withRing: false };
     this.focusRuleKey = null;
+    this.onMeshHover = null;
+    this._raycaster = new THREE.Raycaster();
+    this._pointer = new THREE.Vector2();
+    this._hoverTimer = null;
+    this._lastHoverKey = null;
+    this._isPointerDown = false;
     this.wireframeOverlay = false;
     this.verticesOverlay = false;
     this.faceMode = 'flat'; // 'flat' | 'smooth' | 'none'
@@ -73,7 +79,61 @@ export class PolyViewer {
     this._onResize = () => this.resize();
     window.addEventListener('resize', this._onResize);
 
+    const dom = this.renderer.domElement;
+    dom.addEventListener('pointerdown', () => {
+      this._isPointerDown = true;
+      this._clearMeshHover();
+    });
+    window.addEventListener('pointerup', () => {
+      this._isPointerDown = false;
+    });
+    dom.addEventListener('pointerleave', () => {
+      this._clearMeshHover();
+    });
+    dom.addEventListener('pointermove', (e) => {
+      if (this._isPointerDown || e.buttons !== 0) {
+        this._clearMeshHover();
+        return;
+      }
+      const rect = dom.getBoundingClientRect();
+      this._pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      this._pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      clearTimeout(this._hoverTimer);
+      this._hoverTimer = setTimeout(() => {
+        this._pickMeshUnderPointer();
+      }, 160);
+    });
+
     this._animate();
+  }
+
+  _clearMeshHover() {
+    clearTimeout(this._hoverTimer);
+    this._hoverTimer = null;
+    if (this._lastHoverKey !== null) {
+      this._lastHoverKey = null;
+      this.onMeshHover?.(null);
+    }
+  }
+
+  _pickMeshUnderPointer() {
+    if (!this.onMeshHover) return;
+    const targets = [];
+    this.modelGroup.traverse((obj) => {
+      if (obj.isMesh && !obj.userData?.isWireOverlay && !obj.userData?.isVertexOverlay && obj.userData?.ruleKey) {
+        targets.push(obj);
+      }
+    });
+    if (targets.length === 0) return;
+
+    this._raycaster.setFromCamera(this._pointer, this.camera);
+    const hits = this._raycaster.intersectObjects(targets, false);
+    const hitKey = hits.length > 0 ? hits[0].object.userData.ruleKey : null;
+    if (hitKey !== this._lastHoverKey) {
+      this._lastHoverKey = hitKey;
+      this.onMeshHover(hitKey);
+    }
   }
 
   resize() {
