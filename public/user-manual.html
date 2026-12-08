@@ -100,7 +100,7 @@
         <h2>1. Prise en main de l'interface</h2>
         <p>Polyhedra Studio s'organise en <strong>3 colonnes principales</strong> (plus un volet Code Hedra optionnel à droite) :</p>
         <ul>
-          <li><strong>Barre supérieure</strong> : sauvegarde locale dans le navigateur (<code>Sauver</code> / <code>Mes modèles</code>), <code>Presets</code> d'exemples, import de polyèdre custom (<code>.txt</code> / <code>.html</code> McCooey), exports (<code>STL</code>, <code>GLB</code>, <code>OBJ</code>), sélecteur de <strong>langue</strong> (7 langues, détectée automatiquement depuis le navigateur) et commutateur de <strong>thème clair / sombre</strong> (synchronisé avec l'OS par défaut).</li>
+          <li><strong>Barre supérieure</strong> : sauvegarde locale dans le navigateur (<code>Sauver</code> / <code>Mes modèles</code>), <code>Presets</code> d'exemples, import de polyèdre custom (<code>.txt</code> / <code>.html</code> McCooey), exports (<code>STL</code>, <code>GLB</code>, <code>OBJ</code>, <code>PNG</code>), sélecteur de <strong>langue</strong> (7 langues, détectée automatiquement depuis le navigateur) et commutateur de <strong>thème clair / sombre</strong> (synchronisé avec l'OS par défaut).</li>
           <li><strong>Colonne gauche</strong> : sélecteur hiérarchique du polyèdre de base, directives globales (<code>Dual</code>, <code>Blender : lissé</code>, <code>STL Ø mm</code>) et règles de <strong>Faces</strong>.</li>
           <li><strong>Centre (Vue 3D)</strong> : rendu Three.js interactif, barre d'outils de vue façon MeshLab et modes de pose physique.</li>
           <li><strong>Colonne droite</strong> : règles d'<strong>Arêtes</strong> et de <strong>Sommets</strong>.</li>
@@ -134,7 +134,7 @@
         <ul>
           <li><strong>Opérations de surface enchaînables</strong> (<code>inset</code>, <code>extrude</code>, <code>twist</code>, <code>hollow</code>) : elles construisent les parois latérales à partir de la face active, puis <strong>déplacent la face active</strong> vers le nouveau capuchon obtenu. L'opération suivante dans la pile repart donc directement de ce nouveau capuchon (par exemple : <code>inset</code> → <code>extrude</code> → <code>hollow</code> → <code>pyramid</code>).</li>
           <li><strong>Opérations terminales</strong> : <code>pyramid</code> ferme la face active en une pointe (il n'y a plus de polygone plat pour continuer), et <code>open()</code> supprime le capuchon final pour laisser une ouverture.</li>
-          <li><strong>Opérations à solides indépendants</strong> (<code>frame()</code>, <code>corners()</code>) : au lieu de déformer la peau du polyèdre, elles génèrent des <strong>solides fermés autonomes</strong> (un cadre épais percé ou des perles aux coins) qui seront fusionnés en booléen Manifold-3D lors de l'export STL. Elles ne consomment pas la face active : tu peux donc les combiner librement avec un <code>extrude</code>, un <code>hollow</code> ou une <code>pyramid</code> sur la même face ! Si une règle ne contient <em>que</em> des solides indépendants (par ex. uniquement <code>frame()</code>) sans autre opération de surface, la peau de base n'est pas refermée afin de laisser le cadre ajouré.</li>
+          <li><strong>Opérations à solides indépendants</strong> (<code>frame()</code>, <code>corners()</code>, <code>engrave()</code>) : au lieu de déformer la peau du polyèdre, elles génèrent des <strong>solides fermés autonomes</strong> (cadre épais percé, perles aux coins ou gravure vectorielle 3D) qui seront fusionnés — ou soustraits en mode <code>carve</code> pour <code>engrave()</code> — en booléen Manifold-3D lors de l'export STL. Avec <code>engrave()</code>, tu peux choisir l'un des 6 motifs procéduraux (<code>rosette</code>, <code>star</code>, <code>sun</code>, <code>rings</code>, <code>spiral</code>, <code>flower</code>) ou <strong>importer ton propre fichier <code>.svg</code></strong> (<code>svg:&lt;nom&gt;</code>). Elles ne consomment pas la face active : tu peux donc les combiner librement avec un <code>extrude</code>, un <code>hollow</code> ou une <code>pyramid</code> sur la même face ! Si une règle ne contient <em>que</em> <code>frame()</code> ou <code>corners()</code> sans autre opération de surface, la peau de base n'est pas refermée afin de laisser le cadre ajouré.</li>
         </ul>
       </section>
 
@@ -164,15 +164,17 @@
       </section>
 
       <section>
-        <h2>6. Exports : Impression 3D (STL) &amp; Blender (GLB / OBJ)</h2>
+        <h2>6. Exports : Impression 3D (STL), Blender (GLB / OBJ) &amp; Image (PNG)</h2>
         <ul>
           <li><strong><code>⬇ STL</code></strong> : fusion booléenne étanche (<em>watertight</em>) calculée dans le navigateur via <strong>Manifold-3D (WASM)</strong>. Si une pose <code>Posé</code> ou <code>Suspendu</code> est active, l'orientation et le socle/anneau sont fusionnés dans le solide, orienté <strong>Z vers le haut</strong> (prêt à poser sur le plateau du slicer).</li>
-          <li><strong><code>⬇ GLB</code> / <code>⬇ OBJ</code></strong> : conserve les matériaux, couleurs par face et normales lissées (<code>blender { smooth: true }</code>) pour Blender et MeshLab.</li>
+          <li><strong><code>⬇ GLB</code> / <code>⬇ OBJ</code></strong> : conserve les matériaux, couleurs par face et normales lissées (<code>BLENDER::smooth = true</code>) pour Blender et MeshLab.</li>
+          <li><strong><code>⬇ PNG</code></strong> : capture instantanée de la vue 3D WebGL actuelle au format PNG (<code>&lt;base&gt;[_pose|_suspendu].png</code>), fidèle à l'angle de caméra, au thème et aux couches affichées.</li>
           <li><strong>Taille <code>STL Ø mm</code></strong> : fixe le diamètre de la sphère englobante du polyèdre (80 mm par défaut si la case n'est pas cochée).</li>
           <li><strong><code>.hedra</code></strong> : importe/exporte tes scripts texte depuis le volet <code>Code</code>.</li>
         </ul>
         <div class="tip">
           Pour toute la syntaxe et la liste exhaustive des paramètres, consulte la <a href="./hedra-reference.html" style="color:var(--accent)">Référence du langage Hedra</a>.
+          Polyhedra Studio peut aussi être piloté en direct par un agent IA via son serveur <strong>MCP</strong> (<code>npm run mcp</code>).
         </div>
       </section>
     </main>

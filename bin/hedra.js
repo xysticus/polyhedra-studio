@@ -1,0 +1,612 @@
+#!/usr/bin/env node
+/**
+ * hedra — Standalone Node.js CLI compiler & validator for Hedra (.hedra) scripts.
+ *
+ * Subcommands:
+ *   hedra check <file|->  Parse, build 3D mesh, verify Manifold-3D watertightness
+ *   hedra build <file|->  Compile to .stl (Manifold-3D), .glb, .obj, and/or .hedra
+ *   hedra fmt   <file|->  Format / normalize a .hedra script
+ *   hedra list  [query]   Search the 922-polyhedra catalog
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { parseArgs } from 'node:util';
+import { fileURLToPath } from 'node:url';
+import * as THREE from 'three';
+import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
+
+import { parseDSL } from '../src/dsl.js';
+import { serializeProgramToDSL } from '../src/visualSchema.js';
+import { buildPolyhedronMesh, triangulateFaces } from '../src/polyEngine.js';
+import { buildWatertightManifold } from '../src/manifoldBuilder.js';
+import { computePose, buildPoseAccessory } from '../src/poseSolver.js';
+import { parseMcCooey } from '../src/mccooey.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ROOT_DIR = path.resolve(__dirname, '..');
+const DATA_DIR = path.join(ROOT_DIR, 'public', 'polyhedra-data');
+const PKG = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf8'));
+
+// ---------- Minimal FileReader shim for Three.js GLTFExporter in Node ----------
+
+if (typeof globalThis.FileReader === 'undefined') {
+  globalThis.FileReader = class NodeFileReader {
+    readAsArrayBuffer(blob) {
+      blob.arrayBuffer().then((buf) => {
+        this.result = buf;
+        if (this.onloadend) this.onloadend({ target: this });
+      });
+    }
+    readAsDataURL(blob) {
+      blob.arrayBuffer().then((buf) => {
+        const b64 = Buffer.from(buf).toString('base64');
+        this.result = `data:${blob.type || 'application/octet-stream'};base64,${b64}`;
+        if (this.onloadend) this.onloadend({ target: this });
+      });
+    }
+  };
+}
+
+// ---------- Catalog & Input Helpers ----------
+
+let catalogCache = null;
+function getCatalog() {
+  if (!catalogCache) {
+    catalogCache = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'catalog.json'), 'utf8'));
+  }
+  return catalogCache;
+}
+
+function loadPolyhedron(name, customBasePath = null) {
+  if (customBasePath) {
+    const raw = fs.readFileSync(customBasePath, 'utf8');
+    return parseMcCooey(raw);
+  }
+  const direct = path.join(DATA_DIR, 'geom', `${name}.json`);
+  if (fs.existsSync(direct)) {
+    return JSON.parse(fs.readFileSync(direct, 'utf8'));
+  }
+  const catalog = getCatalog();
+  const lower = String(name || '').toLowerCase();
+  const match = Object.values(catalog.entries).find(
+    (e) => e.id.toLowerCase() === lower || String(e.name || '').toLowerCase() === lower
+  );
+  if (match) {
+    const alt = path.join(DATA_DIR, 'geom', `${match.id}.json`);
+    if (fs.existsSync(alt)) return JSON.parse(fs.readFileSync(alt, 'utf8'));
+  }
+  throw new Error(`Polyèdre introuvable dans le catalogue : "${name}". Utilise "hedra list <filtre>".`);
+}
+
+function readInputSource(fileArg) {
+  if (!fileArg || fileArg === '-') {
+    return fs.readFileSync(0, 'utf8');
+  }
+  if (!fs.existsSync(fileArg)) {
+    throw new Error(`Fichier introuvable : ${fileArg}`);
+  }
+  return fs.readFileSync(fileArg, 'utf8');
+}
+
+// ---------- Pure-Node Encoders (STL, GLB, OBJ) ----------
+
+function encodeManifoldToSTLBuffer(manifoldResult) {
+  const { vertProperties, triVerts, numProp } = manifoldResult;
+  const numTris = triVerts.length / 3;
+  const buf = Buffer.alloc(84 + numTris * 50);
+
+  const header = 'Polyhedra Studio CLI (hedra) - Manifold-3D Watertight STL';
+  buf.write(header, 0, Math.min(header.length, 80), 'ascii');
+  buf.writeUInt32LE(numTris, 80);
+
+  let offset = 84;
+  for (let i = 0; i < numTris; i++) {
+    const ia = triVerts[i * 3] * numProp;
+    const ib = triVerts[i * 3 + 1] * numProp;
+    const ic = triVerts[i * 3 + 2] * numProp;
+
+    const ax = vertProperties[ia], ay = vertProperties[ia + 1], az = vertProperties[ia + 2];
+    const bx = vertProperties[ib], by = vertProperties[ib + 1], bz = vertProperties[ib + 2];
+    const cx = vertProperties[ic], cy = vertProperties[ic + 1], cz = vertProperties[ic + 2];
+
+    const abx = bx - ax, aby = by - ay, abz = bz - az;
+    const acx = cx - ax, acy = cy - ay, acz = cz - az;
+    let nx = aby * acz - abz * acy;
+    let ny = abz * acx - abx * acz;
+    let nz = abx * acy - aby * acx;
+    const nLen = Math.hypot(nx, ny, nz) || 1;
+    nx /= nLen; ny /= nLen; nz /= nLen;
+
+    buf.writeFloatLE(nx, offset); offset += 4;
+    buf.writeFloatLE(ny, offset); offset += 4;
+    buf.writeFloatLE(nz, offset); offset += 4;
+
+    buf.writeFloatLE(ax, offset); offset += 4;
+    buf.writeFloatLE(ay, offset); offset += 4;
+    buf.writeFloatLE(az, offset); offset += 4;
+
+    buf.writeFloatLE(bx, offset); offset += 4;
+    buf.writeFloatLE(by, offset); offset += 4;
+    buf.writeFloatLE(bz, offset); offset += 4;
+
+    buf.writeFloatLE(cx, offset); offset += 4;
+    buf.writeFloatLE(cy, offset); offset += 4;
+    buf.writeFloatLE(cz, offset); offset += 4;
+
+    buf.writeUInt16LE(0, offset); offset += 2;
+  }
+
+  return buf;
+}
+
+function buildExportGroup(meshData, program, { smooth = false, poseData = null, poseOptions = null } = {}) {
+  const root = new THREE.Group();
+  const polyGroup = new THREE.Group();
+
+  const addPart = (targetGroup, vertices, faces, colorHex, name) => {
+    if (!vertices?.length || !faces?.length) return;
+    const normFaces = faces.map((f) => (Array.isArray(f) ? { indices: f, color: colorHex } : f));
+    const tris = triangulateFaces(vertices, normFaces);
+    if (!tris.length) return;
+
+    const geom = new THREE.BufferGeometry();
+    if (smooth) {
+      const pos = new Float32Array(vertices.length * 3);
+      for (let i = 0; i < vertices.length; i++) {
+        pos[i * 3] = vertices[i][0];
+        pos[i * 3 + 1] = vertices[i][1];
+        pos[i * 3 + 2] = vertices[i][2];
+      }
+      geom.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const idx = [];
+      for (const t of tris) idx.push(t.a, t.b, t.c);
+      geom.setIndex(idx);
+    } else {
+      const pos = new Float32Array(tris.length * 9);
+      for (let i = 0; i < tris.length; i++) {
+        const t = tris[i];
+        const va = vertices[t.a];
+        const vb = vertices[t.b];
+        const vc = vertices[t.c];
+        pos[i * 9] = va[0]; pos[i * 9 + 1] = va[1]; pos[i * 9 + 2] = va[2];
+        pos[i * 9 + 3] = vb[0]; pos[i * 9 + 4] = vb[1]; pos[i * 9 + 5] = vb[2];
+        pos[i * 9 + 6] = vc[0]; pos[i * 9 + 7] = vc[1]; pos[i * 9 + 8] = vc[2];
+      }
+      geom.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    }
+    geom.computeVertexNormals();
+    const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(colorHex || '#cbd5e1') });
+    const mesh = new THREE.Mesh(geom, mat);
+    mesh.name = name;
+    targetGroup.add(mesh);
+  };
+
+  if (!program.hideBody) {
+    if (meshData.faces?.length) {
+      const byColor = new Map();
+      for (const f of meshData.faces) {
+        const c = f?.color || '#cbd5e1';
+        if (!byColor.has(c)) byColor.set(c, []);
+        byColor.get(c).push(f);
+      }
+      let idx = 0;
+      for (const [col, flist] of byColor.entries()) {
+        addPart(polyGroup, meshData.vertices, flist, col, `body_${idx++}`);
+      }
+    }
+    (meshData.solids || []).forEach((s, i) => {
+      if (s?.booleanOp === 'subtract') return;
+      addPart(polyGroup, s.vertices, s.faces, s.faces?.[0]?.color || s.color || '#cbd5e1', `solid_${i}`);
+    });
+  }
+
+  if (!program.hideEdges) {
+    (meshData.edgeSolids || []).forEach((s, i) => {
+      addPart(polyGroup, s.vertices, s.faces, s.faces?.[0]?.color || s.color || '#f59e0b', `edge_${i}`);
+    });
+  }
+
+  if (!program.hideVertices) {
+    (meshData.vertexSolids || []).forEach((s, i) => {
+      addPart(polyGroup, s.vertices, s.faces, s.faces?.[0]?.color || s.color || '#fbbf24', `vertex_${i}`);
+    });
+  }
+
+  // Measure reference radius before pose translation/accessories
+  polyGroup.updateMatrixWorld(true);
+  const tmpV = new THREE.Vector3();
+  let maxR = 0;
+  polyGroup.traverse((c) => {
+    if (!c.isMesh || !c.geometry) return;
+    const p = c.geometry.getAttribute('position');
+    if (!p) return;
+    for (let i = 0; i < p.count; i++) {
+      tmpV.fromBufferAttribute(p, i).applyMatrix4(c.matrixWorld);
+      const r = tmpV.length();
+      if (r > maxR) maxR = r;
+    }
+  });
+
+  if (poseData) {
+    const acc = buildPoseAccessory(poseData, poseOptions || {});
+    polyGroup.quaternion.copy(poseData.quaternion);
+    polyGroup.position.copy(poseData.position);
+    polyGroup.position.y += acc.polyLiftY || 0;
+    root.add(polyGroup);
+    if (acc.solid) {
+      addPart(root, acc.solid.vertices, acc.solid.faces, '#94a3b8', 'pose_accessory');
+    }
+  } else {
+    root.add(polyGroup);
+  }
+
+  return { group: root, referenceMaxRadius: maxR || 1 };
+}
+
+function encodeGroupToGLBBuffer(group, { diameterMM = 80, referenceMaxRadius = 1 } = {}) {
+  const cloned = group.clone(true);
+  const targetRadiusMeters = diameterMM / 2 / 1000;
+  const scaleFactor = referenceMaxRadius > 1e-6 ? targetRadiusMeters / referenceMaxRadius : targetRadiusMeters;
+  cloned.scale.multiplyScalar(scaleFactor);
+  cloned.updateMatrixWorld(true);
+
+  return new Promise((resolve, reject) => {
+    const exporter = new GLTFExporter();
+    exporter.parse(
+      cloned,
+      (result) => resolve(Buffer.from(result)),
+      (err) => reject(err),
+      { binary: true }
+    );
+  });
+}
+
+function encodeGroupToOBJString(group, { diameterMM = 80, referenceMaxRadius = 1 } = {}) {
+  const cloned = group.clone(true);
+  const targetRadiusMM = diameterMM / 2;
+  const scaleFactor = referenceMaxRadius > 1e-6 ? targetRadiusMM / referenceMaxRadius : targetRadiusMM;
+  cloned.scale.multiplyScalar(scaleFactor);
+  cloned.updateMatrixWorld(true);
+
+  const lines = ['# Polyhedra Studio CLI (hedra) — Wavefront OBJ with per-vertex sRGB colors'];
+  const v = new THREE.Vector3();
+  const n = new THREE.Vector3();
+  const normalMatrix = new THREE.Matrix3();
+  const defaultColor = new THREE.Color('#cbd5e1');
+
+  let vertexOffset = 1;
+  let normalOffset = 1;
+  let meshIdx = 0;
+
+  cloned.traverse((child) => {
+    if (!child.isMesh || !child.geometry) return;
+    const geom = child.geometry;
+    const posAttr = geom.getAttribute('position');
+    if (!posAttr || posAttr.count === 0) return;
+
+    const normAttr = geom.getAttribute('normal');
+    const idxAttr = geom.getIndex();
+    const mat = Array.isArray(child.material) ? child.material[0] : child.material;
+    const col = (mat?.color ? mat.color.clone() : defaultColor.clone()).convertLinearToSRGB();
+    const cr = col.r.toFixed(4);
+    const cg = col.g.toFixed(4);
+    const cb = col.b.toFixed(4);
+
+    lines.push(`o ${(child.name || `mesh_${meshIdx}`).replace(/\s+/g, '_')}`);
+    meshIdx++;
+
+    for (let i = 0; i < posAttr.count; i++) {
+      v.fromBufferAttribute(posAttr, i).applyMatrix4(child.matrixWorld);
+      lines.push(`v ${v.x.toFixed(6)} ${v.y.toFixed(6)} ${v.z.toFixed(6)} ${cr} ${cg} ${cb}`);
+    }
+
+    const hasNormals = Boolean(normAttr && normAttr.count === posAttr.count);
+    if (hasNormals) {
+      normalMatrix.getNormalMatrix(child.matrixWorld);
+      for (let i = 0; i < normAttr.count; i++) {
+        n.fromBufferAttribute(normAttr, i).applyMatrix3(normalMatrix).normalize();
+        lines.push(`vn ${n.x.toFixed(6)} ${n.y.toFixed(6)} ${n.z.toFixed(6)}`);
+      }
+    }
+
+    const emitTri = (a, b, c) => {
+      const ia = a + vertexOffset;
+      const ib = b + vertexOffset;
+      const ic = c + vertexOffset;
+      if (hasNormals) {
+        lines.push(`f ${ia}//${a + normalOffset} ${ib}//${b + normalOffset} ${ic}//${c + normalOffset}`);
+      } else {
+        lines.push(`f ${ia} ${ib} ${ic}`);
+      }
+    };
+
+    if (idxAttr) {
+      for (let i = 0; i + 2 < idxAttr.count; i += 3) {
+        emitTri(idxAttr.getX(i), idxAttr.getX(i + 1), idxAttr.getX(i + 2));
+      }
+    } else {
+      for (let i = 0; i + 2 < posAttr.count; i += 3) {
+        emitTri(i, i + 1, i + 2);
+      }
+    }
+
+    vertexOffset += posAttr.count;
+    if (hasNormals) normalOffset += normAttr.count;
+  });
+
+  return lines.join('\n') + '\n';
+}
+
+// ---------- Help ----------
+
+function printHelp() {
+  console.log(`hedra v${PKG.version} — Compilateur & validateur Hedra (.hedra) en Node.js
+
+Usage :
+  hedra check <fichier.hedra|-> [options]
+  hedra build <fichier.hedra|-> [-o <sortie>] [options]
+  hedra fmt   <fichier.hedra|-> [-w | -o <sortie>]
+  hedra list  [filtre] [--category <cat>] [--limit <n>]
+
+Options communes (check / build) :
+  --size <mm>          Diamètre englobant en mm (défaut : STL::size ou 80)
+  --pose <mode>        Pose physique : free | resting | hanging (défaut : free)
+  --socle              Ajoute un socle en mode --pose resting
+  --ring               Ajoute un anneau en mode --pose hanging
+  --smooth             Active les normales lissées pour GLB/OBJ
+  --base <fichier>     Utilise un polyèdre McCooey custom (.txt / .html)
+  --json               Sortie structurée JSON
+
+Options de sortie (build) :
+  -o, --output <path>  Fichier de sortie (.stl, .glb, .obj ou .hedra)
+  --out-dir <dir>      Dossier de sortie pour export multi-formats
+  --stl                Génère <nom>.stl (Manifold-3D étanche)
+  --glb                Génère <nom>.glb (glTF 2.0 binaire)
+  --obj                Génère <nom>.obj (Wavefront OBJ + couleurs sRGB)
+  --hedra              Génère <nom>.hedra (normalisé)
+
+Options générales :
+  -w, --write          Écrase le fichier en place (hedra fmt)
+  -h, --help           Affiche cette aide
+  -v, --version        Affiche la version`);
+}
+
+// ---------- Main CLI ----------
+
+async function main() {
+  const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+      help: { type: 'boolean', short: 'h', default: false },
+      version: { type: 'boolean', short: 'v', default: false },
+      output: { type: 'string', short: 'o' },
+      'out-dir': { type: 'string' },
+      size: { type: 'string' },
+      pose: { type: 'string', default: 'free' },
+      socle: { type: 'boolean', default: false },
+      ring: { type: 'boolean', default: false },
+      smooth: { type: 'boolean', default: false },
+      base: { type: 'string' },
+      stl: { type: 'boolean', default: false },
+      glb: { type: 'boolean', default: false },
+      obj: { type: 'boolean', default: false },
+      hedra: { type: 'boolean', default: false },
+      write: { type: 'boolean', short: 'w', default: false },
+      json: { type: 'boolean', default: false },
+      category: { type: 'string' },
+      limit: { type: 'string', default: '25' },
+    },
+  });
+
+  if (values.version) {
+    console.log(PKG.version);
+    return;
+  }
+
+  const cmd = positionals[0];
+  if (values.help || !cmd || cmd === 'help') {
+    printHelp();
+    return;
+  }
+
+  if (cmd === 'list') {
+    const q = (positionals[1] || '').toLowerCase();
+    const cat = (values.category || '').toLowerCase();
+    const limit = Math.max(1, Math.min(922, parseInt(values.limit, 10) || 25));
+    const catalog = getCatalog();
+    const matches = Object.values(catalog.entries).filter((e) => {
+      if (cat && !String(e.category || '').toLowerCase().includes(cat)) return false;
+      if (!q) return true;
+      return (
+        e.id.toLowerCase().includes(q) ||
+        String(e.name || '').toLowerCase().includes(q) ||
+        String(e.category || '').toLowerCase().includes(q)
+      );
+    });
+    const slice = matches.slice(0, limit);
+    if (values.json) {
+      console.log(JSON.stringify({ totalMatches: matches.length, returned: slice.length, results: slice }, null, 2));
+    } else {
+      console.log(`${matches.length} polyèdre(s) trouvé(s) (affichage ${slice.length}) :`);
+      for (const e of slice) {
+        console.log(`  ${e.id.padEnd(32)} ${e.category} (${e.vertexCount}V / ${e.faceCount}F)`);
+      }
+    }
+    return;
+  }
+
+  if (cmd === 'fmt') {
+    const fileArg = positionals[1];
+    const source = readInputSource(fileArg);
+    const program = parseDSL(source);
+    const formatted = serializeProgramToDSL(program) + '\n';
+
+    if (values.write) {
+      if (!fileArg || fileArg === '-') throw new Error('--write nécessite un chemin de fichier.');
+      fs.writeFileSync(fileArg, formatted, 'utf8');
+      console.log(`Formaté : ${fileArg}`);
+    } else if (values.output) {
+      fs.mkdirSync(path.dirname(path.resolve(values.output)), { recursive: true });
+      fs.writeFileSync(values.output, formatted, 'utf8');
+      console.log(`Formaté : ${values.output}`);
+    } else {
+      process.stdout.write(formatted);
+    }
+    return;
+  }
+
+  if (cmd === 'check' || cmd === 'build') {
+    const fileArg = positionals[1];
+    const source = readInputSource(fileArg);
+    const t0 = performance.now();
+    const program = parseDSL(source);
+    const poly = loadPolyhedron(program.base, values.base || null);
+    const meshData = buildPolyhedronMesh(poly, program);
+
+    const diameterMM = values.size ? Number(values.size) : Number(program.stl?.size || 80);
+    if (!Number.isFinite(diameterMM) || diameterMM <= 0) {
+      throw new Error(`Diamètre --size invalide : "${values.size}"`);
+    }
+
+    const poseMode = values.pose || 'free';
+    if (!['free', 'resting', 'hanging'].includes(poseMode)) {
+      throw new Error(`Pose invalide : "${poseMode}" (attendu : free, resting ou hanging)`);
+    }
+
+    const poseData = poseMode !== 'free' ? computePose(meshData, program, poseMode) : null;
+    const poseOptions = { withSocle: Boolean(values.socle), withRing: Boolean(values.ring) };
+    const smooth = Boolean(values.smooth || program.blender?.smooth || program.smooth);
+
+    if (cmd === 'check') {
+      const manifold = await buildWatertightManifold(meshData, program, {
+        diameterMM,
+        poseData,
+        poseOptions,
+      });
+      const elapsedMs = Math.round(performance.now() - t0);
+      const report = {
+        ok: Boolean(manifold.isManifold),
+        base: program.base,
+        dual: Boolean(program.dual),
+        diameterMM,
+        isManifold: Boolean(manifold.isManifold),
+        numTriangles: manifold.numTri,
+        volumeMM3: Math.round(manifold.volumeMM3 * 10) / 10,
+        volumeCM3: Math.round((manifold.volumeMM3 / 1000) * 100) / 100,
+        pose: poseData
+          ? {
+              mode: poseData.mode,
+              supportVerticesCount: poseData.supportVerticesCount,
+              stabilityMargin: Math.round((poseData.stabilityMargin || 0) * 10000) / 10000,
+            }
+          : 'free',
+        elapsedMs,
+      };
+      if (values.json) {
+        console.log(JSON.stringify(report, null, 2));
+      } else {
+        console.log(
+          `✓ ${report.base} — étanche (Manifold-3D) · Ø ${diameterMM} mm · ${report.numTriangles} triangles · ${report.volumeCM3} cm³ · pose: ${poseMode} · ${elapsedMs} ms`
+        );
+      }
+      if (!manifold.isManifold) process.exit(1);
+      return;
+    }
+
+    // cmd === 'build'
+    const targets = [];
+    if (values.output) {
+      const ext = path.extname(values.output).toLowerCase().slice(1);
+      if (!['stl', 'glb', 'obj', 'hedra'].includes(ext)) {
+        throw new Error(`Extension de sortie non supportée : ".${ext}" (attendu .stl, .glb, .obj ou .hedra)`);
+      }
+      targets.push({ format: ext, outPath: path.resolve(values.output) });
+    }
+
+    const outDir = values['out-dir'] ? path.resolve(values['out-dir']) : process.cwd();
+    const stem =
+      fileArg && fileArg !== '-'
+        ? path.basename(fileArg, path.extname(fileArg))
+        : program.base;
+    const poseSuffix = poseMode === 'resting' ? '_pose' : poseMode === 'hanging' ? '_suspendu' : '';
+
+    for (const fmt of ['stl', 'glb', 'obj', 'hedra']) {
+      if (values[fmt]) {
+        targets.push({ format: fmt, outPath: path.join(outDir, `${stem}${poseSuffix}.${fmt}`) });
+      }
+    }
+
+    if (targets.length === 0) {
+      throw new Error('Précise une sortie via -o <fichier.stl|.glb|.obj|.hedra> ou --stl / --glb / --obj / --hedra.');
+    }
+
+    let cachedManifold = null;
+    let cachedExportGroup = null;
+    const written = [];
+
+    for (const target of targets) {
+      fs.mkdirSync(path.dirname(target.outPath), { recursive: true });
+      if (target.format === 'stl') {
+        if (!cachedManifold) {
+          cachedManifold = await buildWatertightManifold(meshData, program, {
+            diameterMM,
+            poseData,
+            poseOptions,
+          });
+        }
+        const buf = encodeManifoldToSTLBuffer(cachedManifold);
+        fs.writeFileSync(target.outPath, buf);
+        written.push({
+          format: 'stl',
+          path: target.outPath,
+          bytes: buf.byteLength,
+          numTriangles: cachedManifold.numTri,
+          isManifold: cachedManifold.isManifold,
+        });
+      } else if (target.format === 'glb' || target.format === 'obj') {
+        if (!cachedExportGroup) {
+          cachedExportGroup = buildExportGroup(meshData, program, { smooth, poseData, poseOptions });
+        }
+        if (target.format === 'glb') {
+          const buf = await encodeGroupToGLBBuffer(cachedExportGroup.group, {
+            diameterMM,
+            referenceMaxRadius: cachedExportGroup.referenceMaxRadius,
+          });
+          fs.writeFileSync(target.outPath, buf);
+          written.push({ format: 'glb', path: target.outPath, bytes: buf.byteLength });
+        } else {
+          const text = encodeGroupToOBJString(cachedExportGroup.group, {
+            diameterMM,
+            referenceMaxRadius: cachedExportGroup.referenceMaxRadius,
+          });
+          fs.writeFileSync(target.outPath, text, 'utf8');
+          written.push({ format: 'obj', path: target.outPath, bytes: Buffer.byteLength(text, 'utf8') });
+        }
+      } else if (target.format === 'hedra') {
+        const text = serializeProgramToDSL(program) + '\n';
+        fs.writeFileSync(target.outPath, text, 'utf8');
+        written.push({ format: 'hedra', path: target.outPath, bytes: Buffer.byteLength(text, 'utf8') });
+      }
+    }
+
+    const elapsedMs = Math.round(performance.now() - t0);
+    if (values.json) {
+      console.log(JSON.stringify({ ok: true, base: program.base, diameterMM, pose: poseMode, written, elapsedMs }, null, 2));
+    } else {
+      for (const w of written) {
+        console.log(`✓ [${w.format.toUpperCase()}] ${w.path} (${(w.bytes / 1024).toFixed(1)} Ko)`);
+      }
+      console.log(`Terminé en ${elapsedMs} ms.`);
+    }
+    return;
+  }
+
+  throw new Error(`Sous-commande inconnue : "${cmd}". Utilise "hedra --help".`);
+}
+
+main().catch((err) => {
+  console.error(`Erreur hedra : ${err.message}`);
+  process.exit(1);
+});

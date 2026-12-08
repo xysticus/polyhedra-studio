@@ -1,0 +1,145 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { parseDSL } from '../src/dsl.js';
+import { buildPolyhedronMesh, computeDual, summarizePolyhedron } from '../src/polyEngine.js';
+import { computePose, computeGeometrySignature } from '../src/poseSolver.js';
+import { parseMcCooey } from '../src/mccooey.js';
+import { registerCustomSvgMotif, listCustomSvgMotifs } from '../src/engraveMotifs.js';
+import { loadPoly, assertMeshDataValid } from './helpers.js';
+
+test('5.1 Pose solver: resting & hanging modes across Cube, Dodecahedron, and stellated Cube', () => {
+  const cases = [
+    { id: 'Cube', code: 'POLYHEDRA::base = Cube\nface(4) { color(#38bdf8) }' },
+    { id: 'Dodecahedron', code: 'POLYHEDRA::base = Dodecahedron\nface(5) { color(#38bdf8) }' },
+    { id: 'StellatedCube', code: 'POLYHEDRA::base = Cube\nface(4) { pyramid(0.6) }' },
+  ];
+
+  for (const c of cases) {
+    const prog = parseDSL(c.code);
+    const mesh = buildPolyhedronMesh(loadPoly(prog.base), prog);
+
+    const rest = computePose(mesh, prog, 'resting');
+    assert.equal(rest.mode, 'resting', `${c.id}: resting mode`);
+    assert.ok(rest.quaternion && Number.isFinite(rest.quaternion.x), `${c.id}: resting quaternion`);
+    assert.ok(rest.supportVerticesCount >= 3, `${c.id}: resting must have >= 3 support points`);
+    assert.ok(rest.stabilityMargin > 0, `${c.id}: resting stabilityMargin must be > 0`);
+
+    const hang = computePose(mesh, prog, 'hanging');
+    assert.equal(hang.mode, 'hanging', `${c.id}: hanging mode`);
+    assert.ok(hang.quaternion && Number.isFinite(hang.quaternion.x), `${c.id}: hanging quaternion`);
+    assert.equal(hang.supportVerticesCount, 1, `${c.id}: hanging has 1 attachment vertex`);
+  }
+});
+
+test('5.2 computeGeometrySignature: ignores color-only changes, detects geometric changes', () => {
+  const p1 = parseDSL(`
+    POLYHEDRA::base = Cube
+    face(4) {
+      color(#1e3a5f)
+      extrude(height: 0.2, scale: 0.7, color: #38bdf8)
+    }
+  `);
+  const p2SameGeom = parseDSL(`
+    POLYHEDRA::base = Cube
+    BLENDER::smooth = true
+    STL::size = 120
+    face(4) {
+      color(#f43f5e)
+      extrude(height: 0.2, scale: 0.7, color: #fbbf24)
+    }
+  `);
+  const p3DiffGeom = parseDSL(`
+    POLYHEDRA::base = Cube
+    face(4) {
+      color(#1e3a5f)
+      extrude(height: 0.35, scale: 0.7, color: #38bdf8)
+    }
+  `);
+
+  assert.equal(computeGeometrySignature(p1), computeGeometrySignature(p2SameGeom));
+  assert.notEqual(computeGeometrySignature(p1), computeGeometrySignature(p3DiffGeom));
+});
+
+test('5.3 Topological Dual: Cube <-> Octahedron, Dodecahedron <-> Icosahedron, Tetrahedron self-dual', () => {
+  const cubeDual = summarizePolyhedron(computeDual(loadPoly('Cube')));
+  assert.equal(cubeDual.vertexCount, 6);
+  assert.equal(cubeDual.faceCount, 8);
+
+  const dodecaDual = summarizePolyhedron(computeDual(loadPoly('Dodecahedron')));
+  assert.equal(dodecaDual.vertexCount, 12);
+  assert.equal(dodecaDual.faceCount, 20);
+
+  const tetraDual = summarizePolyhedron(computeDual(loadPoly('Tetrahedron')));
+  assert.equal(tetraDual.vertexCount, 4);
+  assert.equal(tetraDual.faceCount, 4);
+});
+
+test('5.4 McCooey parser: .txt and .html formats with constants & error handling', () => {
+  const tetraTXT = `
+Tetrahedron
+C0 = 0.5
+V0 = ( C0,  C0,  C0)
+V1 = ( C0, -C0, -C0)
+V2 = (-C0,  C0, -C0)
+V3 = (-C0, -C0,  C0)
+Faces:
+{ 0, 1, 2 }
+{ 0, 3, 1 }
+{ 0, 2, 3 }
+{ 1, 3, 2 }
+`;
+  const polyTxt = parseMcCooey(tetraTXT);
+  assert.equal(polyTxt.name, 'Tetrahedron');
+  assert.equal(polyTxt.vertices.length, 4);
+  assert.equal(polyTxt.faces.length, 4);
+  // Normalized unit radius
+  const r0 = Math.hypot(...polyTxt.vertices[0]);
+  assert.ok(Math.abs(r0 - 1.0) < 1e-5, `Expected unit radius ~1, got ${r0}`);
+
+  const tetraHTML = `
+<HTML><HEAD><TITLE>MiniTetra</TITLE></HEAD><BODY>
+<INPUT class="Constants" value="0.5">
+<INPUT class="Vertices" value="C0 C0 C0, C0 -C0 -C0, -C0 C0 -C0, -C0 -C0 C0">
+<INPUT class="Faces" value="0 1 2, 0 3 1, 0 2 3, 1 3 2">
+</BODY></HTML>
+`;
+  const polyHtml = parseMcCooey(tetraHTML);
+  assert.equal(polyHtml.name, 'MiniTetra');
+  assert.equal(polyHtml.vertices.length, 4);
+  assert.equal(polyHtml.faces.length, 4);
+
+  assert.throws(() => parseMcCooey('<HTML><BODY>empty</BODY></HTML>'), /Vertices introuvable/);
+});
+
+test('5.5 Engrave motifs: all 6 built-in motifs (relief & carve) on 3/4/5/6-gons', () => {
+  const motifs = ['rosette', 'star', 'sun', 'rings', 'spiral', 'flower'];
+  const poly = loadPoly('Rhombicosidodecahedron'); // has 3, 4, and 5-gons
+
+  for (const motif of motifs) {
+    for (const mode of ['relief', 'carve']) {
+      const prog = parseDSL(`
+        POLYHEDRA::base = Rhombicosidodecahedron
+        face(*) {
+          color(#1e293b)
+          engrave(motif: ${motif}, mode: ${mode}, depth: 0.03, scale: 0.72, color: #f59e0b)
+        }
+      `);
+      const mesh = buildPolyhedronMesh(poly, prog);
+      assertMeshDataValid(mesh, { label: `motif:${motif}:${mode}` });
+    }
+  }
+});
+
+test('5.6 Engrave transforms (rotate, scale, outset, depth) & custom SVG registry API', () => {
+  assert.ok(Array.isArray(listCustomSvgMotifs()), 'listCustomSvgMotifs returns an array');
+  const prog = parseDSL(`
+    POLYHEDRA::base = Cube
+    face(4) {
+      color(#1e293b)
+      engrave(motif: star, mode: relief, depth: 0.06, scale: 0.85, rotate: 45, outset: 0.02, color: #fbbf24)
+    }
+  `);
+  const mesh = buildPolyhedronMesh(loadPoly('Cube'), prog);
+  assertMeshDataValid(mesh, { label: 'engrave-transforms' });
+  assert.ok(mesh.solids.length >= 6, 'Engraving on Cube must produce at least 6 relief solids');
+});

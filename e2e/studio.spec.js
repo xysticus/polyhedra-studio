@@ -1,0 +1,300 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { test, expect } from '@playwright/test';
+
+const COV_DIR = process.env.E2E_COVERAGE_DIR || '';
+
+if (COV_DIR) {
+  fs.mkdirSync(COV_DIR, { recursive: true });
+  test.beforeEach(async ({ page }) => {
+    await page.coverage.startJSCoverage({ resetOnNavigation: false });
+  });
+  test.afterEach(async ({ page }, testInfo) => {
+    const entries = await page.coverage.stopJSCoverage();
+    const srcEntries = entries.filter((e) => e.url.includes('/src/') && e.url.endsWith('.js'));
+    const safe = testInfo.title.replace(/[^a-z0-9]+/gi, '_');
+    fs.writeFileSync(path.join(COV_DIR, `e2e_${safe}.json`), JSON.stringify(srcEntries));
+  });
+}
+
+async function waitForStudioReady(page) {
+  await page.goto('/');
+  await expect(page.locator('#catalog-count')).toContainText('922', { timeout: 15_000 });
+  await expect(page.locator('#viewport canvas')).toBeVisible();
+  await expect(page.locator('#status-bar')).not.toHaveText('Chargement…', { timeout: 15_000 });
+}
+
+test('E2E 1: App boots with zero console/page errors and active WebGL canvas', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') {
+      const txt = msg.text();
+      // Ignore optional MCP WS bridge connection refused when MCP server is not running
+      if (!txt.includes('127.0.0.1:5180') && !txt.includes('WebSocket')) {
+        errors.push(`console.error: ${txt}`);
+      }
+    }
+  });
+
+  await waitForStudioReady(page);
+  const box = await page.locator('#viewport canvas').boundingBox();
+  expect(box && box.width > 200 && box.height > 200).toBeTruthy();
+  expect(errors).toEqual([]);
+});
+
+test('E2E 2: Polyhedron catalog picker search & selection (Cube)', async ({ page }) => {
+  await waitForStudioReady(page);
+
+  await page.locator('.poly-picker-trigger').click();
+  await expect(page.locator('#pm-search')).toBeVisible();
+  await page.locator('#pm-search').fill('Cube');
+
+  const cubeCard = page.locator('.poly-thumb-card', { hasText: /^Cube\b/ }).first();
+  await expect(cubeCard).toBeVisible();
+  await cubeCard.click();
+
+  await expect(page.locator('#poly-trigger-name')).toContainText('Cube');
+  await expect(page.locator('#status-bar')).toContainText('Cube');
+});
+
+test('E2E 3: Visual editor slider mutates Hedra code live', async ({ page }) => {
+  await waitForStudioReady(page);
+
+  // Open Code drawer & switch to raw text editor
+  await page.locator('#btn-toggle-code').click();
+  await expect(page.locator('#code-drawer')).not.toHaveClass(/hidden/);
+  const beforeCode = await page.locator('#code-editor').inputValue();
+
+  // Expand the first operation card with a range slider in the left visual editor
+  const opHeader = page.locator('#visual-editor-left .ve-op-card:has(input[type="range"]) .ve-op-header').first();
+  await expect(opHeader).toBeVisible();
+  await opHeader.click();
+
+  const slider = page.locator('#visual-editor-left input[type="range"]').first();
+  await expect(slider).toBeVisible();
+  const min = Number(await slider.getAttribute('min'));
+  const max = Number(await slider.getAttribute('max'));
+  const current = Number(await slider.inputValue());
+  const nextVal = Math.abs(current - max) > Math.abs(current - min) ? max : min;
+
+  await slider.fill(String(nextVal));
+  await slider.dispatchEvent('input');
+  await slider.dispatchEvent('change');
+
+  await expect
+    .poll(async () => page.locator('#code-editor').inputValue(), { timeout: 5_000 })
+    .not.toBe(beforeCode);
+});
+
+test('E2E 4: Isolated 3D design sub-view (◫) & Focus lock (◎)', async ({ page }) => {
+  await waitForStudioReady(page);
+
+  // Toggle Focus button on first rule
+  const focusBtn = page.locator('#visual-editor-left .ve-focus-btn').first();
+  await expect(focusBtn).toBeVisible();
+  await focusBtn.click();
+  await expect(focusBtn).toHaveClass(/is-active/);
+  await focusBtn.click();
+  await expect(focusBtn).not.toHaveClass(/is-active/);
+
+  // Open floating sub-view window
+  const subBtn = page.locator('#visual-editor-left .ve-subview-btn').first();
+  await expect(subBtn).toBeVisible();
+  await subBtn.click();
+
+  const subWin = page.locator('.subview-panel:not(.hidden)').first();
+  await expect(subWin).toBeVisible();
+  await expect(subWin.locator('canvas')).toBeVisible();
+});
+
+test('E2E 5: Physical pose (Posé + Socle), theme toggle & language switch', async ({ page }) => {
+  await waitForStudioReady(page);
+
+  // Switch to resting pose + socle
+  await page.locator('#pose-resting').check({ force: true });
+  await expect(page.locator('#pose-socle-label')).not.toHaveClass(/hidden/);
+  await page.locator('#pose-socle').check({ force: true });
+  await expect(page.locator('#pose-socle')).toBeChecked();
+
+  // Theme toggle
+  const htmlEl = page.locator('html');
+  const beforeTheme = await htmlEl.getAttribute('data-theme');
+  await page.locator('#btn-theme').click();
+  const afterTheme = await htmlEl.getAttribute('data-theme');
+  expect(afterTheme).not.toBe(beforeTheme);
+
+  // Language switch EN -> FR
+  await page.locator('#lang-select').selectOption('en');
+  await expect(page.locator('[data-i18n="exportLabel"]')).toHaveText('Export:');
+  await page.locator('#lang-select').selectOption('fr');
+  await expect(page.locator('[data-i18n="exportLabel"]')).toHaveText('Exporter :');
+});
+
+test('E2E 6: Real browser downloads for PNG, OBJ, GLB, STL (Manifold-3D), and .hedra', async ({ page }) => {
+  await waitForStudioReady(page);
+
+  // Switch to simple Cube preset via code so STL Manifold is super fast
+  await page.locator('#btn-toggle-code').click();
+  await page.locator('#btn-code-mode').click();
+  const codeEditor = page.locator('#code-editor');
+  await codeEditor.fill(`POLYHEDRA::base = Cube
+STL::size = 60
+face(4) {
+  color(#1e3a5f)
+  engrave(motif: star, mode: relief, depth: 0.04, scale: 0.75, color: #fbbf24)
+}
+edges { tube(radius: 0.025, segments: 8, color: #38bdf8) }`);
+  await codeEditor.dispatchEvent('input');
+  await expect(page.locator('#status-bar')).toContainText('Cube', { timeout: 10_000 });
+
+  // 1. PNG download
+  const [pngDl] = await Promise.all([page.waitForEvent('download'), page.locator('#btn-png').click()]);
+  expect(pngDl.suggestedFilename()).toBe('Cube.png');
+  const pngBuf = fs.readFileSync(await pngDl.path());
+  expect([...pngBuf.subarray(0, 8)]).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  expect(pngBuf.byteLength).toBeGreaterThan(2000);
+
+  // 2. OBJ download
+  const [objDl] = await Promise.all([page.waitForEvent('download'), page.locator('#btn-obj').click()]);
+  expect(objDl.suggestedFilename()).toBe('Cube.obj');
+  const objText = fs.readFileSync(await objDl.path(), 'utf8');
+  expect(objText).toContain('# Polyhedra Studio');
+  expect(objText).toMatch(/^v /m);
+
+  // 3. GLB download
+  const [glbDl] = await Promise.all([page.waitForEvent('download'), page.locator('#btn-glb').click()]);
+  expect(glbDl.suggestedFilename()).toBe('Cube.glb');
+  const glbBuf = fs.readFileSync(await glbDl.path());
+  expect(glbBuf.subarray(0, 4).toString('ascii')).toBe('glTF');
+
+  // 4. STL (Manifold-3D WASM) download
+  const [stlDl] = await Promise.all([page.waitForEvent('download'), page.locator('#btn-stl').click()]);
+  expect(stlDl.suggestedFilename()).toBe('Cube_manifold.stl');
+  const stlBuf = fs.readFileSync(await stlDl.path());
+  const numTris = stlBuf.readUInt32LE(80);
+  expect(numTris).toBeGreaterThan(100);
+  expect(stlBuf.byteLength).toBe(84 + numTris * 50);
+
+  // 5. .hedra download
+  const [dslDl] = await Promise.all([page.waitForEvent('download'), page.locator('#btn-dsl').click()]);
+  expect(dslDl.suggestedFilename()).toMatch(/\.hedra$/);
+  const dslText = fs.readFileSync(await dslDl.path(), 'utf8');
+  expect(dslText).toContain('POLYHEDRA::base = Cube');
+});
+
+test('E2E 7: LocalStorage draft persistence across reload & real browser SVG motif import', async ({ page }) => {
+  await waitForStudioReady(page);
+
+  // Write a custom draft and verify it survives page.reload()
+  await page.locator('#btn-toggle-code').click();
+  await page.locator('#btn-code-mode').click();
+  const customCode = `POLYHEDRA::base = Dodecahedron\nface(5) {\n  color(#0ea5e9)\n  engrave(motif: rosette, mode: relief, depth: 0.03, color: #fbbf24)\n}`;
+  await page.locator('#code-editor').fill(customCode);
+  await page.locator('#code-editor').dispatchEvent('input');
+  await expect(page.locator('#status-bar')).toContainText('Dodecahedron', { timeout: 10_000 });
+
+  await page.reload();
+  await expect(page.locator('#catalog-count')).toContainText('922', { timeout: 15_000 });
+  await expect(page.locator('#status-bar')).toContainText('Dodecahedron', { timeout: 10_000 });
+
+  // Test real browser SVG motif import via DOMParser + SVGLoader
+  const svgInput = page.locator('#visual-editor-left input[type="file"][accept*=".svg"]').first();
+  if ((await svgInput.count()) > 0) {
+    const sampleSvg = Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M 50 10 L 90 90 L 10 90 Z" fill="#000"/></svg>'
+    );
+    await svgInput.setInputFiles({ name: 'e2e_triangle.svg', mimeType: 'image/svg+xml', buffer: sampleSvg });
+    await expect(page.locator('#code-editor')).toHaveValue(/svg:e2e_triangle/, { timeout: 5_000 });
+  }
+});
+
+test('E2E 8: Real mouse drag on 3D gizmo handles (linear, rotate, Shift-snap, dblclick reset)', async ({ page }) => {
+  await waitForStudioReady(page);
+
+  // Load a Cube with extrude (has both linear handles like height/scale and rotate handle twist)
+  await page.locator('#btn-toggle-code').click();
+  await page.locator('#btn-code-mode').click();
+  await page.locator('#code-editor').fill(`POLYHEDRA::base = Cube
+face(4) {
+  color(#1e3a5f)
+  extrude(height: 0.28, scale: 0.72, twist: 25, steps: 6)
+}`);
+  await page.locator('#code-editor').dispatchEvent('input');
+  await expect(page.locator('#status-bar')).toContainText('Cube', { timeout: 10_000 });
+
+  // Open the face(4) 3D design sub-view
+  await page.locator('#visual-editor-left .ve-subview-btn').first().click();
+  const subWin = page.locator('.subview-panel:not(.hidden)').first();
+  await expect(subWin).toBeVisible();
+  await expect(subWin.locator('canvas')).toBeVisible();
+
+  const getTargets = () =>
+    subWin.evaluate((el) => el.__designSubView?.getGizmoScreenTargets() || []);
+
+  const targets = await getTargets();
+  const linearHandle = targets.find((t) => t.mode === 'linear');
+  const rotateHandle = targets.find((t) => t.mode === 'rotate');
+  expect(linearHandle).toBeTruthy();
+  expect(rotateHandle).toBeTruthy();
+
+  // 1. Hover linear handle -> cursor becomes 'grab'
+  await page.mouse.move(linearHandle.clientX, linearHandle.clientY);
+  await expect
+    .poll(() => subWin.locator('canvas').evaluate((c) => c.style.cursor))
+    .toBe('grab');
+
+  // 2. Drag linear handle with real mouse -> code updates
+  const codeBeforeLinear = await page.locator('#code-editor').inputValue();
+  await page.mouse.down();
+  await page.mouse.move(
+    linearHandle.clientX + linearHandle.dragDX,
+    linearHandle.clientY + linearHandle.dragDY,
+    { steps: 6 }
+  );
+  await page.mouse.up();
+  await expect
+    .poll(() => page.locator('#code-editor').inputValue(), { timeout: 5_000 })
+    .not.toBe(codeBeforeLinear);
+
+  // 3. Re-query updated handle position, Shift-drag & double-click reset to default
+  const afterLinearTargets = await getTargets();
+  const sameLinear = afterLinearTargets.find((t) => t.key === linearHandle.key);
+  expect(sameLinear).toBeTruthy();
+  await page.keyboard.down('Shift');
+  await page.mouse.move(sameLinear.clientX, sameLinear.clientY);
+  await page.mouse.down();
+  await page.mouse.move(sameLinear.clientX + sameLinear.dragDX * 0.5, sameLinear.clientY + sameLinear.dragDY * 0.5, { steps: 4 });
+  await page.mouse.up();
+  await page.keyboard.up('Shift');
+
+  const beforeResetTargets = await getTargets();
+  const resetLinear = beforeResetTargets.find((t) => t.key === linearHandle.key);
+  await page.mouse.dblclick(resetLinear.clientX, resetLinear.clientY);
+  await page.waitForTimeout(150);
+
+  // 4. Drag rotate handle horizontally -> twist parameter updates in code
+  const rotTargets = await getTargets();
+  const rot = rotTargets.find((t) => t.mode === 'rotate');
+  expect(rot).toBeTruthy();
+  const codeBeforeRot = await page.locator('#code-editor').inputValue();
+  await page.mouse.move(rot.clientX, rot.clientY);
+  await expect
+    .poll(() => subWin.locator('canvas').evaluate((c) => c.style.cursor))
+    .toBe('grab');
+  await page.mouse.down();
+  await page.mouse.move(rot.clientX + rot.dragDX, rot.clientY + rot.dragDY, { steps: 6 });
+  await page.mouse.up();
+  await expect
+    .poll(() => page.locator('#code-editor').inputValue(), { timeout: 5_000 })
+    .not.toBe(codeBeforeRot);
+
+  // 5. Drag sub-view header left to reposition window, then close it
+  const headerBox = await subWin.locator('.subview-header').boundingBox();
+  await page.mouse.move(headerBox.x + 40, headerBox.y + 12);
+  await page.mouse.down();
+  await page.mouse.move(headerBox.x - 40, headerBox.y + 42, { steps: 4 });
+  await page.mouse.up();
+  const movedBox = await subWin.boundingBox();
+  expect(movedBox.x).toBeLessThan(headerBox.x - 20);
+});

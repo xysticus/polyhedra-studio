@@ -277,6 +277,7 @@ export class DesignSubView {
   _buildDOM() {
     this.root = document.createElement('div');
     this.root.className = 'subview-panel hidden';
+    this.root.__designSubView = this;
     const cascade = (this.offsetIndex % 5) * 28;
     this.root.style.right = `${12 + cascade}px`;
     this.root.style.bottom = `${44 + cascade}px`;
@@ -1026,6 +1027,68 @@ export class DesignSubView {
     this._showTooltip(spec, spec.def);
     this._rebuildScene();
     this.onParamChange(structuredClone(this.program), { commit: true });
+  }
+
+  /**
+   * Project all active 3D gizmo hit targets to viewport pixel coordinates
+   * (useful for automated E2E pointer-drag verification).
+   */
+  getGizmoScreenTargets() {
+    this.scene.updateMatrixWorld(true);
+    this.camera.updateMatrixWorld(true);
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const toScreen = (v) => {
+      const p = v.clone().project(this.camera);
+      return {
+        clientX: rect.left + (p.x * 0.5 + 0.5) * rect.width,
+        clientY: rect.top + (-p.y * 0.5 + 0.5) * rect.height,
+      };
+    };
+
+    const targets = [];
+    for (const hit of this.gizmoHitMeshes) {
+      const spec = hit.userData?.gizmoSpec;
+      if (!spec) continue;
+      if (spec.mode === 'linear') {
+        const p0 = new THREE.Vector3(...spec.pos);
+        const axis = new THREE.Vector3(...spec.axis).normalize();
+        const p1 = p0.clone().addScaledVector(axis, 0.25);
+        const s0 = toScreen(p0);
+        const s1 = toScreen(p1);
+        const dx = s1.clientX - s0.clientX;
+        const dy = s1.clientY - s0.clientY;
+        const len = Math.hypot(dx, dy) || 1;
+        targets.push({
+          key: spec.key,
+          mode: spec.mode,
+          value: spec.value,
+          def: spec.def,
+          clientX: s0.clientX,
+          clientY: s0.clientY,
+          dragDX: (dx / len) * 55,
+          dragDY: (dy / len) * 55,
+        });
+      } else if (spec.mode === 'rotate') {
+        const midAngle = Math.PI * 0.35;
+        const pt = new THREE.Vector3(
+          Math.cos(midAngle) * spec.arcRadius,
+          Math.sin(midAngle) * spec.arcRadius,
+          0
+        ).applyMatrix4(hit.matrixWorld);
+        const s0 = toScreen(pt);
+        targets.push({
+          key: spec.key,
+          mode: spec.mode,
+          value: spec.value,
+          def: spec.def,
+          clientX: s0.clientX,
+          clientY: s0.clientY,
+          dragDX: 60,
+          dragDY: 0,
+        });
+      }
+    }
+    return targets;
   }
 }
 

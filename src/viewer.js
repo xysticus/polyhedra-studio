@@ -784,4 +784,16 @@ export class PolyViewer {
       height: this.renderer.domElement.height,
     };
   }
+
+  capturePNGBlob() {
+    this.controls.update();
+    this.renderer.render(this.scene, this.camera);
+    const canvas = this.renderer.domElement;
+    return new Promise((resolve, reject) => {
+      canvas.toBlob((blob) => {
+        if (!blob) reject(new Error('Échec de la capture PNG'));
+        else resolve({ blob, width: canvas.width, height: canvas.height });
+      }, 'image/png');
+    });
+  }
 }

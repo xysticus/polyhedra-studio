@@ -421,7 +421,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
                 pose: poseData
                   ? {
                       mode: poseData.mode,
-                      supportCount: poseData.supportPoints?.length || 0,
+                      supportCount: poseData.supportVerticesCount || 0,
                       maxRadius: Math.round(poseData.maxRadius * 1000) / 1000,
                     }
                   : 'free',

@@ -152,7 +152,7 @@
         <h2>3. Règles de faces — <code>face(N) { … }</code></h2>
         <p>
           Sélectionne toutes les faces à <code>N</code> côtés (<code>face(3)</code>, <code>face(4)</code>, <code>face(5)</code>…) ou toutes les faces non couvertes par une règle spécifique via <code>face(*)</code>.
-          Les opérations s'enchaînent dans l'ordre du bloc. Ajouter <code>hide()</code> masque temporairement la règle sans la supprimer.
+          Les opérations s'enchaînent dans l'ordre du bloc. Ajouter <code>hide()</code> masque temporairement la règle entière, et passer <code>hidden: 1</code> sur une opération individuelle la désactive sans perdre ses paramètres.
         </p>
         <table>
           <thead><tr><th>Opération</th><th>Paramètres principaux</th><th>Effet</th></tr></thead>
@@ -161,7 +161,7 @@
             <tr><td><code>frame(...)</code></td><td><code>thickness</code>, <code>ratio</code>, <code>outset</code>, <code>scale</code>, <code>backScale</code>, <code>holeScale</code>, <code>holeSides</code>, <code>holeTwist</code>, <code>roll</code>, <code>twist</code>, <code>steps</code>, <code>round</code>, <code>roundSize</code>, <code>bevel</code>, <code>bevelSteps</code>, <code>color</code>, <code>innerColor</code></td><td>Génère un cadre épais étanche percé en son centre (solide indépendant fusionné en booléen lors de l'export STL).</td></tr>
             <tr><td><code>extrude(...)</code> / <code>twist(...)</code></td><td><code>height</code>, <code>scale</code>, <code>twist</code>, <code>steps</code>, <code>baseScale</code>, <code>outset</code>, <code>roll</code>, <code>round</code>, <code>roundSize</code>, <code>bevel</code>, <code>bevelSteps</code>, <code>color</code></td><td>Extrude la face vers l'extérieur (ou l'intérieur si <code>height &lt; 0</code>) avec rétrécissement et vrille hélicoïdale.</td></tr>
             <tr><td><code>pyramid(...)</code> / <code>stellate(...)</code></td><td><code>height</code>, <code>baseScale</code>, <code>outset</code>, <code>roll</code>, <code>twist</code>, <code>steps</code>, <code>round</code>, <code>roundSize</code>, <code>bevel</code>, <code>bevelSteps</code>, <code>color</code></td><td>Élève une pyramide (ou pointe arrondie si <code>bevel &gt; 0</code>) sur la face.</td></tr>
-            <tr><td><code>hollow(...)</code></td><td><code>ratio</code>, <code>depth</code>, <code>scale</code>, <code>outset</code>, <code>roll</code>, <code>twist</code>, <code>steps</code>, <code>bevel</code>, <code>innerColor</code></td><td>Creuse un renfoncement bordé vers l'intérieur du polyèdre.</td></tr>
+            <tr><td><code>hollow(...)</code></td><td><code>ratio</code>, <code>depth</code>, <code>scale</code>, <code>outset</code>, <code>roll</code>, <code>twist</code>, <code>steps</code>, <code>bevel</code>, <code>color</code>, <code>innerColor</code></td><td>Creuse un renfoncement bordé vers l'intérieur du polyèdre.</td></tr>
             <tr><td><code>inset(...)</code></td><td><code>ratio</code>, <code>outset</code>, <code>roll</code>, <code>color</code></td><td>Crée un retrait concentrique dans le plan de la face.</td></tr>
             <tr><td><code>engrave(...)</code></td><td><code>motif</code> (<code>rosette</code>|<code>star</code>|<code>sun</code>|<code>rings</code>|<code>spiral</code>|<code>flower</code>|<code>svg:&lt;nom&gt;</code>), <code>mode</code> (<code>relief</code>|<code>carve</code>), <code>depth</code>, <code>scale</code>, <code>rotate</code>, <code>outset</code>, <code>color</code></td><td>Grave un motif vectoriel adapté à la symétrie de la face (ou importé depuis un <code>.svg</code>) : <code>relief</code> ajoute du volume 3D, <code>carve</code> creuse la face par soustraction booléenne lors de l'export STL Manifold.</td></tr>
             <tr><td><code>corners(...)</code></td><td><code>radius</code>, <code>outset</code>, <code>stretch</code>, <code>segments</code>, <code>color</code></td><td>Place une perle/sphère sur chaque coin de l'anneau courant de la face.</td></tr>
@@ -173,7 +173,7 @@
       <section id="edges">
         <h2>4. Règles d'arêtes — <code>edges(…) { … }</code></h2>
         <p>
-          Sélecteurs disponibles : <code>edges { … }</code> (toutes les arêtes de base), <code>edges(5, 6)</code> (entre face à 5 côtés et face à 6 côtés), <code>edges(5, *)</code>, <code>edges(len: 1)</code> (classe de longueur), ou <code>edges(all)</code> (toutes les arêtes après sculpture des faces).
+          Sélecteurs disponibles : <code>edges { … }</code> (toutes les arêtes de base), <code>edges(5, 6)</code> (entre face à 5 côtés et face à 6 côtés), <code>edges(5, *)</code>, <code>edges(len: 1)</code> (classe de longueur), combinés (<code>edges(4, 4, len: 2)</code>), ou <code>edges(all)</code> (toutes les arêtes après sculpture des faces).
         </p>
         <table>
           <thead><tr><th>Opération</th><th>Paramètres principaux</th><th>Effet</th></tr></thead>
@@ -181,7 +181,8 @@
             <tr><td><code>tube(...)</code></td><td><code>radius</code>, <code>segments</code>, <code>arc</code>, <code>extend</code>, <code>steps</code>, <code>color</code></td><td>Tube cylindrique lisse le long de chaque arête (droit ou en arche).</td></tr>
             <tr><td><code>prism(...)</code></td><td><code>sides</code>, <code>radius</code>, <code>aspect</code>, <code>star</code>, <code>flutes</code>, <code>round</code>, <code>roundSize</code>, <code>roll</code>, <code>twist</code>, <code>steps</code>, <code>midScale</code>, <code>arc</code>, <code>extend</code>, <code>color</code></td><td>Barreau prismatique sculpté (section polygonale, étoilée ou cannelée, torsadé et fuselé).</td></tr>
             <tr><td><code>beads(...)</code></td><td><code>count</code>, <code>spacing</code>, <code>radius</code>, <code>midScale</code>, <code>stretch</code>, <code>margin</code>, <code>arc</code>, <code>segments</code>, <code>color</code></td><td>Chapelet de perles réparties le long de l'arête.</td></tr>
-            <tr><td><code>rings(...)</code> / <code>chain(...)</code></td><td><code>count</code>, <code>spacing</code>, <code>major</code>, <code>minor</code>, <code>align</code> (<code>radial</code>|<code>chain</code>|<code>flat</code>), <code>roll</code>, <code>altRoll</code>, <code>twist</code>, <code>arc</code>, <code>margin</code>, <code>color</code></td><td>Série d'anneaux toriques ou maillons de chaîne entrelacés.</td></tr>
+            <tr><td><code>rings(...)</code> / <code>chain(...)</code></td><td><code>count</code>, <code>spacing</code>, <code>major</code>, <code>minor</code>, <code>align</code> (<code>radial</code>|<code>chain</code>|<code>flat</code>), <code>roll</code>, <code>altRoll</code>, <code>twist</code>, <code>arc</code>, <code>margin</code>, <code>segments</code>, <code>tubeSegments</code>, <code>color</code></td><td>Série d'anneaux toriques ou maillons de chaîne entrelacés.</td></tr>
+            <tr><td><code>color(#hex)</code></td><td>Code couleur hexadécimal</td><td>Définit la couleur par défaut des opérations d'arête suivantes.</td></tr>
             <tr><td><code>none()</code></td><td>—</td><td>Désactive toute géométrie sur ce type d'arête (surcharge une règle plus générale).</td></tr>
           </tbody>
         </table>
@@ -190,15 +191,19 @@
       <section id="vertices">
         <h2>5. Règles de sommets — <code>vertices(…) { … }</code></h2>
         <p>
-          Sélecteurs disponibles : <code>vertices { … }</code> (tous les sommets de base), <code>vertices(3)</code> (sommets de degré 3), <code>vertices(3, 4, 4, 5)</code> (configuration exacte des faces autour du sommet), ou <code>vertices(all)</code>.
+          Sélecteurs disponibles : <code>vertices { … }</code> (tous les sommets de base), <code>vertices(3)</code> ou <code>vertices(deg: 3)</code> (sommets de degré 3), <code>vertices(3, 4, 4, 5)</code> (configuration exacte des faces autour du sommet), ou <code>vertices(all)</code>.
+          Les opérations tangentes (<code>frame</code>, <code>extrude</code>, <code>pyramid</code>, <code>twist</code>) acceptent tous les paramètres de leur équivalent de face en plus de <code>radius</code> et <code>sides</code>.
         </p>
         <table>
           <thead><tr><th>Opération</th><th>Paramètres principaux</th><th>Effet</th></tr></thead>
           <tbody>
             <tr><td><code>sphere(...)</code></td><td><code>radius</code>, <code>segments</code>, <code>stretch</code>, <code>outset</code>, <code>color</code></td><td>Sphère (ou goutte étirée) centrée sur le sommet.</td></tr>
-            <tr><td><code>frame(...)</code></td><td><code>sides</code>, <code>radius</code>, <code>thickness</code>, <code>ratio</code>, <code>outset</code>, <code>round</code>, <code>bevel</code>, <code>twist</code>, <code>color</code></td><td>Cadre percé posé dans le plan tangent au sommet.</td></tr>
+            <tr><td><code>frame(...)</code></td><td><code>sides</code>, <code>radius</code>, <code>thickness</code>, <code>ratio</code>, <code>outset</code>, <code>round</code>, <code>bevel</code>, <code>twist</code>, <code>color</code>, <code>innerColor</code></td><td>Cadre percé posé dans le plan tangent au sommet.</td></tr>
             <tr><td><code>extrude(...)</code></td><td><code>sides</code>, <code>radius</code>, <code>height</code>, <code>scale</code>, <code>twist</code>, <code>outset</code>, <code>bevel</code>, <code>color</code></td><td>Prisme extrudé dans le plan tangent au sommet.</td></tr>
             <tr><td><code>pyramid(...)</code></td><td><code>sides</code>, <code>radius</code>, <code>height</code>, <code>twist</code>, <code>outset</code>, <code>bevel</code>, <code>color</code></td><td>Pointe pyramidale orientée selon la normale du sommet.</td></tr>
+            <tr><td><code>twist(...)</code></td><td><code>sides</code>, <code>radius</code>, <code>height</code>, <code>scale</code>, <code>twist</code>, <code>steps</code>, <code>outset</code>, <code>color</code></td><td>Extrusion hélicoïdale vrillée dans le plan tangent au sommet.</td></tr>
+            <tr><td><code>color(#hex)</code></td><td>Code couleur hexadécimal</td><td>Définit la couleur par défaut des opérations de sommet suivantes.</td></tr>
+            <tr><td><code>none()</code></td><td>—</td><td>Désactive toute géométrie sur ce type de sommet (surcharge une règle plus générale).</td></tr>
           </tbody>
         </table>
       </section>

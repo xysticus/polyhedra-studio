@@ -1,0 +1,83 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { parseDSL } from '../src/dsl.js';
+import {
+  buildPolyhedronMesh,
+  summarizePolyhedron,
+  buildRepresentativeSample,
+} from '../src/polyEngine.js';
+import { DATA_DIR, loadPoly, assertMeshDataValid } from './helpers.js';
+
+const catalog = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'catalog.json'), 'utf8'));
+const allIds = Object.keys(catalog.entries);
+
+test('6.1 Catalog metadata: 52 categories, 922 polyhedra, every entry has geom .json & thumb .svg', () => {
+  assert.equal(catalog.categories.length, 52, `Expected 52 categories, got ${catalog.categories.length}`);
+  assert.equal(allIds.length, 922, `Expected 922 entries, got ${allIds.length}`);
+
+  let missingGeom = 0;
+  let missingThumb = 0;
+  for (const id of allIds) {
+    if (!fs.existsSync(path.join(DATA_DIR, 'geom', `${id}.json`))) missingGeom++;
+    if (!fs.existsSync(path.join(DATA_DIR, 'thumbs', `${id}.svg`))) missingThumb++;
+  }
+  assert.equal(missingGeom, 0, `${missingGeom} missing geom JSON files`);
+  assert.equal(missingThumb, 0, `${missingThumb} missing thumb SVG files`);
+});
+
+test('6.2 Smoke test ALL 922 polyhedra: summarizePolyhedron + buildPolyhedronMesh (face(*) + edges)', () => {
+  const baseProg = parseDSL(`
+    POLYHEDRA::base = Cube
+    face(*) { color(#38bdf8) }
+  `);
+  let totalFacesAll = 0;
+
+  for (const id of allIds) {
+    const poly = loadPoly(id);
+    const summary = summarizePolyhedron(poly);
+    assert.ok(summary.vertexCount >= 4, `${id}: expected >= 4 vertices`);
+    assert.ok(summary.faceCount >= 4, `${id}: expected >= 4 faces`);
+    assert.ok(summary.edgeCount >= 6, `${id}: expected >= 6 edges`);
+
+    const prog = { ...baseProg, base: id };
+    const mesh = buildPolyhedronMesh(poly, prog);
+    totalFacesAll += assertMeshDataValid(mesh, { label: `catalog:${id}` });
+  }
+
+  assert.ok(totalFacesAll > 50000, `Expected > 50,000 total faces across 922 solids, got ${totalFacesAll}`);
+});
+
+test('6.3 Representative sub-view samples (buildRepresentativeSample) for face, edge & vertex targets', () => {
+  const prog = parseDSL(`
+    POLYHEDRA::base = TruncatedIcosahedron
+    face(5) {
+      color(#f59e0b)
+      frame(thickness: 0.12, ratio: 0.32, outset: 0.02)
+    }
+    face(6) {
+      color(#38bdf8)
+      extrude(height: 0.15, scale: 0.8)
+    }
+    edges(5, 6) {
+      tube(radius: 0.02, segments: 8, color: #e2e8f0)
+    }
+    vertices {
+      sphere(radius: 0.035, segments: 10, color: #fbbf24)
+    }
+  `);
+  const poly = loadPoly('TruncatedIcosahedron');
+
+  const faceSample = buildRepresentativeSample(poly, prog, { kind: 'face', sides: 5, ruleIdx: 0 });
+  assert.ok(faceSample && faceSample.meshData, 'Face representative sample must be generated');
+  assertMeshDataValid(faceSample.meshData, { label: 'sample:face(5)' });
+
+  const edgeSample = buildRepresentativeSample(poly, prog, { kind: 'edge', ruleIdx: 0 });
+  assert.ok(edgeSample && edgeSample.meshData, 'Edge representative sample must be generated');
+  assertMeshDataValid(edgeSample.meshData, { label: 'sample:edges(5,6)' });
+
+  const vertexSample = buildRepresentativeSample(poly, prog, { kind: 'vertex', ruleIdx: 0 });
+  assert.ok(vertexSample && vertexSample.meshData, 'Vertex representative sample must be generated');
+  assertMeshDataValid(vertexSample.meshData, { label: 'sample:vertices' });
+});

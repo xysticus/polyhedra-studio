@@ -1,6 +1,6 @@
 # Polyhedra Studio
 
-Studio web en JavaScript (`Three.js` + `manifold-3d` WASM) pour concevoir et sculpter des polyèdres artistiques à partir des coordonnées géométriques de [David I. McCooey](https://dmccooey.com/polyhedra/), avec le langage déclaratif **Hedra** (`.hedra`), un éditeur visuel interactif et des exports prêts pour **Blender** (`.glb`, `.obj`) et l'**impression 3D** (`.stl` étanche garanti par Manifold-3D).
+Studio web en JavaScript (`Three.js` + `manifold-3d` WASM) pour concevoir et sculpter des polyèdres artistiques à partir des coordonnées géométriques de [David I. McCooey](https://dmccooey.com/polyhedra/), avec le langage déclaratif **Hedra** (`.hedra`), un éditeur visuel interactif et des exports prêts pour **Blender** (`.glb`, `.obj`), l'**impression 3D** (`.stl` étanche garanti par Manifold-3D) et la **capture d'image** (`.png`).
 
 > **Note** : Ce logiciel est **vibe-codé avec Google Gemini**.
 
@@ -27,7 +27,8 @@ Studio web en JavaScript (`Three.js` + `manifold-3d` WASM) pour concevoir et scu
   - Ouverture de **plusieurs fenêtres de réglage isolées et déplaçables** (`◫`) avec **poignées 3D manipulables à la souris** (gizmos) + sliders complémentaires.
 - **Vue 3D façon MeshLab & poses physiques** :
   - Couches `Sommets`, `Fil de fer`, `Faces` / `Faces lissées` (ou rien), `Repère XYZ` orthogonal, `Rotation`.
-  - Modes **`Posé`** (calcul d'appui stable par enveloppe convexe 3D + centre de gravité, avec option **`+ Socle`**) et **`Suspendu`** (avec option **`+ Anneau`**), intégrés aux exports STL / GLB / OBJ.
+  - Modes **`Posé`** (calcul d'appui stable par enveloppe convexe 3D + centre de gravité, avec option **`+ Socle`**) et **`Suspendu`** (avec option **`+ Anneau`**), intégrés aux exports STL / GLB / OBJ / PNG.
+  - **Export image `⬇ PNG`** : capture instantanée en PNG haute résolution du rendu WebGL courant (respecte l'angle de caméra, le thème, les couches actives et la pose).
 - **Multilingue & Thèmes** :
   - Interface traduite en **7 langues** (Français, Anglais, Espagnol, Italien, Russe, Chinois, Japonais) avec détection automatique du navigateur.
   - **Thème Sombre / Clair** avec respect du thème système/OS par défaut et commutateur manuel.
@@ -45,6 +46,31 @@ Build de production :
 
 ```bash
 npm run build
+```
+
+### Compilateur CLI (`hedra`)
+
+Un compilateur autonome en Node.js ([bin/hedra.js](bin/hedra.js)) permet de valider un fichier `.hedra` (étanchéité Manifold-3D) et de générer les exports `.stl`, `.glb`, `.obj` ou `.hedra` en ligne de commande (sans navigateur) :
+
+```bash
+# Vérifier un script (syntaxe + Manifold-3D, code retour 0/1)
+npx hedra check modele.hedra --pose resting --socle --json
+
+# Compiler vers un ou plusieurs formats
+npx hedra build modele.hedra -o sortie.stl
+npx hedra build modele.hedra --out-dir ./build --stl --glb --obj --pose resting --socle --smooth
+
+# Reformater un .hedra ou chercher dans les 922 polyèdres
+npx hedra fmt modele.hedra -w
+npx hedra list snub
+```
+
+### Tests & couverture
+
+```bash
+npm test                   # 218 tests Node (parser, règles, 163 sliders, 922 polyèdres, exports, MCP, CLI, i18n)
+npm run test:e2e           # 8 tests E2E Playwright (DOM, WebGL, drag 3D des poignées, téléchargements réels)
+npm run test:coverage:all  # Couverture V8 combinée Node + Playwright (~90 % sur src/*.js)
 ```
 
 ### Serveur MCP (pilotage par un agent IA)

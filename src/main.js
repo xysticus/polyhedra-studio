@@ -56,6 +56,7 @@ const btnDSL = document.getElementById('btn-dsl');
 const btnSTL = document.getElementById('btn-stl');
 const btnGLB = document.getElementById('btn-glb');
 const btnOBJ = document.getElementById('btn-obj');
+const btnPNG = document.getElementById('btn-png');
 const statusBar = document.getElementById('status-bar');
 
 const viewer = new PolyViewer(document.getElementById('viewport'));
@@ -807,6 +808,23 @@ btnOBJ.addEventListener('click', () => {
   setStatus(`Exporté ${currentProgram.base}${suffix}.obj (Ø ${diameterMM} mm)`);
 });
 
+btnPNG.addEventListener('click', async () => {
+  if (!currentProgram) return;
+  btnPNG.disabled = true;
+  try {
+    const poseData = !poseStale ? activePoseData : null;
+    const suffix = poseData ? (poseData.mode === 'resting' ? '_pose' : '_suspendu') : '';
+    const filename = `${currentProgram.base}${suffix}.png`;
+    const { blob, width, height } = await viewer.capturePNGBlob();
+    downloadBlob(blob, filename);
+    setStatus(`Exporté ${filename} (${width}×${height} px)`);
+  } catch (err) {
+    showError(`Export PNG : ${err.message}`);
+  } finally {
+    btnPNG.disabled = false;
+  }
+});
+
 // Boot
 async function init() {
   applyTheme(currentTheme, false);
@@ -846,7 +864,7 @@ async function init() {
       documentName: activeDocName,
       base: currentProgram?.base || null,
       dual: Boolean(currentProgram?.dual),
-      poseMode: activePoseMode,
+      poseMode,
       code: codeEditor.value,
       summary: currentSummary
         ? {
@@ -883,8 +901,7 @@ async function init() {
         viewer.setWireframe(toggleWire.checked);
       }
       if (opts.smooth !== undefined) {
-        toggleSmooth.checked = Boolean(opts.smooth);
-        viewer.setSmoothOverride(toggleSmooth.checked);
+        applyFaceModeSelection(opts.smooth ? 'smooth' : 'flat');
       }
       if (opts.axes !== undefined) {
         toggleAxes.checked = Boolean(opts.axes);
@@ -896,11 +913,10 @@ async function init() {
       }
       if (opts.withSocle !== undefined) poseSocleCheck.checked = Boolean(opts.withSocle);
       if (opts.withRing !== undefined) poseRingCheck.checked = Boolean(opts.withRing);
-      if (opts.pose === 'free' || opts.pose === 'resting' || opts.pose === 'hanging') {
-        if (opts.pose === 'free') poseFreeRadio.checked = true;
-        else if (opts.pose === 'resting') poseRestingRadio.checked = true;
-        else poseHangingRadio.checked = true;
-        poseGroupEl.dispatchEvent(new Event('change'));
+      if (opts.pose === 'free') {
+        clearPoseToFree();
+      } else if (opts.pose === 'resting' || opts.pose === 'hanging') {
+        runPoseCalculation(opts.pose);
       }
       return { ok: true };
     },

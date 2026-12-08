@@ -1,0 +1,165 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import WebSocket from 'ws';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { ROOT_DIR } from './helpers.js';
+
+const TEST_WS_PORT = 5197;
+
+async function withMcpClient(fn) {
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [path.join(ROOT_DIR, 'mcp', 'server.js')],
+    env: { ...process.env, POLYHEDRA_MCP_WS_PORT: String(TEST_WS_PORT) },
+    stderr: 'pipe',
+  });
+  const client = new Client({ name: 'polyhedra-test-client', version: '1.0.0' });
+  await client.connect(transport);
+  try {
+    await fn(client);
+  } finally {
+    await client.close();
+  }
+}
+
+test('7.1 MCP server registers all 9 expected tools', async () => {
+  await withMcpClient(async (client) => {
+    const { tools } = await client.listTools();
+    const names = tools.map((t) => t.name).sort();
+    assert.deepEqual(names, [
+      'export_stl',
+      'get_polyhedron_topology',
+      'hedra_syntax_guide',
+      'live_screenshot',
+      'live_set_hedra',
+      'live_set_view',
+      'live_status',
+      'search_polyhedra',
+      'validate_hedra',
+    ]);
+  });
+});
+
+test('7.2 MCP headless tools: hedra_syntax_guide, search_polyhedra, get_polyhedron_topology', async () => {
+  await withMcpClient(async (client) => {
+    const guide = await client.callTool({ name: 'hedra_syntax_guide', arguments: {} });
+    assert.match(guide.content[0].text, /POLYHEDRA::base/);
+
+    const search = await client.callTool({
+      name: 'search_polyhedra',
+      arguments: { query: 'cube', category: 'Platonic' },
+    });
+    const searchJson = JSON.parse(search.content[0].text);
+    assert.equal(searchJson.totalMatches, 1);
+    assert.equal(searchJson.results[0].id, 'Cube');
+
+    const topo = await client.callTool({
+      name: 'get_polyhedron_topology',
+      arguments: { name: 'TruncatedIcosahedron' },
+    });
+    const topoJson = JSON.parse(topo.content[0].text);
+    assert.equal(topoJson.vertexCount, 60);
+    assert.equal(topoJson.edgeCount, 90);
+    assert.equal(topoJson.faceCount, 32);
+  });
+});
+
+test('7.3 MCP headless tools: validate_hedra & export_stl write valid watertight binary STL', async () => {
+  const outPath = path.join(os.tmpdir(), `polyhedra_mcp_test_${Date.now()}.stl`);
+  const code = `
+    POLYHEDRA::base = Cube
+    STL::size = 60
+    face(4) { color(#38bdf8) }
+  `;
+  try {
+    await withMcpClient(async (client) => {
+      const val = await client.callTool({
+        name: 'validate_hedra',
+        arguments: { code, pose: 'resting' },
+      });
+      const valJson = JSON.parse(val.content[0].text);
+      assert.equal(valJson.ok, true);
+      assert.equal(valJson.isManifold, true);
+      assert.equal(valJson.pose.mode, 'resting');
+      assert.ok(valJson.pose.supportCount >= 3, `Expected >= 3 support points, got ${valJson.pose.supportCount}`);
+
+      const exp = await client.callTool({
+        name: 'export_stl',
+        arguments: { code, outputPath: outPath, pose: 'free' },
+      });
+      const expJson = JSON.parse(exp.content[0].text);
+      assert.equal(expJson.ok, true);
+      assert.ok(fs.existsSync(outPath), 'Exported STL file must exist on disk');
+      const raw = fs.readFileSync(outPath);
+      assert.equal(raw.byteLength, 84 + expJson.numTriangles * 50);
+    });
+  } finally {
+    if (fs.existsSync(outPath)) fs.unlinkSync(outPath);
+  }
+});
+
+test('7.4 MCP live WebSocket bridge: disconnected fallback, RPC round-trip & disconnect cleanup', async () => {
+  await withMcpClient(async (client) => {
+    // 1. Disconnected state
+    const disc = await client.callTool({ name: 'live_status', arguments: {} });
+    const discJson = JSON.parse(disc.content[0].text);
+    assert.equal(discJson.connected, false);
+
+    // 2. Connect mock browser tab over WebSocket
+    const TINY_PNG_B64 =
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+    const ws = new WebSocket(`ws://127.0.0.1:${TEST_WS_PORT}`);
+    await new Promise((resolve, reject) => {
+      ws.once('open', resolve);
+      ws.once('error', reject);
+    });
+
+    ws.on('message', (raw) => {
+      const msg = JSON.parse(String(raw));
+      if (msg.method === 'get_state') {
+        ws.send(JSON.stringify({ id: msg.id, result: { base: 'Cube', poseMode: 'free', documentName: 'Test' } }));
+      } else if (msg.method === 'set_hedra') {
+        ws.send(JSON.stringify({ id: msg.id, result: { ok: true, base: 'Dodecahedron' } }));
+      } else if (msg.method === 'set_view') {
+        ws.send(JSON.stringify({ id: msg.id, result: { ok: true } }));
+      } else if (msg.method === 'screenshot') {
+        ws.send(JSON.stringify({ id: msg.id, result: { base64: TINY_PNG_B64, width: 1, height: 1, base: 'Cube' } }));
+      }
+    });
+
+    try {
+      const st = await client.callTool({ name: 'live_status', arguments: {} });
+      const stJson = JSON.parse(st.content[0].text);
+      assert.equal(stJson.connected, true);
+      assert.equal(stJson.base, 'Cube');
+
+      const sh = await client.callTool({
+        name: 'live_set_hedra',
+        arguments: { code: 'POLYHEDRA::base = Dodecahedron\nface(5) { color(#fff) }' },
+      });
+      assert.equal(JSON.parse(sh.content[0].text).ok, true);
+
+      const sv = await client.callTool({
+        name: 'live_set_view',
+        arguments: { azimuth: 30, elevation: 25, pose: 'resting' },
+      });
+      assert.equal(JSON.parse(sv.content[0].text).ok, true);
+
+      const sc = await client.callTool({ name: 'live_screenshot', arguments: {} });
+      assert.equal(sc.content[0].type, 'image');
+      assert.equal(sc.content[0].mimeType, 'image/png');
+      assert.equal(sc.content[0].data, TINY_PNG_B64);
+    } finally {
+      ws.close();
+      await new Promise((r) => setTimeout(r, 50));
+    }
+
+    // 3. Disconnected again after close
+    const disc2 = await client.callTool({ name: 'live_status', arguments: {} });
+    assert.equal(JSON.parse(disc2.content[0].text).connected, false);
+  });
+});
