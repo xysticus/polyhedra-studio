@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseDSL } from '../src/dsl.js';
 import { buildPolyhedronMesh, computeDual, summarizePolyhedron } from '../src/polyEngine.js';
-import { computePose, computeGeometrySignature } from '../src/poseSolver.js';
+import { computePose, computeGeometrySignature, buildPoseAccessory } from '../src/poseSolver.js';
+import { buildWatertightManifold } from '../src/manifoldBuilder.js';
 import { parseMcCooey } from '../src/mccooey.js';
 import { registerCustomSvgMotif, listCustomSvgMotifs } from '../src/engraveMotifs.js';
 import { loadPoly, assertMeshDataValid } from './helpers.js';
@@ -142,4 +143,51 @@ test('5.6 Engrave transforms (rotate, scale, outset, depth) & custom SVG registr
   const mesh = buildPolyhedronMesh(loadPoly('Cube'), prog);
   assertMeshDataValid(mesh, { label: 'engrave-transforms' });
   assert.ok(mesh.solids.length >= 6, 'Engraving on Cube must produce at least 6 relief solids');
+});
+
+test('5.7 Custom SOCLE::color, diameter, and thickness apply to pedestal, stay watertight, and keep pose signature', async () => {
+  const baseCode = `
+    POLYHEDRA::base = Cube
+    STL::size = 80
+    face(4) { color(#1e3a5f) }
+  `;
+  const customSocleCode = `
+    POLYHEDRA::base = Cube
+    STL::size = 80
+    SOCLE::color = #7c2d12
+    SOCLE::diameter = 1.8
+    SOCLE::thickness = 0.25
+    face(4) { color(#1e3a5f) }
+  `;
+
+  const pBase = parseDSL(baseCode);
+  const pSocle = parseDSL(customSocleCode);
+
+  // SOCLE::* changes must not invalidate calculated resting pose
+  assert.equal(computeGeometrySignature(pBase), computeGeometrySignature(pSocle));
+
+  const mesh = buildPolyhedronMesh(loadPoly('Cube'), pSocle);
+  const pose = computePose(mesh, pSocle, 'resting');
+
+  const accDefault = buildPoseAccessory(pose, { withSocle: true });
+  const accCustom = buildPoseAccessory(pose, { withSocle: true, socle: pSocle.socle });
+
+  assert.equal(accCustom.solid.faces[0].color, '#7c2d12');
+  const maxYCustom = Math.max(...accCustom.solid.vertices.map((v) => v[1]));
+  const maxYDefault = Math.max(...accDefault.solid.vertices.map((v) => v[1]));
+  assert.ok(Math.abs(maxYCustom - 0.25 * pose.maxRadius) < 1e-4, 'Custom socle thickness mismatch');
+  assert.ok(maxYCustom > maxYDefault, 'Custom socle should be thicker than default');
+
+  const maxRCustom = Math.max(...accCustom.solid.vertices.map((v) => Math.hypot(v[0], v[2])));
+  assert.ok(
+    Math.abs(maxRCustom - (1.8 / 2) * pose.maxRadius * 1.08) < 1e-3,
+    'Custom socle bottom radius mismatch'
+  );
+
+  const manifold = await buildWatertightManifold(mesh, pSocle, {
+    diameterMM: 80,
+    poseData: pose,
+    poseOptions: { withSocle: true, socle: pSocle.socle },
+  });
+  assert.equal(manifold.isManifold, true, 'Custom socle must fuse watertight in Manifold-3D');
 });

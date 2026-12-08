@@ -785,6 +785,30 @@ export function serializeProgramToDSL(program) {
   if (blenderSmooth) {
     lines.push('BLENDER::smooth = true');
   }
+  if (typeof program.blender?.samples === 'number' && program.blender.samples >= 1) {
+    lines.push(`BLENDER::samples = ${Math.round(program.blender.samples)}`);
+  }
+
+  const cam = program.camera || {};
+  if (cam.azimuth !== undefined) lines.push(`CAMERA::azimuth = ${fmtNum(cam.azimuth)}`);
+  if (cam.elevation !== undefined) lines.push(`CAMERA::elevation = ${fmtNum(cam.elevation)}`);
+  if (cam.distance !== undefined) lines.push(`CAMERA::distance = ${fmtNum(cam.distance)}`);
+  if (cam.fov !== undefined) lines.push(`CAMERA::fov = ${fmtNum(cam.fov)}`);
+
+  const lg = program.lights || {};
+  if (lg.keyColor) lines.push(`LIGHT::key_color = ${lg.keyColor}`);
+  if (lg.keyIntensity !== undefined) lines.push(`LIGHT::key_intensity = ${fmtNum(lg.keyIntensity)}`);
+  if (lg.keyAzimuth !== undefined) lines.push(`LIGHT::key_azimuth = ${fmtNum(lg.keyAzimuth)}`);
+  if (lg.keyElevation !== undefined) lines.push(`LIGHT::key_elevation = ${fmtNum(lg.keyElevation)}`);
+  if (lg.fillColor) lines.push(`LIGHT::fill_color = ${lg.fillColor}`);
+  if (lg.fillIntensity !== undefined) lines.push(`LIGHT::fill_intensity = ${fmtNum(lg.fillIntensity)}`);
+  if (lg.fillAzimuth !== undefined) lines.push(`LIGHT::fill_azimuth = ${fmtNum(lg.fillAzimuth)}`);
+  if (lg.fillElevation !== undefined) lines.push(`LIGHT::fill_elevation = ${fmtNum(lg.fillElevation)}`);
+
+  const sc = program.socle || {};
+  if (sc.color) lines.push(`SOCLE::color = ${sc.color}`);
+  if (sc.diameter !== undefined) lines.push(`SOCLE::diameter = ${fmtNum(sc.diameter)}`);
+  if (sc.thickness !== undefined) lines.push(`SOCLE::thickness = ${fmtNum(sc.thickness)}`);
 
   for (const fr of program.faceRules || []) {
     lines.push('');

@@ -294,3 +294,62 @@ vertices(3, 4, 4, 5) {
   const ast2 = parseDSL(text);
   assert.deepEqual(ast2, ast1);
 });
+
+test('1.13 CAMERA::*, LIGHT::*, and BLENDER::samples directives parse & round-trip', () => {
+  const src = `
+    POLYHEDRA::base = Cube
+    BLENDER::smooth = true
+    BLENDER::samples = 64
+    CAMERA::azimuth = 35
+    CAMERA::elevation = 28
+    CAMERA::distance = 4.2
+    CAMERA::fov = 40
+    LIGHT::key_color = #fff8ee
+    LIGHT::key_intensity = 2.6
+    LIGHT::key_azimuth = 45
+    LIGHT::key_elevation = 50
+    LIGHT::fill_color = #93c5fd
+    LIGHT::fill_intensity = 1.2
+    LIGHT::fill_azimuth = -120
+    LIGHT::fill_elevation = 18
+    face(4) { color(#1e3a5f) }
+  `;
+  const ast1 = parseDSL(src);
+  assert.equal(ast1.blender.samples, 64);
+  assert.deepEqual(ast1.camera, { azimuth: 35, elevation: 28, distance: 4.2, fov: 40 });
+  assert.deepEqual(ast1.lights, {
+    keyColor: '#fff8ee',
+    keyIntensity: 2.6,
+    keyAzimuth: 45,
+    keyElevation: 50,
+    fillColor: '#93c5fd',
+    fillIntensity: 1.2,
+    fillAzimuth: -120,
+    fillElevation: 18,
+  });
+  const ast2 = parseDSL(serializeProgramToDSL(ast1));
+  assert.deepEqual(ast2, ast1);
+});
+
+test('1.14 SOCLE::color, diameter (radius alias), and thickness (height alias) parse & round-trip', () => {
+  const src = `
+    POLYHEDRA::base = Cube
+    SOCLE::color = #0f172a
+    SOCLE::diameter = 1.6
+    SOCLE::thickness = 0.18
+    face(4) { color(#38bdf8) }
+  `;
+  const ast1 = parseDSL(src);
+  assert.deepEqual(ast1.socle, { color: '#0f172a', diameter: 1.6, thickness: 0.18 });
+  const ast2 = parseDSL(serializeProgramToDSL(ast1));
+  assert.deepEqual(ast2, ast1);
+
+  // Aliases SOCLE::radius & SOCLE::height + clamping
+  const aliased = parseDSL(`
+    POLYHEDRA::base = Cube
+    SOCLE::radius = 0.75
+    SOCLE::height = 0.22
+  `);
+  assert.equal(aliased.socle.diameter, 1.5);
+  assert.equal(aliased.socle.thickness, 0.22);
+});

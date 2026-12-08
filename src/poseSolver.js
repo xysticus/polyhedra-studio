@@ -27,7 +27,16 @@ export function computeGeometrySignature(program) {
     if (val && typeof val === 'object') {
       const out = {};
       for (const [k, v] of Object.entries(val)) {
-        if (k === 'color' || k === 'innerColor' || k === 'smooth' || k === 'stl' || k === 'blender') continue;
+        if (
+          k === 'color' ||
+          k === 'innerColor' ||
+          k === 'smooth' ||
+          k === 'stl' ||
+          k === 'blender' ||
+          k === 'camera' ||
+          k === 'lights' ||
+          k === 'socle'
+        ) continue;
         out[k] = stripColors(v);
       }
       return out;
@@ -510,7 +519,7 @@ export function getPoseMatrix4(poseData, polyLiftY = 0) {
  * Build a watertight beveled circular pedestal ("socle") centered at X=0, Z=0,
  * resting flush on Y=0 with top at Y=height. Outward CCW winding for Manifold-3D.
  */
-function buildSocleSolid(topRadius, height, segments = 48) {
+function buildSocleSolid(topRadius, height, segments = 48, color = '#334155') {
   const bevel = Math.min(height * 0.25, topRadius * 0.05);
   const rBottom = topRadius * 1.08;
   const rMid = topRadius * 1.03;
@@ -538,7 +547,6 @@ function buildSocleSolid(topRadius, height, segments = 48) {
   vertices.push([0, height, 0]);
 
   const mat = 'pose_socle';
-  const color = '#334155';
 
   // Side walls between consecutive rings (outward CCW)
   for (let r = 0; r < rings.length - 1; r++) {
@@ -615,17 +623,24 @@ function buildRingSolid(centerY, majorR, minorR, majorSegs = 32, minorSegs = 16)
  * Build the optional pose accessory (socle or ring) and compute any vertical lift
  * needed for the polyhedron so the assembly sits flush at Y=0.
  */
-export function buildPoseAccessory(poseData, { withSocle = false, withRing = false } = {}) {
+export function buildPoseAccessory(poseData, { withSocle = false, withRing = false, socle = null } = {}) {
   if (!poseData) return { solid: null, polyLiftY: 0, ringTopY: 0 };
 
   const R = poseData.maxRadius || 1;
 
   if (poseData.mode === 'resting' && withSocle) {
-    const topRadius = Math.max(poseData.contactRadius + 0.16 * R, 0.45 * R);
-    const height = 0.11 * R;
-    // Slight embed (~2.5% of radius, i.e. ~1 mm on an 80 mm model) so even sharp tips bond solidly
-    const embed = 0.025 * R;
-    const solid = buildSocleSolid(topRadius, height, 48);
+    const topRadius =
+      typeof socle?.diameter === 'number' && socle.diameter > 0
+        ? (socle.diameter / 2) * R
+        : Math.max(poseData.contactRadius + 0.16 * R, 0.45 * R);
+    const height =
+      typeof socle?.thickness === 'number' && socle.thickness > 0
+        ? socle.thickness * R
+        : 0.11 * R;
+    const color = socle?.color || '#334155';
+    // Slight embed (~2.5% of radius, capped at 45% of socle thickness) so even sharp tips bond solidly
+    const embed = Math.min(0.025 * R, height * 0.45);
+    const solid = buildSocleSolid(topRadius, height, 48, color);
     return {
       solid,
       polyLiftY: height - embed,

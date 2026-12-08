@@ -1,0 +1,318 @@
+#!/usr/bin/env python3
+"""
+Polyhedra Studio — Blender (.blend) scene generator & AMD HIP GPU renderer.
+Works both via `python scripts/export_blend.py ...` (e.g. conda cad-env with bpy)
+and via `blender --background --python scripts/export_blend.py -- ...`.
+"""
+
+import argparse
+import json
+import math
+import os
+import sys
+import time
+
+import bpy
+from mathutils import Vector
+
+
+def parse_cli_args():
+    argv = sys.argv
+    if "--" in argv:
+        argv = argv[argv.index("--") + 1 :]
+    else:
+        argv = argv[1:]
+
+    p = argparse.ArgumentParser(description="Build a .blend scene from a Hedra GLB export")
+    p.add_argument("--glb", required=True, help="Input GLB path")
+    p.add_argument("--out", default=None, help="Output .blend path")
+    p.add_argument("--render", default=None, help="Optional PNG render output path")
+    p.add_argument("--meta", default=None, help="Optional JSON metadata (camera, diameterMM, theme)")
+    p.add_argument("--samples", type=int, default=32, help="Cycles render samples")
+    p.add_argument("--width", type=int, default=1024, help="Render width in px")
+    p.add_argument("--height", type=int, default=1024, help="Render height in px")
+    p.add_argument("--engine", default="cycles", choices=["cycles", "eevee"], help="Render engine")
+    p.add_argument("--device", default="auto", choices=["auto", "hip", "cpu"], help="Cycles compute device")
+    return p.parse_args(argv)
+
+
+def three_to_blender(v):
+    """Convert Three.js Y-up (x, y, z) to Blender Z-up (x, -z, y)."""
+    return Vector((float(v[0]), -float(v[2]), float(v[1])))
+
+
+def hex_to_linear_rgb(hex_str, fallback=(1.0, 1.0, 1.0)):
+    if not hex_str or not isinstance(hex_str, str):
+        return fallback
+    h = hex_str.strip().lstrip("#")
+    if len(h) == 3:
+        h = "".join(c * 2 for c in h)
+    if len(h) != 6:
+        return fallback
+    try:
+        srgb = [int(h[i : i + 2], 16) / 255.0 for i in (0, 2, 4)]
+        return tuple(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in srgb)
+    except ValueError:
+        return fallback
+
+
+def spherical_to_three(az_deg, el_deg, dist):
+    az = math.radians(az_deg)
+    el = math.radians(el_deg)
+    cos_el = math.cos(el)
+    return [dist * cos_el * math.sin(az), dist * math.sin(el), dist * cos_el * math.cos(az)]
+
+
+def look_at(obj, target_vec):
+    direction = target_vec - obj.location
+    rot_quat = direction.to_track_quat("-Z", "Y")
+    obj.rotation_euler = rot_quat.to_euler()
+
+
+def configure_cycles_gpu(scene, requested_device="auto"):
+    """Enable AMD HIP GPU acceleration in Cycles when available, with safe CPU fallback."""
+    scene.render.engine = "CYCLES"
+    scene.cycles.samples = max(4, scene.cycles.samples)
+    scene.cycles.use_adaptive_sampling = True
+    scene.cycles.use_denoising = True
+    try:
+        scene.cycles.denoiser = "OPENIMAGEDENOISE"
+    except Exception:
+        pass
+
+    active_devices = []
+    used_backend = "CPU"
+
+    if requested_device in ("auto", "hip"):
+        try:
+            prefs = bpy.context.preferences.addons["cycles"].preferences
+            prefs.compute_device_type = "HIP"
+            prefs.get_devices()
+            hip_all = [d for d in prefs.devices if d.type == "HIP"]
+            # Prefer discrete GPU (exclude integrated CPU/APU graphics like "Ryzen ... Processor")
+            discrete = [
+                d
+                for d in hip_all
+                if not any(tok in d.name.lower() for tok in ("ryzen", "processor", "cpu", "apu"))
+            ]
+            chosen = discrete if discrete else hip_all
+            hip_gpus = []
+            for dev in prefs.devices:
+                if dev in chosen:
+                    dev.use = True
+                    hip_gpus.append(dev.name)
+                else:
+                    dev.use = False
+            if hip_gpus:
+                scene.cycles.device = "GPU"
+                try:
+                    scene.cycles.denoising_use_gpu = True
+                except Exception:
+                    pass
+                active_devices = hip_gpus
+                used_backend = "HIP"
+            else:
+                scene.cycles.device = "CPU"
+        except Exception:
+            scene.cycles.device = "CPU"
+    else:
+        scene.cycles.device = "CPU"
+
+    return used_backend, active_devices
+
+
+def main():
+    t0 = time.perf_counter()
+    args = parse_cli_args()
+
+    meta = {}
+    if args.meta and os.path.exists(args.meta):
+        with open(args.meta, "r", encoding="utf-8") as f:
+            meta = json.load(f)
+
+    diameter_mm = float(meta.get("diameterMM", 80.0))
+    radius_m = (diameter_mm / 2.0) / 1000.0
+    scale_factor = float(meta.get("scaleFactor", radius_m))
+    theme = meta.get("theme", "dark")
+
+    # Start from a completely clean empty scene
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+
+    # Import GLB geometry & materials
+    bpy.ops.import_scene.gltf(filepath=os.path.abspath(args.glb))
+    bpy.context.view_layer.update()
+
+    # Compute exact world-space bounding box of imported meshes (works for free, resting+socle, hanging+ring)
+    min_co = Vector((float("inf"), float("inf"), float("inf")))
+    max_co = Vector((float("-inf"), float("-inf"), float("-inf")))
+    has_mesh = False
+    for obj in bpy.data.objects:
+        if obj.type != "MESH":
+            continue
+        has_mesh = True
+        for corner in obj.bound_box:
+            wc = obj.matrix_world @ Vector(corner)
+            min_co.x = min(min_co.x, wc.x)
+            min_co.y = min(min_co.y, wc.y)
+            min_co.z = min(min_co.z, wc.z)
+            max_co.x = max(max_co.x, wc.x)
+            max_co.y = max(max_co.y, wc.y)
+            max_co.z = max(max_co.z, wc.z)
+
+    mesh_center = (min_co + max_co) * 0.5 if has_mesh else Vector((0.0, 0.0, 0.0))
+    mesh_radius = max(0.005, (max_co - min_co).length * 0.5) if has_mesh else radius_m
+
+    # Replace imported glTF lights with 2 soft studio AREA lights;
+    # keep imported StudioCamera if no explicit camera override was passed via --meta.
+    imported_cams = [o for o in bpy.data.objects if o.type == "CAMERA"]
+    for obj in list(bpy.data.objects):
+        if obj.type == "LIGHT":
+            bpy.data.objects.remove(obj, do_unlink=True)
+
+    cam_meta = meta.get("camera")
+    if imported_cams and not cam_meta:
+        cam_obj = imported_cams[0]
+        for extra in imported_cams[1:]:
+            bpy.data.objects.remove(extra, do_unlink=True)
+        cam_obj.data.sensor_fit = "VERTICAL"
+        cam_obj.data.clip_start = max(0.0005, mesh_radius * 0.02)
+        cam_obj.data.clip_end = max(10.0, mesh_radius * 200.0)
+        scene.camera = cam_obj
+        target_bl = mesh_center
+    else:
+        for extra in imported_cams:
+            bpy.data.objects.remove(extra, do_unlink=True)
+        cam_meta = cam_meta or {}
+        cam_pos_three = cam_meta.get("position", [2.4, 1.9, 2.8])
+        cam_tgt_three = cam_meta.get("target")
+        fov_deg = float(cam_meta.get("fov", 42.0))
+
+        cam_data = bpy.data.cameras.new("StudioCamera")
+        cam_data.type = "PERSP"
+        cam_data.sensor_fit = "VERTICAL"
+        cam_data.sensor_height = 24.0
+        cam_data.angle_y = math.radians(fov_deg)
+        cam_data.clip_start = max(0.0005, mesh_radius * 0.02)
+        cam_data.clip_end = max(10.0, mesh_radius * 200.0)
+
+        cam_obj = bpy.data.objects.new("StudioCamera", cam_data)
+        scene.collection.objects.link(cam_obj)
+        if cam_tgt_three is not None:
+            target_bl = three_to_blender(cam_tgt_three) * scale_factor
+            cam_obj.location = three_to_blender(cam_pos_three) * scale_factor
+        else:
+            target_bl = mesh_center
+            cam_obj.location = mesh_center + three_to_blender(cam_pos_three) * scale_factor
+        look_at(cam_obj, target_bl)
+        scene.camera = cam_obj
+
+    # --- 2. Two calibrated studio AREA lights (Key warm + Fill cool) ---
+    # Power scales with distance^2 so exposure stays consistent across any STL::size
+    def add_area_light(name, pos_three, color_rgb, base_energy_at_1m, size_mult):
+        ld = bpy.data.lights.new(name=name, type="AREA")
+        ld.shape = "RECTANGLE"
+        ld.size = mesh_radius * size_mult
+        ld.size_y = mesh_radius * size_mult * 0.75
+        ld.color = color_rgb
+        loc = target_bl + three_to_blender(pos_three) * mesh_radius
+        dist = max(0.01, (loc - target_bl).length)
+        ld.energy = base_energy_at_1m * (dist * dist)
+        lo = bpy.data.objects.new(name=name, object_data=ld)
+        scene.collection.objects.link(lo)
+        lo.location = loc
+        look_at(lo, target_bl)
+        return lo
+
+    lg = meta.get("lights") or {}
+    key_pos = (
+        spherical_to_three(lg.get("keyAzimuth", 38.0), lg.get("keyElevation", 43.0), 8.8)
+        if ("keyAzimuth" in lg or "keyElevation" in lg)
+        else [4.0, 6.0, 5.0]
+    )
+    fill_pos = (
+        spherical_to_three(lg.get("fillAzimuth", -121.0), lg.get("fillElevation", 20.0), 6.2)
+        if ("fillAzimuth" in lg or "fillElevation" in lg)
+        else [-5.0, 2.5, -3.0]
+    )
+    key_col = hex_to_linear_rgb(lg.get("keyColor"), (1.0, 0.97, 0.92))
+    fill_col = hex_to_linear_rgb(lg.get("fillColor"), (0.72, 0.86, 1.0))
+    key_energy = 18.0 * (float(lg["keyIntensity"]) / 2.4) if "keyIntensity" in lg else 18.0
+    fill_energy = 8.5 * (float(lg["fillIntensity"]) / 1.1) if "fillIntensity" in lg else 8.5
+
+    add_area_light("KeyLight", key_pos, key_col, key_energy, 2.8)
+    add_area_light("FillLight", fill_pos, fill_col, fill_energy, 3.6)
+
+    # --- 3. Clean studio world background ---
+    world = bpy.data.worlds.new("StudioWorld")
+    scene.world = world
+    world.use_nodes = True
+    bg = world.node_tree.nodes.get("Background")
+    if bg:
+        if theme == "light":
+            bg.inputs[0].default_value = (0.76, 0.82, 0.90, 1.0)
+            bg.inputs[1].default_value = 0.55
+        else:
+            bg.inputs[0].default_value = (0.04, 0.06, 0.11, 1.0)
+            bg.inputs[1].default_value = 0.40
+
+    # --- 4. Render & color management settings ---
+    scene.render.resolution_x = args.width
+    scene.render.resolution_y = args.height
+    scene.render.resolution_percentage = 100
+    scene.render.image_settings.file_format = "PNG"
+    try:
+        scene.view_settings.view_transform = "AgX"
+    except Exception:
+        scene.view_settings.view_transform = "Filmic"
+
+    used_backend = "EEVEE"
+    active_devices = []
+    if args.engine == "cycles":
+        scene.cycles.samples = args.samples
+        used_backend, active_devices = configure_cycles_gpu(scene, args.device)
+    else:
+        for eng in ("BLENDER_EEVEE_NEXT", "BLENDER_EEVEE"):
+            try:
+                scene.render.engine = eng
+                break
+            except Exception:
+                continue
+
+    # --- 5. Save .blend ---
+    out_blend = None
+    if args.out:
+        out_blend = os.path.abspath(args.out)
+        os.makedirs(os.path.dirname(out_blend), exist_ok=True)
+        bpy.ops.wm.save_as_mainfile(filepath=out_blend)
+
+    # --- 6. Optional PNG render ---
+    out_render = None
+    if args.render:
+        out_render = os.path.abspath(args.render)
+        os.makedirs(os.path.dirname(out_render), exist_ok=True)
+        scene.render.filepath = out_render
+        bpy.ops.render.render(write_still=True)
+
+    mesh_count = sum(1 for o in bpy.data.objects if o.type == "MESH")
+    light_count = sum(1 for o in bpy.data.objects if o.type == "LIGHT")
+    cam_count = sum(1 for o in bpy.data.objects if o.type == "CAMERA")
+
+    result = {
+        "ok": True,
+        "blenderVersion": bpy.app.version_string,
+        "engine": scene.render.engine,
+        "backend": used_backend,
+        "gpuDevices": active_devices,
+        "meshes": mesh_count,
+        "lights": light_count,
+        "cameras": cam_count,
+        "blendPath": out_blend,
+        "renderPath": out_render,
+        "elapsedMs": round((time.perf_counter() - t0) * 1000),
+    }
+    print("BLEND_RESULT:" + json.dumps(result))
+
+
+if __name__ == "__main__":
+    main()

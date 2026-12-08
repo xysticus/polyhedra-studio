@@ -2,10 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import * as THREE from 'three';
 import { getBuiltinPolyhedra, getBuiltinCatalog } from '../src/builtinPolyhedra.js';
 import { summarizePolyhedron, buildPolyhedronMesh } from '../src/polyEngine.js';
 import { parseDSL } from '../src/dsl.js';
-import { DATA_DIR, assertMeshDataValid } from './helpers.js';
+import { PolyViewer } from '../src/viewer.js';
+import { DATA_DIR, loadPoly, assertMeshDataValid } from './helpers.js';
 
 /**
  * Parse a PNG buffer's IHDR chunk to validate magic header, dimensions, and bit depth.
@@ -61,4 +63,49 @@ test('9.3 Visual regression PNG verification (live WebGL viewport if open, else 
   assert.equal(ihdr.width, 2);
   assert.equal(ihdr.height, 2);
   assert.equal(ihdr.bitDepth, 8);
+});
+
+test('9.4 Regression: open shell with engrave solids renders shell faces DoubleSide and closed solids FrontSide', () => {
+  const makeMockViewer = () => ({
+    modelGroup: new THREE.Group(),
+    smoothOverride: null,
+    faceMode: 'flat',
+    focusRuleKey: null,
+    _addMeshOverlays() {},
+    _applyFocusVisuals() {},
+  });
+
+  // Open Rhombicuboctahedron (only face(4) defined -> 8 triangles open) + engrave relief solids
+  const openProg = parseDSL(`
+    POLYHEDRA::base = Rhombicuboctahedron
+    face(4) {
+      color(#1e3a5f)
+      engrave(motif: star, mode: relief, depth: 0.045, scale: 0.78, color: #fbbf24)
+    }
+  `);
+  const openMeshData = buildPolyhedronMesh(loadPoly('Rhombicuboctahedron'), openProg);
+  assert.equal(openMeshData.isOpen, true);
+  assert.ok(openMeshData.solids.length > 0);
+
+  const vOpen = makeMockViewer();
+  PolyViewer.prototype.setModel.call(vOpen, openMeshData, openProg);
+  const openMeshes = vOpen.modelGroup.children.filter((c) => c.isMesh);
+  const shellMesh = openMeshes.find((m) => m.material.color.getHexString() === '1e3a5f');
+  const starMesh = openMeshes.find((m) => m.material.color.getHexString() === 'fbbf24');
+  assert.ok(shellMesh, 'Shell mesh (#1e3a5f) must exist');
+  assert.ok(starMesh, 'Engrave star mesh (#fbbf24) must exist');
+  assert.equal(shellMesh.material.side, THREE.DoubleSide, 'Open shell faces must be DoubleSide');
+  assert.equal(starMesh.material.side, THREE.FrontSide, 'Closed engrave solids stay FrontSide');
+
+  // Closed Cube stays FrontSide
+  const closedProg = parseDSL(`
+    POLYHEDRA::base = Cube
+    face(4) { color(#1e3a5f) }
+  `);
+  const closedMeshData = buildPolyhedronMesh(loadPoly('Cube'), closedProg);
+  assert.equal(closedMeshData.isOpen, false);
+  const vClosed = makeMockViewer();
+  PolyViewer.prototype.setModel.call(vClosed, closedMeshData, closedProg);
+  const closedMesh = vClosed.modelGroup.children.find((c) => c.isMesh);
+  assert.equal(closedMesh.material.side, THREE.FrontSide, 'Closed polyhedron shell stays FrontSide');
 });

@@ -10,7 +10,9 @@
  */
 
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
@@ -22,6 +24,7 @@ import { buildPolyhedronMesh, triangulateFaces } from '../src/polyEngine.js';
 import { buildWatertightManifold } from '../src/manifoldBuilder.js';
 import { computePose, buildPoseAccessory } from '../src/poseSolver.js';
 import { parseMcCooey } from '../src/mccooey.js';
+import { buildGLBExportScene } from '../src/exporters.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -236,7 +239,7 @@ function buildExportGroup(meshData, program, { smooth = false, poseData = null, 
     polyGroup.position.y += acc.polyLiftY || 0;
     root.add(polyGroup);
     if (acc.solid) {
-      addPart(root, acc.solid.vertices, acc.solid.faces, '#94a3b8', 'pose_accessory');
+      addPart(root, acc.solid.vertices, acc.solid.faces, acc.solid.faces?.[0]?.color || '#334155', 'pose_accessory');
     }
   } else {
     root.add(polyGroup);
@@ -245,22 +248,147 @@ function buildExportGroup(meshData, program, { smooth = false, poseData = null, 
   return { group: root, referenceMaxRadius: maxR || 1 };
 }
 
-function encodeGroupToGLBBuffer(group, { diameterMM = 80, referenceMaxRadius = 1 } = {}) {
+function encodeGroupToGLBBuffer(group, { diameterMM = 80, referenceMaxRadius = 1, cameraState = null, lights = null } = {}) {
   const cloned = group.clone(true);
-  const targetRadiusMeters = diameterMM / 2 / 1000;
-  const scaleFactor = referenceMaxRadius > 1e-6 ? targetRadiusMeters / referenceMaxRadius : targetRadiusMeters;
-  cloned.scale.multiplyScalar(scaleFactor);
-  cloned.updateMatrixWorld(true);
+  const { exportScene } = buildGLBExportScene(cloned, { diameterMM, referenceMaxRadius, cameraState, lights });
 
   return new Promise((resolve, reject) => {
     const exporter = new GLTFExporter();
     exporter.parse(
-      cloned,
+      exportScene,
       (result) => resolve(Buffer.from(result)),
       (err) => reject(err),
       { binary: true }
     );
   });
+}
+
+function buildCameraStateFromCLI(values, programCamera = {}, targetY = 0) {
+  const fov = values.fov !== undefined ? Number(values.fov) : (programCamera.fov ?? 42);
+  const w = values.width ? Number(values.width) : 1024;
+  const h = values.height ? Number(values.height) : 1024;
+  const aspect = w > 0 && h > 0 ? w / h : 1;
+
+  const hasSpherical =
+    values.azimuth !== undefined ||
+    values.elevation !== undefined ||
+    values.distance !== undefined ||
+    programCamera.azimuth !== undefined ||
+    programCamera.elevation !== undefined ||
+    programCamera.distance !== undefined;
+
+  if (hasSpherical) {
+    const azDeg = values.azimuth !== undefined ? Number(values.azimuth) : (programCamera.azimuth ?? 35);
+    const elDeg = values.elevation !== undefined ? Number(values.elevation) : (programCamera.elevation ?? 28);
+    const dist = values.distance !== undefined ? Number(values.distance) : (programCamera.distance ?? 4.1);
+    const az = (azDeg * Math.PI) / 180;
+    const el = (Math.max(-85, Math.min(85, elDeg)) * Math.PI) / 180;
+    const cosEl = Math.cos(el);
+    return {
+      position: [dist * cosEl * Math.sin(az), targetY + dist * Math.sin(el), dist * cosEl * Math.cos(az)],
+      target: [0, targetY, 0],
+      fov,
+      aspect,
+    };
+  }
+  return {
+    position: [2.4, targetY + 1.9, 2.8],
+    target: [0, targetY, 0],
+    fov,
+    aspect,
+  };
+}
+
+function resolveBlenderRunner(explicitCmd = null) {
+  const custom = explicitCmd || process.env.HEDRA_BLENDER;
+  if (custom) {
+    const isPy = /python/i.test(path.basename(custom));
+    return { bin: custom, mode: isPy ? 'python' : 'blender' };
+  }
+
+  // 1. Check cad-env / active conda python with bpy
+  const home = os.homedir();
+  const pyCandidates = [
+    process.env.CONDA_PREFIX ? path.join(process.env.CONDA_PREFIX, 'bin', 'python') : null,
+    path.join(home, 'miniforge3', 'envs', 'cad-env', 'bin', 'python'),
+    path.join(home, 'miniconda3', 'envs', 'cad-env', 'bin', 'python'),
+    path.join(home, 'anaconda3', 'envs', 'cad-env', 'bin', 'python'),
+  ].filter(Boolean);
+
+  for (const py of pyCandidates) {
+    if (fs.existsSync(py)) {
+      const check = spawnSync(py, ['-c', 'import bpy'], { stdio: 'ignore', timeout: 5000 });
+      if (check.status === 0) return { bin: py, mode: 'python' };
+    }
+  }
+
+  // 2. Check /opt/blender-*/blender (newest first)
+  if (fs.existsSync('/opt')) {
+    const optDirs = fs
+      .readdirSync('/opt')
+      .filter((d) => d.toLowerCase().startsWith('blender'))
+      .sort()
+      .reverse();
+    for (const d of optDirs) {
+      const b = path.join('/opt', d, 'blender');
+      if (fs.existsSync(b)) return { bin: b, mode: 'blender' };
+    }
+  }
+
+  // 3. Fallback to `blender` in PATH
+  const which = spawnSync('which', ['blender'], { encoding: 'utf8', timeout: 3000 });
+  if (which.status === 0 && which.stdout.trim()) {
+    return { bin: which.stdout.trim(), mode: 'blender' };
+  }
+
+  throw new Error(
+    'Blender ou Python bpy introuvable. Installe Blender ou précise --blender <chemin> / HEDRA_BLENDER.'
+  );
+}
+
+function runBlenderExport({ glbBuffer, outBlendPath, outRenderPath, meta, values }) {
+  const runner = resolveBlenderRunner(values.blender || null);
+  const scriptPath = path.join(ROOT_DIR, 'scripts', 'export_blend.py');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hedra-blend-'));
+
+  try {
+    const tmpGlb = path.join(tmpDir, 'scene.glb');
+    const tmpMeta = path.join(tmpDir, 'meta.json');
+    fs.writeFileSync(tmpGlb, glbBuffer);
+    fs.writeFileSync(tmpMeta, JSON.stringify(meta, null, 2), 'utf8');
+
+    const scriptArgs = [
+      '--glb', tmpGlb,
+      '--meta', tmpMeta,
+      '--samples', String(values.samples || 32),
+      '--width', String(values.width || 1024),
+      '--height', String(values.height || 1024),
+      '--engine', values.engine || 'cycles',
+      '--device', values.device || 'auto',
+    ];
+    if (outBlendPath) scriptArgs.push('--out', outBlendPath);
+    if (outRenderPath) scriptArgs.push('--render', outRenderPath);
+
+    const cmdArgs =
+      runner.mode === 'python'
+        ? [scriptPath, ...scriptArgs]
+        : ['--background', '--factory-startup', '--python', scriptPath, '--', ...scriptArgs];
+
+    const res = spawnSync(runner.bin, cmdArgs, {
+      cwd: ROOT_DIR,
+      encoding: 'utf8',
+      timeout: 300_000,
+    });
+
+    if (res.status !== 0) {
+      throw new Error(`Échec Blender (${runner.bin}) :\n${res.stderr || res.stdout}`);
+    }
+
+    const match = (res.stdout || '').match(/^BLEND_RESULT:(.+)$/m);
+    return match ? JSON.parse(match[1]) : { ok: true, runner: runner.bin };
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 }
 
 function encodeGroupToOBJString(group, { diameterMM = 80, referenceMaxRadius = 1 } = {}) {
@@ -360,12 +488,27 @@ Options communes (check / build) :
   --json               Sortie structurée JSON
 
 Options de sortie (build) :
-  -o, --output <path>  Fichier de sortie (.stl, .glb, .obj ou .hedra)
+  -o, --output <path>  Fichier de sortie (.stl, .glb, .obj, .blend ou .hedra)
   --out-dir <dir>      Dossier de sortie pour export multi-formats
   --stl                Génère <nom>.stl (Manifold-3D étanche)
-  --glb                Génère <nom>.glb (glTF 2.0 binaire)
+  --glb                Génère <nom>.glb (glTF 2.0 + caméra + 2 lumières)
   --obj                Génère <nom>.obj (Wavefront OBJ + couleurs sRGB)
+  --blend              Génère <nom>.blend (scène Blender + caméra + 2 lumières + Cycles HIP)
   --hedra              Génère <nom>.hedra (normalisé)
+  --render <out.png>   Calcule un rendu PNG via Blender (GPU AMD HIP par défaut)
+
+Options caméra & rendu Blender :
+  --azimuth <deg>      Angle horizontal caméra (défaut : vue 3/4)
+  --elevation <deg>    Angle vertical caméra (défaut : 28°)
+  --distance <n>       Distance caméra (défaut : 4.1)
+  --fov <deg>          Champ de vision vertical (défaut : 42°)
+  --samples <n>        Échantillons Cycles (défaut : 32)
+  --width <px>         Largeur du rendu (défaut : 1024)
+  --height <px>        Hauteur du rendu (défaut : 1024)
+  --engine <e>         cycles | eevee (défaut : cycles)
+  --device <d>         auto | hip | cpu (défaut : auto → AMD HIP si dispo)
+  --theme <t>          dark | light (fond du monde Blender)
+  --blender <path>     Chemin explicite vers blender ou python (bpy)
 
 Options générales :
   -w, --write          Écrase le fichier en place (hedra fmt)
@@ -392,7 +535,20 @@ async function main() {
       stl: { type: 'boolean', default: false },
       glb: { type: 'boolean', default: false },
       obj: { type: 'boolean', default: false },
+      blend: { type: 'boolean', default: false },
       hedra: { type: 'boolean', default: false },
+      render: { type: 'string' },
+      azimuth: { type: 'string' },
+      elevation: { type: 'string' },
+      distance: { type: 'string' },
+      fov: { type: 'string' },
+      samples: { type: 'string' },
+      width: { type: 'string', default: '1024' },
+      height: { type: 'string', default: '1024' },
+      engine: { type: 'string', default: 'cycles' },
+      device: { type: 'string', default: 'auto' },
+      theme: { type: 'string', default: 'dark' },
+      blender: { type: 'string' },
       write: { type: 'boolean', short: 'w', default: false },
       json: { type: 'boolean', default: false },
       category: { type: 'string' },
@@ -476,7 +632,11 @@ async function main() {
     }
 
     const poseData = poseMode !== 'free' ? computePose(meshData, program, poseMode) : null;
-    const poseOptions = { withSocle: Boolean(values.socle), withRing: Boolean(values.ring) };
+    const poseOptions = {
+      withSocle: Boolean(values.socle),
+      withRing: Boolean(values.ring),
+      socle: program.socle || null,
+    };
     const smooth = Boolean(values.smooth || program.blender?.smooth || program.smooth);
 
     if (cmd === 'check') {
@@ -519,8 +679,8 @@ async function main() {
     const targets = [];
     if (values.output) {
       const ext = path.extname(values.output).toLowerCase().slice(1);
-      if (!['stl', 'glb', 'obj', 'hedra'].includes(ext)) {
-        throw new Error(`Extension de sortie non supportée : ".${ext}" (attendu .stl, .glb, .obj ou .hedra)`);
+      if (!['stl', 'glb', 'obj', 'blend', 'hedra'].includes(ext)) {
+        throw new Error(`Extension de sortie non supportée : ".${ext}" (attendu .stl, .glb, .obj, .blend ou .hedra)`);
       }
       targets.push({ format: ext, outPath: path.resolve(values.output) });
     }
@@ -532,19 +692,43 @@ async function main() {
         : program.base;
     const poseSuffix = poseMode === 'resting' ? '_pose' : poseMode === 'hanging' ? '_suspendu' : '';
 
-    for (const fmt of ['stl', 'glb', 'obj', 'hedra']) {
+    for (const fmt of ['stl', 'glb', 'obj', 'blend', 'hedra']) {
       if (values[fmt]) {
         targets.push({ format: fmt, outPath: path.join(outDir, `${stem}${poseSuffix}.${fmt}`) });
       }
     }
 
-    if (targets.length === 0) {
-      throw new Error('Précise une sortie via -o <fichier.stl|.glb|.obj|.hedra> ou --stl / --glb / --obj / --hedra.');
+    const renderOutPath = values.render ? path.resolve(values.render) : null;
+    if (targets.length === 0 && !renderOutPath) {
+      throw new Error('Précise une sortie via -o <fichier.stl|.glb|.obj|.blend|.hedra>, --render <out.png> ou --stl/--glb/--obj/--blend.');
     }
 
     let cachedManifold = null;
     let cachedExportGroup = null;
+    let cachedGlbBuf = null;
+    const poseTargetY =
+      poseData && poseMode === 'resting'
+        ? (poseData.position?.y || 0) + (buildPoseAccessory(poseData, poseOptions).polyLiftY || 0)
+        : 0;
+    const cameraState = buildCameraStateFromCLI(values, program.camera || {}, poseTargetY);
+    const effectiveSamples = values.samples ? Number(values.samples) : (program.blender?.samples ?? 32);
     const written = [];
+    let blendTargetPath = null;
+
+    const ensureGlbBuffer = async () => {
+      if (!cachedExportGroup) {
+        cachedExportGroup = buildExportGroup(meshData, program, { smooth, poseData, poseOptions });
+      }
+      if (!cachedGlbBuf) {
+        cachedGlbBuf = await encodeGroupToGLBBuffer(cachedExportGroup.group, {
+          diameterMM,
+          referenceMaxRadius: cachedExportGroup.referenceMaxRadius,
+          cameraState,
+          lights: program.lights,
+        });
+      }
+      return cachedGlbBuf;
+    };
 
     for (const target of targets) {
       fs.mkdirSync(path.dirname(target.outPath), { recursive: true });
@@ -565,25 +749,22 @@ async function main() {
           numTriangles: cachedManifold.numTri,
           isManifold: cachedManifold.isManifold,
         });
-      } else if (target.format === 'glb' || target.format === 'obj') {
+      } else if (target.format === 'glb') {
+        const buf = await ensureGlbBuffer();
+        fs.writeFileSync(target.outPath, buf);
+        written.push({ format: 'glb', path: target.outPath, bytes: buf.byteLength });
+      } else if (target.format === 'obj') {
         if (!cachedExportGroup) {
           cachedExportGroup = buildExportGroup(meshData, program, { smooth, poseData, poseOptions });
         }
-        if (target.format === 'glb') {
-          const buf = await encodeGroupToGLBBuffer(cachedExportGroup.group, {
-            diameterMM,
-            referenceMaxRadius: cachedExportGroup.referenceMaxRadius,
-          });
-          fs.writeFileSync(target.outPath, buf);
-          written.push({ format: 'glb', path: target.outPath, bytes: buf.byteLength });
-        } else {
-          const text = encodeGroupToOBJString(cachedExportGroup.group, {
-            diameterMM,
-            referenceMaxRadius: cachedExportGroup.referenceMaxRadius,
-          });
-          fs.writeFileSync(target.outPath, text, 'utf8');
-          written.push({ format: 'obj', path: target.outPath, bytes: Buffer.byteLength(text, 'utf8') });
-        }
+        const text = encodeGroupToOBJString(cachedExportGroup.group, {
+          diameterMM,
+          referenceMaxRadius: cachedExportGroup.referenceMaxRadius,
+        });
+        fs.writeFileSync(target.outPath, text, 'utf8');
+        written.push({ format: 'obj', path: target.outPath, bytes: Buffer.byteLength(text, 'utf8') });
+      } else if (target.format === 'blend') {
+        blendTargetPath = target.outPath;
       } else if (target.format === 'hedra') {
         const text = serializeProgramToDSL(program) + '\n';
         fs.writeFileSync(target.outPath, text, 'utf8');
@@ -591,12 +772,62 @@ async function main() {
       }
     }
 
+    let blenderReport = null;
+    if (blendTargetPath || renderOutPath) {
+      const glbBuf = await ensureGlbBuffer();
+      const targetRadiusMeters = diameterMM / 2 / 1000;
+      const scaleFactor =
+        cachedExportGroup.referenceMaxRadius > 1e-6
+          ? targetRadiusMeters / cachedExportGroup.referenceMaxRadius
+          : targetRadiusMeters;
+      blenderReport = runBlenderExport({
+        glbBuffer: glbBuf,
+        outBlendPath: blendTargetPath,
+        outRenderPath: renderOutPath,
+        meta: {
+          diameterMM,
+          scaleFactor,
+          theme: values.theme || 'dark',
+          camera: cameraState,
+          lights: program.lights || {},
+        },
+        values: { ...values, samples: String(effectiveSamples) },
+      });
+      if (blendTargetPath && fs.existsSync(blendTargetPath)) {
+        written.push({
+          format: 'blend',
+          path: blendTargetPath,
+          bytes: fs.statSync(blendTargetPath).size,
+          blenderVersion: blenderReport.blenderVersion,
+        });
+      }
+      if (renderOutPath && fs.existsSync(renderOutPath)) {
+        written.push({
+          format: 'png',
+          path: renderOutPath,
+          bytes: fs.statSync(renderOutPath).size,
+          backend: blenderReport.backend,
+          gpuDevices: blenderReport.gpuDevices,
+        });
+      }
+    }
+
     const elapsedMs = Math.round(performance.now() - t0);
     if (values.json) {
-      console.log(JSON.stringify({ ok: true, base: program.base, diameterMM, pose: poseMode, written, elapsedMs }, null, 2));
+      console.log(
+        JSON.stringify(
+          { ok: true, base: program.base, diameterMM, pose: poseMode, written, blender: blenderReport, elapsedMs },
+          null,
+          2
+        )
+      );
     } else {
       for (const w of written) {
-        console.log(`✓ [${w.format.toUpperCase()}] ${w.path} (${(w.bytes / 1024).toFixed(1)} Ko)`);
+        const extra =
+          w.format === 'png' && w.backend
+            ? ` · ${w.backend}${w.gpuDevices?.length ? ` (${w.gpuDevices.join(', ')})` : ''}`
+            : '';
+        console.log(`✓ [${w.format.toUpperCase()}] ${w.path} (${(w.bytes / 1024).toFixed(1)} Ko${extra})`);
       }
       console.log(`Terminé en ${elapsedMs} ms.`);
     }

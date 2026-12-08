@@ -185,6 +185,7 @@ function getPoseOptions() {
   return {
     withSocle: Boolean(poseSocleCheck.checked),
     withRing: Boolean(poseRingCheck.checked),
+    socle: currentProgram?.socle || null,
   };
 }
 
@@ -508,6 +509,7 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
       viewer.setSmooth(null);
     }
     viewer.setModel(meshData, program);
+    viewer.applyStudioDirectives(program);
 
     currentMeshData = meshData;
     currentProgram = program;
@@ -729,13 +731,21 @@ btnPoseRecalc.addEventListener('click', () => {
   if (poseMode !== 'free') runPoseCalculation(poseMode);
 });
 poseSocleCheck.addEventListener('change', () => {
-  if (activePoseData && poseMode === 'resting' && !poseStale) {
-    viewer.setPose(activePoseData, getPoseOptions());
+  if (poseMode === 'resting') {
+    if (activePoseData && !poseStale) {
+      viewer.setPose(activePoseData, getPoseOptions());
+    } else {
+      runPoseCalculation('resting');
+    }
   }
 });
 poseRingCheck.addEventListener('change', () => {
-  if (activePoseData && poseMode === 'hanging' && !poseStale) {
-    viewer.setPose(activePoseData, getPoseOptions());
+  if (poseMode === 'hanging') {
+    if (activePoseData && !poseStale) {
+      viewer.setPose(activePoseData, getPoseOptions());
+    } else {
+      runPoseCalculation('hanging');
+    }
   }
 });
 
@@ -787,6 +797,8 @@ btnGLB.addEventListener('click', async () => {
     await exportGroupToGLB(viewer.getExportGroup(), `${currentProgram.base}${suffix}.glb`, {
       diameterMM,
       referenceMaxRadius: viewer.getExportScaleRadius(),
+      cameraState: viewer.getCameraState(),
+      lights: currentProgram?.lights,
     });
     setStatus(`Exporté ${currentProgram.base}${suffix}.glb (Ø ${diameterMM} mm, matériaux conservés pour Blender)`);
   } catch (err) {
@@ -855,6 +867,7 @@ async function init() {
     cleanCodeSnapshot = PRESETS[0].code;
   }
   updateDocTitle();
+  updatePoseUI();
   setCodeDrawerOpen(codeDrawerOpen);
   await rebuild();
   viewer.resize();
@@ -865,6 +878,7 @@ async function init() {
       base: currentProgram?.base || null,
       dual: Boolean(currentProgram?.dual),
       poseMode,
+      camera: viewer.getCameraState(),
       code: codeEditor.value,
       summary: currentSummary
         ? {

@@ -309,7 +309,10 @@ export function parseDSL(source) {
     hideVertices: false,
     smooth: false,
     stl: { size: null },
-    blender: { smooth: false },
+    blender: { smooth: false, samples: null },
+    camera: {},
+    lights: {},
+    socle: {},
     faceRules: [],
     edgeRules: [],
     vertexRules: [],
@@ -388,6 +391,42 @@ export function parseDSL(source) {
         if (key === 'smooth') {
           program.blender.smooth = boolVal;
           program.smooth = boolVal;
+        } else if (key === 'samples') {
+          const num = Math.round(parseFloat(rawVal));
+          if (!Number.isNaN(num) && num >= 1) program.blender.samples = num;
+        }
+      } else if (ns === 'CAMERA') {
+        const num = parseFloat(rawVal);
+        if (!Number.isNaN(num)) {
+          if (key === 'azimuth') program.camera.azimuth = num;
+          else if (key === 'elevation') program.camera.elevation = clampVal(num, -85, 85);
+          else if (key === 'distance' && num > 0.2) program.camera.distance = num;
+          else if (key === 'fov' && num >= 10 && num <= 120) program.camera.fov = num;
+        }
+      } else if (ns === 'LIGHT') {
+        if (key === 'key_color') program.lights.keyColor = rawVal;
+        else if (key === 'fill_color') program.lights.fillColor = rawVal;
+        else {
+          const num = parseFloat(rawVal);
+          if (!Number.isNaN(num)) {
+            if (key === 'key_intensity' && num >= 0) program.lights.keyIntensity = num;
+            else if (key === 'key_azimuth') program.lights.keyAzimuth = num;
+            else if (key === 'key_elevation') program.lights.keyElevation = clampVal(num, -89, 89);
+            else if (key === 'fill_intensity' && num >= 0) program.lights.fillIntensity = num;
+            else if (key === 'fill_azimuth') program.lights.fillAzimuth = num;
+            else if (key === 'fill_elevation') program.lights.fillElevation = clampVal(num, -89, 89);
+          }
+        }
+      } else if (ns === 'SOCLE') {
+        if (key === 'color') {
+          program.socle.color = rawVal;
+        } else {
+          const num = parseFloat(rawVal);
+          if (!Number.isNaN(num) && num > 0) {
+            if (key === 'diameter') program.socle.diameter = clampVal(num, 0.2, 4.0);
+            else if (key === 'radius') program.socle.diameter = clampVal(num * 2, 0.2, 4.0);
+            else if (key === 'thickness' || key === 'height') program.socle.thickness = clampVal(num, 0.02, 1.0);
+          }
         }
       }
       pos += nsMatch[0].length;

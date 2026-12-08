@@ -36,10 +36,12 @@ export class PolyViewer {
 
     const key = new THREE.DirectionalLight('#ffffff', 1.6);
     key.position.set(4, 6, 5);
+    this.keyLight = key;
     this.scene.add(key);
 
     const fill = new THREE.DirectionalLight('#93c5fd', 0.65);
     fill.position.set(-5, 2, -3);
+    this.fillLight = fill;
     this.scene.add(fill);
 
     const rim = new THREE.DirectionalLight('#fde68a', 0.55);
@@ -414,6 +416,7 @@ export class PolyViewer {
     this.poseOptions = {
       withSocle: Boolean(options?.withSocle),
       withRing: Boolean(options?.withRing),
+      socle: options?.socle || null,
     };
 
     this._disposeGroupChildren(this.accessoryGroup);
@@ -556,13 +559,22 @@ export class PolyViewer {
     // 1. Main body + independent thick frame solids grouped by material/color/ruleKey
     if (!program.hideBody) {
       const byMat = new Map();
-      const addMeshFaces = (verts, faces, fallbackRuleKey = null) => {
+      const addMeshFaces = (verts, faces, fallbackRuleKey = null, isShell = false) => {
         if (!faces || faces.length === 0) return;
         const tris = triangulateFaces(verts, faces);
         for (const t of tris) {
           const rk = t.ruleKey || fallbackRuleKey || '';
-          const key = `${t.material}__${t.color}__${rk}`;
-          if (!byMat.has(key)) byMat.set(key, { material: t.material, color: t.color, ruleKey: rk || null, positions: [] });
+          const doubleSided = Boolean(isShell && meshData.isOpen);
+          const key = `${t.material}__${t.color}__${rk}__${doubleSided ? 'ds' : 'fs'}`;
+          if (!byMat.has(key)) {
+            byMat.set(key, {
+              material: t.material,
+              color: t.color,
+              ruleKey: rk || null,
+              doubleSided,
+              positions: [],
+            });
+          }
           const arr = byMat.get(key).positions;
           const va = verts[t.a];
           const vb = verts[t.b];
@@ -571,10 +583,10 @@ export class PolyViewer {
         }
       };
 
-      addMeshFaces(meshData.vertices, meshData.faces);
+      addMeshFaces(meshData.vertices, meshData.faces, null, true);
       if (meshData.solids) {
         for (const solid of meshData.solids) {
-          addMeshFaces(solid.vertices, solid.faces, solid.ruleKey || null);
+          addMeshFaces(solid.vertices, solid.faces, solid.ruleKey || null, false);
         }
       }
 
@@ -594,7 +606,7 @@ export class PolyViewer {
           roughness: useSmooth ? 0.48 : 0.38,
           metalness: useSmooth ? 0.06 : 0.12,
           flatShading: !useSmooth,
-          side: meshData.isOpen && (!meshData.solids || meshData.solids.length === 0) ? THREE.DoubleSide : THREE.FrontSide,
+          side: group.doubleSided ? THREE.DoubleSide : THREE.FrontSide,
         });
         mat.name = group.material;
 
@@ -772,6 +784,60 @@ export class PolyViewer {
       target.z + dist * cosEl * Math.cos(az)
     );
     this.controls.update();
+  }
+
+  applyStudioDirectives(program) {
+    const lg = program?.lights || {};
+    if (this.keyLight) {
+      this.keyLight.color.set(lg.keyColor || '#ffffff');
+      this.keyLight.intensity = lg.keyIntensity !== undefined ? lg.keyIntensity * 0.67 : 1.6;
+      if (lg.keyAzimuth !== undefined || lg.keyElevation !== undefined) {
+        const az = ((lg.keyAzimuth ?? 38) * Math.PI) / 180;
+        const el = ((lg.keyElevation ?? 43) * Math.PI) / 180;
+        const d = 8.8;
+        this.keyLight.position.set(d * Math.cos(el) * Math.sin(az), d * Math.sin(el), d * Math.cos(el) * Math.cos(az));
+      } else {
+        this.keyLight.position.set(4, 6, 5);
+      }
+    }
+    if (this.fillLight) {
+      this.fillLight.color.set(lg.fillColor || '#93c5fd');
+      this.fillLight.intensity = lg.fillIntensity !== undefined ? lg.fillIntensity * 0.6 : 0.65;
+      if (lg.fillAzimuth !== undefined || lg.fillElevation !== undefined) {
+        const az = ((lg.fillAzimuth ?? -121) * Math.PI) / 180;
+        const el = ((lg.fillElevation ?? 20) * Math.PI) / 180;
+        const d = 6.2;
+        this.fillLight.position.set(d * Math.cos(el) * Math.sin(az), d * Math.sin(el), d * Math.cos(el) * Math.cos(az));
+      } else {
+        this.fillLight.position.set(-5, 2, -3);
+      }
+    }
+    const cam = program?.camera || {};
+    if (typeof cam.fov === 'number' && cam.fov >= 10 && cam.fov <= 120 && this.camera.fov !== cam.fov) {
+      this.camera.fov = cam.fov;
+      this.camera.updateProjectionMatrix();
+    }
+  }
+
+  getCameraState() {
+    this.controls.update();
+    const pos = this.camera.position;
+    const tgt = this.controls.target;
+    const dx = pos.x - tgt.x;
+    const dy = pos.y - tgt.y;
+    const dz = pos.z - tgt.z;
+    const distance = Math.hypot(dx, dy, dz) || 1;
+    const elevation = (Math.asin(Math.max(-1, Math.min(1, dy / distance))) * 180) / Math.PI;
+    const azimuth = (Math.atan2(dx, dz) * 180) / Math.PI;
+    return {
+      position: pos.toArray(),
+      target: tgt.toArray(),
+      fov: this.camera.fov,
+      aspect: this.camera.aspect,
+      azimuth: Math.round(azimuth * 100) / 100,
+      elevation: Math.round(elevation * 100) / 100,
+      distance: Math.round(distance * 1000) / 1000,
+    };
   }
 
   capturePNG() {

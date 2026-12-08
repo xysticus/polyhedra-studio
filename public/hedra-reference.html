@@ -144,6 +144,11 @@
             <tr><td><code>VIEW::hide_vertices = true</code></td><td>Masque globalement les sommets (synchronisé avec l'œil de la section Sommets).</td></tr>
             <tr><td><code>STL::size = 80</code></td><td>Directive d'export impression 3D : fixe le diamètre cible (en mm) de la sphère englobante.</td></tr>
             <tr><td><code>BLENDER::smooth = true</code></td><td>Directive d'export Blender : active les normales lissées sur les exports GLB et OBJ (sans effet sur le STL).</td></tr>
+            <tr><td><code>BLENDER::samples = 32</code></td><td>Nombre d'échantillons Cycles par défaut pour les rendus Blender via <code>hedra build --render</code>.</td></tr>
+            <tr><td><code>CAMERA::azimuth / elevation / distance / fov</code></td><td>Cadre la caméra d'export GLB et Blender (angles en degrés, distance, champ de vision vertical en degrés).</td></tr>
+            <tr><td><code>LIGHT::key_color / key_intensity / key_azimuth / key_elevation</code></td><td>Paramètre la lumière principale (Key) dans la vue 3D, l'export GLB et la scène <code>.blend</code>.</td></tr>
+            <tr><td><code>LIGHT::fill_color / fill_intensity / fill_azimuth / fill_elevation</code></td><td>Paramètre la lumière de débouchage (Fill) dans la vue 3D, l'export GLB et la scène <code>.blend</code>.</td></tr>
+            <tr><td><code>SOCLE::color / diameter / thickness</code></td><td>Personnalise le socle du mode <code>Posé + Socle</code> : couleur hexadécimale, diamètre relatif (alias <code>radius</code>) et épaisseur/hauteur relative (alias <code>height</code>).</td></tr>
           </tbody>
         </table>
       </section>

@@ -89,21 +89,95 @@ function computeGroupMaxRadius(group) {
   return maxR;
 }
 
+function sphericalToPos(azDeg, elDeg, dist) {
+  const az = (azDeg * Math.PI) / 180;
+  const el = (elDeg * Math.PI) / 180;
+  const cosEl = Math.cos(el);
+  return [dist * cosEl * Math.sin(az), dist * Math.sin(el), dist * cosEl * Math.cos(az)];
+}
+
 /**
- * Export Three.js group to GLB (preserves materials & colors for Blender).
- * Scales to meters (glTF 2.0 standard) so the bounding sphere diameter equals diameterMM.
+ * Build a glTF-ready scene containing the scaled model, a matching perspective camera,
+ * and 2 studio directional lights (exported via KHR_lights_punctual for Blender).
  */
-export function exportGroupToGLB(group, filename = 'polyhedron.glb', { diameterMM = 80, referenceMaxRadius = null } = {}) {
+export function buildGLBExportScene(
+  group,
+  { diameterMM = 80, referenceMaxRadius = null, cameraState = null, lights = null } = {}
+) {
   const maxR = referenceMaxRadius || computeGroupMaxRadius(group);
   const targetRadiusMeters = (diameterMM / 2) / 1000;
   const scaleFactor = maxR > 1e-6 ? targetRadiusMeters / maxR : targetRadiusMeters;
+  group.position.multiplyScalar(scaleFactor);
   group.scale.multiplyScalar(scaleFactor);
   group.updateMatrixWorld(true);
+
+  const exportScene = new THREE.Scene();
+  exportScene.name = 'PolyhedraStudioScene';
+  exportScene.add(group);
+
+  // Camera matching the active Three.js viewport (or default 3/4 view)
+  const camPos = cameraState?.position || [2.4, 1.9, 2.8];
+  const camTarget = cameraState?.target || [0, 0, 0];
+  const camFov = cameraState?.fov || 42;
+  const camAspect = cameraState?.aspect || 16 / 9;
+
+  const cam = new THREE.PerspectiveCamera(
+    camFov,
+    camAspect,
+    Math.max(0.001, targetRadiusMeters * 0.05),
+    Math.max(10, targetRadiusMeters * 200)
+  );
+  cam.name = 'StudioCamera';
+  cam.position.set(camPos[0] * scaleFactor, camPos[1] * scaleFactor, camPos[2] * scaleFactor);
+  cam.lookAt(camTarget[0] * scaleFactor, camTarget[1] * scaleFactor, camTarget[2] * scaleFactor);
+  cam.updateMatrixWorld(true);
+  exportScene.add(cam);
+
+  // 2 Studio lights (Key warm-white + Fill cool-blue, customizable via LIGHT::* directives)
+  // For GLTFExporter KHR_lights_punctual, light.target must be a child at (0, 0, -1)
+  const lg = lights || {};
+  const keyPos =
+    lg.keyAzimuth !== undefined || lg.keyElevation !== undefined
+      ? sphericalToPos(lg.keyAzimuth ?? 38, lg.keyElevation ?? 43, 8.8)
+      : [4, 6, 5];
+  const fillPos =
+    lg.fillAzimuth !== undefined || lg.fillElevation !== undefined
+      ? sphericalToPos(lg.fillAzimuth ?? -121, lg.fillElevation ?? 20, 6.2)
+      : [-5, 2, -3];
+
+  const addDirLight = (name, color, intensity, pos) => {
+    const light = new THREE.DirectionalLight(color, intensity);
+    light.name = name;
+    light.position.set(pos[0] * scaleFactor, pos[1] * scaleFactor, pos[2] * scaleFactor);
+    light.target.position.set(0, 0, -1);
+    light.add(light.target);
+    light.lookAt(0, 0, 0);
+    light.updateMatrixWorld(true);
+    exportScene.add(light);
+  };
+
+  addDirLight('KeyLight', lg.keyColor || '#fff8ee', lg.keyIntensity ?? 2.4, keyPos);
+  addDirLight('FillLight', lg.fillColor || '#93c5fd', lg.fillIntensity ?? 1.1, fillPos);
+
+  exportScene.updateMatrixWorld(true);
+  return { exportScene, scaleFactor, targetRadiusMeters };
+}
+
+/**
+ * Export Three.js group to GLB (preserves materials, colors, camera & 2 studio lights for Blender).
+ * Scales to meters (glTF 2.0 standard) so the bounding sphere diameter equals diameterMM.
+ */
+export function exportGroupToGLB(
+  group,
+  filename = 'polyhedron.glb',
+  { diameterMM = 80, referenceMaxRadius = null, cameraState = null, lights = null } = {}
+) {
+  const { exportScene } = buildGLBExportScene(group, { diameterMM, referenceMaxRadius, cameraState, lights });
 
   return new Promise((resolve, reject) => {
     const exporter = new GLTFExporter();
     exporter.parse(
-      group,
+      exportScene,
       (result) => {
         const blob = new Blob([result], { type: 'model/gltf-binary' });
         downloadBlob(blob, filename);

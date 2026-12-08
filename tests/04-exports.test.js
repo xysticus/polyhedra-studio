@@ -5,10 +5,12 @@ import { serializeProgramToDSL } from '../src/visualSchema.js';
 import { buildPolyhedronMesh } from '../src/polyEngine.js';
 import { buildWatertightManifold } from '../src/manifoldBuilder.js';
 import { computePose } from '../src/poseSolver.js';
+import * as THREE from 'three';
 import {
   exportManifoldToSTL,
   exportGroupToGLB,
   exportGroupToOBJ,
+  buildGLBExportScene,
 } from '../src/exporters.js';
 import { PolyViewer } from '../src/viewer.js';
 import { loadPoly, buildThreeGroupFromMeshData, captureDownload } from './helpers.js';
@@ -262,4 +264,59 @@ test('4.8 PNG export: PolyViewer.capturePNG() & capturePNGBlob() produce valid P
   assert.deepEqual([...raw.slice(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
   assert.equal(rendered, 2);
   assert.equal(updated, 2);
+});
+
+test('4.9 Regression: GLB StudioCamera frames entire posed model + socle inside frustum without cropping', () => {
+  const prog = parseDSL(`
+    POLYHEDRA::base = Rhombicuboctahedron
+    STL::size = 80
+    SOCLE::color = #78350f
+    SOCLE::diameter = 1.65
+    SOCLE::thickness = 0.16
+    face(4) {
+      color(#1e3a5f)
+      engrave(motif: star, mode: relief, depth: 0.085, scale: 0.95, rotate: 45, color: #fbbf24)
+    }
+  `);
+  const mesh = buildPolyhedronMesh(loadPoly('Rhombicuboctahedron'), prog);
+  const pose = computePose(mesh, prog, 'resting');
+  const group = buildThreeGroupFromMeshData(mesh, { smooth: false });
+  // Simulate resting lift above Y=0
+  group.quaternion.copy(pose.quaternion);
+  group.position.copy(pose.position);
+  group.position.y += 0.16 * pose.maxRadius;
+
+  const targetY = group.position.y;
+  const { exportScene } = buildGLBExportScene(group, {
+    diameterMM: 80,
+    cameraState: {
+      position: [2.4, targetY + 1.9, 2.8],
+      target: [0, targetY, 0],
+      fov: 42,
+      aspect: 1,
+    },
+    lights: prog.lights,
+  });
+
+  const cam = exportScene.getObjectByName('StudioCamera');
+  assert.ok(cam && cam.isPerspectiveCamera, 'StudioCamera must be present in GLB export scene');
+  cam.updateMatrixWorld(true);
+  cam.updateProjectionMatrix();
+
+  // Verify every mesh vertex projects cleanly inside the camera frustum [-1, 1] x [-1, 1]
+  const v = new THREE.Vector3();
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  exportScene.traverse((obj) => {
+    if (!obj.isMesh || !obj.geometry) return;
+    const pos = obj.geometry.getAttribute('position');
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld).project(cam);
+      minX = Math.min(minX, v.x);
+      maxX = Math.max(maxX, v.x);
+      minY = Math.min(minY, v.y);
+      maxY = Math.max(maxY, v.y);
+    }
+  });
+  assert.ok(minX > -0.95 && maxX < 0.95, `Horizontal crop detected: [${minX.toFixed(2)}, ${maxX.toFixed(2)}]`);
+  assert.ok(minY > -0.95 && maxY < 0.95, `Vertical crop detected: [${minY.toFixed(2)}, ${maxY.toFixed(2)}]`);
 });
