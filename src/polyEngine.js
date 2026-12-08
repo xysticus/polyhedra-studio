@@ -1432,13 +1432,148 @@ export function triangulateFaces(vertices, faces) {
         triangles.push({ a: idx[1], b: idx[3], c: idx[0], material: face.material, color: face.color, ruleKey });
       }
     } else if (idx.length > 4) {
-      // Centroid fan or ear fan — vertex-0 fan is exact for convex polygons and preserves watertightness without new vertices!
-      for (let i = 1; i < idx.length - 1; i++) {
-        triangles.push({ a: idx[0], b: idx[i], c: idx[i + 1], material: face.material, color: face.color, ruleKey });
+      // Detect self-intersecting star faces ({5/2}, {8/3}, {10/3}, ...) and triangulate cleanly
+      // without coplanar overlapping triangles; simple convex polygons keep the exact vertex-0 fan.
+      const starTris = tryTriangulateStarFace(vertices, idx, face.material, face.color, ruleKey);
+      if (starTris) {
+        for (const st of starTris) triangles.push(st);
+      } else {
+        for (let i = 1; i < idx.length - 1; i++) {
+          triangles.push({ a: idx[0], b: idx[i], c: idx[i + 1], material: face.material, color: face.color, ruleKey });
+        }
       }
     }
   }
   return triangles;
+}
+
+/**
+ * If `idx` forms a planar self-intersecting star polygon (winding |k| >= 2, e.g. {5/2}, {8/3}, {10/3}),
+ * computes its exact non-overlapping outer star boundary (Q_0, V_0, Q_1, V_1, ...) and fans from the
+ * centroid so there are zero overlapping coplanar triangles (no z-fighting in Three.js or Cycles).
+ * Returns null for ordinary simple/convex polygons (fast path).
+ */
+function tryTriangulateStarFace(vertices, idx, material, color, ruleKey) {
+  const n = idx.length;
+  if (n < 5) return null;
+
+  // Centroid & Newell normal
+  let cx = 0, cy = 0, cz = 0;
+  for (let i = 0; i < n; i++) {
+    const v = vertices[idx[i]];
+    cx += v[0]; cy += v[1]; cz += v[2];
+  }
+  const centroid = [cx / n, cy / n, cz / n];
+  const normal = computePolygonNormal(vertices, idx);
+  if (Math.hypot(normal[0], normal[1], normal[2]) < 1e-8) return null;
+
+  // Orthonormal basis (U, V) in the face plane with U x V = +normal
+  const ref = Math.abs(normal[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+  const rawU = cross(normal, ref);
+  const uLen = Math.hypot(rawU[0], rawU[1], rawU[2]);
+  if (uLen < 1e-8) return null;
+  const U = [rawU[0] / uLen, rawU[1] / uLen, rawU[2] / uLen];
+  const V = cross(normal, U);
+
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const d = sub(vertices[idx[i]], centroid);
+    const x = dot(d, U);
+    const y = dot(d, V);
+    pts.push({ origIdx: idx[i], x, y, ang: Math.atan2(y, x), rSq: x * x + y * y });
+  }
+
+  // Compute total signed winding angle around centroid
+  let sumAngle = 0;
+  for (let i = 0; i < n; i++) {
+    const a = pts[i];
+    const b = pts[(i + 1) % n];
+    const cr = a.x * b.y - a.y * b.x;
+    const dt = a.x * b.x + a.y * b.y;
+    sumAngle += Math.atan2(cr, dt);
+  }
+  const winding = Math.round(Math.abs(sumAngle) / (2 * Math.PI));
+  if (winding < 2) return null;
+
+  // Compute all strict interior edge-edge intersections in 2D
+  const isects = [];
+  for (let i = 0; i < n; i++) {
+    const a1 = pts[i];
+    const a2 = pts[(i + 1) % n];
+    const dax = a2.x - a1.x;
+    const day = a2.y - a1.y;
+    for (let j = i + 2; j < n; j++) {
+      if (i === 0 && j === n - 1) continue; // adjacent
+      const b1 = pts[j];
+      const b2 = pts[(j + 1) % n];
+      const dbx = b2.x - b1.x;
+      const dby = b2.y - b1.y;
+      const denom = dax * dby - day * dbx;
+      if (Math.abs(denom) < 1e-10) continue;
+      const rx = b1.x - a1.x;
+      const ry = b1.y - a1.y;
+      const t = (rx * dby - ry * dbx) / denom;
+      const u = (rx * day - ry * dax) / denom;
+      if (t > 1e-4 && t < 1 - 1e-4 && u > 1e-4 && u < 1 - 1e-4) {
+        const ix = a1.x + t * dax;
+        const iy = a1.y + t * day;
+        isects.push({ x: ix, y: iy, ang: Math.atan2(iy, ix), rSq: ix * ix + iy * iy });
+      }
+    }
+  }
+  if (isects.length < n) return null;
+
+  // Sort original outer tips in CCW polar order (matching +normal)
+  const sorted = [...pts].sort((a, b) => a.ang - b.ang);
+  const flipWinding = sumAngle < 0;
+
+  // For each angular sector [a0, a1], find the outermost intersection point (the valley V_k)
+  const valleys = [];
+  const TWO_PI = Math.PI * 2;
+  for (let k = 0; k < n; k++) {
+    const a0 = sorted[k].ang;
+    let a1 = sorted[(k + 1) % n].ang;
+    if (a1 <= a0) a1 += TWO_PI;
+
+    let best = null;
+    for (const p of isects) {
+      let pa = p.ang;
+      while (pa < a0 - 1e-6) pa += TWO_PI;
+      if (pa > a0 + 1e-5 && pa < a1 - 1e-5) {
+        if (!best || p.rSq > best.rSq) best = p;
+      }
+    }
+    if (!best) return null;
+    valleys.push(best);
+  }
+
+  // Append centroid + n valley vertices in 3D
+  const cIdx = vertices.length;
+  vertices.push(centroid);
+  const vIndices = [];
+  for (const vp of valleys) {
+    vIndices.push(vertices.length);
+    vertices.push([
+      centroid[0] + vp.x * U[0] + vp.y * V[0],
+      centroid[1] + vp.x * U[1] + vp.y * V[1],
+      centroid[2] + vp.x * U[2] + vp.y * V[2],
+    ]);
+  }
+
+  const out = [];
+  for (let k = 0; k < n; k++) {
+    const q0 = sorted[k].origIdx;
+    const q1 = sorted[(k + 1) % n].origIdx;
+    const vIdx = vIndices[k];
+    if (flipWinding) {
+      out.push({ a: cIdx, b: vIdx, c: q0, material, color, ruleKey });
+      out.push({ a: cIdx, b: q1, c: vIdx, material, color, ruleKey });
+    } else {
+      out.push({ a: cIdx, b: q0, c: vIdx, material, color, ruleKey });
+      out.push({ a: cIdx, b: vIdx, c: q1, material, color, ruleKey });
+    }
+  }
+  return out;
 }
 
 function distSq(a, b) {
