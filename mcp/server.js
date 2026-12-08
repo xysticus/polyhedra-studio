@@ -1,0 +1,556 @@
+#!/usr/bin/env node
+/**
+ * Polyhedra Studio — MCP Server (stdio + Live Browser WebSocket Bridge)
+ *
+ * Headless tools (always available):
+ *   - hedra_syntax_guide
+ *   - search_polyhedra
+ *   - get_polyhedron_topology
+ *   - validate_hedra
+ *   - export_stl
+ *
+ * Live browser tools (available when Polyhedra Studio is open on localhost):
+ *   - live_status
+ *   - live_set_hedra
+ *   - live_set_view
+ *   - live_screenshot
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { WebSocketServer } from 'ws';
+import { Server } from '@modelcontextprotocol/sdk/server/index.js';
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import {
+  CallToolRequestSchema,
+  ListToolsRequestSchema,
+} from '@modelcontextprotocol/sdk/types.js';
+
+import { parseDSL } from '../src/dsl.js';
+import { buildPolyhedronMesh, computeDual, summarizePolyhedron } from '../src/polyEngine.js';
+import { buildWatertightManifold } from '../src/manifoldBuilder.js';
+import { computePose } from '../src/poseSolver.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ROOT_DIR = path.resolve(__dirname, '..');
+const DATA_DIR = path.join(ROOT_DIR, 'public', 'polyhedra-data');
+const WS_PORT = Number(process.env.POLYHEDRA_MCP_WS_PORT || 5180);
+
+// ---------- Catalog & Polyhedron Loading ----------
+
+let catalogCache = null;
+
+function getCatalog() {
+  if (!catalogCache) {
+    const raw = fs.readFileSync(path.join(DATA_DIR, 'catalog.json'), 'utf8');
+    catalogCache = JSON.parse(raw);
+  }
+  return catalogCache;
+}
+
+function loadPolyhedronById(name) {
+  const geomPath = path.join(DATA_DIR, 'geom', `${name}.json`);
+  if (!fs.existsSync(geomPath)) {
+    // Case-insensitive fallback lookup
+    const catalog = getCatalog();
+    const lower = String(name || '').toLowerCase();
+    const match = Object.values(catalog.entries).find(
+      (e) => e.id.toLowerCase() === lower || e.name.toLowerCase() === lower
+    );
+    if (match) {
+      const altPath = path.join(DATA_DIR, 'geom', `${match.id}.json`);
+      if (fs.existsSync(altPath)) {
+        return JSON.parse(fs.readFileSync(altPath, 'utf8'));
+      }
+    }
+    throw new Error(`Polyèdre introuvable dans le catalogue : "${name}". Utilise search_polyhedra pour trouver l'identifiant exact.`);
+  }
+  return JSON.parse(fs.readFileSync(geomPath, 'utf8'));
+}
+
+function encodeManifoldToBinarySTL(manifoldResult) {
+  const { vertProperties, triVerts, numProp } = manifoldResult;
+  const numTris = triVerts.length / 3;
+  const buffer = Buffer.alloc(84 + numTris * 50);
+
+  const header = 'Polyhedra Studio MCP - Manifold-3D Watertight STL';
+  buffer.write(header, 0, Math.min(header.length, 80), 'ascii');
+  buffer.writeUInt32LE(numTris, 80);
+
+  let offset = 84;
+  for (let i = 0; i < numTris; i++) {
+    const ia = triVerts[i * 3] * numProp;
+    const ib = triVerts[i * 3 + 1] * numProp;
+    const ic = triVerts[i * 3 + 2] * numProp;
+
+    const ax = vertProperties[ia], ay = vertProperties[ia + 1], az = vertProperties[ia + 2];
+    const bx = vertProperties[ib], by = vertProperties[ib + 1], bz = vertProperties[ib + 2];
+    const cx = vertProperties[ic], cy = vertProperties[ic + 1], cz = vertProperties[ic + 2];
+
+    const abx = bx - ax, aby = by - ay, abz = bz - az;
+    const acx = cx - ax, acy = cy - ay, acz = cz - az;
+    let nx = aby * acz - abz * acy;
+    let ny = abz * acx - abx * acz;
+    let nz = abx * acy - aby * acx;
+    const nLen = Math.hypot(nx, ny, nz) || 1;
+    nx /= nLen; ny /= nLen; nz /= nLen;
+
+    buffer.writeFloatLE(nx, offset); offset += 4;
+    buffer.writeFloatLE(ny, offset); offset += 4;
+    buffer.writeFloatLE(nz, offset); offset += 4;
+
+    buffer.writeFloatLE(ax, offset); offset += 4;
+    buffer.writeFloatLE(ay, offset); offset += 4;
+    buffer.writeFloatLE(az, offset); offset += 4;
+
+    buffer.writeFloatLE(bx, offset); offset += 4;
+    buffer.writeFloatLE(by, offset); offset += 4;
+    buffer.writeFloatLE(bz, offset); offset += 4;
+
+    buffer.writeFloatLE(cx, offset); offset += 4;
+    buffer.writeFloatLE(cy, offset); offset += 4;
+    buffer.writeFloatLE(cz, offset); offset += 4;
+
+    buffer.writeUInt16LE(0, offset); offset += 2;
+  }
+
+  return buffer;
+}
+
+// ---------- Live Browser WebSocket Bridge ----------
+
+let liveSocket = null;
+let rpcSeq = 1;
+const pendingRpcs = new Map();
+
+function startWebSocketBridge() {
+  try {
+    const wss = new WebSocketServer({ host: '127.0.0.1', port: WS_PORT });
+    wss.on('listening', () => {
+      console.error(`[polyhedra-mcp] Live browser bridge listening on ws://127.0.0.1:${WS_PORT}`);
+    });
+    wss.on('error', (err) => {
+      console.error(`[polyhedra-mcp] WebSocket bridge warning (${err.code || err.message}) — headless tools remain active.`);
+    });
+    wss.on('connection', (ws) => {
+      liveSocket = ws;
+      console.error('[polyhedra-mcp] Browser tab connected.');
+      ws.on('message', (raw) => {
+        try {
+          const msg = JSON.parse(String(raw));
+          if (msg.id && pendingRpcs.has(msg.id)) {
+            const { resolve, reject, timer } = pendingRpcs.get(msg.id);
+            clearTimeout(timer);
+            pendingRpcs.delete(msg.id);
+            if (msg.error) reject(new Error(msg.error));
+            else resolve(msg.result);
+          }
+        } catch (err) {
+          console.error('[polyhedra-mcp] Bad message from browser:', err.message);
+        }
+      });
+      ws.on('close', () => {
+        if (liveSocket === ws) liveSocket = null;
+        console.error('[polyhedra-mcp] Browser tab disconnected.');
+      });
+    });
+  } catch (err) {
+    console.error(`[polyhedra-mcp] Could not start WS bridge: ${err.message}`);
+  }
+}
+
+function callBrowser(method, params = {}, timeoutMs = 10000) {
+  return new Promise((resolve, reject) => {
+    if (!liveSocket || liveSocket.readyState !== 1) {
+      reject(
+        new Error(
+          `Aucun onglet Polyhedra Studio connecté sur ws://127.0.0.1:${WS_PORT}. Ouvre l'application en local (npm run dev → http://localhost:5179) pour utiliser les outils live.`
+        )
+      );
+      return;
+    }
+    const id = rpcSeq++;
+    const timer = setTimeout(() => {
+      pendingRpcs.delete(id);
+      reject(new Error(`Timeout (${timeoutMs} ms) sur la commande navigateur "${method}".`));
+    }, timeoutMs);
+    pendingRpcs.set(id, { resolve, reject, timer });
+    liveSocket.send(JSON.stringify({ id, method, params }));
+  });
+}
+
+// ---------- Syntax Guide ----------
+
+const HEDRA_GUIDE = `# Hedra DSL — Quick Reference (Polyhedra Studio)
+
+## Directives (CFDG3 style)
+POLYHEDRA::base = TruncatedIcosahedron   # Any ID from search_polyhedra (922 solids)
+POLYHEDRA::dual = true                   # Optional: compute exact dual polyhedron
+VIEW::hide_body = true                   # Optional: hide faces (view & export)
+VIEW::hide_edges = true                  # Optional: hide edges (view & export)
+VIEW::hide_vertices = true               # Optional: hide vertices (view & export)
+STL::size = 80                           # Target bounding diameter in mm
+BLENDER::smooth = true                   # Smooth normals for GLB/OBJ export
+
+## Face rules: face(N) { ... } or face(*) { ... }
+  color(#38bdf8)
+  frame(thickness: 0.12, ratio: 0.34, outset: 0.025, scale: 1.0, backScale: 1.0, holeSides: 6, holeScale: 0.6, holeTwist: 0, roll: 0, twist: 0, steps: 1, round: 2, roundSize: 0.25, bevel: 0.015, bevelSteps: 6, color: #38bdf8, innerColor: #0369a1)
+  extrude(height: 0.2, scale: 0.7, baseScale: 1.0, outset: 0, roll: 0, twist: 20, steps: 6, round: 0, bevel: 0.01, color: #f59e0b)
+  pyramid(height: 0.25, baseScale: 1.0, outset: 0, roll: 0, twist: 0, steps: 8, round: 0, color: #f43f5e)
+  hollow(ratio: 0.2, depth: 0.15, scale: 0.85, outset: 0, roll: 0, twist: 0, steps: 1, bevel: 0, innerColor: #1e293b)
+  inset(0.2)
+  engrave(motif: rosette|star|sun|rings|spiral|flower|svg:<name>, mode: relief|carve, depth: 0.035, scale: 0.75, rotate: 0, outset: 0, color: #f59e0b)
+  corners(radius: 0.032, outset: 0, stretch: 1.0, segments: 12, color: #fde047)
+  open()
+
+## Edge rules: edges { ... } | edges(5, 6) | edges(5, *) | edges(len: 1) | edges(all)
+  tube(radius: 0.022, segments: 10, arc: 0, extend: 0, color: #e2e8f0)
+  prism(sides: 4, radius: 0.03, star: 0.65, aspect: 1.0, round: 0, roll: 0, twist: 180, steps: 14, midScale: 0.7, arc: 0.04, extend: 0.01, color: #f59e0b)
+  beads(count: 5, spacing: 0.055, radius: 0.024, midScale: 1.35, stretch: 1.1, margin: 0.14, arc: 0, segments: 12, color: #fbbf24)
+  rings(count: 5, major: 0.032, minor: 0.01, align: radial|chain|flat, roll: 0, altRoll: 90, arc: 0, color: #38bdf8)
+  chain(count: 5, major: 0.032, minor: 0.01, arc: 0.03, color: #38bdf8)
+  none()
+
+## Vertex rules: vertices { ... } | vertices(3) | vertices(3, 4, 4, 5) | vertices(all)
+  sphere(radius: 0.04, segments: 14, stretch: 1.0, outset: 0, color: #fbbf24)
+  frame(sides: 5, radius: 0.12, thickness: 0.05, ratio: 0.35, outset: 0, round: 2, bevel: 0.01, color: #f59e0b)
+  extrude(sides: 5, radius: 0.1, height: 0.07, scale: 0.85, outset: 0, bevel: 0.01, color: #38bdf8)
+  pyramid(sides: 5, radius: 0.09, height: 0.15, twist: 20, outset: 0, color: #fde047)
+`;
+
+// ---------- MCP Server Setup ----------
+
+const server = new Server(
+  { name: 'polyhedra-studio', version: '0.1.0' },
+  { capabilities: { tools: {} } }
+);
+
+const TOOLS = [
+  {
+    name: 'hedra_syntax_guide',
+    description: 'Return the complete Hedra DSL syntax reference (directives, face/edge/vertex operations, engrave motifs). Call this first before writing Hedra scripts.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'search_polyhedra',
+    description: 'Search the 922 McCooey polyhedra catalog by keyword, face side count, or category.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', description: 'Substring to match against polyhedron ID, name, or category (e.g. "truncated", "snub", "catalan", "dodeca").' },
+        category: { type: 'string', description: 'Optional category filter (e.g. "Platonic", "Archimedean", "Catalan", "Johnson").' },
+        limit: { type: 'number', description: 'Max results to return (default 20, max 100).' },
+      },
+    },
+  },
+  {
+    name: 'get_polyhedron_topology',
+    description: 'Return the exact topological summary (face types, edge types, vertex degrees) of a polyhedron so you know which face(N), edges(...), and vertices(...) selectors exist.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', description: 'Polyhedron ID (e.g. "TruncatedCube", "Dodecahedron", "LsnubDodecahedron").' },
+        dual: { type: 'boolean', description: 'If true, summarize the dual polyhedron instead.' },
+      },
+      required: ['name'],
+    },
+  },
+  {
+    name: 'validate_hedra',
+    description: 'Parse a Hedra script, build its 3D mesh, verify Manifold-3D watertightness, and report triangle count, volume (mm³), and optional physical pose stability.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        code: { type: 'string', description: 'Hedra DSL source code.' },
+        diameterMM: { type: 'number', description: 'Target bounding diameter in mm (defaults to STL::size or 80).' },
+        pose: { type: 'string', enum: ['free', 'resting', 'hanging'], description: 'Optional physical pose to evaluate.' },
+      },
+      required: ['code'],
+    },
+  },
+  {
+    name: 'export_stl',
+    description: 'Compile a Hedra script into a guaranteed-watertight binary STL file on disk (Z-up when pose is resting/hanging).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        code: { type: 'string', description: 'Hedra DSL source code.' },
+        outputPath: { type: 'string', description: 'Absolute or workspace-relative path for the .stl file.' },
+        diameterMM: { type: 'number', description: 'Target diameter in mm (defaults to STL::size or 80).' },
+        pose: { type: 'string', enum: ['free', 'resting', 'hanging'], description: 'Physical pose mode (default "free").' },
+        withSocle: { type: 'boolean', description: 'Add a watertight pedestal when pose is "resting".' },
+        withRing: { type: 'boolean', description: 'Add a watertight hanging ring when pose is "hanging".' },
+      },
+      required: ['code', 'outputPath'],
+    },
+  },
+  {
+    name: 'live_status',
+    description: 'Check if a Polyhedra Studio browser tab is connected via the live WebSocket bridge, and read its current Hedra code, document name, and active pose.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'live_set_hedra',
+    description: 'Push Hedra DSL code directly into the open Polyhedra Studio browser tab, updating the 3D viewport and visual designer in real time.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        code: { type: 'string', description: 'Hedra DSL source code to load into the live studio.' },
+      },
+      required: ['code'],
+    },
+  },
+  {
+    name: 'live_set_view',
+    description: 'Adjust the live 3D viewport camera angle, physical pose, or display layers in the open browser tab.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        azimuth: { type: 'number', description: 'Camera horizontal angle in degrees (0-360).' },
+        elevation: { type: 'number', description: 'Camera vertical angle in degrees (-85 to 85).' },
+        distance: { type: 'number', description: 'Camera distance from origin (default ~4.0).' },
+        pose: { type: 'string', enum: ['free', 'resting', 'hanging'], description: 'Switch pose mode.' },
+        withSocle: { type: 'boolean', description: 'Toggle pedestal (resting pose).' },
+        withRing: { type: 'boolean', description: 'Toggle hanging ring (hanging pose).' },
+        wireframe: { type: 'boolean', description: 'Toggle wireframe overlay.' },
+        smooth: { type: 'boolean', description: 'Toggle smooth shading in viewport.' },
+        axes: { type: 'boolean', description: 'Toggle XYZ axes gizmo.' },
+        autoRotate: { type: 'boolean', description: 'Toggle turntable auto-rotation.' },
+      },
+    },
+  },
+  {
+    name: 'live_screenshot',
+    description: 'Capture a PNG screenshot of the live Three.js 3D viewport (optionally rotating the camera first) so you can visually inspect the polyhedron.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        azimuth: { type: 'number', description: 'Optional camera horizontal angle in degrees before capture.' },
+        elevation: { type: 'number', description: 'Optional camera vertical angle in degrees before capture.' },
+        distance: { type: 'number', description: 'Optional camera distance before capture.' },
+      },
+    },
+  },
+];
+
+server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS }));
+
+server.setRequestHandler(CallToolRequestSchema, async (req) => {
+  const { name, arguments: args = {} } = req.params;
+
+  try {
+    if (name === 'hedra_syntax_guide') {
+      return { content: [{ type: 'text', text: HEDRA_GUIDE }] };
+    }
+
+    if (name === 'search_polyhedra') {
+      const catalog = getCatalog();
+      const q = String(args.query || '').trim().toLowerCase();
+      const cat = String(args.category || '').trim().toLowerCase();
+      const limit = Math.max(1, Math.min(100, Number(args.limit || 20)));
+
+      const matches = Object.values(catalog.entries).filter((e) => {
+        if (cat && !String(e.category || '').toLowerCase().includes(cat)) return false;
+        if (!q) return true;
+        return (
+          e.id.toLowerCase().includes(q) ||
+          String(e.name || '').toLowerCase().includes(q) ||
+          String(e.label || '').toLowerCase().includes(q) ||
+          String(e.category || '').toLowerCase().includes(q)
+        );
+      });
+
+      const slice = matches.slice(0, limit).map((e) => ({
+        id: e.id,
+        name: e.name,
+        category: e.category,
+        vertices: e.vertexCount,
+        faces: e.faceCount,
+        sides: e.sides,
+      }));
+
+      return {
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify({ totalMatches: matches.length, returned: slice.length, results: slice }, null, 2),
+          },
+        ],
+      };
+    }
+
+    if (name === 'get_polyhedron_topology') {
+      let poly = loadPolyhedronById(args.name);
+      if (args.dual) poly = computeDual(poly);
+      const summary = summarizePolyhedron(poly);
+      return { content: [{ type: 'text', text: JSON.stringify(summary, null, 2) }] };
+    }
+
+    if (name === 'validate_hedra') {
+      const program = parseDSL(args.code);
+      const basePoly = loadPolyhedronById(program.base);
+      const meshData = buildPolyhedronMesh(basePoly, program);
+      const diameterMM = Number(args.diameterMM || program.stl?.size || 80);
+
+      let poseData = null;
+      if (args.pose === 'resting' || args.pose === 'hanging') {
+        poseData = computePose(meshData, program, args.pose);
+      }
+
+      const manifold = await buildWatertightManifold(meshData, program, {
+        diameterMM,
+        poseData,
+      });
+
+      return {
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify(
+              {
+                ok: true,
+                base: program.base,
+                dual: program.dual,
+                diameterMM,
+                isOpen: meshData.isOpen,
+                isManifold: manifold.isManifold,
+                numTriangles: manifold.numTri,
+                volumeMM3: Math.round(manifold.volumeMM3 * 10) / 10,
+                pose: poseData
+                  ? {
+                      mode: poseData.mode,
+                      supportCount: poseData.supportPoints?.length || 0,
+                      maxRadius: Math.round(poseData.maxRadius * 1000) / 1000,
+                    }
+                  : 'free',
+              },
+              null,
+              2
+            ),
+          },
+        ],
+      };
+    }
+
+    if (name === 'export_stl') {
+      const program = parseDSL(args.code);
+      const basePoly = loadPolyhedronById(program.base);
+      const meshData = buildPolyhedronMesh(basePoly, program);
+      const diameterMM = Number(args.diameterMM || program.stl?.size || 80);
+
+      let poseData = null;
+      if (args.pose === 'resting' || args.pose === 'hanging') {
+        poseData = computePose(meshData, program, args.pose);
+      }
+
+      const manifold = await buildWatertightManifold(meshData, program, {
+        diameterMM,
+        poseData,
+        poseOptions: {
+          withSocle: Boolean(args.withSocle),
+          withRing: Boolean(args.withRing),
+        },
+      });
+
+      const outPath = path.isAbsolute(args.outputPath)
+        ? args.outputPath
+        : path.resolve(ROOT_DIR, args.outputPath);
+      fs.mkdirSync(path.dirname(outPath), { recursive: true });
+      const stlBuf = encodeManifoldToBinarySTL(manifold);
+      fs.writeFileSync(outPath, stlBuf);
+
+      return {
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify(
+              {
+                ok: true,
+                outputPath: outPath,
+                bytes: stlBuf.length,
+                isManifold: manifold.isManifold,
+                numTriangles: manifold.numTri,
+                volumeMM3: Math.round(manifold.volumeMM3 * 10) / 10,
+              },
+              null,
+              2
+            ),
+          },
+        ],
+      };
+    }
+
+    if (name === 'live_status') {
+      if (!liveSocket || liveSocket.readyState !== 1) {
+        return {
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify(
+                {
+                  connected: false,
+                  wsUrl: `ws://127.0.0.1:${WS_PORT}`,
+                  hint: 'Start Polyhedra Studio locally (npm run dev) and open http://localhost:5179 to connect.',
+                },
+                null,
+                2
+              ),
+            },
+          ],
+        };
+      }
+      const state = await callBrowser('get_state');
+      return {
+        content: [{ type: 'text', text: JSON.stringify({ connected: true, ...state }, null, 2) }],
+      };
+    }
+
+    if (name === 'live_set_hedra') {
+      const res = await callBrowser('set_hedra', { code: args.code });
+      return { content: [{ type: 'text', text: JSON.stringify(res, null, 2) }] };
+    }
+
+    if (name === 'live_set_view') {
+      const res = await callBrowser('set_view', args);
+      return { content: [{ type: 'text', text: JSON.stringify(res, null, 2) }] };
+    }
+
+    if (name === 'live_screenshot') {
+      const res = await callBrowser('screenshot', {
+        azimuth: args.azimuth,
+        elevation: args.elevation,
+        distance: args.distance,
+      });
+      return {
+        content: [
+          {
+            type: 'image',
+            data: res.base64,
+            mimeType: 'image/png',
+          },
+          {
+            type: 'text',
+            text: `Screenshot captured (${res.width}×${res.height}) — base: ${res.base || 'unknown'}`,
+          },
+        ],
+      };
+    }
+
+    return {
+      isError: true,
+      content: [{ type: 'text', text: `Unknown tool: ${name}` }],
+    };
+  } catch (err) {
+    return {
+      isError: true,
+      content: [{ type: 'text', text: `Error in ${name}: ${err?.message || String(err)}` }],
+    };
+  }
+});
+
+startWebSocketBridge();
+const transport = new StdioServerTransport();
+await server.connect(transport);
+console.error('[polyhedra-mcp] MCP stdio server ready.');

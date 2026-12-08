@@ -12,6 +12,7 @@ import { downloadBlob, exportGroupToGLB, exportGroupToOBJ, exportManifoldToSTL }
 import { deleteSavedModel, listSavedModels, loadDraft, saveDraft, saveModel } from './storage.js';
 import { VisualEditor } from './visualEditor.js';
 import { serializeProgramToDSL } from './visualSchema.js';
+import { initMcpBridge } from './mcpBridge.js';
 
 const workspaceEl = document.querySelector('.workspace');
 const docTitleEl = document.getElementById('doc-title');
@@ -839,6 +840,78 @@ async function init() {
   setCodeDrawerOpen(codeDrawerOpen);
   await rebuild();
   viewer.resize();
+
+  initMcpBridge({
+    get_state: () => ({
+      documentName: activeDocName,
+      base: currentProgram?.base || null,
+      dual: Boolean(currentProgram?.dual),
+      poseMode: activePoseMode,
+      code: codeEditor.value,
+      summary: currentSummary
+        ? {
+            vertices: currentSummary.vertexCount,
+            edges: currentSummary.edgeCount,
+            faces: currentSummary.faceCount,
+            faceTypes: currentSummary.faceTypes,
+          }
+        : null,
+    }),
+    set_hedra: async ({ code }) => {
+      if (typeof code !== 'string' || !code.trim()) {
+        throw new Error('Code Hedra vide.');
+      }
+      codeEditor.value = code;
+      saveDraft(code);
+      if (!codeEditMode) renderCodeBlocksView();
+      updateDocTitle();
+      await rebuild();
+      const errText = errorBox.classList.contains('hidden') ? null : errorBox.textContent;
+      return {
+        ok: !errText,
+        error: errText,
+        base: currentProgram?.base || null,
+        status: statusBar.textContent,
+      };
+    },
+    set_view: async (opts) => {
+      if (opts.azimuth !== undefined || opts.elevation !== undefined || opts.distance !== undefined) {
+        viewer.setCameraSpherical(opts.azimuth, opts.elevation, opts.distance);
+      }
+      if (opts.wireframe !== undefined) {
+        toggleWire.checked = Boolean(opts.wireframe);
+        viewer.setWireframe(toggleWire.checked);
+      }
+      if (opts.smooth !== undefined) {
+        toggleSmooth.checked = Boolean(opts.smooth);
+        viewer.setSmoothOverride(toggleSmooth.checked);
+      }
+      if (opts.axes !== undefined) {
+        toggleAxes.checked = Boolean(opts.axes);
+        viewer.setAxesVisible(toggleAxes.checked);
+      }
+      if (opts.autoRotate !== undefined) {
+        toggleRotate.checked = Boolean(opts.autoRotate);
+        viewer.setAutoRotate(toggleRotate.checked);
+      }
+      if (opts.withSocle !== undefined) poseSocleCheck.checked = Boolean(opts.withSocle);
+      if (opts.withRing !== undefined) poseRingCheck.checked = Boolean(opts.withRing);
+      if (opts.pose === 'free' || opts.pose === 'resting' || opts.pose === 'hanging') {
+        if (opts.pose === 'free') poseFreeRadio.checked = true;
+        else if (opts.pose === 'resting') poseRestingRadio.checked = true;
+        else poseHangingRadio.checked = true;
+        poseGroupEl.dispatchEvent(new Event('change'));
+      }
+      return { ok: true };
+    },
+    screenshot: ({ azimuth, elevation, distance }) => {
+      if (azimuth !== undefined || elevation !== undefined || distance !== undefined) {
+        viewer.setCameraSpherical(azimuth, elevation, distance);
+      }
+      const shot = viewer.capturePNG();
+      return { ...shot, base: currentProgram?.base || null };
+    },
+  });
 }
 
 init();

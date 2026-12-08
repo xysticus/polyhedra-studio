@@ -758,4 +758,30 @@ export class PolyViewer {
     addCleanBranch(this.accessoryGroup);
     return exportGroup;
   }
+
+  setCameraSpherical(azimuthDeg, elevationDeg, distance) {
+    const target = this.controls.target;
+    const curDist = this.camera.position.distanceTo(target) || 4.0;
+    const dist = typeof distance === 'number' && distance > 0.2 ? distance : curDist;
+    const az = ((azimuthDeg ?? 45) * Math.PI) / 180;
+    const el = (Math.max(-85, Math.min(85, elevationDeg ?? 28)) * Math.PI) / 180;
+    const cosEl = Math.cos(el);
+    this.camera.position.set(
+      target.x + dist * cosEl * Math.sin(az),
+      target.y + dist * Math.sin(el),
+      target.z + dist * cosEl * Math.cos(az)
+    );
+    this.controls.update();
+  }
+
+  capturePNG() {
+    this.controls.update();
+    this.renderer.render(this.scene, this.camera);
+    const dataUrl = this.renderer.domElement.toDataURL('image/png');
+    return {
+      base64: dataUrl.replace(/^data:image\/png;base64,/, ''),
+      width: this.renderer.domElement.width,
+      height: this.renderer.domElement.height,
+    };
+  }
 }
