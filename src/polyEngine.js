@@ -471,7 +471,7 @@ export function buildPolyhedronMesh(basePoly, program) {
         const twistRad = ((op.twist ?? 0) * Math.PI) / 180;
         const steps = Math.max(1, Math.min(48, Math.round(op.steps ?? (Math.abs(twistRad) > 1e-6 ? 8 : 1))));
         const round = Math.max(0, Math.min(4, Math.round(op.round ?? 0)));
-        const roundSize = clamp(op.roundSize ?? 1.0, 0.02, 1.0);
+        const roundSize = clamp(op.roundSize ?? 0.1, 0.02, 1.0);
         const bevel = Math.max(0, op.bevel ?? 0);
         const bevelSteps = Math.max(1, Math.min(24, Math.round(op.bevelSteps ?? 6)));
         const holeTwistRad = ((op.holeTwist ?? 0) * Math.PI) / 180;
@@ -507,7 +507,7 @@ export function buildPolyhedronMesh(basePoly, program) {
         const roll = op.roll ?? 0;
         const twist = op.twist ?? op.angle ?? 0;
         const round = Math.max(0, Math.min(3, Math.round(op.round ?? 0)));
-        const roundSize = clamp(op.roundSize ?? 1.0, 0.02, 1.0);
+        const roundSize = clamp(op.roundSize ?? 0.1, 0.02, 1.0);
         const bevel = Math.max(0, op.bevel ?? 0);
         const bevelSteps = Math.max(1, Math.min(16, Math.round(op.bevelSteps ?? 4)));
         const steps = Math.max(1, Math.min(64, Math.round(op.steps ?? (Math.abs(twist) > 0 ? 6 : 1))));
@@ -562,7 +562,7 @@ export function buildPolyhedronMesh(basePoly, program) {
         const roll = op.roll ?? 0;
         const twist = op.twist ?? 0;
         const round = Math.max(0, Math.min(3, Math.round(op.round ?? 0)));
-        const roundSize = clamp(op.roundSize ?? 1.0, 0.02, 1.0);
+        const roundSize = clamp(op.roundSize ?? 0.1, 0.02, 1.0);
         const bevel = Math.max(0, op.bevel ?? 0);
         const bevelSteps = Math.max(1, Math.min(16, Math.round(op.bevelSteps ?? 4)));
 
@@ -726,9 +726,9 @@ export function buildPolyhedronMesh(basePoly, program) {
  * - 0 < roundSize < 0.99: tangent quadratic Bézier corner fillets leaving straight
  *   edges intact between rounded corners (small roundSize = crisp corners only).
  */
-function roundPolygonOffsets(offsets, iterations, roundSize = 1.0) {
+function roundPolygonOffsets(offsets, iterations, roundSize = 0.1) {
   if (!iterations || iterations <= 0) return offsets;
-  const size = clamp(roundSize ?? 1.0, 0.02, 1.0);
+  const size = clamp(roundSize ?? 0.1, 0.02, 1.0);
   if (size >= 0.99) {
     return chaikinSubdivide(offsets, iterations);
   }
@@ -815,7 +815,7 @@ function buildThickPiercedFace(
     twistRad = 0,
     steps = 1,
     round = 0,
-    roundSize = 1.0,
+    roundSize = 0.1,
     bevel = 0,
     bevelSteps = 3,
     holeTwistRad = 0,
@@ -1054,7 +1054,7 @@ function buildDetachedExtrude(
     twistRad = 0,
     steps = 1,
     round = 0,
-    roundSize = 1.0,
+    roundSize = 0.1,
     bevel = 0,
     bevelSteps = 4,
     material,
@@ -1177,7 +1177,7 @@ function buildDetachedPyramid(
     twistRad = 0,
     steps,
     round = 0,
-    roundSize = 1.0,
+    roundSize = 0.1,
     bevel = 0,
     bevelSteps = 4,
     material,
@@ -1461,7 +1461,7 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
             star: op.star,
             flutes: op.flutes,
             round: op.round ?? 0,
-            roundSize: op.roundSize ?? 1.0,
+            roundSize: op.roundSize ?? 0.1,
             roll: op.roll ?? 0,
             twist: op.twist ?? 0,
             steps: op.steps,
@@ -1621,7 +1621,7 @@ function sampleEdgeCurve(aExt, Lext, T, U, W, arc, t) {
 /**
  * Build a 2D closed cross-section polygon in the (U, W) plane.
  */
-function buildEdgeSection2D({ sides = 4, radius = 0.03, aspect = 1.0, star, flutes, round = 0, roundSize = 1.0 }) {
+function buildEdgeSection2D({ sides = 4, radius = 0.03, aspect = 1.0, star, flutes, round = 0, roundSize = 0.1 }) {
   const pts = [];
   const hasStar = star !== undefined || flutes !== undefined;
   if (hasStar) {
@@ -1660,7 +1660,7 @@ export function buildEdgeSolid(
     star,
     flutes,
     round = 0,
-    roundSize = 1.0,
+    roundSize = 0.1,
     roll = 0,
     twist = 0,
     steps,
@@ -2161,7 +2161,7 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
             twistRad,
             steps: Math.max(1, Math.min(48, Math.round(op.steps ?? (Math.abs(twistRad) > 1e-6 ? 8 : 1)))),
             round: Math.max(0, Math.min(4, Math.round(op.round ?? 0))),
-            roundSize: clamp(op.roundSize ?? 1.0, 0.02, 1.0),
+            roundSize: clamp(op.roundSize ?? 0.1, 0.02, 1.0),
             bevel: Math.max(0, op.bevel ?? 0),
             bevelSteps: Math.max(1, Math.min(24, Math.round(op.bevelSteps ?? 6))),
             holeTwistRad: ((op.holeTwist ?? 0) * Math.PI) / 180,
@@ -2189,7 +2189,7 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
             twistRad: (twist * Math.PI) / 180,
             steps: Math.max(1, Math.min(48, Math.round(op.steps ?? (Math.abs(twist) > 0 ? 6 : 1)))),
             round: Math.max(0, Math.min(3, Math.round(op.round ?? 0))),
-            roundSize: clamp(op.roundSize ?? 1.0, 0.02, 1.0),
+            roundSize: clamp(op.roundSize ?? 0.1, 0.02, 1.0),
             bevel: Math.max(0, op.bevel ?? 0),
             bevelSteps: Math.max(1, Math.min(16, Math.round(op.bevelSteps ?? 4))),
             material,
@@ -2213,7 +2213,7 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
             twistRad: ((op.twist ?? 0) * Math.PI) / 180,
             steps: op.steps,
             round: Math.max(0, Math.min(3, Math.round(op.round ?? 0))),
-            roundSize: clamp(op.roundSize ?? 1.0, 0.02, 1.0),
+            roundSize: clamp(op.roundSize ?? 0.1, 0.02, 1.0),
             bevel: Math.max(0, op.bevel ?? 0),
             bevelSteps: Math.max(1, Math.min(16, Math.round(op.bevelSteps ?? 4))),
             material,

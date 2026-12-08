@@ -26,7 +26,7 @@ export const FACE_OP_SCHEMAS = {
       twist: 0,
       steps: 1,
       round: 0,
-      roundSize: 1.0,
+      roundSize: 0.1,
       bevel: 0,
       bevelSteps: 6,
       holeTwist: 0,
@@ -48,7 +48,7 @@ export const FACE_OP_SCHEMAS = {
       { key: 'twist', label: 'Vrille (°)', type: 'range', min: -120, max: 120, step: 1, default: 0, group: 'transform' },
       { key: 'steps', label: 'Étapes (steps)', type: 'range', min: 1, max: 24, step: 1, default: 1, group: 'transform' },
       { key: 'round', label: 'Arrondi (finesse)', type: 'range', min: 0, max: 3, step: 1, default: 0, group: 'transform' },
-      { key: 'roundSize', label: 'Portée arrondi', type: 'range', min: 0.05, max: 1.0, step: 0.05, default: 1.0, group: 'transform' },
+      { key: 'roundSize', label: 'Portée arrondi', type: 'range', min: 0.05, max: 1.0, step: 0.05, default: 0.1, group: 'transform' },
       { key: 'bevel', label: 'Chanfrein (bevel)', type: 'range', min: 0, max: 0.08, step: 0.002, default: 0, group: 'transform' },
       { key: 'bevelSteps', label: 'Finesse chanfrein', type: 'range', min: 1, max: 12, step: 1, default: 6, group: 'transform' },
     ],
@@ -77,7 +77,7 @@ export const FACE_OP_SCHEMAS = {
       twist: 0,
       steps: 4,
       round: 0,
-      roundSize: 1.0,
+      roundSize: 0.1,
       bevel: 0,
       bevelSteps: 4,
       color: undefined,
@@ -92,7 +92,7 @@ export const FACE_OP_SCHEMAS = {
       { key: 'outset', label: 'Décalage (outset)', type: 'range', min: -0.2, max: 0.3, step: 0.005, default: 0, group: 'transform' },
       { key: 'roll', label: 'Rotation (roll °)', type: 'range', min: -180, max: 180, step: 1, default: 0, group: 'transform' },
       { key: 'round', label: 'Arrondi (finesse)', type: 'range', min: 0, max: 3, step: 1, default: 0, group: 'transform' },
-      { key: 'roundSize', label: 'Portée arrondi', type: 'range', min: 0.05, max: 1.0, step: 0.05, default: 1.0, group: 'transform' },
+      { key: 'roundSize', label: 'Portée arrondi', type: 'range', min: 0.05, max: 1.0, step: 0.05, default: 0.1, group: 'transform' },
       { key: 'bevel', label: 'Chanfrein (bevel)', type: 'range', min: 0, max: 0.1, step: 0.002, default: 0, group: 'transform' },
       { key: 'bevelSteps', label: 'Finesse chanfrein', type: 'range', min: 1, max: 12, step: 1, default: 4, group: 'transform' },
     ],
@@ -110,7 +110,7 @@ export const FACE_OP_SCHEMAS = {
       roll: 0,
       steps: 6,
       round: 0,
-      roundSize: 1.0,
+      roundSize: 0.1,
       bevel: 0,
       bevelSteps: 4,
       color: undefined,
@@ -125,7 +125,7 @@ export const FACE_OP_SCHEMAS = {
       { key: 'outset', label: 'Décalage (outset)', type: 'range', min: -0.2, max: 0.3, step: 0.005, default: 0, group: 'transform' },
       { key: 'roll', label: 'Rotation (roll °)', type: 'range', min: -180, max: 180, step: 1, default: 0, group: 'transform' },
       { key: 'round', label: 'Arrondi (finesse)', type: 'range', min: 0, max: 3, step: 1, default: 0, group: 'transform' },
-      { key: 'roundSize', label: 'Portée arrondi', type: 'range', min: 0.05, max: 1.0, step: 0.05, default: 1.0, group: 'transform' },
+      { key: 'roundSize', label: 'Portée arrondi', type: 'range', min: 0.05, max: 1.0, step: 0.05, default: 0.1, group: 'transform' },
       { key: 'bevel', label: 'Chanfrein (bevel)', type: 'range', min: 0, max: 0.1, step: 0.002, default: 0, group: 'transform' },
       { key: 'bevelSteps', label: 'Finesse chanfrein', type: 'range', min: 1, max: 12, step: 1, default: 4, group: 'transform' },
     ],
@@ -171,7 +171,7 @@ export const FACE_OP_SCHEMAS = {
       twist: 0,
       steps: 8,
       round: 0,
-      roundSize: 1.0,
+      roundSize: 0.1,
       bevel: 0,
       bevelSteps: 4,
       color: undefined,
@@ -185,7 +185,7 @@ export const FACE_OP_SCHEMAS = {
       { key: 'twist', label: 'Vrille (°)', type: 'range', min: -180, max: 180, step: 1, default: 0, group: 'transform' },
       { key: 'steps', label: 'Étapes (steps)', type: 'range', min: 1, max: 24, step: 1, optional: true, default: 8, group: 'transform' },
       { key: 'round', label: 'Arrondi (finesse)', type: 'range', min: 0, max: 3, step: 1, default: 0, group: 'transform' },
-      { key: 'roundSize', label: 'Portée arrondi', type: 'range', min: 0.05, max: 1.0, step: 0.05, default: 1.0, group: 'transform' },
+      { key: 'roundSize', label: 'Portée arrondi', type: 'range', min: 0.05, max: 1.0, step: 0.05, default: 0.1, group: 'transform' },
       { key: 'bevel', label: 'Arrondi pointe', type: 'range', min: 0, max: 0.15, step: 0.004, default: 0, group: 'transform' },
       { key: 'bevelSteps', label: 'Finesse pointe', type: 'range', min: 2, max: 12, step: 1, default: 4, group: 'transform' },
     ],
@@ -229,7 +229,7 @@ export const EDGE_OP_SCHEMAS = {
       star: undefined,
       flutes: undefined,
       round: 0,
-      roundSize: 1.0,
+      roundSize: 0.1,
       roll: 0,
       twist: 180,
       steps: 14,
@@ -244,7 +244,7 @@ export const EDGE_OP_SCHEMAS = {
       { key: 'aspect', label: 'Aplatissement', type: 'range', min: 0.2, max: 2.5, step: 0.05, default: 1.0 },
       { key: 'star', label: 'Étoile / Cannelures', type: 'range', min: 0.25, max: 1.5, step: 0.05, optional: true, default: 0.65 },
       { key: 'round', label: 'Arrondi (finesse)', type: 'range', min: 0, max: 3, step: 1, default: 0 },
-      { key: 'roundSize', label: 'Portée arrondi', type: 'range', min: 0.05, max: 1.0, step: 0.05, default: 1.0 },
+      { key: 'roundSize', label: 'Portée arrondi', type: 'range', min: 0.05, max: 1.0, step: 0.05, default: 0.1 },
       { key: 'roll', label: 'Rotation départ (°)', type: 'range', min: -180, max: 180, step: 5, default: 0 },
       { key: 'twist', label: 'Vrille (°)', type: 'range', min: -720, max: 720, step: 15, default: 0 },
       { key: 'steps', label: 'Étapes', type: 'range', min: 1, max: 40, step: 1, optional: true, default: 14 },
@@ -520,7 +520,7 @@ function serializeFaceOp(op) {
     if (op.steps !== undefined && (op.twist || op.bevel)) args.push(['steps', op.steps]);
     if (op.round) {
       args.push(['round', op.round]);
-      if (op.roundSize !== undefined && op.roundSize !== 1) args.push(['roundSize', op.roundSize]);
+      if (op.roundSize !== undefined && op.roundSize !== 0.1) args.push(['roundSize', op.roundSize]);
     }
     if (op.bevel) {
       args.push(['bevel', op.bevel]);
@@ -543,7 +543,7 @@ function serializeFaceOp(op) {
     if (op.steps !== undefined && op.steps !== 1) args.push(['steps', op.steps]);
     if (op.round) {
       args.push(['round', op.round]);
-      if (op.roundSize !== undefined && op.roundSize !== 1) args.push(['roundSize', op.roundSize]);
+      if (op.roundSize !== undefined && op.roundSize !== 0.1) args.push(['roundSize', op.roundSize]);
     }
     if (op.bevel) {
       args.push(['bevel', op.bevel]);
@@ -588,7 +588,7 @@ function serializeFaceOp(op) {
     if (op.steps !== undefined && (op.steps > 1 || op.twist)) args.push(['steps', op.steps]);
     if (op.round) {
       args.push(['round', op.round]);
-      if (op.roundSize !== undefined && op.roundSize !== 1) args.push(['roundSize', op.roundSize]);
+      if (op.roundSize !== undefined && op.roundSize !== 0.1) args.push(['roundSize', op.roundSize]);
     }
     if (op.bevel) {
       args.push(['bevel', op.bevel]);
@@ -629,7 +629,7 @@ function serializeEdgeOp(op) {
     if (op.flutes !== undefined) args.push(['flutes', op.flutes]);
     if (op.round) {
       args.push(['round', op.round]);
-      if (op.roundSize !== undefined && op.roundSize !== 1) args.push(['roundSize', op.roundSize]);
+      if (op.roundSize !== undefined && op.roundSize !== 0.1) args.push(['roundSize', op.roundSize]);
     }
     if (op.roll) args.push(['roll', op.roll]);
     if (op.twist) args.push(['twist', op.twist]);

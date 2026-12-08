@@ -731,7 +731,9 @@ export class DesignSubView {
         colIn.className = 'subview-fb-color';
         colIn.value = op[field.key] || field.default || '#cbd5e1';
         colIn.addEventListener('input', () => {
-          op[field.key] = colIn.value;
+          const liveOp = this._getActiveOp();
+          if (!liveOp) return;
+          liveOp[field.key] = colIn.value;
           this._rebuildScene();
           this.onParamChange(structuredClone(this.program), { commit: false });
         });
@@ -751,8 +753,10 @@ export class DesignSubView {
           sel.appendChild(opt);
         }
         sel.addEventListener('change', () => {
+          const liveOp = this._getActiveOp();
+          if (!liveOp) return;
           const raw = sel.value;
-          op[field.key] = raw === '' ? undefined : (Number.isNaN(Number(raw)) ? raw : Number(raw));
+          liveOp[field.key] = raw === '' ? undefined : (Number.isNaN(Number(raw)) ? raw : Number(raw));
           this._rebuildScene();
           this.onParamChange(structuredClone(this.program), { commit: true });
         });
@@ -773,8 +777,10 @@ export class DesignSubView {
         valSpan.textContent = fmt(curVal);
 
         range.addEventListener('input', () => {
+          const liveOp = this._getActiveOp();
+          if (!liveOp) return;
           const v = Number(range.value);
-          op[field.key] = v;
+          liveOp[field.key] = v;
           valSpan.textContent = fmt(v);
           this._rebuildScene();
           this.onParamChange(structuredClone(this.program), { commit: false });
