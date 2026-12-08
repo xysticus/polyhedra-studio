@@ -563,8 +563,8 @@ export function buildPolyhedronMesh(basePoly, program) {
         const twist = op.twist ?? 0;
         const round = Math.max(0, Math.min(3, Math.round(op.round ?? 0)));
         const roundSize = clamp(op.roundSize ?? 0.1, 0.02, 1.0);
-        const bevel = Math.max(0, op.bevel ?? 0);
-        const bevelSteps = Math.max(1, Math.min(16, Math.round(op.bevelSteps ?? 4)));
+        const bevel = 0; // Disabled on pyramid: rounding is cleaner and sufficient
+        const bevelSteps = 4;
 
         const isDetached =
           Math.abs(outset) > 1e-6 ||
@@ -2214,13 +2214,13 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
             steps: op.steps,
             round: Math.max(0, Math.min(3, Math.round(op.round ?? 0))),
             roundSize: clamp(op.roundSize ?? 0.1, 0.02, 1.0),
-            bevel: Math.max(0, op.bevel ?? 0),
-            bevelSteps: Math.max(1, Math.min(16, Math.round(op.bevelSteps ?? 4))),
+            bevel: 0,
+            bevelSteps: 4,
             material,
             color,
           });
           if (solid) {
-            solid.smoothHint = (op.round ?? 0) >= 2 || (op.bevel ?? 0) > 0;
+            solid.smoothHint = (op.round ?? 0) >= 2;
             vertexSolids.push(solid);
           }
           generatedAny = true;

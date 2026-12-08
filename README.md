@@ -20,7 +20,7 @@ Studio web en JavaScript (`Three.js` + `manifold-3d` WASM) pour concevoir et scu
   - **Faces** (`face(n)`, `face(*)`, `dual`) : `frame`, `extrude`, `twist`, `pyramid`, `hollow`, `inset`, `corners`, `open`, arrondis et chanfreins.
   - **Arêtes** (`edges`, `edges(a, b)`, `edges(len: k)`, `edges(all)`) : `prism`, `tube`, `beads`, `rings`, `chain`, `none`.
   - **Sommets** (`vertices`, `vertices(d)`, `vertices(a, b, c…)`) : `sphere`, `frame`, `extrude`, `pyramid`.
-  - **Directives d'export** : `stl { size: 80 }` (diamètre cible en mm) et `blender { smooth: true }` (normales lissées).
+  - **Directives globales & d'export** (syntaxe CFDG3 `NAMESPACE::clé = valeur`) : `POLYHEDRA::base`, `POLYHEDRA::dual`, `VIEW::hide_body/hide_edges/hide_vertices`, `STL::size = 80` (diamètre cible en mm) et `BLENDER::smooth = true` (normales lissées).
   - **Règles inactives** : repliées automatiquement en style léger quand on change de polyèdre de base, puis réactivées dès qu'elles redeviennent pertinentes.
 - **Surlignage bidirectionnel & multi-fenêtres de réglage 3D** :
   - Surlignage symétrique **Concepteur ↔ Vue 3D** au survol + bouton Focus `◎`.

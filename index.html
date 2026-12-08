@@ -145,18 +145,13 @@
                 Référence ↗
               </a>
             </summary>
-            <pre>base: TruncatedIcosahedron
-dual              # optionnel : passe au dual
-hide_body         # masque les faces (vue & export)
-hide_edges        # masque les arêtes (vue & export)
-hide_vertices     # masque les sommets (vue & export)
-
-stl {             # directive d'export impression 3D
-  size: 80        # diamètre cible (mm)
-}
-blender {         # directive d'export Blender (GLB/OBJ)
-  smooth: true    # normales lissées
-}
+            <pre>POLYHEDRA::base = TruncatedIcosahedron
+POLYHEDRA::dual = true    # optionnel : passe au dual
+VIEW::hide_body = true    # masque les faces (vue & export)
+VIEW::hide_edges = true   # masque les arêtes (vue & export)
+VIEW::hide_vertices = true # masque les sommets (vue & export)
+STL::size = 80            # diamètre cible (mm) pour l'export STL
+BLENDER::smooth = true    # normales lissées pour GLB/OBJ
 
 face(5) {         # face(3), face(4), face(*)
   color(#e05d44)

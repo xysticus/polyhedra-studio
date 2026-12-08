@@ -11,7 +11,7 @@ import {
   formatVertexSelector,
 } from './visualSchema.js';
 import { analyzeRuleActivity } from './polyEngine.js';
-import { t, tExtra, tFaceLabel, tFieldLabel, tOpLabel } from './i18n.js';
+import { t, tExtra, tFaceLabel, tFieldLabel, tFieldTip, tOpLabel, tOpTip } from './i18n.js';
 
 const FACE_NAMES = {
   3: 'Triangles',
@@ -817,6 +817,8 @@ export class VisualEditor {
     const badge = schema?.badge || '⚙️';
     const label = tOpLabel(op.type, schema?.label || op.type);
     left.textContent = `${badge} ${label}`;
+    const opTip = tOpTip(op.type);
+    if (opTip) left.title = opTip;
 
     if (op.type === 'color' && op.value) {
       const dot = document.createElement('span');
@@ -946,6 +948,8 @@ export class VisualEditor {
 
     const nameSpan = document.createElement('span');
     nameSpan.textContent = tFieldLabel(field.key, field.label);
+    const tip = tFieldTip(field.key);
+    if (tip) nameSpan.title = tip;
     labelWrap.appendChild(nameSpan);
     row.appendChild(labelWrap);
 
@@ -1061,6 +1065,10 @@ export class VisualEditor {
         const next = field.step >= 1 ? Math.round(parsed) : parsed;
         currentNum = next;
         targetObj[field.key] = next;
+        // Editing border ratio on frame() clears any overriding holeScale so ratio takes effect immediately
+        if (targetObj.type === 'frame' && field.key === 'ratio' && targetObj.holeScale !== undefined) {
+          targetObj.holeScale = undefined;
+        }
         if (next < Number(slider.min)) slider.min = String(next);
         if (next > Number(slider.max)) slider.max = String(next);
         slider.value = String(next);
@@ -1072,6 +1080,9 @@ export class VisualEditor {
         const next = parseFloat(slider.value);
         currentNum = next;
         targetObj[field.key] = next;
+        if (targetObj.type === 'frame' && field.key === 'ratio' && targetObj.holeScale !== undefined) {
+          targetObj.holeScale = undefined;
+        }
         numInput.value = fmtDisplay(next, field.step);
         this._emit(false);
       });

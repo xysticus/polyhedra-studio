@@ -412,10 +412,12 @@ function refreshSavedSelect(selectedId = activeSavedId) {
 
 function selectBasePolyhedron(id) {
   if (!id) return;
-  if (/^\s*base\s*:/im.test(codeEditor.value)) {
-    codeEditor.value = codeEditor.value.replace(/^(\s*base\s*:\s*)[^\s\n;]+/im, `$1${id}`);
+  if (/^\s*POLYHEDRA::base\s*=/im.test(codeEditor.value)) {
+    codeEditor.value = codeEditor.value.replace(/^(\s*POLYHEDRA::base\s*=\s*)[^\s\n;]+/im, `$1${id}`);
+  } else if (/^\s*base\s*:/im.test(codeEditor.value)) {
+    codeEditor.value = codeEditor.value.replace(/^\s*base\s*:\s*[^\s\n;]+/im, `POLYHEDRA::base = ${id}`);
   } else {
-    codeEditor.value = `base: ${id}\n\n${codeEditor.value}`;
+    codeEditor.value = `POLYHEDRA::base = ${id}\n\n${codeEditor.value}`;
   }
   saveDraft(codeEditor.value);
   updateDocTitle();

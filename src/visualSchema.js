@@ -172,8 +172,6 @@ export const FACE_OP_SCHEMAS = {
       steps: 8,
       round: 0,
       roundSize: 0.1,
-      bevel: 0,
-      bevelSteps: 4,
       color: undefined,
     }),
     fields: [
@@ -186,8 +184,6 @@ export const FACE_OP_SCHEMAS = {
       { key: 'steps', label: 'Étapes (steps)', type: 'range', min: 1, max: 24, step: 1, optional: true, default: 8, group: 'transform' },
       { key: 'round', label: 'Arrondi (finesse)', type: 'range', min: 0, max: 3, step: 1, default: 0, group: 'transform' },
       { key: 'roundSize', label: 'Portée arrondi', type: 'range', min: 0.05, max: 1.0, step: 0.05, default: 0.1, group: 'transform' },
-      { key: 'bevel', label: 'Arrondi pointe', type: 'range', min: 0, max: 0.15, step: 0.004, default: 0, group: 'transform' },
-      { key: 'bevelSteps', label: 'Finesse pointe', type: 'range', min: 2, max: 12, step: 1, default: 4, group: 'transform' },
     ],
   },
   corners: {
@@ -716,26 +712,20 @@ export function formatVertexSelector(rule) {
 
 export function serializeProgramToDSL(program) {
   const lines = [];
-  lines.push(`base: ${program.base}`);
-  if (program.dual) lines.push('dual');
-  if (program.hideBody) lines.push('hide_body');
-  if (program.hideEdges) lines.push('hide_edges');
-  if (program.hideVertices) lines.push('hide_vertices');
+  lines.push(`POLYHEDRA::base = ${program.base}`);
+  if (program.dual) lines.push('POLYHEDRA::dual = true');
+  if (program.hideBody) lines.push('VIEW::hide_body = true');
+  if (program.hideEdges) lines.push('VIEW::hide_edges = true');
+  if (program.hideVertices) lines.push('VIEW::hide_vertices = true');
 
   const stlSize = program.stl?.size;
   if (typeof stlSize === 'number' && stlSize > 0) {
-    lines.push('');
-    lines.push('stl {');
-    lines.push(`  size: ${stlSize}`);
-    lines.push('}');
+    lines.push(`STL::size = ${stlSize}`);
   }
 
   const blenderSmooth = Boolean(program.blender?.smooth ?? program.smooth);
   if (blenderSmooth) {
-    lines.push('');
-    lines.push('blender {');
-    lines.push('  smooth: true');
-    lines.push('}');
+    lines.push('BLENDER::smooth = true');
   }
 
   for (const fr of program.faceRules || []) {

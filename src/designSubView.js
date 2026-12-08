@@ -9,7 +9,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildRepresentativeSample, triangulateFaces } from './polyEngine.js';
 import { EDGE_OP_SCHEMAS, FACE_OP_SCHEMAS, VERTEX_OP_SCHEMAS } from './visualSchema.js';
-import { t, tFieldLabel } from './i18n.js';
+import { t, tFieldLabel, tFieldTip } from './i18n.js';
 
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
@@ -269,6 +269,7 @@ export class DesignSubView {
     this.gizmoHitMeshes = [];
     this.hoveredHandle = null;
     this.dragState = null;
+    this.isEditingFallback = false;
 
     this._buildDOM();
   }
@@ -306,6 +307,18 @@ export class DesignSubView {
     this.closeBtn = this.root.querySelector('.subview-close');
 
     this.root.addEventListener('pointerdown', () => this.onFocusWindow?.(this));
+
+    // Keep fallback sliders untouched in DOM while the user is dragging/typing in them
+    this.fallbackEl.addEventListener('pointerdown', () => {
+      this.isEditingFallback = true;
+      const clearEditing = () => {
+        this.isEditingFallback = false;
+        window.removeEventListener('pointerup', clearEditing);
+        window.removeEventListener('pointercancel', clearEditing);
+      };
+      window.addEventListener('pointerup', clearEditing);
+      window.addEventListener('pointercancel', clearEditing);
+    });
 
     // Draggable header bar
     this.headerEl.addEventListener('pointerdown', (e) => {
@@ -706,7 +719,7 @@ export class DesignSubView {
     }
 
     const fbKey = `${kind}:${this.target.ruleKey}:${op.type}:${fallbackFields.map((f) => f.key).join(',')}`;
-    if (this.lastFallbackKey === fbKey && this.fallbackEl.contains(document.activeElement)) {
+    if (this.lastFallbackKey === fbKey && (this.isEditingFallback || this.fallbackEl.contains(document.activeElement))) {
       return;
     }
     this.lastFallbackKey = fbKey;
@@ -723,6 +736,8 @@ export class DesignSubView {
       const nameEl = document.createElement('span');
       nameEl.className = 'subview-fb-label';
       nameEl.textContent = tFieldLabel(field.key, field.label || field.key);
+      const fbTip = tFieldTip(field.key);
+      if (fbTip) nameEl.title = fbTip;
       row.appendChild(nameEl);
 
       if (field.type === 'color') {
@@ -763,32 +778,58 @@ export class DesignSubView {
         row.appendChild(sel);
       } else {
         const curVal = op[field.key] ?? field.default ?? 0;
+        const minVal = field.min ?? 0;
+        const maxVal = field.max ?? 1;
+        const stepVal = field.step ?? 0.01;
+
         const range = document.createElement('input');
         range.type = 'range';
         range.className = 'subview-fb-range';
-        range.min = String(field.min ?? 0);
-        range.max = String(field.max ?? 1);
-        range.step = String(field.step ?? 0.01);
+        range.min = String(minVal);
+        range.max = String(maxVal);
+        range.step = String(stepVal);
         range.value = String(curVal);
 
-        const valSpan = document.createElement('span');
-        valSpan.className = 'subview-fb-val';
-        const fmt = (v) => ((field.step ?? 0.01) >= 1 ? String(Math.round(v)) : Number(v).toFixed(2).replace(/0+$/, '').replace(/\.$/, ''));
-        valSpan.textContent = fmt(curVal);
+        const fmt = (v) => (stepVal >= 1 ? String(Math.round(v)) : Number(v).toFixed(3).replace(/0+$/, '').replace(/\.$/, ''));
+        const numIn = document.createElement('input');
+        numIn.type = 'number';
+        numIn.className = 'subview-fb-num';
+        numIn.min = String(minVal);
+        numIn.max = String(maxVal);
+        numIn.step = String(stepVal);
+        numIn.value = fmt(curVal);
 
-        range.addEventListener('input', () => {
+        const applyValue = (rawVal, commit) => {
           const liveOp = this._getActiveOp();
           if (!liveOp) return;
-          const v = Number(range.value);
-          liveOp[field.key] = v;
-          valSpan.textContent = fmt(v);
+          const parsed = Number(rawVal);
+          if (Number.isNaN(parsed)) return;
+          const clamped = clamp(parsed, minVal, maxVal);
+          liveOp[field.key] = clamped;
+          range.value = String(clamped);
+          if (document.activeElement !== numIn) {
+            numIn.value = fmt(clamped);
+          }
           this._rebuildScene();
-          this.onParamChange(structuredClone(this.program), { commit: false });
+          this.onParamChange(structuredClone(this.program), { commit });
+        };
+
+        range.addEventListener('input', () => {
+          numIn.value = fmt(Number(range.value));
+          applyValue(range.value, false);
         });
         range.addEventListener('change', () => {
           this.onParamChange(structuredClone(this.program), { commit: true });
         });
-        row.append(range, valSpan);
+        numIn.addEventListener('input', () => {
+          applyValue(numIn.value, false);
+        });
+        numIn.addEventListener('change', () => {
+          const v = clamp(Number(numIn.value) || 0, minVal, maxVal);
+          numIn.value = fmt(v);
+          applyValue(v, true);
+        });
+        row.append(range, numIn);
       }
 
       grid.appendChild(row);
@@ -877,6 +918,9 @@ export class DesignSubView {
       const op = this._getActiveOp();
       if (op && op[spec.key] !== nextVal) {
         op[spec.key] = nextVal;
+        if (op.type === 'frame' && spec.key === 'ratio' && op.holeScale !== undefined) {
+          op.holeScale = undefined;
+        }
         this._showTooltip(spec, nextVal);
         this._rebuildScene();
         this.onParamChange(structuredClone(this.program), { commit: false });
@@ -1029,7 +1073,7 @@ export class DesignSubViewManager {
 
   updateAll(basePoly, program) {
     for (const win of this.windows.values()) {
-      if (!win.dragState) {
+      if (!win.dragState && !win.isEditingFallback) {
         win.updateData(basePoly, program);
       }
     }

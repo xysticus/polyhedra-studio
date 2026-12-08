@@ -739,9 +739,9 @@ export class PolyViewer {
           toRemove.push(obj);
         } else if (obj.isMesh) {
           obj.visible = true;
-          if (obj.material && obj.userData?.baseColor) {
+          if (obj.material && obj.userData?.baseColor !== undefined) {
             obj.material = obj.material.clone();
-            obj.material.color.copy(obj.userData.baseColor);
+            obj.material.color.set(obj.userData.baseColor);
             obj.material.emissive.set('#000000');
             obj.material.emissiveIntensity = 0;
             obj.material.transparent = false;

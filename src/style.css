@@ -598,11 +598,19 @@ input[type="search"]:focus, select:focus {
 
 .subview-fb-row {
   display: grid;
-  grid-template-columns: 92px 1fr 38px;
+  grid-template-columns: 92px 1fr 54px;
   align-items: center;
   gap: 6px;
   font-size: 0.7rem;
   color: #cbd5e1;
+}
+
+.subview-fb-num {
+  width: 54px !important;
+  padding: 1px 4px !important;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.68rem !important;
+  text-align: right;
 }
 
 .subview-fb-label {
@@ -1846,4 +1854,9 @@ input[type="search"]:focus, select:focus {
 
 [data-theme="light"] .ve-subpanel-header {
   color: #1d4ed8;
+}
+
+.ve-field-label[title],
+.subview-fb-label[title] {
+  cursor: help;
 }

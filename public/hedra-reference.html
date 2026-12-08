@@ -133,15 +133,17 @@
       </section>
 
       <section id="directives">
-        <h2>2. Directives globales &amp; d'export</h2>
+        <h2>2. Directives globales &amp; d'export (syntaxe <code>NAMESPACE::clé = valeur</code>)</h2>
         <table>
           <thead><tr><th>Directive</th><th>Description</th></tr></thead>
           <tbody>
-            <tr><td><code>base: &lt;IdPolyèdre&gt;</code></td><td>Polyèdre de base du catalogue (ex. <code>TruncatedIcosahedron</code>, <code>Dodecahedron</code>, <code>RhombicTriacontahedron</code>).</td></tr>
-            <tr><td><code>dual</code></td><td>Passe au dual topologique par centroïdes avant d'appliquer les règles.</td></tr>
-            <tr><td><code>hide_body</code> / <code>hide_edges</code> / <code>hide_vertices</code></td><td>Masque globalement les faces, les arêtes ou les sommets (vue 3D et exports).</td></tr>
-            <tr><td><code>stl { size: 80 }</code></td><td>Directive d'export impression 3D : fixe le diamètre cible (en mm) de la sphère englobante.</td></tr>
-            <tr><td><code>blender { smooth: true }</code></td><td>Directive d'export Blender : active les normales lissées sur les exports GLB et OBJ (sans effet sur le STL).</td></tr>
+            <tr><td><code>POLYHEDRA::base = &lt;Id&gt;</code></td><td>Polyèdre de base du catalogue (ex. <code>TruncatedIcosahedron</code>, <code>Dodecahedron</code>, <code>RhombicTriacontahedron</code>).</td></tr>
+            <tr><td><code>POLYHEDRA::dual = true</code></td><td>Passe au dual topologique par centroïdes avant d'appliquer les règles.</td></tr>
+            <tr><td><code>VIEW::hide_body = true</code></td><td>Masque globalement les faces (synchronisé avec l'œil de la section Faces).</td></tr>
+            <tr><td><code>VIEW::hide_edges = true</code></td><td>Masque globalement les arêtes (synchronisé avec l'œil de la section Arêtes).</td></tr>
+            <tr><td><code>VIEW::hide_vertices = true</code></td><td>Masque globalement les sommets (synchronisé avec l'œil de la section Sommets).</td></tr>
+            <tr><td><code>STL::size = 80</code></td><td>Directive d'export impression 3D : fixe le diamètre cible (en mm) de la sphère englobante.</td></tr>
+            <tr><td><code>BLENDER::smooth = true</code></td><td>Directive d'export Blender : active les normales lissées sur les exports GLB et OBJ (sans effet sur le STL).</td></tr>
           </tbody>
         </table>
       </section>
@@ -202,15 +204,9 @@
 
       <section id="exemple">
         <h2>6. Exemple complet</h2>
-        <pre>base: TruncatedIcosahedron
-
-stl {
-  size: 90
-}
-
-blender {
-  smooth: true
-}
+        <pre>POLYHEDRA::base = TruncatedIcosahedron
+STL::size = 90
+BLENDER::smooth = true
 
 face(5) {
   color(#e05d44)

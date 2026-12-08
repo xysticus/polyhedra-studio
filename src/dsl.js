@@ -8,8 +8,8 @@ export const PRESETS = [
     label: 'Sommets sculptés par type (Catalan 3 vs 5)',
     code: `# Triacontaèdre rhombique (Catalan) : 2 types de sommets (degré 3 et degré 5)
 # Sommets de degré 5 = rosaces percées + pointes | Degré 3 = boutons chanfreinés
-base: RhombicTriacontahedron
-smooth
+POLYHEDRA::base = RhombicTriacontahedron
+BLENDER::smooth = true
 
 face(4) {
   color(#1e293b)
@@ -33,7 +33,7 @@ vertices(3) {
     id: 'sculpted_edges_prism',
     label: 'Arêtes sculptées torsadées (prism + arc)',
     code: `# Dodécaèdre ouvert : arêtes carrées torsadées en arches + nœuds sphériques
-base: Dodecahedron
+POLYHEDRA::base = Dodecahedron
 
 face(5) {
   color(#1e293b)
@@ -53,8 +53,8 @@ vertices {
     label: 'Perles & chaînes par type d\'arête (5,6 vs 6,6)',
     code: `# Icosaèdre tronqué : 2 types d'arêtes distincts !
 # edges(5, 6) = fil + enfilade de perles | edges(6, 6) = chaînette de tores
-base: TruncatedIcosahedron
-smooth
+POLYHEDRA::base = TruncatedIcosahedron
+BLENDER::smooth = true
 
 face(5) {
   color(#f59e0b)
@@ -84,7 +84,7 @@ vertices {
     label: 'Faces épaisses creusées (fenêtres)',
     code: `# Chaque face est une plaque épaisse percée par elle-même en plus petit
 # 100% étanche dans Manifold-3D pour l'impression 3D !
-base: TruncatedIcosahedron
+POLYHEDRA::base = TruncatedIcosahedron
 
 face(5) {
   color(#f59e0b)
@@ -105,8 +105,8 @@ vertices {
     label: 'Fleurs vrillées (pétales doux aux sommets)',
     code: `# Cuboctaèdre (2 types de faces : triangles + carrés)
 # Pétales plats, arrondis (round: 3), doucement vrillés et débordants autour des sphères-cœurs
-base: Cuboctahedron
-smooth
+POLYHEDRA::base = Cuboctahedron
+BLENDER::smooth = true
 
 face(3) {
   color(#f472b6)
@@ -126,7 +126,7 @@ vertices {
     id: 'mixed_hole_frames',
     label: 'Cadres percés hybrides (trous triangles & ronds)',
     code: `# Hexagones percés par des triangles, pentagones percés par des cercles (24 côtés)
-base: TruncatedIcosahedron
+POLYHEDRA::base = TruncatedIcosahedron
 
 face(6) {
   color(#38bdf8)
@@ -147,7 +147,7 @@ vertices {
     label: 'Cadres épais qui débordent (interlocking)',
     code: `# Faces épaisses percées qui débordent au-delà des arêtes (scale > 1)
 # Les cadres s'entrecroisent et fusionnent proprement dans Manifold-3D !
-base: Dodecahedron
+POLYHEDRA::base = Dodecahedron
 
 face(5) {
   color(#f97316)
@@ -162,7 +162,7 @@ edges {
     id: 'soccer_twist',
     label: 'Ballon twisté + tubes & sphères',
     code: `# Icosaèdre tronqué : pentagones twistés, hexagones creusés
-base: TruncatedIcosahedron
+POLYHEDRA::base = TruncatedIcosahedron
 
 face(5) {
   color(#e05d44)
@@ -187,7 +187,7 @@ vertices {
     id: 'rhombicosi_jewel',
     label: 'Joyau Rhombicosidodécaèdre (3, 4, 5)',
     code: `# 3 types de faces : triangles en pointes, carrés creusés, pentagones en spirale
-base: Rhombicosidodecahedron
+POLYHEDRA::base = Rhombicosidodecahedron
 
 face(3) {
   color(#f43f5e)
@@ -218,7 +218,7 @@ vertices {
     id: 'dodeca_spire',
     label: 'Dodécaèdre flèches torsadées',
     code: `# Flèches torsadées sur chaque pentagone
-base: Dodecahedron
+POLYHEDRA::base = Dodecahedron
 
 face(5) {
   color(#06b6d4)
@@ -239,7 +239,7 @@ vertices {
     id: 'cage_wireframe',
     label: 'Cage ouverte (arêtes + sphères)',
     code: `# Cage architecturale : faces évidées, arêtes tubulaires, nœuds sphériques
-base: TruncatedOctahedron
+POLYHEDRA::base = TruncatedOctahedron
 
 face(4) {
   color(#64748b)
@@ -266,7 +266,7 @@ vertices {
     id: 'snub_organic',
     label: 'Snub Dodécaèdre organique',
     code: `# Polyèdre chiral : pentagones creusés + triangles torsadés
-base: LsnubDodecahedron
+POLYHEDRA::base = LsnubDodecahedron
 
 face(5) {
   color(#ec4899)
@@ -346,7 +346,39 @@ export function parseDSL(source) {
 
     const rest = cleaned.slice(pos);
 
-    // base: PolyName
+    // CFDG3-style namespaced directives: NAMESPACE::key = value
+    // Supports POLYHEDRA::base, POLYHEDRA::dual, VIEW::hide_body/hide_edges/hide_vertices,
+    // STL::size, BLENDER::smooth
+    const nsMatch = rest.match(/^([a-zA-Z_]+)::([a-zA-Z0-9_]+)\s*=\s*([^\s\n;]+)/);
+    if (nsMatch) {
+      const ns = nsMatch[1].toUpperCase();
+      const key = nsMatch[2].toLowerCase();
+      const rawVal = nsMatch[3];
+      const boolVal = rawVal.toLowerCase() === 'true' || rawVal === '1';
+
+      if (ns === 'POLYHEDRA') {
+        if (key === 'base') program.base = rawVal;
+        else if (key === 'dual') program.dual = boolVal;
+      } else if (ns === 'VIEW') {
+        if (key === 'hide_body' || key === 'hide_faces') program.hideBody = boolVal;
+        else if (key === 'hide_edges') program.hideEdges = boolVal;
+        else if (key === 'hide_vertices') program.hideVertices = boolVal;
+      } else if (ns === 'STL') {
+        if (key === 'size' || key === 'diameter') {
+          const num = parseFloat(rawVal);
+          if (!Number.isNaN(num) && num > 0) program.stl.size = num;
+        }
+      } else if (ns === 'BLENDER') {
+        if (key === 'smooth') {
+          program.blender.smooth = boolVal;
+          program.smooth = boolVal;
+        }
+      }
+      pos += nsMatch[0].length;
+      continue;
+    }
+
+    // Legacy base: PolyName
     const baseMatch = rest.match(/^base\s*:\s*([^\s\n;]+)/i);
     if (baseMatch) {
       program.base = baseMatch[1].trim();
