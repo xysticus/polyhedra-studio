@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Référence du langage Hedra — Polyhedra Studio</title>
+    <style>
+      :root {
+        --bg: #0b1120;
+        --panel: #111827;
+        --border: #1f2937;
+        --text: #e2e8f0;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+        --code-bg: #090e1a;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --bg: #f1f5f9;
+          --panel: #ffffff;
+          --border: #cbd5e1;
+          --text: #0f172a;
+          --muted: #475569;
+          --accent: #2563eb;
+          --code-bg: #f8fafc;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: Inter, system-ui, -apple-system, sans-serif;
+        line-height: 1.6;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background: var(--panel);
+        border-bottom: 1px solid var(--border);
+        padding: 12px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      header h1 { margin: 0; font-size: 1.1rem; }
+      nav a {
+        color: var(--accent);
+        text-decoration: none;
+        font-size: 0.88rem;
+        margin-left: 14px;
+      }
+      nav a:hover { text-decoration: underline; }
+      main {
+        max-width: 960px;
+        margin: 24px auto 64px;
+        padding: 0 20px;
+      }
+      section {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 20px 24px;
+        margin-bottom: 20px;
+      }
+      h2 { margin-top: 0; font-size: 1.2rem; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+      h3 { margin: 18px 0 6px; font-size: 1rem; }
+      code {
+        font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+        background: var(--code-bg);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 1px 5px;
+        font-size: 0.86em;
+      }
+      pre {
+        background: var(--code-bg);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 12px 14px;
+        overflow-x: auto;
+        font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+        font-size: 0.84rem;
+        line-height: 1.5;
+      }
+      table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin: 10px 0; }
+      th, td { border: 1px solid var(--border); padding: 7px 10px; text-align: left; vertical-align: top; }
+      th { background: var(--code-bg); font-weight: 600; }
+      .toc { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+      .toc a {
+        padding: 4px 10px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        color: var(--accent);
+        text-decoration: none;
+        font-size: 0.82rem;
+      }
+      .muted { color: var(--muted); font-size: 0.9rem; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Référence du langage Hedra (<code>.hedra</code>)</h1>
+      <nav>
+        <a href="./user-manual.html">Manuel de l'utilisateur</a>
+      </nav>
+    </header>
+
+    <main>
+      <div class="toc">
+        <a href="#structure">Structure générale</a>
+        <a href="#directives">Directives globales &amp; Export</a>
+        <a href="#faces">Règles de faces</a>
+        <a href="#edges">Règles d'arêtes</a>
+        <a href="#vertices">Règles de sommets</a>
+        <a href="#exemple">Exemple complet</a>
+      </div>
+
+      <section id="structure">
+        <h2>1. Structure générale</h2>
+        <p>
+          <strong>Hedra</strong> est un langage déclaratif sans dimension (le polyèdre de base est normalisé sur une sphère de rayon <code>1.0</code>).
+          Les commentaires commencent par <code>#</code> (sauf devant une couleur hexadécimale comme <code>#e05d44</code>) ou par <code>//</code>.
+        </p>
+        <p class="muted">
+          Astuce : tu peux conserver dans un même fichier <code>.hedra</code> des règles pour plusieurs types de faces/arêtes (ex. <code>face(4)</code>, <code>face(5)</code>, <code>face(6)</code>).
+          Les règles qui ne correspondent pas au polyèdre de base actif sont automatiquement repliées et grisées, puis réactivées dès que tu changes de polyèdre.
+        </p>
+      </section>
+
+      <section id="directives">
+        <h2>2. Directives globales &amp; d'export</h2>
+        <table>
+          <thead><tr><th>Directive</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><code>base: &lt;IdPolyèdre&gt;</code></td><td>Polyèdre de base du catalogue (ex. <code>TruncatedIcosahedron</code>, <code>Dodecahedron</code>, <code>RhombicTriacontahedron</code>).</td></tr>
+            <tr><td><code>dual</code></td><td>Passe au dual topologique par centroïdes avant d'appliquer les règles.</td></tr>
+            <tr><td><code>hide_body</code> / <code>hide_edges</code> / <code>hide_vertices</code></td><td>Masque globalement les faces, les arêtes ou les sommets (vue 3D et exports).</td></tr>
+            <tr><td><code>stl { size: 80 }</code></td><td>Directive d'export impression 3D : fixe le diamètre cible (en mm) de la sphère englobante.</td></tr>
+            <tr><td><code>blender { smooth: true }</code></td><td>Directive d'export Blender : active les normales lissées sur les exports GLB et OBJ (sans effet sur le STL).</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="faces">
+        <h2>3. Règles de faces — <code>face(N) { … }</code></h2>
+        <p>
+          Sélectionne toutes les faces à <code>N</code> côtés (<code>face(3)</code>, <code>face(4)</code>, <code>face(5)</code>…) ou toutes les faces non couvertes par une règle spécifique via <code>face(*)</code>.
+          Les opérations s'enchaînent dans l'ordre du bloc. Ajouter <code>hide()</code> masque temporairement la règle sans la supprimer.
+        </p>
+        <table>
+          <thead><tr><th>Opération</th><th>Paramètres principaux</th><th>Effet</th></tr></thead>
+          <tbody>
+            <tr><td><code>color(#hex)</code></td><td>Code couleur hexadécimal</td><td>Définit la couleur courante de la face.</td></tr>
+            <tr><td><code>frame(...)</code></td><td><code>thickness</code>, <code>ratio</code>, <code>outset</code>, <code>scale</code>, <code>backScale</code>, <code>holeScale</code>, <code>holeSides</code>, <code>holeTwist</code>, <code>roll</code>, <code>twist</code>, <code>steps</code>, <code>round</code>, <code>roundSize</code>, <code>bevel</code>, <code>bevelSteps</code>, <code>color</code>, <code>innerColor</code></td><td>Génère un cadre épais étanche percé en son centre (solide indépendant fusionné en booléen lors de l'export STL).</td></tr>
+            <tr><td><code>extrude(...)</code> / <code>twist(...)</code></td><td><code>height</code>, <code>scale</code>, <code>twist</code>, <code>steps</code>, <code>baseScale</code>, <code>outset</code>, <code>roll</code>, <code>round</code>, <code>roundSize</code>, <code>bevel</code>, <code>bevelSteps</code>, <code>color</code></td><td>Extrude la face vers l'extérieur (ou l'intérieur si <code>height &lt; 0</code>) avec rétrécissement et vrille hélicoïdale.</td></tr>
+            <tr><td><code>pyramid(...)</code> / <code>stellate(...)</code></td><td><code>height</code>, <code>baseScale</code>, <code>outset</code>, <code>roll</code>, <code>twist</code>, <code>steps</code>, <code>round</code>, <code>roundSize</code>, <code>bevel</code>, <code>bevelSteps</code>, <code>color</code></td><td>Élève une pyramide (ou pointe arrondie si <code>bevel &gt; 0</code>) sur la face.</td></tr>
+            <tr><td><code>hollow(...)</code></td><td><code>ratio</code>, <code>depth</code>, <code>scale</code>, <code>outset</code>, <code>roll</code>, <code>twist</code>, <code>steps</code>, <code>bevel</code>, <code>innerColor</code></td><td>Creuse un renfoncement bordé vers l'intérieur du polyèdre.</td></tr>
+            <tr><td><code>inset(...)</code></td><td><code>ratio</code>, <code>outset</code>, <code>roll</code>, <code>color</code></td><td>Crée un retrait concentrique dans le plan de la face.</td></tr>
+            <tr><td><code>corners(...)</code></td><td><code>radius</code>, <code>outset</code>, <code>stretch</code>, <code>segments</code>, <code>color</code></td><td>Place une perle/sphère sur chaque coin de l'anneau courant de la face.</td></tr>
+            <tr><td><code>open()</code></td><td>—</td><td>Supprime le capuchon final de la face (laisse une ouverture).</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="edges">
+        <h2>4. Règles d'arêtes — <code>edges(…) { … }</code></h2>
+        <p>
+          Sélecteurs disponibles : <code>edges { … }</code> (toutes les arêtes de base), <code>edges(5, 6)</code> (entre face à 5 côtés et face à 6 côtés), <code>edges(5, *)</code>, <code>edges(len: 1)</code> (classe de longueur), ou <code>edges(all)</code> (toutes les arêtes après sculpture des faces).
+        </p>
+        <table>
+          <thead><tr><th>Opération</th><th>Paramètres principaux</th><th>Effet</th></tr></thead>
+          <tbody>
+            <tr><td><code>tube(...)</code></td><td><code>radius</code>, <code>segments</code>, <code>arc</code>, <code>extend</code>, <code>steps</code>, <code>color</code></td><td>Tube cylindrique lisse le long de chaque arête (droit ou en arche).</td></tr>
+            <tr><td><code>prism(...)</code></td><td><code>sides</code>, <code>radius</code>, <code>aspect</code>, <code>star</code>, <code>flutes</code>, <code>round</code>, <code>roundSize</code>, <code>roll</code>, <code>twist</code>, <code>steps</code>, <code>midScale</code>, <code>arc</code>, <code>extend</code>, <code>color</code></td><td>Barreau prismatique sculpté (section polygonale, étoilée ou cannelée, torsadé et fuselé).</td></tr>
+            <tr><td><code>beads(...)</code></td><td><code>count</code>, <code>spacing</code>, <code>radius</code>, <code>midScale</code>, <code>stretch</code>, <code>margin</code>, <code>arc</code>, <code>segments</code>, <code>color</code></td><td>Chapelet de perles réparties le long de l'arête.</td></tr>
+            <tr><td><code>rings(...)</code> / <code>chain(...)</code></td><td><code>count</code>, <code>spacing</code>, <code>major</code>, <code>minor</code>, <code>align</code> (<code>radial</code>|<code>chain</code>|<code>flat</code>), <code>roll</code>, <code>altRoll</code>, <code>twist</code>, <code>arc</code>, <code>margin</code>, <code>color</code></td><td>Série d'anneaux toriques ou maillons de chaîne entrelacés.</td></tr>
+            <tr><td><code>none()</code></td><td>—</td><td>Désactive toute géométrie sur ce type d'arête (surcharge une règle plus générale).</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="vertices">
+        <h2>5. Règles de sommets — <code>vertices(…) { … }</code></h2>
+        <p>
+          Sélecteurs disponibles : <code>vertices { … }</code> (tous les sommets de base), <code>vertices(3)</code> (sommets de degré 3), <code>vertices(3, 4, 4, 5)</code> (configuration exacte des faces autour du sommet), ou <code>vertices(all)</code>.
+        </p>
+        <table>
+          <thead><tr><th>Opération</th><th>Paramètres principaux</th><th>Effet</th></tr></thead>
+          <tbody>
+            <tr><td><code>sphere(...)</code></td><td><code>radius</code>, <code>segments</code>, <code>stretch</code>, <code>outset</code>, <code>color</code></td><td>Sphère (ou goutte étirée) centrée sur le sommet.</td></tr>
+            <tr><td><code>frame(...)</code></td><td><code>sides</code>, <code>radius</code>, <code>thickness</code>, <code>ratio</code>, <code>outset</code>, <code>round</code>, <code>bevel</code>, <code>twist</code>, <code>color</code></td><td>Cadre percé posé dans le plan tangent au sommet.</td></tr>
+            <tr><td><code>extrude(...)</code></td><td><code>sides</code>, <code>radius</code>, <code>height</code>, <code>scale</code>, <code>twist</code>, <code>outset</code>, <code>bevel</code>, <code>color</code></td><td>Prisme extrudé dans le plan tangent au sommet.</td></tr>
+            <tr><td><code>pyramid(...)</code></td><td><code>sides</code>, <code>radius</code>, <code>height</code>, <code>twist</code>, <code>outset</code>, <code>bevel</code>, <code>color</code></td><td>Pointe pyramidale orientée selon la normale du sommet.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="exemple">
+        <h2>6. Exemple complet</h2>
+        <pre>base: TruncatedIcosahedron
+
+stl {
+  size: 90
+}
+
+blender {
+  smooth: true
+}
+
+face(5) {
+  color(#e05d44)
+  extrude(height: 0.18, scale: 0.68, twist: 18, steps: 6, bevel: 0.015)
+}
+
+face(6) {
+  color(#38bdf8)
+  frame(thickness: 0.12, ratio: 0.34, outset: 0.025, round: 2, bevel: 0.018, innerColor: #0369a1)
+}
+
+edges(5, 6) {
+  prism(sides: 4, radius: 0.028, twist: 180, steps: 12, midScale: 0.72, arc: 0.04, color: #f59e0b)
+}
+
+vertices(3) {
+  sphere(radius: 0.042, segments: 14, color: #fde047)
+}</pre>
+      </section>
+    </main>
+  </body>
+</html>

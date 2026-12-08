@@ -356,6 +356,18 @@ input[type="search"]:focus, select:focus {
   font-weight: 500;
 }
 
+.cheatsheet-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cheatsheet-ref-link {
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
 .cheatsheet pre {
   margin: 8px 0 2px;
   font-family: ui-monospace, monospace;

@@ -30,8 +30,11 @@
             <span data-i18n="importBtn">⬆ Import</span>
             <input type="file" id="mccooey-file" accept=".txt,.html" hidden />
           </label>
-          <a id="mccooey-link" href="./dmccooey/polyhedra/index.html" target="_blank" rel="noreferrer" class="ext-link" title="Catalogue McCooey">
+          <a id="mccooey-link" href="https://dmccooey.com/polyhedra/" target="_blank" rel="noreferrer" class="ext-link" title="Catalogue McCooey">
             McCooey ↗
+          </a>
+          <a href="./user-manual.html" target="_blank" rel="noreferrer" class="ext-link" data-i18n="manualLink" title="Ouvrir le manuel de l'utilisateur">
+            📖 Manuel ↗
           </a>
         </div>
 
@@ -136,7 +139,12 @@
             </button>
           </div>
           <details class="cheatsheet">
-            <summary data-i18n="cheatsheet">Aide-mémoire Hedra</summary>
+            <summary class="cheatsheet-summary">
+              <span data-i18n="cheatsheet">Aide-mémoire Hedra</span>
+              <a href="./hedra-reference.html" target="_blank" rel="noreferrer" class="ext-link cheatsheet-ref-link" data-i18n="hedraRefLink" onclick="event.stopPropagation()">
+                Référence ↗
+              </a>
+            </summary>
             <pre>base: TruncatedIcosahedron
 dual              # optionnel : passe au dual
 hide_body         # masque les faces (vue & export)

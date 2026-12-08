@@ -1,20 +1,38 @@
 # Polyhedra Studio
 
-Studio web en JavaScript (`Three.js` + `manifold-3d` WASM) pour concevoir des constructions géométriques à partir des polyèdres de [David McCooey](https://dmccooey.com/polyhedra/), avec un mini-langage par type de face et export vers **Blender** (`.glb`, `.obj`) ou l'**impression 3D** (`.stl` étanche garanti par Manifold-3D).
+Studio web en JavaScript (`Three.js` + `manifold-3d` WASM) pour concevoir et sculpter des polyèdres artistiques à partir des coordonnées géométriques de [David I. McCooey](https://dmccooey.com/polyhedra/), avec le langage déclaratif **Hedra** (`.hedra`), un éditeur visuel interactif et des exports prêts pour **Blender** (`.glb`, `.obj`) et l'**impression 3D** (`.stl` étanche garanti par Manifold-3D).
 
-## Fonctionnalités
+> **Note** : Ce logiciel est **vibe-codé avec Google Gemini**.
 
-- **Support McCooey (`.html` et `.txt`)** : parseur natif, normalisation du rayon et orientation sortante automatique.
-- **Opérations par type de face** (`face(3)`, `face(4)`, `face(5)`, `face(*)`, `dual`) :
-  - `inset(ratio)`
-  - `extrude(height, scale, twist, steps)` / `twist(...)`
-  - `hollow(ratio, depth, scale, twist)`
-  - `frame(thickness, ratio, outset, scale, holeScale, holeTwist, innerColor)` (face épaisse percée par elle-même, éventuellement débordante avec `scale > 1`)
-  - `pyramid(height)` / `stellate(height)`
-  - `open()`
-- **Décorations structurelles** : `edges { tube(...) }` et `vertices { sphere(...) }`.
-- **Sauvegarde locale** : persistance des modèles et brouillon automatique dans `localStorage`.
-- **Exports** : `.stl` (union booléenne étanche via `manifold-3d`), `.glb` et `.obj` (matériaux par type de face pour Blender).
+---
+
+## Documentation
+
+- **Manuel de l'utilisateur** : [public/user-manual.html](public/user-manual.html) (accessible directement depuis l'interface via `📖 Manuel ↗` et sur GitHub Pages : `user-manual.html`)
+- **Référence du langage Hedra** : [public/hedra-reference.html](public/hedra-reference.html) (accessible dans le volet Code à côté de l'Aide-mémoire via `Référence ↗` et sur GitHub Pages : `hedra-reference.html`)
+
+---
+
+## Fonctionnalités principales
+
+- **Catalogue hiérarchique Visual Polyhedra (922 polyèdres)** : respecte la hiérarchie et l'ordre exact des 52 catégories de `dmccooey.com/polyhedra/`, avec **922 vignettes SVG précalculées**, recherche instantanée et conservation des attributions/références d'auteurs. Import de polyèdres custom `.txt` / `.html` (y compris irréguliers).
+- **Éditeur visuel bidirectionnel ↔ Langage Hedra (`.hedra`)** :
+  - **Faces** (`face(n)`, `face(*)`, `dual`) : `frame`, `extrude`, `twist`, `pyramid`, `hollow`, `inset`, `corners`, `open`, arrondis et chanfreins.
+  - **Arêtes** (`edges`, `edges(a, b)`, `edges(len: k)`, `edges(all)`) : `prism`, `tube`, `beads`, `rings`, `chain`, `none`.
+  - **Sommets** (`vertices`, `vertices(d)`, `vertices(a, b, c…)`) : `sphere`, `frame`, `extrude`, `pyramid`.
+  - **Directives d'export** : `stl { size: 80 }` (diamètre cible en mm) et `blender { smooth: true }` (normales lissées).
+  - **Règles inactives** : repliées automatiquement en style léger quand on change de polyèdre de base, puis réactivées dès qu'elles redeviennent pertinentes.
+- **Surlignage bidirectionnel & multi-fenêtres de réglage 3D** :
+  - Surlignage symétrique **Concepteur ↔ Vue 3D** au survol + bouton Focus `◎`.
+  - Ouverture de **plusieurs fenêtres de réglage isolées et déplaçables** (`◫`) avec **poignées 3D manipulables à la souris** (gizmos) + sliders complémentaires.
+- **Vue 3D façon MeshLab & poses physiques** :
+  - Couches `Sommets`, `Fil de fer`, `Faces` / `Faces lissées` (ou rien), `Repère XYZ` orthogonal, `Rotation`.
+  - Modes **`Posé`** (calcul d'appui stable par enveloppe convexe 3D + centre de gravité, avec option **`+ Socle`**) et **`Suspendu`** (avec option **`+ Anneau`**), intégrés aux exports STL / GLB / OBJ.
+- **Multilingue & Thèmes** :
+  - Interface traduite en **7 langues** (Français, Anglais, Espagnol, Italien, Russe, Chinois, Japonais) avec détection automatique du navigateur.
+  - **Thème Sombre / Clair** avec respect du thème système/OS par défaut et commutateur manuel.
+
+---
 
 ## Démarrage
 
@@ -23,10 +41,22 @@ npm install
 npm run dev
 ```
 
-### Miroir local McCooey (optionnel)
+Build de production :
 
-Si tu possèdes un miroir local de `dmccooey.com/polyhedra/`, place-le dans `public/dmccooey/polyhedra/` puis lance :
+```bash
+npm run build
+```
+
+### Regénération du dataset JSON & vignettes (optionnel)
+
+Si tu possèdes un miroir local de `dmccooey.com/polyhedra/` dans `public/dmccooey/polyhedra/` (gardé hors Git), tu peux regénérer `public/polyhedra-data/` avec :
 
 ```bash
 node scripts/build-catalog.mjs
 ```
+
+---
+
+## Crédits & données géométriques
+
+Les coordonnées géométriques des 922 polyèdres inclus dans `public/polyhedra-data/` proviennent du site [Visual Polyhedra](https://dmccooey.com/polyhedra/) de **David I. McCooey**, utilisées avec son aimable autorisation. Les références aux auteurs tiers sont extraites et affichées dans l'interface pour chaque polyèdre concerné.
