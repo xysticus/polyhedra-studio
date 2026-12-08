@@ -25,6 +25,7 @@ import { buildWatertightManifold } from '../src/manifoldBuilder.js';
 import { computePose, buildPoseAccessory } from '../src/poseSolver.js';
 import { parseMcCooey } from '../src/mccooey.js';
 import { buildGLBExportScene } from '../src/exporters.js';
+import { createThreeMaterial } from '../src/materials.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -148,7 +149,7 @@ function buildExportGroup(meshData, program, { smooth = false, poseData = null, 
   const root = new THREE.Group();
   const polyGroup = new THREE.Group();
 
-  const addPart = (targetGroup, vertices, faces, colorHex, name) => {
+  const addPart = (targetGroup, vertices, faces, colorHex, name, matName = 'default') => {
     if (!vertices?.length || !faces?.length) return;
     const normFaces = faces.map((f) => (Array.isArray(f) ? { indices: f, color: colorHex } : f));
     const tris = triangulateFaces(vertices, normFaces);
@@ -180,7 +181,10 @@ function buildExportGroup(meshData, program, { smooth = false, poseData = null, 
       geom.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     }
     geom.computeVertexNormals();
-    const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(colorHex || '#cbd5e1') });
+    const mat = createThreeMaterial(colorHex || '#cbd5e1', matName, {
+      customMaterials: program?.materials || null,
+      flatShading: !smooth,
+    });
     const mesh = new THREE.Mesh(geom, mat);
     mesh.name = name;
     targetGroup.add(mesh);
@@ -188,32 +192,55 @@ function buildExportGroup(meshData, program, { smooth = false, poseData = null, 
 
   if (!program.hideBody) {
     if (meshData.faces?.length) {
-      const byColor = new Map();
+      const byKey = new Map();
       for (const f of meshData.faces) {
         const c = f?.color || '#cbd5e1';
-        if (!byColor.has(c)) byColor.set(c, []);
-        byColor.get(c).push(f);
+        const m = f?.material || 'default';
+        const k = `${m}__${c}`;
+        if (!byKey.has(k)) byKey.set(k, { color: c, material: m, faces: [] });
+        byKey.get(k).faces.push(f);
       }
       let idx = 0;
-      for (const [col, flist] of byColor.entries()) {
-        addPart(polyGroup, meshData.vertices, flist, col, `body_${idx++}`);
+      for (const { color, material, faces } of byKey.values()) {
+        addPart(polyGroup, meshData.vertices, faces, color, `body_${idx++}`, material);
       }
     }
     (meshData.solids || []).forEach((s, i) => {
       if (s?.booleanOp === 'subtract') return;
-      addPart(polyGroup, s.vertices, s.faces, s.faces?.[0]?.color || s.color || '#cbd5e1', `solid_${i}`);
+      addPart(
+        polyGroup,
+        s.vertices,
+        s.faces,
+        s.faces?.[0]?.color || s.color || '#cbd5e1',
+        `solid_${i}`,
+        s.faces?.[0]?.material || 'default'
+      );
     });
   }
 
   if (!program.hideEdges) {
     (meshData.edgeSolids || []).forEach((s, i) => {
-      addPart(polyGroup, s.vertices, s.faces, s.faces?.[0]?.color || s.color || '#f59e0b', `edge_${i}`);
+      addPart(
+        polyGroup,
+        s.vertices,
+        s.faces,
+        s.faces?.[0]?.color || s.color || '#f59e0b',
+        `edge_${i}`,
+        s.faces?.[0]?.material || 'default'
+      );
     });
   }
 
   if (!program.hideVertices) {
     (meshData.vertexSolids || []).forEach((s, i) => {
-      addPart(polyGroup, s.vertices, s.faces, s.faces?.[0]?.color || s.color || '#fbbf24', `vertex_${i}`);
+      addPart(
+        polyGroup,
+        s.vertices,
+        s.faces,
+        s.faces?.[0]?.color || s.color || '#fbbf24',
+        `vertex_${i}`,
+        s.faces?.[0]?.material || 'default'
+      );
     });
   }
 
@@ -239,7 +266,33 @@ function buildExportGroup(meshData, program, { smooth = false, poseData = null, 
     polyGroup.position.y += acc.polyLiftY || 0;
     root.add(polyGroup);
     if (acc.solid) {
-      addPart(root, acc.solid.vertices, acc.solid.faces, acc.solid.faces?.[0]?.color || '#334155', 'pose_accessory');
+      const isRing = acc.solid.faces?.[0]?.material === 'pose_ring';
+      addPart(
+        root,
+        acc.solid.vertices,
+        acc.solid.faces,
+        acc.solid.faces?.[0]?.color || '#334155',
+        'pose_accessory',
+        isRing ? 'metal' : (acc.solid.faces?.[0]?.material || 'matte')
+      );
+    }
+    if (poseData.mode === 'hanging') {
+      const R = poseData.maxRadius || maxR || 1;
+      const startY = acc.solid ? acc.ringTopY - 0.015 * R : poseData.attachPointY;
+      const cordLen = R * 6;
+      const cordGeom = new THREE.CylinderGeometry(0.007 * R, 0.007 * R, cordLen, 12);
+      const cordMat = new THREE.MeshStandardMaterial({
+        color: '#dbeafe',
+        roughness: 0.2,
+        metalness: 0.0,
+        transparent: true,
+        opacity: 0.65,
+      });
+      cordMat.name = 'nylon_cord';
+      const cord = new THREE.Mesh(cordGeom, cordMat);
+      cord.name = 'HangingCord';
+      cord.position.set(0, startY + cordLen / 2, 0);
+      root.add(cord);
     }
   } else {
     root.add(polyGroup);
@@ -485,6 +538,7 @@ Options communes (check / build) :
   --ring               Ajoute un anneau en mode --pose hanging
   --smooth             Active les normales lissées pour GLB/OBJ
   --base <fichier>     Utilise un polyèdre McCooey custom (.txt / .html)
+  --seed <valeur>      Surcharge POLYHEDRA::seed pour générer une variante déterministe
   --json               Sortie structurée JSON
 
 Options de sortie (build) :
@@ -532,6 +586,7 @@ async function main() {
       ring: { type: 'boolean', default: false },
       smooth: { type: 'boolean', default: false },
       base: { type: 'string' },
+      seed: { type: 'string' },
       stl: { type: 'boolean', default: false },
       glb: { type: 'boolean', default: false },
       obj: { type: 'boolean', default: false },
@@ -618,6 +673,10 @@ async function main() {
     const source = readInputSource(fileArg);
     const t0 = performance.now();
     const program = parseDSL(source);
+    if (values.seed !== undefined) {
+      const s = values.seed.trim();
+      program.seed = /^-?\d+$/.test(s) ? parseInt(s, 10) : s;
+    }
     const poly = loadPolyhedron(program.base, values.base || null);
     const meshData = buildPolyhedronMesh(poly, program);
 

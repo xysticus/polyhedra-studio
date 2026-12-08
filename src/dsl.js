@@ -2,6 +2,8 @@
  * Mini-DSL parser for per-face-type polyhedron modeling.
  */
 
+import { isRandomExpr } from './rng.js';
+
 export const PRESETS = [
   {
     id: 'sculpted_vertices_catalan',
@@ -298,12 +300,35 @@ edges {
   tube(radius: 0.018, segments: 12, color: #fbbf24)
 }`,
   },
+  {
+    id: 'geodesic_pastel_gold',
+    label: 'Géodésique pastel & or (palettes & matières)',
+    code: `# Géodésique pastel & or : hexagones plastique mat pastel, autres faces métal doré brillant
+POLYHEDRA::base = DualGeodesicIcosahedron3
+POLYHEDRA::seed = 42
+STL::size = 80
+PALETTE::pastel = #fbcfe8, #ddd6fe, #bae6fd, #a7f3d0, #fef08a
+PALETTE::or = #fbbf24, #f59e0b, #d97706, #fde68a
+
+face(6) {
+  material(matte)
+  color(pick(pastel))
+}
+
+face(*) {
+  material(metal)
+  color(pick(or))
+}`,
+  },
 ];
 
 export function parseDSL(source) {
   const program = {
     base: 'TruncatedIcosahedron',
     dual: false,
+    seed: null,
+    palettes: {},
+    materials: {},
     hideBody: false,
     hideEdges: false,
     hideVertices: false,
@@ -365,9 +390,42 @@ export function parseDSL(source) {
 
     const rest = cleaned.slice(pos);
 
+    // Named color palette directive: PALETTE::name = #c1, #c2, #c3
+    const palMatch = rest.match(/^PALETTE::([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*([^\n;]+)/i);
+    if (palMatch) {
+      const palName = palMatch[1].trim();
+      const colors = palMatch[2]
+        .split(/[,\s]+/)
+        .map((s) => s.trim().replace(/^['"]|['"]$/g, ''))
+        .filter(Boolean);
+      if (colors.length > 0) {
+        program.palettes[palName] = colors;
+      }
+      pos += palMatch[0].length;
+      continue;
+    }
+
+    // Named custom PBR material directive: MATERIAL::name = metalness: 0.9, roughness: 0.2, ...
+    const matDefMatch = rest.match(/^MATERIAL::([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*([^\n;]+)/i);
+    if (matDefMatch) {
+      const matName = matDefMatch[1].trim();
+      const { named } = parseArgs(matDefMatch[2].trim());
+      const def = {};
+      if (named.metalness !== undefined) def.metalness = clampVal(toNum(named.metalness, 0), 0, 1);
+      if (named.roughness !== undefined) def.roughness = clampVal(toNum(named.roughness, 0.4), 0.01, 1);
+      if (named.clearcoat !== undefined) def.clearcoat = clampVal(toNum(named.clearcoat, 0), 0, 1);
+      if (named.clearcoatRoughness !== undefined) def.clearcoatRoughness = clampVal(toNum(named.clearcoatRoughness, 0.1), 0.01, 1);
+      if (named.transmission !== undefined) def.transmission = clampVal(toNum(named.transmission, 0), 0, 1);
+      if (named.ior !== undefined) def.ior = clampVal(toNum(named.ior, 1.5), 1.0, 2.5);
+      if (named.emissive !== undefined) def.emissive = clampVal(toNum(named.emissive, 0), 0, 20);
+      program.materials[matName] = def;
+      pos += matDefMatch[0].length;
+      continue;
+    }
+
     // CFDG3-style namespaced directives: NAMESPACE::key = value
-    // Supports POLYHEDRA::base, POLYHEDRA::dual, VIEW::hide_body/hide_edges/hide_vertices,
-    // STL::size, BLENDER::smooth
+    // Supports POLYHEDRA::base, POLYHEDRA::dual, POLYHEDRA::seed, VIEW::hide_*,
+    // STL::size, BLENDER::smooth/samples, CAMERA::*, LIGHT::*, SOCLE::*
     const nsMatch = rest.match(/^([a-zA-Z_]+)::([a-zA-Z0-9_]+)\s*=\s*([^\s\n;]+)/);
     if (nsMatch) {
       const ns = nsMatch[1].toUpperCase();
@@ -378,6 +436,10 @@ export function parseDSL(source) {
       if (ns === 'POLYHEDRA') {
         if (key === 'base') program.base = rawVal;
         else if (key === 'dual') program.dual = boolVal;
+        else if (key === 'seed') {
+          const cleanSeed = rawVal.replace(/^['"]|['"]$/g, '');
+          program.seed = /^-?\d+$/.test(cleanSeed) ? parseInt(cleanSeed, 10) : cleanSeed;
+        }
       } else if (ns === 'VIEW') {
         if (key === 'hide_body' || key === 'hide_faces') program.hideBody = boolVal;
         else if (key === 'hide_edges') program.hideEdges = boolVal;
@@ -420,6 +482,8 @@ export function parseDSL(source) {
       } else if (ns === 'SOCLE') {
         if (key === 'color') {
           program.socle.color = rawVal;
+        } else if (key === 'material') {
+          program.socle.material = rawVal;
         } else {
           const num = parseFloat(rawVal);
           if (!Number.isNaN(num) && num > 0) {
@@ -564,13 +628,44 @@ export function parseDSL(source) {
   return program;
 }
 
+function scanOpCalls(block) {
+  const calls = [];
+  let i = 0;
+  const n = block.length;
+  while (i < n) {
+    while (i < n && /[\s;,]/.test(block[i])) i++;
+    if (i >= n) break;
+    const idMatch = block.slice(i).match(/^([a-zA-Z_][a-zA-Z0-9_]*)\s*\(/);
+    if (!idMatch) {
+      // Advance to next newline or semicolon if stray text
+      while (i < n && block[i] !== '\n' && block[i] !== ';') i++;
+      continue;
+    }
+    const name = idMatch[1].toLowerCase();
+    i += idMatch[0].length;
+    let depth = 1;
+    const argStart = i;
+    while (i < n && depth > 0) {
+      if (block[i] === '(') depth++;
+      else if (block[i] === ')') depth--;
+      i++;
+    }
+    if (depth !== 0) {
+      throw new Error(`Parenthèse '(' non fermée dans "${name}(...)"`);
+    }
+    calls.push({ name, argsStr: block.slice(argStart, i - 1).trim() });
+  }
+  return calls;
+}
+
+function toIntClamped(v, fallback, lo, hi) {
+  if (isRandomExpr(v)) return v;
+  return Math.max(lo, Math.min(hi, Math.round(toNum(v, fallback))));
+}
+
 function parseOps(block) {
   const ops = [];
-  const regex = /([a-zA-Z_][a-zA-Z0-9_]*)\s*\(([^)]*)\)/g;
-  let match;
-  while ((match = regex.exec(block)) !== null) {
-    const name = match[1].toLowerCase();
-    const argsStr = match[2].trim();
+  for (const { name, argsStr } of scanOpCalls(block)) {
     const { positional, named } = parseArgs(argsStr);
     const isHiddenOp =
       named.hidden === 1 || named.hidden === true || String(named.hidden).toLowerCase() === 'true';
@@ -582,9 +677,11 @@ function parseOps(block) {
     if (name === 'hide') {
       ops.push({ type: 'hide' });
     } else if (name === 'color') {
-      pushOp({ type: 'color', value: String(named.value ?? positional[0] ?? '#5b8def') });
+      const rawColor = named.value ?? positional[0] ?? '#5b8def';
+      pushOp({ type: 'color', value: isRandomExpr(rawColor) ? rawColor : String(rawColor) });
     } else if (name === 'material') {
-      pushOp({ type: 'material', value: String(named.name ?? positional[0] ?? 'mat') });
+      const rawMat = named.name ?? named.value ?? positional[0] ?? 'matte';
+      pushOp({ type: 'material', value: isRandomExpr(rawMat) ? rawMat : String(rawMat) });
     } else if (name === 'inset') {
       pushOp({
         type: 'inset',
@@ -597,38 +694,39 @@ function parseOps(block) {
       pushOp({
         type: 'extrude',
         radius: named.radius !== undefined ? toNum(named.radius, undefined) : undefined,
-        sides: named.sides !== undefined ? Math.max(3, Math.min(32, Math.round(toNum(named.sides, 6)))) : undefined,
+        sides: named.sides !== undefined ? toIntClamped(named.sides, 6, 3, 32) : undefined,
         height: toNum(named.height ?? positional[0], 0.2),
         scale: toNum(named.scale ?? positional[1], 1.0),
         baseScale: toNum(named.baseScale ?? named.base_scale, 1.0),
         outset: toNum(named.outset, 0),
         roll: toNum(named.roll, 0),
         twist: toNum(named.twist ?? named.angle ?? positional[2], 0),
-        steps: named.steps !== undefined || positional[3] !== undefined
-          ? Math.max(1, Math.min(64, Math.round(toNum(named.steps ?? positional[3], 1))))
-          : undefined,
-        round: Math.max(0, Math.min(3, Math.round(toNum(named.round, 0)))),
+        steps:
+          named.steps !== undefined || positional[3] !== undefined
+            ? toIntClamped(named.steps ?? positional[3], 1, 1, 64)
+            : undefined,
+        round: toIntClamped(named.round, 0, 0, 3),
         roundSize: clampVal(toNum(named.roundSize ?? named.round_size ?? named.roundRadius, 0.1), 0.02, 1.0),
-        bevel: Math.max(0, toNum(named.bevel, 0)),
-        bevelSteps: Math.max(1, Math.min(16, Math.round(toNum(named.bevelSteps ?? named.bevel_steps, 4)))),
+        bevel: clampVal(toNum(named.bevel, 0), 0, 10),
+        bevelSteps: toIntClamped(named.bevelSteps ?? named.bevel_steps, 4, 1, 16),
         color: named.color,
       });
     } else if (name === 'twist') {
       pushOp({
         type: 'twist',
         radius: named.radius !== undefined ? toNum(named.radius, undefined) : undefined,
-        sides: named.sides !== undefined ? Math.max(3, Math.min(32, Math.round(toNum(named.sides, 6)))) : undefined,
+        sides: named.sides !== undefined ? toIntClamped(named.sides, 6, 3, 32) : undefined,
         twist: toNum(named.angle ?? named.twist ?? positional[0], 30),
         height: toNum(named.height ?? positional[1], 0.25),
         scale: toNum(named.scale ?? positional[2], 0.7),
         baseScale: toNum(named.baseScale ?? named.base_scale, 1.0),
         outset: toNum(named.outset, 0),
         roll: toNum(named.roll, 0),
-        steps: Math.max(1, Math.min(64, Math.round(toNum(named.steps ?? positional[3], 6)))),
-        round: Math.max(0, Math.min(3, Math.round(toNum(named.round, 0)))),
+        steps: toIntClamped(named.steps ?? positional[3], 6, 1, 64),
+        round: toIntClamped(named.round, 0, 0, 3),
         roundSize: clampVal(toNum(named.roundSize ?? named.round_size ?? named.roundRadius, 0.1), 0.02, 1.0),
-        bevel: Math.max(0, toNum(named.bevel, 0)),
-        bevelSteps: Math.max(1, Math.min(16, Math.round(toNum(named.bevelSteps ?? named.bevel_steps, 4)))),
+        bevel: clampVal(toNum(named.bevel, 0), 0, 10),
+        bevelSteps: toIntClamped(named.bevelSteps ?? named.bevel_steps, 4, 1, 16),
         color: named.color,
       });
     } else if (name === 'hollow') {
@@ -640,10 +738,11 @@ function parseOps(block) {
         outset: toNum(named.outset, 0),
         roll: toNum(named.roll, 0),
         twist: toNum(named.twist ?? named.angle ?? positional[3], 0),
-        steps: named.steps !== undefined || positional[4] !== undefined
-          ? Math.max(1, Math.min(32, Math.round(toNum(named.steps ?? positional[4], 1))))
-          : undefined,
-        bevel: Math.max(0, toNum(named.bevel, 0)),
+        steps:
+          named.steps !== undefined || positional[4] !== undefined
+            ? toIntClamped(named.steps ?? positional[4], 1, 1, 32)
+            : undefined,
+        bevel: clampVal(toNum(named.bevel, 0), 0, 10),
         color: named.color,
         innerColor: named.innerColor ?? named.inner_color,
       });
@@ -651,25 +750,26 @@ function parseOps(block) {
       pushOp({
         type: 'pyramid',
         radius: named.radius !== undefined ? toNum(named.radius, undefined) : undefined,
-        sides: named.sides !== undefined ? Math.max(3, Math.min(32, Math.round(toNum(named.sides, 6)))) : undefined,
+        sides: named.sides !== undefined ? toIntClamped(named.sides, 6, 3, 32) : undefined,
         height: toNum(named.height ?? positional[0], 0.3),
         baseScale: toNum(named.baseScale ?? named.base_scale ?? named.scale, 1.0),
         outset: toNum(named.outset, 0),
         roll: toNum(named.roll, 0),
         twist: toNum(named.twist ?? named.angle, 0),
-        steps: named.steps !== undefined ? Math.max(1, Math.min(48, Math.round(toNum(named.steps, 8)))) : undefined,
-        round: Math.max(0, Math.min(3, Math.round(toNum(named.round, 0)))),
+        steps: named.steps !== undefined ? toIntClamped(named.steps, 8, 1, 48) : undefined,
+        round: toIntClamped(named.round, 0, 0, 3),
         roundSize: clampVal(toNum(named.roundSize ?? named.round_size ?? named.roundRadius, 0.1), 0.02, 1.0),
-        bevel: Math.max(0, toNum(named.bevel, 0)),
-        bevelSteps: Math.max(1, Math.min(16, Math.round(toNum(named.bevelSteps ?? named.bevel_steps, 4)))),
+        bevel: clampVal(toNum(named.bevel, 0), 0, 10),
+        bevelSteps: toIntClamped(named.bevelSteps ?? named.bevel_steps, 4, 1, 16),
         color: named.color,
       });
     } else if (name === 'frame' || name === 'pierce') {
       const twistVal = toNum(named.twist, 0);
+      const hasTwist = isRandomExpr(twistVal) || Math.abs(twistVal) > 0;
       pushOp({
         type: 'frame',
         radius: named.radius !== undefined ? toNum(named.radius, undefined) : undefined,
-        sides: named.sides !== undefined ? Math.max(3, Math.min(32, Math.round(toNum(named.sides, 6)))) : undefined,
+        sides: named.sides !== undefined ? toIntClamped(named.sides, 6, 3, 32) : undefined,
         thickness: toNum(named.thickness ?? positional[0], 0.12),
         ratio: toNum(named.ratio ?? positional[1], 0.32),
         outset: toNum(named.outset ?? positional[2], undefined),
@@ -677,16 +777,13 @@ function parseOps(block) {
         backScale: named.backScale !== undefined ? toNum(named.backScale, undefined) : undefined,
         roll: toNum(named.roll, 0),
         holeScale: named.holeScale !== undefined ? toNum(named.holeScale, undefined) : undefined,
-        holeSides:
-          named.holeSides !== undefined
-            ? Math.max(3, Math.min(64, Math.round(toNum(named.holeSides, 3))))
-            : undefined,
+        holeSides: named.holeSides !== undefined ? toIntClamped(named.holeSides, 3, 3, 64) : undefined,
         twist: twistVal,
-        steps: Math.max(1, Math.min(48, Math.round(toNum(named.steps, Math.abs(twistVal) > 0 ? 8 : 1)))),
-        round: Math.max(0, Math.min(4, Math.round(toNum(named.round, 0)))),
+        steps: toIntClamped(named.steps, hasTwist ? 8 : 1, 1, 48),
+        round: toIntClamped(named.round, 0, 0, 4),
         roundSize: clampVal(toNum(named.roundSize ?? named.round_size ?? named.roundRadius, 0.1), 0.02, 1.0),
-        bevel: Math.max(0, toNum(named.bevel, 0)),
-        bevelSteps: Math.max(1, Math.min(24, Math.round(toNum(named.bevelSteps, 6)))),
+        bevel: clampVal(toNum(named.bevel, 0), 0, 10),
+        bevelSteps: toIntClamped(named.bevelSteps, 6, 1, 24),
         holeTwist: toNum(named.holeTwist, 0),
         color: named.color,
         innerColor: named.innerColor ?? named.inner_color,
@@ -697,25 +794,25 @@ function parseOps(block) {
       pushOp({
         type: 'tube',
         radius: toNum(named.radius ?? positional[0], 0.025),
-        segments: Math.max(3, Math.min(48, Math.round(toNum(named.segments ?? positional[1], 10)))),
+        segments: toIntClamped(named.segments ?? positional[1], 10, 3, 48),
         extend: toNum(named.extend, 0),
         arc: toNum(named.arc, 0),
-        steps: named.steps !== undefined ? Math.max(1, Math.min(64, Math.round(toNum(named.steps, 1)))) : undefined,
+        steps: named.steps !== undefined ? toIntClamped(named.steps, 1, 1, 64) : undefined,
         color: named.color,
       });
     } else if (name === 'prism') {
       pushOp({
         type: 'prism',
-        sides: Math.max(3, Math.min(48, Math.round(toNum(named.sides ?? positional[0], 4)))),
+        sides: toIntClamped(named.sides ?? positional[0], 4, 3, 48),
         radius: toNum(named.radius ?? positional[1], 0.03),
         aspect: clampVal(toNum(named.aspect, 1.0), 0.1, 5.0),
         star: named.star !== undefined ? clampVal(toNum(named.star, 0.65), 0.15, 2.0) : undefined,
-        flutes: named.flutes !== undefined ? Math.max(3, Math.min(32, Math.round(toNum(named.flutes, 6)))) : undefined,
-        round: Math.max(0, Math.min(3, Math.round(toNum(named.round, 0)))),
+        flutes: named.flutes !== undefined ? toIntClamped(named.flutes, 6, 3, 32) : undefined,
+        round: toIntClamped(named.round, 0, 0, 3),
         roundSize: clampVal(toNum(named.roundSize ?? named.round_size ?? named.roundRadius, 0.1), 0.02, 1.0),
         roll: toNum(named.roll, 0),
         twist: toNum(named.twist ?? named.angle, 0),
-        steps: named.steps !== undefined ? Math.max(1, Math.min(64, Math.round(toNum(named.steps, 12)))) : undefined,
+        steps: named.steps !== undefined ? toIntClamped(named.steps, 12, 1, 64) : undefined,
         midScale: clampVal(toNum(named.midScale ?? named.mid_scale, 1.0), 0.1, 4.0),
         arc: toNum(named.arc, 0),
         extend: toNum(named.extend, 0),
@@ -724,14 +821,14 @@ function parseOps(block) {
     } else if (name === 'beads') {
       pushOp({
         type: 'beads',
-        count: Math.max(1, Math.min(40, Math.round(toNum(named.count ?? positional[0], 5)))),
+        count: toIntClamped(named.count ?? positional[0], 5, 1, 40),
         spacing: named.spacing !== undefined ? clampVal(toNum(named.spacing, 0.055), 0.005, 1.0) : undefined,
         radius: toNum(named.radius ?? positional[1], 0.026),
         midScale: clampVal(toNum(named.midScale ?? named.mid_scale, 1.0), 0.2, 3.0),
         stretch: clampVal(toNum(named.stretch, 1.0), 0.3, 3.0),
         margin: clampVal(toNum(named.margin, 0.14), 0.0, 0.45),
         arc: toNum(named.arc, 0),
-        segments: Math.max(6, Math.min(32, Math.round(toNum(named.segments, 12)))),
+        segments: toIntClamped(named.segments, 12, 6, 32),
         color: named.color,
       });
     } else if (name === 'rings' || name === 'chain') {
@@ -740,7 +837,7 @@ function parseOps(block) {
       const align = ['radial', 'chain', 'flat'].includes(alignRaw) ? alignRaw : defaultAlign;
       pushOp({
         type: 'rings',
-        count: Math.max(1, Math.min(40, Math.round(toNum(named.count ?? positional[0], 5)))),
+        count: toIntClamped(named.count ?? positional[0], 5, 1, 40),
         spacing: named.spacing !== undefined ? clampVal(toNum(named.spacing, 0.055), 0.005, 1.0) : undefined,
         major: toNum(named.major ?? named.radius ?? positional[1], 0.032),
         minor: toNum(named.minor ?? named.tube ?? positional[2], 0.01),
@@ -750,15 +847,15 @@ function parseOps(block) {
         twist: toNum(named.twist, 0),
         margin: clampVal(toNum(named.margin, align === 'chain' ? 0.1 : 0.12), 0.0, 0.45),
         arc: toNum(named.arc, 0),
-        segments: Math.max(6, Math.min(32, Math.round(toNum(named.segments, 12)))),
-        tubeSegments: Math.max(5, Math.min(24, Math.round(toNum(named.tubeSegments ?? named.tube_segments, 8)))),
+        segments: toIntClamped(named.segments, 12, 6, 32),
+        tubeSegments: toIntClamped(named.tubeSegments ?? named.tube_segments, 8, 5, 24),
         color: named.color,
       });
     } else if (name === 'sphere') {
       pushOp({
         type: 'sphere',
         radius: toNum(named.radius ?? positional[0], 0.045),
-        segments: Math.max(6, Math.min(32, Math.round(toNum(named.segments ?? positional[1], 14)))),
+        segments: toIntClamped(named.segments ?? positional[1], 14, 6, 32),
         stretch: clampVal(toNum(named.stretch, 1.0), 0.25, 3.0),
         outset: toNum(named.outset, 0),
         color: named.color,
@@ -767,7 +864,7 @@ function parseOps(block) {
       pushOp({
         type: 'corners',
         radius: toNum(named.radius ?? positional[0], 0.032),
-        segments: Math.max(6, Math.min(28, Math.round(toNum(named.segments ?? positional[1], 12)))),
+        segments: toIntClamped(named.segments ?? positional[1], 12, 6, 28),
         stretch: clampVal(toNum(named.stretch, 1.0), 0.25, 3.0),
         outset: toNum(named.outset, 0),
         color: named.color,
@@ -777,7 +874,7 @@ function parseOps(block) {
       const rawMode = String(named.mode ?? 'relief').toLowerCase();
       pushOp({
         type: 'engrave',
-        motif: String(rawMotif),
+        motif: isRandomExpr(rawMotif) ? rawMotif : String(rawMotif),
         mode: rawMode === 'carve' || rawMode === 'creux' ? 'carve' : 'relief',
         depth: clampVal(toNum(named.depth ?? positional[1], 0.03), 0.004, 0.25),
         scale: clampVal(toNum(named.scale, 0.72), 0.1, 1.1),
@@ -792,12 +889,31 @@ function parseOps(block) {
   return ops;
 }
 
+function splitTopLevelCommas(str) {
+  const parts = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str[i];
+    if (ch === '(') depth++;
+    else if (ch === ')') depth = Math.max(0, depth - 1);
+    else if (ch === ',' && depth === 0) {
+      const chunk = str.slice(start, i).trim();
+      if (chunk) parts.push(chunk);
+      start = i + 1;
+    }
+  }
+  const tail = str.slice(start).trim();
+  if (tail) parts.push(tail);
+  return parts;
+}
+
 function parseArgs(str) {
   const positional = [];
   const named = {};
   if (!str) return { positional, named };
 
-  const parts = str.split(',').map((s) => s.trim()).filter(Boolean);
+  const parts = splitTopLevelCommas(str);
   for (const part of parts) {
     const kv = part.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\s*[:=]\s*(.+)$/);
     if (kv) {
@@ -810,7 +926,46 @@ function parseArgs(str) {
 }
 
 function parseVal(raw) {
-  const unquoted = raw.replace(/^['"]|['"]$/g, '');
+  const trimmed = raw.trim();
+
+  // rand(min, max) or rand_all(min, max)
+  const randMatch = trimmed.match(/^(rand|rand_all)\s*\((.+)\)$/i);
+  if (randMatch) {
+    const scope = randMatch[1].toLowerCase() === 'rand_all' ? 'global' : 'element';
+    const items = splitTopLevelCommas(randMatch[2]).map(parseVal);
+    const a = Number(items[0]);
+    const b = Number(items[1] ?? items[0]);
+    if (!Number.isNaN(a) && !Number.isNaN(b)) {
+      return { expr: 'rand', min: Math.min(a, b), max: Math.max(a, b), scope };
+    }
+  }
+
+  // pick(paletteName) or pick(a, b, c) / pick_all(...)
+  const pickMatch = trimmed.match(/^(pick|pick_all)\s*\((.+)\)$/i);
+  if (pickMatch) {
+    const scope = pickMatch[1].toLowerCase() === 'pick_all' ? 'global' : 'element';
+    const rawItems = splitTopLevelCommas(pickMatch[2]);
+    if (rawItems.length === 1 && /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(rawItems[0])) {
+      return { expr: 'pick', palette: rawItems[0], scope };
+    }
+    const values = rawItems.map(parseVal);
+    if (values.length > 0) {
+      return { expr: 'pick', values, scope };
+    }
+  }
+
+  // Centered jitter: base +- delta or base ± delta
+  const jitterMatch = trimmed.match(/^([+-]?\d*\.?\d+(?:[eE][+-]?\d+)?)\s*(?:\+-|±)\s*([+-]?\d*\.?\d+(?:[eE][+-]?\d+)?)$/);
+  if (jitterMatch) {
+    return {
+      expr: 'jitter',
+      base: parseFloat(jitterMatch[1]),
+      delta: Math.abs(parseFloat(jitterMatch[2])),
+      scope: 'element',
+    };
+  }
+
+  const unquoted = trimmed.replace(/^['"]|['"]$/g, '');
   if (/^[+-]?\d*\.?\d+(?:[eE][+-]?\d+)?$/.test(unquoted)) {
     return parseFloat(unquoted);
   }
@@ -924,10 +1079,12 @@ function parseVertexSelector(raw) {
 }
 
 function clampVal(v, lo, hi) {
+  if (isRandomExpr(v)) return v;
   return Math.max(lo, Math.min(hi, v));
 }
 
 function toNum(v, fallback) {
+  if (isRandomExpr(v)) return v;
   if (v === undefined || v === null || Number.isNaN(Number(v))) return fallback;
   return Number(v);
 }

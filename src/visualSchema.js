@@ -3,6 +3,16 @@
  * plus lossless AST -> DSL text serialization for bidirectional sync.
  */
 
+import { isRandomExpr, formatRandomExpr } from './rng.js';
+import { MATERIAL_OPTIONS } from './materials.js';
+
+const MATERIAL_OP_SCHEMA = {
+  label: 'Matière PBR (material)',
+  badge: '✨',
+  defaults: () => ({ type: 'material', value: 'matte' }),
+  fields: [{ key: 'value', label: 'Matière', type: 'select', options: MATERIAL_OPTIONS, default: 'matte' }],
+};
+
 export const FACE_OP_SCHEMAS = {
   color: {
     label: 'Couleur',
@@ -10,6 +20,7 @@ export const FACE_OP_SCHEMAS = {
     defaults: () => ({ type: 'color', value: '#38bdf8' }),
     fields: [{ key: 'value', label: 'Couleur', type: 'color' }],
   },
+  material: MATERIAL_OP_SCHEMA,
   frame: {
     label: 'Cadre percé (frame)',
     badge: '🪟',
@@ -392,6 +403,7 @@ export const EDGE_OP_SCHEMAS = {
     defaults: () => ({ type: 'color', value: '#f59e0b' }),
     fields: [{ key: 'value', label: 'Couleur', type: 'color' }],
   },
+  material: MATERIAL_OP_SCHEMA,
   corners: {
     label: 'Sommets de face (corners)',
     badge: '⚪',
@@ -504,6 +516,7 @@ export const VERTEX_OP_SCHEMAS = {
     defaults: () => ({ type: 'color', value: '#fbbf24' }),
     fields: [{ key: 'value', label: 'Couleur', type: 'color' }],
   },
+  material: MATERIAL_OP_SCHEMA,
   open: {
     label: 'Masquer sommets (none)',
     badge: '🚫',
@@ -518,17 +531,28 @@ function fmtNum(v) {
   return String(rounded);
 }
 
+function fmtVal(val) {
+  if (isRandomExpr(val)) return formatRandomExpr(val, fmtNum);
+  return typeof val === 'number' ? fmtNum(val) : String(val);
+}
+
 function formatArgs(pairs) {
   return pairs
     .filter(([, val]) => val !== undefined && val !== null && val !== '')
-    .map(([k, val]) => `${k}: ${typeof val === 'number' ? fmtNum(val) : val}`)
+    .map(([k, val]) => `${k}: ${fmtVal(val)}`)
     .join(', ');
 }
 
 function serializeFaceOp(op) {
   const h = op.hidden ? [['hidden', 1]] : [];
-  if (op.type === 'color') return op.hidden ? `color(${op.value}, hidden: 1)` : `color(${op.value})`;
-  if (op.type === 'material') return op.hidden ? `material(${op.value}, hidden: 1)` : `material(${op.value})`;
+  if (op.type === 'color') {
+    const v = fmtVal(op.value);
+    return op.hidden ? `color(${v}, hidden: 1)` : `color(${v})`;
+  }
+  if (op.type === 'material') {
+    const v = fmtVal(op.value);
+    return op.hidden ? `material(${v}, hidden: 1)` : `material(${v})`;
+  }
   if (op.type === 'open') return op.hidden ? `open(hidden: 1)` : `open()`;
   if (op.type === 'inset') {
     const args = [['ratio', op.ratio]];
@@ -569,7 +593,7 @@ function serializeFaceOp(op) {
     }
     if (op.color) args.push(['color', op.color]);
     args.push(...h);
-    if (args.length === 1 && args[0][0] === 'height') return `pyramid(${fmtNum(op.height)})`;
+    if (args.length === 1 && args[0][0] === 'height' && !isRandomExpr(op.height)) return `pyramid(${fmtNum(op.height)})`;
     return `pyramid(${formatArgs(args)})`;
   }
   if (op.type === 'extrude' || op.type === 'twist') {
@@ -658,8 +682,14 @@ function serializeFaceOp(op) {
 
 function serializeEdgeOp(op) {
   const h = op.hidden ? [['hidden', 1]] : [];
-  if (op.type === 'color') return op.hidden ? `color(${op.value}, hidden: 1)` : `color(${op.value})`;
-  if (op.type === 'material') return op.hidden ? `material(${op.value}, hidden: 1)` : `material(${op.value})`;
+  if (op.type === 'color') {
+    const v = fmtVal(op.value);
+    return op.hidden ? `color(${v}, hidden: 1)` : `color(${v})`;
+  }
+  if (op.type === 'material') {
+    const v = fmtVal(op.value);
+    return op.hidden ? `material(${v}, hidden: 1)` : `material(${v})`;
+  }
   if (op.type === 'open') return op.hidden ? `none(hidden: 1)` : `none()`;
   if (op.type === 'tube') {
     const args = [
@@ -772,6 +802,21 @@ export function serializeProgramToDSL(program) {
   const lines = [];
   lines.push(`POLYHEDRA::base = ${program.base}`);
   if (program.dual) lines.push('POLYHEDRA::dual = true');
+  if (program.seed !== null && program.seed !== undefined && program.seed !== '') {
+    lines.push(`POLYHEDRA::seed = ${program.seed}`);
+  }
+  for (const [palName, colors] of Object.entries(program.palettes || {})) {
+    if (Array.isArray(colors) && colors.length > 0) {
+      lines.push(`PALETTE::${palName} = ${colors.join(', ')}`);
+    }
+  }
+  for (const [matName, def] of Object.entries(program.materials || {})) {
+    if (!def || typeof def !== 'object') continue;
+    const pairs = Object.entries(def).filter(([, v]) => v !== undefined && v !== null);
+    if (pairs.length > 0) {
+      lines.push(`MATERIAL::${matName} = ${formatArgs(pairs)}`);
+    }
+  }
   if (program.hideBody) lines.push('VIEW::hide_body = true');
   if (program.hideEdges) lines.push('VIEW::hide_edges = true');
   if (program.hideVertices) lines.push('VIEW::hide_vertices = true');
@@ -807,6 +852,7 @@ export function serializeProgramToDSL(program) {
 
   const sc = program.socle || {};
   if (sc.color) lines.push(`SOCLE::color = ${sc.color}`);
+  if (sc.material) lines.push(`SOCLE::material = ${sc.material}`);
   if (sc.diameter !== undefined) lines.push(`SOCLE::diameter = ${fmtNum(sc.diameter)}`);
   if (sc.thickness !== undefined) lines.push(`SOCLE::thickness = ${fmtNum(sc.thickness)}`);
 

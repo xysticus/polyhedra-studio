@@ -21,7 +21,7 @@ export function computeGeometrySignature(program) {
   const stripColors = (val) => {
     if (Array.isArray(val)) {
       return val
-        .filter((item) => !(item && typeof item === 'object' && item.type === 'color'))
+        .filter((item) => !(item && typeof item === 'object' && (item.type === 'color' || item.type === 'material')))
         .map(stripColors);
     }
     if (val && typeof val === 'object') {
@@ -35,7 +35,9 @@ export function computeGeometrySignature(program) {
           k === 'blender' ||
           k === 'camera' ||
           k === 'lights' ||
-          k === 'socle'
+          k === 'socle' ||
+          k === 'palettes' ||
+          k === 'materials'
         ) continue;
         out[k] = stripColors(v);
       }
@@ -519,7 +521,7 @@ export function getPoseMatrix4(poseData, polyLiftY = 0) {
  * Build a watertight beveled circular pedestal ("socle") centered at X=0, Z=0,
  * resting flush on Y=0 with top at Y=height. Outward CCW winding for Manifold-3D.
  */
-function buildSocleSolid(topRadius, height, segments = 48, color = '#334155') {
+function buildSocleSolid(topRadius, height, segments = 48, color = '#334155', material = 'pose_socle') {
   const bevel = Math.min(height * 0.25, topRadius * 0.05);
   const rBottom = topRadius * 1.08;
   const rMid = topRadius * 1.03;
@@ -546,7 +548,7 @@ function buildSocleSolid(topRadius, height, segments = 48, color = '#334155') {
   const centerTopIdx = vertices.length;
   vertices.push([0, height, 0]);
 
-  const mat = 'pose_socle';
+  const mat = material || 'pose_socle';
 
   // Side walls between consecutive rings (outward CCW)
   for (let r = 0; r < rings.length - 1; r++) {
@@ -638,9 +640,10 @@ export function buildPoseAccessory(poseData, { withSocle = false, withRing = fal
         ? socle.thickness * R
         : 0.11 * R;
     const color = socle?.color || '#334155';
+    const material = socle?.material || 'pose_socle';
     // Slight embed (~2.5% of radius, capped at 45% of socle thickness) so even sharp tips bond solidly
     const embed = Math.min(0.025 * R, height * 0.45);
-    const solid = buildSocleSolid(topRadius, height, 48, color);
+    const solid = buildSocleSolid(topRadius, height, 48, color, material);
     return {
       solid,
       polyLiftY: height - embed,

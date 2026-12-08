@@ -136,8 +136,10 @@ test('E2E 6: Real browser downloads for PNG, OBJ, GLB, STL (Manifold-3D), and .h
 
   // Switch to simple Cube preset via code so STL Manifold is super fast
   await page.locator('#btn-toggle-code').click();
-  await page.locator('#btn-code-mode').click();
   const codeEditor = page.locator('#code-editor');
+  if (await codeEditor.isHidden()) {
+    await page.locator('#btn-code-mode').click();
+  }
   await codeEditor.fill(`POLYHEDRA::base = Cube
 STL::size = 60
 face(4) {

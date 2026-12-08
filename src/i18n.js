@@ -842,6 +842,7 @@ const OP_TIPS_I18N = {
     chain: 'Maillons entrelacés en chaîne le long de l’arête.',
     none: 'Masque toute géométrie sur ce type d’arête (surcharge une règle globale).',
     sphere: 'Sphère (ou goutte étirée) centrée sur chaque sommet ciblé.',
+    material: 'Définit la finition physique PBR (plastique mat, métal brillant, céramique, verre, néon…) pour Three.js, GLB et Blender.',
   },
   en: {
     color: 'Sets the active face color for subsequent operations.',
@@ -861,6 +862,7 @@ const OP_TIPS_I18N = {
     chain: 'Interlocking chain links along the edge.',
     none: 'Hides geometry on this edge type (overrides broader edge rules).',
     sphere: 'Sphere (or stretched droplet) centered on each targeted vertex.',
+    material: 'Sets the PBR surface finish (matte plastic, glossy metal, ceramic, glass, emissive…) for Three.js, GLB, and Blender.',
   },
 };
 
@@ -909,6 +911,7 @@ const FIELD_TIPS_I18N = {
     motif: 'Motif vectoriel adapté à la symétrie de la face (ou fichier SVG importé).',
     mode: 'Relief (+) ajoute du volume ; Gravé (−) creuse la face par soustraction booléenne STL.',
     rotate: 'Rotation angulaire (°) du motif dans le plan de la face.',
+    value: 'Finition PBR appliquée aux opérations suivantes (ex. matte, metal, ceramic, glass).',
   },
   en: {
     thickness: 'Frame thickness along the face outward normal.',
@@ -950,6 +953,7 @@ const FIELD_TIPS_I18N = {
     motif: 'Vector motif adapted to the face symmetry (or imported SVG file).',
     mode: 'Relief (+) adds raised volume; Carve (−) cuts into the face via boolean STL difference.',
     rotate: 'Angular rotation (°) of the motif in the face plane.',
+    value: 'PBR material finish applied to subsequent operations (e.g. matte, metal, ceramic, glass).',
   },
 };
 

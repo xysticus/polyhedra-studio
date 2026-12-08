@@ -12,6 +12,7 @@ import {
 } from './visualSchema.js';
 import { analyzeRuleActivity } from './polyEngine.js';
 import { listCustomSvgMotifs, registerCustomSvgMotif } from './engraveMotifs.js';
+import { isRandomExpr } from './rng.js';
 import { t, tExtra, tFaceLabel, tFieldLabel, tFieldTip, tOpLabel, tOpTip } from './i18n.js';
 
 const FACE_NAMES = {
@@ -154,8 +155,9 @@ export class VisualEditor {
     this.leftContainer.innerHTML = '';
     this.rightContainer.innerHTML = '';
 
-    // Left panel: Global options + Faces
+    // Left panel: Global options + Palettes + Faces
     this.leftContainer.appendChild(this._buildGlobalsBar());
+    this.leftContainer.appendChild(this._buildPalettesSection());
     this.leftContainer.appendChild(this._buildFacesSection());
 
     // Right panel: Edges + Vertices
@@ -253,7 +255,179 @@ export class VisualEditor {
     sizeLbl.append(sizeCb, document.createTextNode('STL Ø'), sizeInput, document.createTextNode('mm'));
     bar.appendChild(sizeLbl);
 
+    // Seeded PRNG directive (POLYHEDRA::seed = N)
+    const hasSeed = this.program.seed !== null && this.program.seed !== undefined && this.program.seed !== '';
+    const seedWrap = document.createElement('span');
+    seedWrap.className = `ve-pill-toggle ve-pill-seed${hasSeed ? '' : ' is-unset'}`;
+    seedWrap.title = 'Graine aléatoire déterministe (POLYHEDRA::seed) — cliquer sur 🎲 pour générer une nouvelle variante';
+
+    const seedInput = document.createElement('input');
+    seedInput.type = 'text';
+    seedInput.className = 've-seed-input';
+    seedInput.placeholder = 'seed';
+    seedInput.value = hasSeed ? String(this.program.seed) : '';
+    seedInput.addEventListener('change', () => {
+      const raw = seedInput.value.trim();
+      if (!raw) {
+        this.program.seed = null;
+        seedWrap.classList.add('is-unset');
+      } else {
+        this.program.seed = /^-?\d+$/.test(raw) ? parseInt(raw, 10) : raw;
+        seedWrap.classList.remove('is-unset');
+      }
+      this._emit(false);
+    });
+
+    const rerollBtn = document.createElement('button');
+    rerollBtn.type = 'button';
+    rerollBtn.className = 've-seed-btn';
+    rerollBtn.textContent = '🎲';
+    rerollBtn.title = 'Tirer une nouvelle graine aléatoire';
+    rerollBtn.addEventListener('click', () => {
+      const nextSeed = Math.floor(1 + Math.random() * 9999);
+      this.program.seed = nextSeed;
+      seedInput.value = String(nextSeed);
+      seedWrap.classList.remove('is-unset');
+      this._emit(false);
+    });
+
+    seedWrap.append(rerollBtn, seedInput);
+    bar.appendChild(seedWrap);
+
     return bar;
+  }
+
+  _buildPalettesSection() {
+    const palettes = this.program.palettes || {};
+    const entries = Object.entries(palettes);
+    const { details, body } = this._makeSection('sec:palettes', '🎨 Palettes', `${entries.length}`, null);
+
+    const PRESET_PALETTES = [
+      { name: 'noel', label: 'Noël', colors: ['#1e3a5f', '#fbbf24', '#f43f5e', '#0f766e'] },
+      { name: 'ocean', label: 'Océan', colors: ['#0f172a', '#0284c7', '#38bdf8', '#2dd4bf'] },
+      { name: 'pastel', label: 'Pastel', colors: ['#f472b6', '#a78bfa', '#60a5fa', '#fcd34d'] },
+      { name: 'or_nuit', label: 'Or & Nuit', colors: ['#111827', '#1e293b', '#f59e0b', '#fde047'] },
+    ];
+
+    for (const [palName, colors] of entries) {
+      const card = document.createElement('div');
+      card.className = 've-palette-card';
+
+      const head = document.createElement('div');
+      head.className = 've-palette-head';
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 've-palette-name';
+      nameEl.textContent = palName;
+
+      const actions = document.createElement('span');
+      actions.className = 've-op-actions';
+
+      const addColBtn = document.createElement('button');
+      addColBtn.type = 'button';
+      addColBtn.className = 've-icon-btn';
+      addColBtn.textContent = '+';
+      addColBtn.title = 'Ajouter une couleur à cette palette';
+      addColBtn.addEventListener('click', () => {
+        colors.push('#38bdf8');
+        this._emit(true);
+      });
+
+      const delPalBtn = document.createElement('button');
+      delPalBtn.type = 'button';
+      delPalBtn.className = 've-icon-btn danger';
+      delPalBtn.textContent = '✕';
+      delPalBtn.title = `Supprimer la palette "${palName}"`;
+      delPalBtn.addEventListener('click', () => {
+        delete this.program.palettes[palName];
+        this._emit(true);
+      });
+
+      actions.append(addColBtn, delPalBtn);
+      head.append(nameEl, actions);
+
+      const swatches = document.createElement('div');
+      swatches.className = 've-palette-swatches';
+      colors.forEach((col, idx) => {
+        const wrap = document.createElement('span');
+        wrap.className = 've-swatch-item';
+
+        const inp = document.createElement('input');
+        inp.type = 'color';
+        inp.className = 've-color-input';
+        inp.value = normalizeHexColor(col);
+        inp.addEventListener('input', () => {
+          colors[idx] = inp.value;
+          this._emit(false);
+        });
+        wrap.appendChild(inp);
+
+        if (colors.length > 1) {
+          const rm = document.createElement('button');
+          rm.type = 'button';
+          rm.className = 've-swatch-rm';
+          rm.textContent = '×';
+          rm.title = 'Retirer cette couleur';
+          rm.addEventListener('click', () => {
+            colors.splice(idx, 1);
+            this._emit(true);
+          });
+          wrap.appendChild(rm);
+        }
+        swatches.appendChild(wrap);
+      });
+
+      card.append(head, swatches);
+      body.appendChild(card);
+    }
+
+    const footer = document.createElement('div');
+    footer.className = 've-palette-footer';
+
+    const addSelect = document.createElement('select');
+    addSelect.className = 've-add-select';
+    const defOpt = document.createElement('option');
+    defOpt.value = '';
+    defOpt.textContent = '+ Ajouter une palette…';
+    addSelect.appendChild(defOpt);
+
+    const customOpt = document.createElement('option');
+    customOpt.value = '__custom__';
+    customOpt.textContent = '✨ Nouvelle palette personnalisée…';
+    addSelect.appendChild(customOpt);
+
+    for (const p of PRESET_PALETTES) {
+      const opt = document.createElement('option');
+      opt.value = p.name;
+      opt.textContent = `🎨 Preset : ${p.label}`;
+      addSelect.appendChild(opt);
+    }
+
+    addSelect.addEventListener('change', () => {
+      const choice = addSelect.value;
+      addSelect.value = '';
+      if (!choice) return;
+      if (!this.program.palettes) this.program.palettes = {};
+      if (choice === '__custom__') {
+        const rawName = window.prompt('Nom de la palette (lettres, chiffres, _) :', `pal${entries.length + 1}`);
+        if (!rawName) return;
+        const clean = rawName.trim().replace(/[^a-zA-Z0-9_]/g, '_');
+        if (!clean) return;
+        this.program.palettes[clean] = ['#1e3a5f', '#fbbf24', '#f43f5e'];
+      } else {
+        const preset = PRESET_PALETTES.find((p) => p.name === choice);
+        if (preset) this.program.palettes[preset.name] = [...preset.colors];
+      }
+      if (this.program.seed === null || this.program.seed === undefined) {
+        this.program.seed = 42;
+      }
+      this.openKeys.add('sec:palettes');
+      this._emit(true);
+    });
+
+    footer.appendChild(addSelect);
+    body.appendChild(footer);
+    return details;
   }
 
   _makeSection(key, title, badgeText, hideProp) {
@@ -967,59 +1141,163 @@ export class VisualEditor {
     }
 
     if (field.type === 'color') {
-      const input = document.createElement('input');
-      input.type = 'color';
-      input.className = 've-color-input';
-      const hex = normalizeHexColor(val || field.default || '#38bdf8');
-      input.value = hex;
+      const isRandColor = isRandomExpr(val);
+      const palNames = Object.keys(this.program.palettes || {});
 
-      const hexInput = document.createElement('input');
-      hexInput.type = 'text';
-      hexInput.className = 've-val-input ve-hex-input';
-      hexInput.value = hex;
-      hexInput.spellcheck = false;
-      hexInput.title = 'Cliquer pour éditer le code couleur (#rrggbb)';
+      const randBtn = document.createElement('button');
+      randBtn.type = 'button';
+      randBtn.className = `ve-rand-btn${isRandColor ? ' is-active' : ''}`;
+      randBtn.textContent = isRandColor ? '🎲×' : '🎲';
+      randBtn.title = isRandColor
+        ? 'Désactiver le hasard (revenir à une couleur fixe)'
+        : 'Basculer en couleur aléatoire (palette ou liste)';
 
-      const applyHex = (raw, revertIfInvalid = false) => {
-        const parsed = parseHexColorInput(raw);
-        if (parsed) {
-          targetObj[field.key] = parsed;
-          input.value = parsed;
-          hexInput.value = parsed;
-          this._emit(false);
-        } else if (revertIfInvalid) {
+      randBtn.addEventListener('click', () => {
+        if (isRandColor) {
+          const fallbackHex =
+            (val.palette && this.program.palettes?.[val.palette]?.[0]) ||
+            val.values?.[0] ||
+            field.default ||
+            '#38bdf8';
+          targetObj[field.key] = normalizeHexColor(fallbackHex);
+        } else {
+          if (this.program.seed === null || this.program.seed === undefined) {
+            this.program.seed = 42;
+          }
+          if (palNames.length > 0) {
+            targetObj[field.key] = { expr: 'pick', palette: palNames[0], scope: 'element' };
+          } else {
+            const cur = normalizeHexColor(val || field.default || '#38bdf8');
+            targetObj[field.key] = { expr: 'pick', values: [cur, '#fbbf24', '#f43f5e'], scope: 'element' };
+          }
+        }
+        this._emit(true);
+      });
+
+      if (isRandColor) {
+        row.classList.add('is-random');
+        ctrlWrap.classList.add('is-random');
+        const modeSel = document.createElement('select');
+        modeSel.className = 've-select-input ve-rand-select';
+        for (const pn of palNames) {
+          const opt = document.createElement('option');
+          opt.value = `pal:${pn}`;
+          opt.textContent = `🎨 ${pn}`;
+          modeSel.appendChild(opt);
+        }
+        const inlineOpt = document.createElement('option');
+        inlineOpt.value = 'inline';
+        inlineOpt.textContent = 'Liste…';
+        modeSel.appendChild(inlineOpt);
+        modeSel.value = val.palette && palNames.includes(val.palette) ? `pal:${val.palette}` : 'inline';
+
+        modeSel.addEventListener('change', () => {
+          if (modeSel.value.startsWith('pal:')) {
+            targetObj[field.key] = { expr: 'pick', palette: modeSel.value.slice(4), scope: val.scope || 'element' };
+          } else {
+            const seedList =
+              (val.palette && this.program.palettes?.[val.palette]) ||
+              val.values || ['#1e3a5f', '#fbbf24', '#f43f5e'];
+            targetObj[field.key] = { expr: 'pick', values: [...seedList], scope: val.scope || 'element' };
+          }
+          this._emit(true);
+        });
+
+        const scopeBtn = document.createElement('button');
+        scopeBtn.type = 'button';
+        scopeBtn.className = 've-scope-btn';
+        const isGlobal = val.scope === 'global';
+        scopeBtn.textContent = isGlobal ? 'All' : 'Elem';
+        scopeBtn.title = isGlobal
+          ? 'Global : même tirage pour tout le polyèdre (cliquer pour Par élément)'
+          : 'Par élément : tirage différent sur chaque face/arête/sommet (cliquer pour Global)';
+        scopeBtn.addEventListener('click', () => {
+          val.scope = val.scope === 'global' ? 'element' : 'global';
+          this._emit(true);
+        });
+
+        ctrlWrap.append(modeSel);
+
+        if (!val.palette && Array.isArray(val.values)) {
+          val.values.forEach((c, idx) => {
+            const sw = document.createElement('input');
+            sw.type = 'color';
+            sw.className = 've-color-input ve-color-mini';
+            sw.value = normalizeHexColor(c);
+            sw.addEventListener('input', () => {
+              val.values[idx] = sw.value;
+              this._emit(false);
+            });
+            ctrlWrap.appendChild(sw);
+          });
+          const plusBtn = document.createElement('button');
+          plusBtn.type = 'button';
+          plusBtn.className = 've-scope-btn';
+          plusBtn.textContent = '+';
+          plusBtn.title = 'Ajouter une couleur';
+          plusBtn.addEventListener('click', () => {
+            val.values.push('#38bdf8');
+            this._emit(true);
+          });
+          ctrlWrap.appendChild(plusBtn);
+        }
+
+        ctrlWrap.append(scopeBtn, randBtn);
+      } else {
+        const input = document.createElement('input');
+        input.type = 'color';
+        input.className = 've-color-input';
+        const hex = normalizeHexColor(val || field.default || '#38bdf8');
+        input.value = hex;
+
+        const hexInput = document.createElement('input');
+        hexInput.type = 'text';
+        hexInput.className = 've-val-input ve-hex-input';
+        hexInput.value = hex;
+        hexInput.spellcheck = false;
+        hexInput.title = 'Cliquer pour éditer le code couleur (#rrggbb)';
+
+        const applyHex = (raw, revertIfInvalid = false) => {
+          const parsed = parseHexColorInput(raw);
+          if (parsed) {
+            targetObj[field.key] = parsed;
+            input.value = parsed;
+            hexInput.value = parsed;
+            this._emit(false);
+          } else if (revertIfInvalid) {
+            hexInput.value = input.value;
+          }
+        };
+
+        input.addEventListener('input', () => {
+          targetObj[field.key] = input.value;
           hexInput.value = input.value;
-        }
-      };
-
-      input.addEventListener('input', () => {
-        targetObj[field.key] = input.value;
-        hexInput.value = input.value;
-        this._emit(false);
-      });
-
-      hexInput.addEventListener('focus', () => hexInput.select());
-      hexInput.addEventListener('input', () => {
-        const parsed = parseHexColorInput(hexInput.value);
-        if (parsed) {
-          targetObj[field.key] = parsed;
-          input.value = parsed;
           this._emit(false);
-        }
-      });
-      hexInput.addEventListener('blur', () => applyHex(hexInput.value, true));
-      hexInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          applyHex(hexInput.value, true);
-          hexInput.blur();
-        } else if (e.key === 'Escape') {
-          hexInput.value = input.value;
-          hexInput.blur();
-        }
-      });
+        });
 
-      ctrlWrap.append(input, hexInput);
+        hexInput.addEventListener('focus', () => hexInput.select());
+        hexInput.addEventListener('input', () => {
+          const parsed = parseHexColorInput(hexInput.value);
+          if (parsed) {
+            targetObj[field.key] = parsed;
+            input.value = parsed;
+            this._emit(false);
+          }
+        });
+        hexInput.addEventListener('blur', () => applyHex(hexInput.value, true));
+        hexInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            applyHex(hexInput.value, true);
+            hexInput.blur();
+          } else if (e.key === 'Escape') {
+            hexInput.value = input.value;
+            hexInput.blur();
+          }
+        });
+
+        ctrlWrap.append(input, hexInput, randBtn);
+      }
     } else if (field.type === 'select') {
       const sel = document.createElement('select');
       sel.className = 've-select-input';
@@ -1092,72 +1370,180 @@ export class VisualEditor {
         ctrlWrap.append(svgBtn, fileInput);
       }
     } else {
-      // Range slider + inline editable numeric readout
-      let currentNum = typeof val === 'number' && !Number.isNaN(val) ? val : field.default ?? field.min;
-      const min = Math.min(field.min, currentNum);
-      const max = Math.max(field.max, currentNum);
+      // Range slider + inline editable numeric readout + optional random min/max mode
+      const isRandNum = isRandomExpr(val);
 
-      const slider = document.createElement('input');
-      slider.type = 'range';
-      slider.className = 've-range';
-      slider.min = String(min);
-      slider.max = String(max);
-      slider.step = String(field.step);
-      slider.value = String(currentNum);
+      const randBtn = document.createElement('button');
+      randBtn.type = 'button';
+      randBtn.className = `ve-rand-btn${isRandNum ? ' is-active' : ''}`;
+      randBtn.textContent = isRandNum ? '🎲×' : '🎲';
+      randBtn.title = isRandNum
+        ? 'Désactiver le hasard (revenir à une valeur fixe)'
+        : 'Basculer en intervalle aléatoire min / max (rand)';
 
-      const numInput = document.createElement('input');
-      numInput.type = 'text';
-      numInput.inputMode = 'decimal';
-      numInput.className = 've-val-input';
-      numInput.value = fmtDisplay(currentNum, field.step);
-      numInput.title = 'Cliquer pour saisir une valeur précise';
-
-      const commitNumber = (raw) => {
-        const normalized = String(raw).trim().replace(',', '.');
-        const parsed = Number(normalized);
-        if (normalized === '' || Number.isNaN(parsed) || !Number.isFinite(parsed)) {
-          numInput.value = fmtDisplay(currentNum, field.step);
-          return;
+      randBtn.addEventListener('click', () => {
+        if (isRandNum) {
+          const mid =
+            val.expr === 'rand'
+              ? (val.min + val.max) / 2
+              : val.expr === 'jitter'
+                ? val.base
+                : val.values?.[0] ?? field.default ?? field.min;
+          targetObj[field.key] = field.step >= 1 ? Math.round(mid) : Number(mid.toFixed(4));
+        } else {
+          if (this.program.seed === null || this.program.seed === undefined) {
+            this.program.seed = 42;
+          }
+          const cur = typeof val === 'number' && !Number.isNaN(val) ? val : field.default ?? field.min;
+          const span = Math.max(field.step * 2, (field.max - field.min) * 0.15);
+          const lo = Math.max(field.min, cur - span);
+          const hi = Math.min(field.max, cur + span);
+          targetObj[field.key] = {
+            expr: 'rand',
+            min: field.step >= 1 ? Math.round(lo) : Number(lo.toFixed(3)),
+            max: field.step >= 1 ? Math.round(hi) : Number(hi.toFixed(3)),
+            scope: 'element',
+          };
         }
-        const next = field.step >= 1 ? Math.round(parsed) : parsed;
-        currentNum = next;
-        targetObj[field.key] = next;
-        // Editing border ratio on frame() clears any overriding holeScale so ratio takes effect immediately
-        if (targetObj.type === 'frame' && field.key === 'ratio' && targetObj.holeScale !== undefined) {
-          targetObj.holeScale = undefined;
-        }
-        if (next < Number(slider.min)) slider.min = String(next);
-        if (next > Number(slider.max)) slider.max = String(next);
-        slider.value = String(next);
-        numInput.value = fmtDisplay(next, field.step);
-        this._emit(false);
-      };
-
-      slider.addEventListener('input', () => {
-        const next = parseFloat(slider.value);
-        currentNum = next;
-        targetObj[field.key] = next;
-        if (targetObj.type === 'frame' && field.key === 'ratio' && targetObj.holeScale !== undefined) {
-          targetObj.holeScale = undefined;
-        }
-        numInput.value = fmtDisplay(next, field.step);
-        this._emit(false);
+        this._emit(true);
       });
 
-      numInput.addEventListener('focus', () => numInput.select());
-      numInput.addEventListener('blur', () => commitNumber(numInput.value));
-      numInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          commitNumber(numInput.value);
-          numInput.blur();
-        } else if (e.key === 'Escape') {
-          numInput.value = fmtDisplay(currentNum, field.step);
-          numInput.blur();
-        }
-      });
+      if (isRandNum) {
+        row.classList.add('is-random');
+        ctrlWrap.classList.add('is-random');
+        const curMin =
+          val.expr === 'rand'
+            ? val.min
+            : val.expr === 'jitter'
+              ? val.base - val.delta
+              : field.min;
+        const curMax =
+          val.expr === 'rand'
+            ? val.max
+            : val.expr === 'jitter'
+              ? val.base + val.delta
+              : field.max;
 
-      ctrlWrap.append(slider, numInput);
+        const minIn = document.createElement('input');
+        minIn.type = 'text';
+        minIn.inputMode = 'decimal';
+        minIn.className = 've-val-input ve-minmax-input';
+        minIn.value = fmtDisplay(curMin, field.step);
+        minIn.title = 'Minimum aléatoire';
+
+        const dash = document.createElement('span');
+        dash.className = 've-minmax-sep';
+        dash.textContent = '…';
+
+        const maxIn = document.createElement('input');
+        maxIn.type = 'text';
+        maxIn.inputMode = 'decimal';
+        maxIn.className = 've-val-input ve-minmax-input';
+        maxIn.value = fmtDisplay(curMax, field.step);
+        maxIn.title = 'Maximum aléatoire';
+
+        const commitRange = () => {
+          const a = Number(String(minIn.value).trim().replace(',', '.'));
+          const b = Number(String(maxIn.value).trim().replace(',', '.'));
+          if (Number.isNaN(a) || Number.isNaN(b)) return;
+          const lo = field.step >= 1 ? Math.round(Math.min(a, b)) : Math.min(a, b);
+          const hi = field.step >= 1 ? Math.round(Math.max(a, b)) : Math.max(a, b);
+          targetObj[field.key] = { expr: 'rand', min: lo, max: hi, scope: val.scope || 'element' };
+          minIn.value = fmtDisplay(lo, field.step);
+          maxIn.value = fmtDisplay(hi, field.step);
+          this._emit(false);
+        };
+
+        minIn.addEventListener('blur', commitRange);
+        maxIn.addEventListener('blur', commitRange);
+        minIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); commitRange(); minIn.blur(); } });
+        maxIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); commitRange(); maxIn.blur(); } });
+
+        const scopeBtn = document.createElement('button');
+        scopeBtn.type = 'button';
+        scopeBtn.className = 've-scope-btn';
+        const isGlobal = val.scope === 'global';
+        scopeBtn.textContent = isGlobal ? 'All' : 'Elem';
+        scopeBtn.title = isGlobal
+          ? 'Global : même tirage pour tout le polyèdre (cliquer pour Par élément)'
+          : 'Par élément : tirage différent sur chaque face/arête/sommet (cliquer pour Global)';
+        scopeBtn.addEventListener('click', () => {
+          targetObj[field.key] = {
+            expr: 'rand',
+            min: curMin,
+            max: curMax,
+            scope: isGlobal ? 'element' : 'global',
+          };
+          this._emit(true);
+        });
+
+        ctrlWrap.append(minIn, dash, maxIn, scopeBtn, randBtn);
+      } else {
+        let currentNum = typeof val === 'number' && !Number.isNaN(val) ? val : field.default ?? field.min;
+        const min = Math.min(field.min, currentNum);
+        const max = Math.max(field.max, currentNum);
+
+        const slider = document.createElement('input');
+        slider.type = 'range';
+        slider.className = 've-range';
+        slider.min = String(min);
+        slider.max = String(max);
+        slider.step = String(field.step);
+        slider.value = String(currentNum);
+
+        const numInput = document.createElement('input');
+        numInput.type = 'text';
+        numInput.inputMode = 'decimal';
+        numInput.className = 've-val-input';
+        numInput.value = fmtDisplay(currentNum, field.step);
+        numInput.title = 'Cliquer pour saisir une valeur précise';
+
+        const commitNumber = (raw) => {
+          const normalized = String(raw).trim().replace(',', '.');
+          const parsed = Number(normalized);
+          if (normalized === '' || Number.isNaN(parsed) || !Number.isFinite(parsed)) {
+            numInput.value = fmtDisplay(currentNum, field.step);
+            return;
+          }
+          const next = field.step >= 1 ? Math.round(parsed) : parsed;
+          currentNum = next;
+          targetObj[field.key] = next;
+          if (targetObj.type === 'frame' && field.key === 'ratio' && targetObj.holeScale !== undefined) {
+            targetObj.holeScale = undefined;
+          }
+          if (next < Number(slider.min)) slider.min = String(next);
+          if (next > Number(slider.max)) slider.max = String(next);
+          slider.value = String(next);
+          numInput.value = fmtDisplay(next, field.step);
+          this._emit(false);
+        };
+
+        slider.addEventListener('input', () => {
+          const next = parseFloat(slider.value);
+          currentNum = next;
+          targetObj[field.key] = next;
+          if (targetObj.type === 'frame' && field.key === 'ratio' && targetObj.holeScale !== undefined) {
+            targetObj.holeScale = undefined;
+          }
+          numInput.value = fmtDisplay(next, field.step);
+          this._emit(false);
+        });
+
+        numInput.addEventListener('focus', () => numInput.select());
+        numInput.addEventListener('blur', () => commitNumber(numInput.value));
+        numInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            commitNumber(numInput.value);
+            numInput.blur();
+          } else if (e.key === 'Escape') {
+            numInput.value = fmtDisplay(currentNum, field.step);
+            numInput.blur();
+          }
+        });
+
+        ctrlWrap.append(slider, numInput, randBtn);
+      }
     }
 
     row.appendChild(ctrlWrap);

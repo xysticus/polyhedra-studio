@@ -6,6 +6,7 @@
 
 import { computePolygonCentroid, computePolygonNormal } from './mccooey.js';
 import { buildEngraveSolidsOnFace, tryCarveMotifIntoFaceCap } from './engraveMotifs.js';
+import { resolveOpParams } from './rng.js';
 
 function cross(a, b) {
   return [
@@ -406,8 +407,11 @@ export function buildPolyhedronMesh(basePoly, program) {
   let isOpen = false;
 
   const defaultColor = '#5b8def';
+  const progSeed = program.seed ?? 0;
+  const progPalettes = program.palettes || null;
 
-  for (const origFace of workingPoly.faces) {
+  for (let faceIdx = 0; faceIdx < workingPoly.faces.length; faceIdx++) {
+    const origFace = workingPoly.faces[faceIdx];
     const sides = origFace.length;
     // Find all matching face rules (specific face(N) overrides or combines with face(*))
     const specificRules = program.faceRules.filter((r) => r.sides === sides);
@@ -433,8 +437,16 @@ export function buildPolyhedronMesh(basePoly, program) {
 
     const ops = activeRules.flatMap((r) => r.ops);
 
-    for (const op of ops) {
-      if (op.hidden) continue;
+    for (let opIdx = 0; opIdx < ops.length; opIdx++) {
+      const rawOp = ops[opIdx];
+      if (rawOp.hidden) continue;
+      const op = resolveOpParams(rawOp, {
+        seed: progSeed,
+        palettes: progPalettes,
+        kind: 'face',
+        elemIdx: faceIdx,
+        opIdx,
+      });
       if (op.type === 'color') {
         currentColor = op.value;
         continue;
@@ -1428,7 +1440,10 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
 
   const applyRulesToEdgeList = (edgeList, verts, ruleList) => {
     if (ruleList.length === 0) return;
-    for (const edge of edgeList) {
+    const progSeed = program.seed ?? 0;
+    const progPalettes = program.palettes || null;
+    for (let edgeIdx = 0; edgeIdx < edgeList.length; edgeIdx++) {
+      const edge = edgeList[edgeIdx];
       const matched = selectMatchingEdgeRules(edge, ruleList);
       if (matched.length === 0) continue;
 
@@ -1450,7 +1465,14 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
       let generatedAny = false;
       const hadGeomOp = ops.some((o) => o.type !== 'color' && o.type !== 'material');
 
-      for (const op of visibleOps) {
+      for (let opIdx = 0; opIdx < visibleOps.length; opIdx++) {
+        const op = resolveOpParams(visibleOps[opIdx], {
+          seed: progSeed,
+          palettes: progPalettes,
+          kind: 'edge',
+          elemIdx: edgeIdx,
+          opIdx,
+        });
         if (op.type === 'color') {
           currentColor = op.value;
           continue;
@@ -2122,7 +2144,10 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
 
   const applyToVerts = (vertList, ruleList) => {
     if (ruleList.length === 0) return;
-    for (const vm of vertList) {
+    const progSeed = program.seed ?? 0;
+    const progPalettes = program.palettes || null;
+    for (let vertIdx = 0; vertIdx < vertList.length; vertIdx++) {
+      const vm = vertList[vertIdx];
       const matched = selectMatchingVertexRules(vm, ruleList);
       if (matched.length === 0) continue;
 
@@ -2142,7 +2167,14 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
       let generatedAny = false;
       const hadGeomOp = ops.some((o) => o.type !== 'color' && o.type !== 'material');
 
-      for (const op of visibleOps) {
+      for (let opIdx = 0; opIdx < visibleOps.length; opIdx++) {
+        const op = resolveOpParams(visibleOps[opIdx], {
+          seed: progSeed,
+          palettes: progPalettes,
+          kind: 'vertex',
+          elemIdx: vertIdx,
+          opIdx,
+        });
         if (op.type === 'color') {
           currentColor = op.value;
           continue;

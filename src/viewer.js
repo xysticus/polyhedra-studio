@@ -4,9 +4,11 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { triangulateFaces } from './polyEngine.js';
 import { buildPoseAccessory } from './poseSolver.js';
+import { createThreeMaterial } from './materials.js';
 
 export class PolyViewer {
   constructor(container) {
@@ -23,6 +25,12 @@ export class PolyViewer {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.1;
     container.appendChild(this.renderer.domElement);
+
+    // Lightweight studio IBL environment so metallic & glass PBR materials reflect realistically
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environmentIntensity = 0.42;
+    pmrem.dispose();
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
@@ -466,13 +474,18 @@ export class PolyViewer {
 
       const firstFace = solid.faces[0];
       const isRing = firstFace?.material === 'pose_ring';
-      const mat = new THREE.MeshStandardMaterial({
-        color: new THREE.Color(firstFace?.color || '#64748b'),
-        roughness: isRing ? 0.25 : 0.45,
-        metalness: isRing ? 0.65 : 0.18,
-        flatShading: !solid.smoothHint,
-      });
-      mat.name = firstFace?.material || 'pose_accessory';
+      const customMats = this._customMaterials || null;
+      const mat = createThreeMaterial(
+        firstFace?.color || '#64748b',
+        isRing ? 'metal' : (firstFace?.material || 'matte'),
+        {
+          customMaterials: customMats,
+          flatShading: !solid.smoothHint,
+          fallback: isRing
+            ? { roughness: 0.25, metalness: 0.65 }
+            : { roughness: 0.45, metalness: 0.18 },
+        }
+      );
 
       const mesh = new THREE.Mesh(geom, mat);
       mesh.name = mat.name;
@@ -543,6 +556,7 @@ export class PolyViewer {
   }
 
   setModel(meshData, program) {
+    this._customMaterials = program?.materials || null;
     // Dispose old meshes
     while (this.modelGroup.children.length > 0) {
       const child = this.modelGroup.children[0];
@@ -601,14 +615,15 @@ export class PolyViewer {
         }
         geom.computeVertexNormals();
 
-        const mat = new THREE.MeshStandardMaterial({
-          color: new THREE.Color(group.color),
-          roughness: useSmooth ? 0.48 : 0.38,
-          metalness: useSmooth ? 0.06 : 0.12,
+        const mat = createThreeMaterial(group.color, group.material, {
+          customMaterials: program?.materials || null,
           flatShading: !useSmooth,
           side: group.doubleSided ? THREE.DoubleSide : THREE.FrontSide,
+          fallback: {
+            roughness: useSmooth ? 0.48 : 0.38,
+            metalness: useSmooth ? 0.06 : 0.12,
+          },
         });
-        mat.name = group.material;
 
         const mesh = new THREE.Mesh(geom, mat);
         mesh.name = group.material;
@@ -655,13 +670,11 @@ export class PolyViewer {
         }
         geom.computeVertexNormals();
 
-        const edgeMat = new THREE.MeshStandardMaterial({
-          color: new THREE.Color(group.color),
-          roughness: group.smooth ? 0.3 : 0.34,
-          metalness: 0.32,
+        const edgeMat = createThreeMaterial(group.color, group.material, {
+          customMaterials: program?.materials || null,
           flatShading: !group.smooth,
+          fallback: { roughness: group.smooth ? 0.3 : 0.34, metalness: 0.32 },
         });
-        edgeMat.name = group.material;
 
         const mesh = new THREE.Mesh(geom, edgeMat);
         mesh.name = group.material;
@@ -710,13 +723,11 @@ export class PolyViewer {
         }
         geom.computeVertexNormals();
 
-        const vertMat = new THREE.MeshStandardMaterial({
-          color: new THREE.Color(group.color),
-          roughness: group.smooth ? 0.28 : 0.34,
-          metalness: 0.38,
+        const vertMat = createThreeMaterial(group.color, group.material, {
+          customMaterials: program?.materials || null,
           flatShading: !group.smooth,
+          fallback: { roughness: group.smooth ? 0.28 : 0.34, metalness: 0.38 },
         });
-        vertMat.name = group.material;
 
         const mesh = new THREE.Mesh(geom, vertMat);
         mesh.name = group.material;
@@ -736,7 +747,7 @@ export class PolyViewer {
     }
   }
 
-  getExportGroup() {
+  getExportGroup({ includeHangingCord = false } = {}) {
     // Clone posed model + optional accessory without wireframe overlay helper meshes
     this.poseRoot.updateMatrixWorld(true);
     const exportGroup = new THREE.Group();
@@ -768,6 +779,27 @@ export class PolyViewer {
 
     addCleanBranch(this.modelGroup);
     addCleanBranch(this.accessoryGroup);
+
+    if (includeHangingCord && this.activePose?.mode === 'hanging') {
+      const R = this.activePose.maxRadius || 1;
+      const { solid, ringTopY } = buildPoseAccessory(this.activePose, this.poseOptions);
+      const startY = solid ? ringTopY - 0.015 * R : this.activePose.attachPointY;
+      const cordLen = R * 6;
+      const cordGeom = new THREE.CylinderGeometry(0.007 * R, 0.007 * R, cordLen, 12);
+      const cordMat = new THREE.MeshStandardMaterial({
+        color: '#dbeafe',
+        roughness: 0.2,
+        metalness: 0.0,
+        transparent: true,
+        opacity: 0.65,
+      });
+      cordMat.name = 'nylon_cord';
+      const cord = new THREE.Mesh(cordGeom, cordMat);
+      cord.name = 'HangingCord';
+      cord.position.set(0, startY + cordLen / 2, 0);
+      exportGroup.add(cord);
+    }
+
     return exportGroup;
   }
 

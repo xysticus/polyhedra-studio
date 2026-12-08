@@ -130,6 +130,9 @@
           Astuce : tu peux conserver dans un même fichier <code>.hedra</code> des règles pour plusieurs types de faces/arêtes (ex. <code>face(4)</code>, <code>face(5)</code>, <code>face(6)</code>).
           Les règles qui ne correspondent pas au polyèdre de base actif sont automatiquement repliées et grisées, puis réactivées dès que tu changes de polyèdre.
         </p>
+        <p>
+          <strong>Hasard déterministe à graine</strong> : n'importe quel paramètre numérique ou couleur accepte <code>rand(min, max)</code> (par élément), <code>rand_all(min, max)</code> (global au polyèdre), <code>base +- delta</code>, <code>pick(nomPalette)</code>, <code>pick(a, b, c)</code> ou <code>pick_all(…)</code>, pilotés par <code>POLYHEDRA::seed</code>.
+        </p>
       </section>
 
       <section id="directives">
@@ -139,6 +142,9 @@
           <tbody>
             <tr><td><code>POLYHEDRA::base = &lt;Id&gt;</code></td><td>Polyèdre de base du catalogue (ex. <code>TruncatedIcosahedron</code>, <code>Dodecahedron</code>, <code>RhombicTriacontahedron</code>).</td></tr>
             <tr><td><code>POLYHEDRA::dual = true</code></td><td>Passe au dual topologique par centroïdes avant d'appliquer les règles.</td></tr>
+            <tr><td><code>POLYHEDRA::seed = 42</code></td><td>Graine pseudo-aléatoire déterministe (entier ou mot) pour les expressions <code>rand()</code>, <code>pick()</code> et <code>+-</code>.</td></tr>
+            <tr><td><code>PALETTE::noel = #1e3a5f, #fbbf24, #f43f5e</code></td><td>Définit une palette nommée réutilisable sur toutes les règles via <code>pick(noel)</code> ou <code>pick_all(noel)</code>.</td></tr>
+            <tr><td><code>MATERIAL::or_brosse = metalness: 0.95, roughness: 0.22</code></td><td>Définit une matière PBR nommée (<code>metalness</code>, <code>roughness</code>, <code>clearcoat</code>, <code>transmission</code>, <code>ior</code>, <code>emissive</code>) utilisable via <code>material(or_brosse)</code>.</td></tr>
             <tr><td><code>VIEW::hide_body = true</code></td><td>Masque globalement les faces (synchronisé avec l'œil de la section Faces).</td></tr>
             <tr><td><code>VIEW::hide_edges = true</code></td><td>Masque globalement les arêtes (synchronisé avec l'œil de la section Arêtes).</td></tr>
             <tr><td><code>VIEW::hide_vertices = true</code></td><td>Masque globalement les sommets (synchronisé avec l'œil de la section Sommets).</td></tr>
@@ -148,7 +154,7 @@
             <tr><td><code>CAMERA::azimuth / elevation / distance / fov</code></td><td>Cadre la caméra d'export GLB et Blender (angles en degrés, distance, champ de vision vertical en degrés).</td></tr>
             <tr><td><code>LIGHT::key_color / key_intensity / key_azimuth / key_elevation</code></td><td>Paramètre la lumière principale (Key) dans la vue 3D, l'export GLB et la scène <code>.blend</code>.</td></tr>
             <tr><td><code>LIGHT::fill_color / fill_intensity / fill_azimuth / fill_elevation</code></td><td>Paramètre la lumière de débouchage (Fill) dans la vue 3D, l'export GLB et la scène <code>.blend</code>.</td></tr>
-            <tr><td><code>SOCLE::color / diameter / thickness</code></td><td>Personnalise le socle du mode <code>Posé + Socle</code> : couleur hexadécimale, diamètre relatif (alias <code>radius</code>) et épaisseur/hauteur relative (alias <code>height</code>).</td></tr>
+            <tr><td><code>SOCLE::color / material / diameter / thickness</code></td><td>Personnalise le socle du mode <code>Posé + Socle</code> : couleur hexadécimale, matière PBR (ex. <code>matte</code>, <code>metal</code>, <code>ceramic</code>), diamètre relatif (alias <code>radius</code>) et épaisseur/hauteur relative (alias <code>height</code>).</td></tr>
           </tbody>
         </table>
       </section>
@@ -162,7 +168,8 @@
         <table>
           <thead><tr><th>Opération</th><th>Paramètres principaux</th><th>Effet</th></tr></thead>
           <tbody>
-            <tr><td><code>color(#hex)</code></td><td>Code couleur hexadécimal</td><td>Définit la couleur courante de la face.</td></tr>
+            <tr><td><code>color(#hex)</code></td><td>Code couleur hexadécimal (ou <code>pick(palette)</code>)</td><td>Définit la couleur courante de la face.</td></tr>
+            <tr><td><code>material(nom)</code></td><td><code>matte</code>, <code>satin</code>, <code>ceramic</code>, <code>metal</code>, <code>brushed</code>, <code>glass</code>, <code>frosted</code>, <code>emissive</code> ou <code>MATERIAL::*</code></td><td>Définit la finition physique PBR (exportée nativement en glTF 2.0 / Blender Principled BSDF).</td></tr>
             <tr><td><code>frame(...)</code></td><td><code>thickness</code>, <code>ratio</code>, <code>outset</code>, <code>scale</code>, <code>backScale</code>, <code>holeScale</code>, <code>holeSides</code>, <code>holeTwist</code>, <code>roll</code>, <code>twist</code>, <code>steps</code>, <code>round</code>, <code>roundSize</code>, <code>bevel</code>, <code>bevelSteps</code>, <code>color</code>, <code>innerColor</code></td><td>Génère un cadre épais étanche percé en son centre (solide indépendant fusionné en booléen lors de l'export STL).</td></tr>
             <tr><td><code>extrude(...)</code> / <code>twist(...)</code></td><td><code>height</code>, <code>scale</code>, <code>twist</code>, <code>steps</code>, <code>baseScale</code>, <code>outset</code>, <code>roll</code>, <code>round</code>, <code>roundSize</code>, <code>bevel</code>, <code>bevelSteps</code>, <code>color</code></td><td>Extrude la face vers l'extérieur (ou l'intérieur si <code>height &lt; 0</code>) avec rétrécissement et vrille hélicoïdale.</td></tr>
             <tr><td><code>pyramid(...)</code> / <code>stellate(...)</code></td><td><code>height</code>, <code>baseScale</code>, <code>outset</code>, <code>roll</code>, <code>twist</code>, <code>steps</code>, <code>round</code>, <code>roundSize</code>, <code>bevel</code>, <code>bevelSteps</code>, <code>color</code></td><td>Élève une pyramide (ou pointe arrondie si <code>bevel &gt; 0</code>) sur la face.</td></tr>

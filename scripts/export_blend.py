@@ -33,6 +33,7 @@ def parse_cli_args():
     p.add_argument("--height", type=int, default=1024, help="Render height in px")
     p.add_argument("--engine", default="cycles", choices=["cycles", "eevee"], help="Render engine")
     p.add_argument("--device", default="auto", choices=["auto", "hip", "cpu"], help="Cycles compute device")
+    p.add_argument("--theme", default=None, choices=["dark", "light"], help="World background theme")
     return p.parse_args(argv)
 
 
@@ -133,22 +134,40 @@ def main():
     diameter_mm = float(meta.get("diameterMM", 80.0))
     radius_m = (diameter_mm / 2.0) / 1000.0
     scale_factor = float(meta.get("scaleFactor", radius_m))
-    theme = meta.get("theme", "dark")
+    theme = args.theme or meta.get("theme", "dark")
 
-    # Start from a completely clean empty scene
+    # Start from a completely clean empty scene, configured in millimeters for 3D-print scale
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
+    scene.unit_settings.system = "METRIC"
+    scene.unit_settings.length_unit = "MILLIMETERS"
 
     # Import GLB geometry & materials
     bpy.ops.import_scene.gltf(filepath=os.path.abspath(args.glb))
     bpy.context.view_layer.update()
 
-    # Compute exact world-space bounding box of imported meshes (works for free, resting+socle, hanging+ring)
+    # Compute exact world-space bounding box of imported meshes (excluding tall HangingCord helper)
     min_co = Vector((float("inf"), float("inf"), float("inf")))
     max_co = Vector((float("-inf"), float("-inf"), float("-inf")))
     has_mesh = False
     for obj in bpy.data.objects:
         if obj.type != "MESH":
+            continue
+        if "hangingcord" in obj.name.lower():
+            # Upgrade nylon cord to a clean translucent Cycles Principled BSDF shader
+            mat = bpy.data.materials.new("NylonCord")
+            mat.use_nodes = True
+            bsdf = mat.node_tree.nodes.get("Principled BSDF")
+            if bsdf:
+                bsdf.inputs["Base Color"].default_value = (0.85, 0.90, 0.96, 1.0)
+                bsdf.inputs["Roughness"].default_value = 0.18
+                bsdf.inputs["IOR"].default_value = 1.53
+                if "Transmission Weight" in bsdf.inputs:
+                    bsdf.inputs["Transmission Weight"].default_value = 0.65
+                if "Alpha" in bsdf.inputs:
+                    bsdf.inputs["Alpha"].default_value = 0.65
+            obj.data.materials.clear()
+            obj.data.materials.append(mat)
             continue
         has_mesh = True
         for corner in obj.bound_box:
@@ -176,6 +195,7 @@ def main():
         for extra in imported_cams[1:]:
             bpy.data.objects.remove(extra, do_unlink=True)
         cam_obj.data.sensor_fit = "VERTICAL"
+        cam_obj.data.display_size = mesh_radius * 0.6
         cam_obj.data.clip_start = max(0.0005, mesh_radius * 0.02)
         cam_obj.data.clip_end = max(10.0, mesh_radius * 200.0)
         scene.camera = cam_obj
@@ -193,6 +213,7 @@ def main():
         cam_data.sensor_fit = "VERTICAL"
         cam_data.sensor_height = 24.0
         cam_data.angle_y = math.radians(fov_deg)
+        cam_data.display_size = mesh_radius * 0.6
         cam_data.clip_start = max(0.0005, mesh_radius * 0.02)
         cam_data.clip_end = max(10.0, mesh_radius * 200.0)
 
@@ -243,18 +264,49 @@ def main():
     add_area_light("KeyLight", key_pos, key_col, key_energy, 2.8)
     add_area_light("FillLight", fill_pos, fill_col, fill_energy, 3.6)
 
-    # --- 3. Clean studio world background ---
+    # --- 3. Clean studio world background + studio reflection environment for PBR metals ---
     world = bpy.data.worlds.new("StudioWorld")
     scene.world = world
     world.use_nodes = True
-    bg = world.node_tree.nodes.get("Background")
-    if bg:
-        if theme == "light":
-            bg.inputs[0].default_value = (0.76, 0.82, 0.90, 1.0)
-            bg.inputs[1].default_value = 0.55
-        else:
-            bg.inputs[0].default_value = (0.04, 0.06, 0.11, 1.0)
-            bg.inputs[1].default_value = 0.40
+    nt = world.node_tree
+    nodes = nt.nodes
+    links = nt.links
+    nodes.clear()
+
+    out_world = nodes.new("ShaderNodeOutputWorld")
+    mix_shader = nodes.new("ShaderNodeMixShader")
+    light_path = nodes.new("ShaderNodeLightPath")
+
+    bg_cam = nodes.new("ShaderNodeBackground")
+    if theme == "light":
+        bg_cam.inputs[0].default_value = (0.76, 0.82, 0.90, 1.0)
+        bg_cam.inputs[1].default_value = 0.55
+    else:
+        bg_cam.inputs[0].default_value = (0.04, 0.06, 0.11, 1.0)
+        bg_cam.inputs[1].default_value = 0.40
+
+    # Procedural studio softbox gradient for glossy/metallic & diffuse bounce rays
+    tex_coord = nodes.new("ShaderNodeTexCoord")
+    sep_xyz = nodes.new("ShaderNodeSeparateXYZ")
+    ramp = nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position = 0.0
+    ramp.color_ramp.elements[0].color = (0.10, 0.12, 0.16, 1.0)
+    ramp.color_ramp.elements[1].position = 0.52
+    ramp.color_ramp.elements[1].color = (0.95, 0.92, 0.86, 1.0)
+    e_top = ramp.color_ramp.elements.new(0.85)
+    e_top.color = (0.52, 0.62, 0.78, 1.0)
+
+    bg_env = nodes.new("ShaderNodeBackground")
+    bg_env.inputs[1].default_value = 0.85 if theme != "light" else 1.1
+
+    links.new(tex_coord.outputs["Generated"], sep_xyz.inputs["Vector"])
+    links.new(sep_xyz.outputs["Z"], ramp.inputs["Fac"])
+    links.new(ramp.outputs["Color"], bg_env.inputs["Color"])
+
+    links.new(light_path.outputs["Is Camera Ray"], mix_shader.inputs["Fac"])
+    links.new(bg_env.outputs["Background"], mix_shader.inputs[1])
+    links.new(bg_cam.outputs["Background"], mix_shader.inputs[2])
+    links.new(mix_shader.outputs["Shader"], out_world.inputs["Surface"])
 
     # --- 4. Render & color management settings ---
     scene.render.resolution_x = args.width

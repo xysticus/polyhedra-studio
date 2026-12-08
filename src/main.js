@@ -73,7 +73,7 @@ let cleanCodeSnapshot = '';
 let debounceTimer = null;
 let rafBuildId = null;
 let codeDrawerOpen = localStorage.getItem('polyhedra_studio_code_drawer_v1') === '1';
-let codeEditMode = false;
+let codeEditMode = true;
 
 function setCodeEditMode(editing) {
   codeEditMode = Boolean(editing);
@@ -169,7 +169,11 @@ function renderCodeBlocksView() {
       const pre = document.createElement('pre');
       pre.className = 'code-active-block';
       pre.textContent = seg.text;
-      pre.addEventListener('dblclick', () => setCodeEditMode(true));
+      pre.addEventListener('click', () => {
+        const sel = window.getSelection?.();
+        if (sel && sel.toString().length > 0) return;
+        setCodeEditMode(true);
+      });
       codeBlocksViewEl.appendChild(pre);
     }
   }
@@ -794,12 +798,16 @@ btnGLB.addEventListener('click', async () => {
     const diameterMM = Math.max(5, Number(currentProgram?.stl?.size) || 80);
     const poseData = !poseStale ? activePoseData : null;
     const suffix = poseData ? (poseData.mode === 'resting' ? '_pose' : '_suspendu') : '';
-    await exportGroupToGLB(viewer.getExportGroup(), `${currentProgram.base}${suffix}.glb`, {
-      diameterMM,
-      referenceMaxRadius: viewer.getExportScaleRadius(),
-      cameraState: viewer.getCameraState(),
-      lights: currentProgram?.lights,
-    });
+    await exportGroupToGLB(
+      viewer.getExportGroup({ includeHangingCord: true }),
+      `${currentProgram.base}${suffix}.glb`,
+      {
+        diameterMM,
+        referenceMaxRadius: viewer.getExportScaleRadius(),
+        cameraState: viewer.getCameraState(),
+        lights: currentProgram?.lights,
+      }
+    );
     setStatus(`Exporté ${currentProgram.base}${suffix}.glb (Ø ${diameterMM} mm, matériaux conservés pour Blender)`);
   } catch (err) {
     showError(`Export GLB : ${err.message}`);

@@ -188,11 +188,23 @@ const HEDRA_GUIDE = `# Hedra DSL — Quick Reference (Polyhedra Studio)
 ## Directives (CFDG3 style)
 POLYHEDRA::base = TruncatedIcosahedron   # Any ID from search_polyhedra (922 solids)
 POLYHEDRA::dual = true                   # Optional: compute exact dual polyhedron
+POLYHEDRA::seed = 42                     # Optional: deterministic PRNG seed (int or word)
+PALETTE::noel = #1e3a5f, #fbbf24, #f43f5e # Optional: named reusable color palette
+MATERIAL::or = metalness: 0.96, roughness: 0.12 # Optional: custom PBR material (also built-ins: matte|satin|ceramic|metal|brushed|glass|frosted|emissive)
+SOCLE::material = matte                  # Optional: socle PBR finish (also SOCLE::color, SOCLE::diameter, SOCLE::thickness)
 VIEW::hide_body = true                   # Optional: hide faces (view & export)
 VIEW::hide_edges = true                  # Optional: hide edges (view & export)
 VIEW::hide_vertices = true               # Optional: hide vertices (view & export)
 STL::size = 80                           # Target bounding diameter in mm
 BLENDER::smooth = true                   # Smooth normals for GLB/OBJ export
+
+## Seeded random expressions (usable on any numeric or color parameter)
+  rand(min, max)       # Per-element uniform random in [min, max]
+  rand_all(min, max)   # Global (whole polyhedron) uniform random in [min, max]
+  base +- delta        # Centered per-element jitter in [base - delta, base + delta]
+  pick(paletteName)    # Per-element random pick from PALETTE::paletteName
+  pick(a, b, c)        # Per-element random pick from inline list (numbers or #hex colors)
+  pick_all(...)        # Global random pick (same value for all elements of the polyhedron)
 
 ## Face rules: face(N) { ... } or face(*) { ... }
   color(#38bdf8)

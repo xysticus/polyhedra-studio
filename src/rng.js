@@ -1,0 +1,163 @@
+/**
+ * Deterministic seeded PRNG & random expression evaluator for Hedra DSL.
+ * Uses FNV-1a 32-bit hashing + SplitMix32 so every (seed, scope, kind, elemIdx, opIdx, paramKey)
+ * gets its own independent deterministic stream — editing one parameter never shifts another's random values.
+ */
+
+export function hashString32(str) {
+  let h = 0x811c9dc5;
+  const s = String(str ?? '0');
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+
+export function splitmix32(seed) {
+  let a = (seed >>> 0) + 0x9e3779b9;
+  a = Math.imul(a ^ (a >>> 16), 0x21f0aaad);
+  a = Math.imul(a ^ (a >>> 15), 0x735a2d97);
+  return ((a ^ (a >>> 15)) >>> 0) / 4294967296;
+}
+
+/**
+ * Derive a deterministic uniform float in [0, 1) for a specific parameter evaluation.
+ */
+export function seededUnitFloat({ seed = 0, scope = 'element', kind = 'face', elemIdx = 0, opIdx = 0, key = '' }) {
+  const base = typeof seed === 'number' && Number.isFinite(seed) ? (seed | 0) >>> 0 : hashString32(seed);
+  const idxPart = scope === 'global' ? 'global' : `${elemIdx}`;
+  const keyHash = hashString32(`${kind}:${idxPart}:${opIdx}:${key}`);
+  return splitmix32((base ^ Math.imul(keyHash, 0x9e3779b1)) >>> 0);
+}
+
+export function isRandomExpr(val) {
+  return Boolean(val && typeof val === 'object' && typeof val.expr === 'string');
+}
+
+/**
+ * Evaluate a constant or random expression object into a concrete number or string.
+ */
+export function evalRandomExpr(val, ctx, { clamp = null, integer = false, fallback = undefined } = {}) {
+  if (!isRandomExpr(val)) {
+    return val !== undefined ? val : fallback;
+  }
+  const u = seededUnitFloat({
+    seed: ctx.seed ?? 0,
+    scope: val.scope || 'element',
+    kind: ctx.kind || 'face',
+    elemIdx: ctx.elemIdx ?? 0,
+    opIdx: ctx.opIdx ?? 0,
+    key: ctx.key || '',
+  });
+
+  let out;
+  if (val.expr === 'rand') {
+    const lo = Number(val.min);
+    const hi = Number(val.max);
+    out = lo + u * (hi - lo);
+  } else if (val.expr === 'jitter') {
+    const base = Number(val.base);
+    const delta = Math.abs(Number(val.delta));
+    out = base + (u * 2 - 1) * delta;
+  } else if (val.expr === 'pick') {
+    let list = Array.isArray(val.values) ? val.values : null;
+    if ((!list || list.length === 0) && val.palette && ctx.palettes) {
+      const pal = ctx.palettes[val.palette];
+      if (Array.isArray(pal) && pal.length > 0) list = pal;
+    }
+    if (!list || list.length === 0) return fallback;
+    out = list[Math.min(list.length - 1, Math.floor(u * list.length))];
+  } else {
+    return fallback;
+  }
+
+  if (typeof out === 'number') {
+    if (integer) out = Math.round(out);
+    if (clamp) out = Math.max(clamp[0], Math.min(clamp[1], out));
+  }
+  return out;
+}
+
+const INT_KEYS = new Set(['steps', 'round', 'bevelSteps', 'holeSides', 'sides', 'segments', 'tubeSegments', 'flutes', 'count']);
+
+const PARAM_CLAMPS = {
+  steps: [1, 64],
+  round: [0, 3],
+  roundSize: [0.02, 1.0],
+  bevel: [0, 0.2],
+  bevelSteps: [1, 24],
+  holeSides: [3, 64],
+  sides: [3, 48],
+  segments: [4, 48],
+  tubeSegments: [5, 24],
+  aspect: [0.1, 5.0],
+  star: [0.15, 2.0],
+  flutes: [3, 32],
+  midScale: [0.1, 4.0],
+  count: [1, 40],
+  spacing: [0.005, 1.0],
+  stretch: [0.25, 3.0],
+  margin: [0.0, 0.45],
+  depth: [0.004, 0.25],
+  scale: [0.05, 3.0],
+  ratio: [0.02, 0.95],
+  thickness: [0.005, 1.0],
+  radius: [0.003, 0.5],
+  major: [0.004, 0.3],
+  minor: [0.002, 0.15],
+};
+
+/**
+ * Resolve all random expressions inside an operation object for a specific (kind, elemIdx, opIdx).
+ * Fast-path: returns the original `op` untouched if no field contains a random expression.
+ */
+export function resolveOpParams(op, { seed = 0, palettes = null, kind = 'face', elemIdx = 0, opIdx = 0 }) {
+  if (!op || typeof op !== 'object') return op;
+  let hasRand = false;
+  for (const v of Object.values(op)) {
+    if (isRandomExpr(v)) {
+      hasRand = true;
+      break;
+    }
+  }
+  if (!hasRand) return op;
+
+  const resolved = { ...op };
+  for (const [k, v] of Object.entries(op)) {
+    if (!isRandomExpr(v)) continue;
+    resolved[k] = evalRandomExpr(
+      v,
+      { seed, palettes, kind, elemIdx, opIdx, key: k },
+      { clamp: PARAM_CLAMPS[k] || null, integer: INT_KEYS.has(k) }
+    );
+  }
+  return resolved;
+}
+
+/**
+ * Serialize a random expression AST node back to Hedra DSL text.
+ */
+export function formatRandomExpr(val, fmtNum = (n) => String(Math.round(n * 10000) / 10000)) {
+  if (!isRandomExpr(val)) {
+    return typeof val === 'number' ? fmtNum(val) : String(val);
+  }
+  const isGlobal = val.scope === 'global';
+  if (val.expr === 'rand') {
+    const fn = isGlobal ? 'rand_all' : 'rand';
+    return `${fn}(${fmtNum(val.min)}, ${fmtNum(val.max)})`;
+  }
+  if (val.expr === 'jitter') {
+    if (isGlobal) {
+      return `rand_all(${fmtNum(val.base - val.delta)}, ${fmtNum(val.base + val.delta)})`;
+    }
+    return `${fmtNum(val.base)} +- ${fmtNum(val.delta)}`;
+  }
+  if (val.expr === 'pick') {
+    const fn = isGlobal ? 'pick_all' : 'pick';
+    if (val.palette) return `${fn}(${val.palette})`;
+    const items = (val.values || []).map((x) => (typeof x === 'number' ? fmtNum(x) : String(x))).join(', ');
+    return `${fn}(${items})`;
+  }
+  return '';
+}
