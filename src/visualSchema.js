@@ -186,6 +186,51 @@ export const FACE_OP_SCHEMAS = {
       { key: 'roundSize', label: 'Portée arrondi', type: 'range', min: 0.05, max: 1.0, step: 0.05, default: 0.1, group: 'transform' },
     ],
   },
+  engrave: {
+    label: 'Gravure vectorielle (engrave)',
+    badge: '✒️',
+    defaults: () => ({
+      type: 'engrave',
+      motif: 'rosette',
+      mode: 'relief',
+      depth: 0.03,
+      scale: 0.72,
+      rotate: 0,
+      outset: 0,
+      color: undefined,
+    }),
+    fields: [
+      {
+        key: 'motif',
+        label: 'Motif',
+        type: 'select',
+        options: [
+          { value: 'rosette', label: 'Rosace (rosette)' },
+          { value: 'star', label: 'Étoile (star)' },
+          { value: 'sun', label: 'Soleil (sun)' },
+          { value: 'rings', label: 'Anneaux (rings)' },
+          { value: 'spiral', label: 'Spirale (spiral)' },
+          { value: 'flower', label: 'Fleur (flower)' },
+        ],
+        default: 'rosette',
+      },
+      {
+        key: 'mode',
+        label: 'Mode',
+        type: 'select',
+        options: [
+          { value: 'relief', label: 'Relief (+)' },
+          { value: 'carve', label: 'Gravé / Creusé (−)' },
+        ],
+        default: 'relief',
+      },
+      { key: 'depth', label: 'Profondeur', type: 'range', min: 0.005, max: 0.15, step: 0.002, default: 0.03 },
+      { key: 'scale', label: 'Échelle', type: 'range', min: 0.15, max: 1.0, step: 0.01, default: 0.72 },
+      { key: 'rotate', label: 'Rotation (°)', type: 'range', min: -180, max: 180, step: 1, default: 0 },
+      { key: 'outset', label: 'Décalage (outset)', type: 'range', min: -0.1, max: 0.2, step: 0.005, default: 0 },
+      { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#f59e0b' },
+    ],
+  },
   corners: {
     label: 'Sommets de face (corners)',
     badge: '⚪',
@@ -594,6 +639,19 @@ function serializeFaceOp(op) {
     if (op.innerColor) args.push(['innerColor', op.innerColor]);
     args.push(...h);
     return `frame(${formatArgs(args)})`;
+  }
+  if (op.type === 'engrave') {
+    const args = [
+      ['motif', op.motif || 'rosette'],
+      ['mode', op.mode || 'relief'],
+      ['depth', op.depth ?? 0.03],
+    ];
+    if (op.scale !== undefined && op.scale !== 0.72) args.push(['scale', op.scale]);
+    if (op.rotate) args.push(['rotate', op.rotate]);
+    if (op.outset) args.push(['outset', op.outset]);
+    if (op.color) args.push(['color', op.color]);
+    args.push(...h);
+    return `engrave(${formatArgs(args)})`;
   }
   return '';
 }

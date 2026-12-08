@@ -5,6 +5,7 @@
  */
 
 import { computePolygonCentroid, computePolygonNormal } from './mccooey.js';
+import { buildEngraveSolidsOnFace, tryCarveMotifIntoFaceCap } from './engraveMotifs.js';
 
 function cross(a, b) {
   return [
@@ -442,6 +443,33 @@ export function buildPolyhedronMesh(basePoly, program) {
         currentMat = op.value;
         continue;
       }
+      if (op.type === 'engrave') {
+        if (op.mode === 'carve' && !closed) {
+          const carvedDirectly = tryCarveMotifIntoFaceCap(
+            vertices,
+            outFaces,
+            currentRing,
+            op,
+            currentColor,
+            currentMat
+          );
+          if (carvedDirectly) {
+            hasSurfaceOp = true;
+            closed = true;
+            continue;
+          }
+        }
+        const engraveSolids = buildEngraveSolidsOnFace(
+          vertices,
+          currentRing,
+          op,
+          currentColor,
+          currentMat
+        );
+        for (const s of engraveSolids) solids.push(s);
+        continue;
+      }
+
       if (op.type === 'corners') {
         const fNormal = computePolygonNormal(vertices, currentRing);
         const col = op.color || currentColor;

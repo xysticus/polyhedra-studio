@@ -282,6 +282,22 @@ vertices {
   sphere(radius: 0.025, segments: 10, color: #fef08a)
 }`,
   },
+  {
+    id: 'engraved_dodecahedron',
+    label: 'Dodécaèdre gravé (Rosaces)',
+    code: `# Gravure vectorielle : rosaces en relief sur les faces pentagonales
+POLYHEDRA::base = Dodecahedron
+STL::size = 80
+
+face(5) {
+  color(#1e3a8a)
+  engrave(motif: rosette, mode: relief, depth: 0.032, scale: 0.78, color: #f59e0b)
+}
+
+edges {
+  tube(radius: 0.018, segments: 12, color: #fbbf24)
+}`,
+  },
 ];
 
 export function parseDSL(source) {
@@ -714,6 +730,19 @@ function parseOps(block) {
         radius: toNum(named.radius ?? positional[0], 0.032),
         segments: Math.max(6, Math.min(28, Math.round(toNum(named.segments ?? positional[1], 12)))),
         stretch: clampVal(toNum(named.stretch, 1.0), 0.25, 3.0),
+        outset: toNum(named.outset, 0),
+        color: named.color,
+      });
+    } else if (name === 'engrave' || name === 'motif') {
+      const rawMotif = named.motif ?? positional[0] ?? 'rosette';
+      const rawMode = String(named.mode ?? 'relief').toLowerCase();
+      pushOp({
+        type: 'engrave',
+        motif: String(rawMotif),
+        mode: rawMode === 'carve' || rawMode === 'creux' ? 'carve' : 'relief',
+        depth: clampVal(toNum(named.depth ?? positional[1], 0.03), 0.004, 0.25),
+        scale: clampVal(toNum(named.scale, 0.72), 0.1, 1.1),
+        rotate: toNum(named.rotate ?? named.roll, 0),
         outset: toNum(named.outset, 0),
         color: named.color,
       });

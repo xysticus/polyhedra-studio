@@ -48,6 +48,7 @@ function collectVisibleSolids(meshData, program) {
     }
     if (meshData.solids) {
       for (const s of meshData.solids) {
+        if (s?.booleanOp === 'subtract') continue;
         if (s?.faces?.length > 0 && s.vertices?.length > 0) solids.push(s);
       }
     }

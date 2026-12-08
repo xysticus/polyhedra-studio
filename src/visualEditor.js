@@ -11,6 +11,7 @@ import {
   formatVertexSelector,
 } from './visualSchema.js';
 import { analyzeRuleActivity } from './polyEngine.js';
+import { listCustomSvgMotifs, registerCustomSvgMotif } from './engraveMotifs.js';
 import { t, tExtra, tFaceLabel, tFieldLabel, tFieldTip, tOpLabel, tOpTip } from './i18n.js';
 
 const FACE_NAMES = {
@@ -1028,12 +1029,68 @@ export class VisualEditor {
         opt.textContent = optDef.label;
         sel.appendChild(opt);
       }
+
+      if (targetObj.type === 'engrave' && field.key === 'motif') {
+        const customNames = listCustomSvgMotifs();
+        if (customNames.length > 0) {
+          const grp = document.createElement('optgroup');
+          grp.label = 'SVG';
+          for (const name of customNames) {
+            const opt = document.createElement('option');
+            opt.value = `svg:${name}`;
+            opt.textContent = `SVG: ${name}`;
+            grp.appendChild(opt);
+          }
+          sel.appendChild(grp);
+        }
+        const curVal = val ?? field.default;
+        if (curVal && ![...sel.options].some((o) => o.value === curVal)) {
+          const fallbackOpt = document.createElement('option');
+          fallbackOpt.value = curVal;
+          fallbackOpt.textContent = curVal;
+          sel.appendChild(fallbackOpt);
+        }
+      }
+
       sel.value = val ?? field.default;
       sel.addEventListener('change', () => {
         targetObj[field.key] = sel.value;
         this._emit(false);
       });
       ctrlWrap.appendChild(sel);
+
+      if (targetObj.type === 'engrave' && field.key === 'motif') {
+        const fileInput = document.createElement('input');
+        fileInput.type = 'file';
+        fileInput.accept = '.svg,image/svg+xml';
+        fileInput.hidden = true;
+
+        const svgBtn = document.createElement('button');
+        svgBtn.type = 'button';
+        svgBtn.className = 've-icon-btn';
+        svgBtn.style.width = 'auto';
+        svgBtn.style.padding = '0 6px';
+        svgBtn.style.fontSize = '11px';
+        svgBtn.textContent = '⬆ SVG';
+        svgBtn.title = tExtra('importSvgTitle');
+        svgBtn.addEventListener('click', () => fileInput.click());
+
+        fileInput.addEventListener('change', async () => {
+          const file = fileInput.files?.[0];
+          fileInput.value = '';
+          if (!file) return;
+          try {
+            const text = await file.text();
+            const safeName = registerCustomSvgMotif(file.name, text);
+            targetObj.motif = `svg:${safeName}`;
+            this._emit(true);
+          } catch (err) {
+            window.alert(err?.message || String(err));
+          }
+        });
+
+        ctrlWrap.append(svgBtn, fileInput);
+      }
     } else {
       // Range slider + inline editable numeric readout
       let currentNum = typeof val === 'number' && !Number.isNaN(val) ? val : field.default ?? field.min;

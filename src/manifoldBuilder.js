@@ -33,6 +33,7 @@ export async function buildWatertightManifold(
   const wasm = await getManifoldModule();
   const { Manifold, Mesh } = wasm;
   const parts = [];
+  const subtractParts = [];
 
   try {
     // 1. Main polyhedron body (only if closed and not hidden)
@@ -63,11 +64,17 @@ export async function buildWatertightManifold(
       }
     }
 
-    // 1b. Independent closed solid components (e.g. frame() thick pierced faces)
+    // 1b. Independent closed solid components (e.g. frame() thick pierced faces, engrave() relief/carve)
     if (!program.hideBody && meshData.solids && meshData.solids.length > 0) {
       for (const solid of meshData.solids) {
         const solidManifold = solidToManifold(Manifold, Mesh, solid);
-        if (solidManifold) parts.push(solidManifold);
+        if (solidManifold) {
+          if (solid.booleanOp === 'subtract') {
+            subtractParts.push(solidManifold);
+          } else {
+            parts.push(solidManifold);
+          }
+        }
       }
     }
 
@@ -95,6 +102,20 @@ export async function buildWatertightManifold(
     let combined = parts.length === 1 ? parts[0] : Manifold.union(parts);
     if (parts.length > 1) {
       for (const p of parts) p.delete();
+    }
+    parts.length = 0;
+
+    // Apply subtractive engraving cutters (mode: carve) via boolean difference
+    if (subtractParts.length > 0) {
+      const cutter = subtractParts.length === 1 ? subtractParts[0] : Manifold.union(subtractParts);
+      if (subtractParts.length > 1) {
+        for (const sp of subtractParts) sp.delete();
+      }
+      subtractParts.length = 0;
+      const carved = Manifold.difference(combined, cutter);
+      combined.delete();
+      cutter.delete();
+      combined = carved;
     }
 
     // Measure polyhedron bounding sphere radius BEFORE pose/accessory so Ø mm stays exact
@@ -156,6 +177,9 @@ export async function buildWatertightManifold(
   } catch (err) {
     for (const p of parts) {
       try { p.delete(); } catch { /* ignore */ }
+    }
+    for (const sp of subtractParts) {
+      try { sp.delete(); } catch { /* ignore */ }
     }
     throw err;
   }

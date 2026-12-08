@@ -160,6 +160,7 @@ face(5) {         # face(3), face(4), face(*)
   extrude(height: 0.3, scale: 0.6, twist: 30, steps: 8)
   hollow(ratio: 0.2, depth: 0.15, scale: 0.85)
   pyramid(0.25)
+  engrave(motif: rosette|star|sun|rings|spiral|flower|svg:nom, mode: relief|carve, depth: 0.03, scale: 0.72, rotate: 0, outset: 0, color: #f59e0b)
   corners(radius: 0.032, outset: 0, color: #fde047)
   open()          # supprime le capuchon
 }

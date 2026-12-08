@@ -78,17 +78,17 @@ Phase 2 : UI graphique Pile + Sliders (schéma générique ↔ DSL)
 ### Sélecteur de polyèdre de base (catalogue McCooey) — *fait*
 - Sélecteur hiérarchique 2 colonnes (ordre exact de `dmccooey.com/polyhedra/`, 52 catégories) + 922 polyèdres en JSON pur avec attributions + 922 vignettes SVG précalculées (`public/polyhedra-data/`).
 
-### Passe de tooltips pédagogiques dans l'UI
-- **`Dual`** : expliquer que le dual est calculé dynamiquement par centroïdes (pratique sur tout polyèdre, y compris custom), mais que pour les solides d'Archimède il vaut mieux choisir le solide de Catalan exact dans le catalogue (faces rigoureusement planes).
-- **Paramètres de vue** (`Sommets`, `Fil de fer`, `Faces` / `Faces lissées`, `Libre` / `Posé` / `Suspendu`, `+ Socle`, `+ Anneau`).
-- **Paramètres Hedra** dans le concepteur visuel (`outset`, `ratio`, `holeScale`, `midScale`, `arc`, `roll`, `twist`, `roundSize`, `bevel`, `spacing`…).
-- **Boutons d'action des règles** (`◎` Focus, `◫` Sous-vue poignées 3D, `👁` Masquer, badge `inactif`).
+### Passe de tooltips pédagogiques dans l'UI — *fait*
+- Tooltips natifs discrets sur `Dual`, `Faces lissées (vue seulement)`, toutes les opérations Hedra et tous les paramètres (concepteur + mini-fenêtres).
 
 ### Import de polyèdres custom supplémentaires & classes de faces
 - **Import `.obj` / `.off`** : permettre d'importer n'importe quel maillage low-poly irrégulier créé dans Blender ou Python.
 - **Classes d'équivalence de faces** (inspiré de McCooey) : pouvoir distinguer deux familles de faces ayant le même nombre de côtés (ex. les deux types de carrés du `Rhombicuboctahedron`) via `face(4, class: 1)`.
 
-### Internationalisation (site multilingue — i18n)
-- Rendre toute l'interface (menus, éditeur visuel, tooltips, barre de statut, aide-mémoire) multilingue avec sélecteur de langue et détection automatique du navigateur :
-  - **Français** (actuel), **Anglais**, **Espagnol**, **Italien**, **Russe**, **Chinois**, **Japonais**.
-- Garder la syntaxe du langage **Hedra** (mots-clés anglais `face`, `extrude`, `frame`…) universelle afin que les fichiers `.hedra` restent portables entre toutes les langues.
+### Export scène Blender avancée (`.blend` / matières PBR, lumières & caméra)
+- Enrichir les couleurs par de vraies **matières PBR** (métal brossé, verre, céramique, bois, marbre, rugosité/métallicité/subsurface).
+- Ajouter des **directives `BLENDER::`** dans Hedra pour piloter l'éclairage studio (lumières, HDRI/fond) et le placement de la caméra.
+- Export prêt pour rendu Blender (`.blend` via générateur / ou script `.py` autonome couplé au `.glb` qui reconstruit la scène complète en 1 clic dans Blender).
+
+### Internationalisation (site multilingue — i18n) — *fait*
+- Interface traduite en **7 langues** (FR, EN, ES, IT, RU, ZH, JA) avec détection automatique du navigateur + thème clair/sombre.

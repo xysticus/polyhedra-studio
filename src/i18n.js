@@ -664,49 +664,49 @@ export function tFaceLabel(sides, count) {
 const OP_LABELS_I18N = {
   fr: {
     color: 'Couleur', frame: 'Cadre percé (frame)', inset: 'Retrait (inset)', extrude: 'Extrusion (extrude)',
-    twist: 'Vrille (twist)', hollow: 'Creuser (hollow)', pyramid: 'Pyramide (pyramid)', corners: 'Sommets de face (corners)',
+    twist: 'Vrille (twist)', hollow: 'Creuser (hollow)', pyramid: 'Pyramide (pyramid)', engrave: 'Gravure vectorielle (engrave)', corners: 'Sommets de face (corners)',
     open: 'Ouvrir / Supprimer (open)', prism: 'Barreau sculpté (prism)', tube: 'Tube rond (tube)',
     beads: 'Chapelet de perles (beads)', rings: 'Anneaux (rings)', chain: 'Chaîne (chain)',
     none: 'Masquer (none)', sphere: 'Sphère (sphere)',
   },
   en: {
     color: 'Color', frame: 'Pierced frame (frame)', inset: 'Inset (inset)', extrude: 'Extrude (extrude)',
-    twist: 'Twist (twist)', hollow: 'Hollow (hollow)', pyramid: 'Pyramid (pyramid)', corners: 'Face corners (corners)',
+    twist: 'Twist (twist)', hollow: 'Hollow (hollow)', pyramid: 'Pyramid (pyramid)', engrave: 'Vector engraving (engrave)', corners: 'Face corners (corners)',
     open: 'Open / Remove (open)', prism: 'Sculpted prism (prism)', tube: 'Round tube (tube)',
     beads: 'Beads (beads)', rings: 'Rings (rings)', chain: 'Chain (chain)',
     none: 'Hide (none)', sphere: 'Sphere (sphere)',
   },
   es: {
     color: 'Color', frame: 'Marco calado (frame)', inset: 'Margen interior (inset)', extrude: 'Extrusión (extrude)',
-    twist: 'Torsión (twist)', hollow: 'Ahuecar (hollow)', pyramid: 'Pirámide (pyramid)', corners: 'Esquinas (corners)',
+    twist: 'Torsión (twist)', hollow: 'Ahuecar (hollow)', pyramid: 'Pirámide (pyramid)', engrave: 'Grabado vectorial (engrave)', corners: 'Esquinas (corners)',
     open: 'Abrir / Quitar (open)', prism: 'Prisma esculpido (prism)', tube: 'Tubo redondo (tube)',
     beads: 'Cuentas (beads)', rings: 'Anillos (rings)', chain: 'Cadena (chain)',
     none: 'Ocultar (none)', sphere: 'Esfera (sphere)',
   },
   it: {
     color: 'Colore', frame: 'Cornice forata (frame)', inset: 'Rientranza (inset)', extrude: 'Estrusione (extrude)',
-    twist: 'Torsione (twist)', hollow: 'Scavo (hollow)', pyramid: 'Piramide (pyramid)', corners: 'Angoli faccia (corners)',
+    twist: 'Torsione (twist)', hollow: 'Scavo (hollow)', pyramid: 'Piramide (pyramid)', engrave: 'Incisione vettoriale (engrave)', corners: 'Angoli faccia (corners)',
     open: 'Apri / Rimuovi (open)', prism: 'Prisma scolpito (prism)', tube: 'Tubo tondo (tube)',
     beads: 'Perline (beads)', rings: 'Anelli (rings)', chain: 'Catena (chain)',
     none: 'Nascondi (none)', sphere: 'Sfera (sphere)',
   },
   ru: {
     color: 'Цвет', frame: 'Рамка с вырезом (frame)', inset: 'Вставка (inset)', extrude: 'Выдавливание (extrude)',
-    twist: 'Скручивание (twist)', hollow: 'Выемка (hollow)', pyramid: 'Пирамида (pyramid)', corners: 'Углы грани (corners)',
+    twist: 'Скручивание (twist)', hollow: 'Выемка (hollow)', pyramid: 'Пирамида (pyramid)', engrave: 'Векторная гравировка (engrave)', corners: 'Углы грани (corners)',
     open: 'Открыть / Удалить (open)', prism: 'Резная призма (prism)', tube: 'Круглая трубка (tube)',
     beads: 'Бусины (beads)', rings: 'Кольца (rings)', chain: 'Цепь (chain)',
     none: 'Скрыть (none)', sphere: 'Сфера (sphere)',
   },
   zh: {
     color: '颜色', frame: '镂空框架 (frame)', inset: '内缩 (inset)', extrude: '挤出 (extrude)',
-    twist: '扭转 (twist)', hollow: '挖空 (hollow)', pyramid: '棱锥 (pyramid)', corners: '面角点 (corners)',
+    twist: '扭转 (twist)', hollow: '挖空 (hollow)', pyramid: '棱锥 (pyramid)', engrave: '矢量雕刻 (engrave)', corners: '面角点 (corners)',
     open: '开口 / 移除 (open)', prism: '雕刻棱柱 (prism)', tube: '圆管 (tube)',
     beads: '串珠 (beads)', rings: '圆环 (rings)', chain: '链条 (chain)',
     none: '隐藏 (none)', sphere: '球体 (sphere)',
   },
   ja: {
     color: '色', frame: 'くり抜き枠 (frame)', inset: 'インセット (inset)', extrude: '押し出し (extrude)',
-    twist: 'ねじり (twist)', hollow: 'くり抜き (hollow)', pyramid: '角錐 (pyramid)', corners: '面の角 (corners)',
+    twist: 'ねじり (twist)', hollow: 'くり抜き (hollow)', pyramid: '角錐 (pyramid)', engrave: 'ベクター彫刻 (engrave)', corners: '面の角 (corners)',
     open: '開く / 削除 (open)', prism: '彫刻プリズム (prism)', tube: '円管 (tube)',
     beads: 'ビーズ (beads)', rings: 'リング (rings)', chain: 'チェーン (chain)',
     none: '非表示 (none)', sphere: '球 (sphere)',
@@ -728,7 +728,7 @@ const FIELD_LABELS_I18N = {
     sides: 'Côtés', aspect: 'Aplatissement', star: 'Étoile', flutes: 'Cannelures',
     midScale: 'Renflement milieu', arc: 'Arche', extend: 'Dépassement', count: 'Nombre',
     spacing: 'Espacement', margin: 'Marge', major: 'Rayon anneau', minor: 'Épaisseur fil',
-    align: 'Alignement', altRoll: 'Alternance (°)',
+    align: 'Alignement', altRoll: 'Alternance (°)', motif: 'Motif', mode: 'Mode', rotate: 'Rotation (°)',
   },
   en: {
     value: 'Color', thickness: 'Thickness', outset: 'Outset', ratio: 'Border ratio', scale: 'Scale',
@@ -740,7 +740,7 @@ const FIELD_LABELS_I18N = {
     sides: 'Sides', aspect: 'Aspect', star: 'Star', flutes: 'Flutes',
     midScale: 'Mid scale', arc: 'Arc', extend: 'Extend', count: 'Count',
     spacing: 'Spacing', margin: 'Margin', major: 'Ring radius', minor: 'Wire radius',
-    align: 'Alignment', altRoll: 'Alt roll (°)',
+    align: 'Alignment', altRoll: 'Alt roll (°)', motif: 'Motif', mode: 'Mode', rotate: 'Rotate (°)',
   },
   es: {
     value: 'Color', thickness: 'Grosor', outset: 'Desfase', ratio: 'Borde', scale: 'Escala',
@@ -752,7 +752,7 @@ const FIELD_LABELS_I18N = {
     sides: 'Lados', aspect: 'Aspecto', star: 'Estrella', flutes: 'Estrías',
     midScale: 'Escala media', arc: 'Arco', extend: 'Extensión', count: 'Cantidad',
     spacing: 'Espaciado', margin: 'Margen', major: 'Radio anillo', minor: 'Grosor hilo',
-    align: 'Alineación', altRoll: 'Alternancia (°)',
+    align: 'Alineación', altRoll: 'Alternancia (°)', motif: 'Motivo', mode: 'Modo', rotate: 'Rotación (°)',
   },
   it: {
     value: 'Colore', thickness: 'Spessore', outset: 'Spostamento', ratio: 'Bordo', scale: 'Scala',
@@ -764,7 +764,7 @@ const FIELD_LABELS_I18N = {
     sides: 'Lati', aspect: 'Aspetto', star: 'Stella', flutes: 'Scanalature',
     midScale: 'Scala centro', arc: 'Arco', extend: 'Estensione', count: 'Numero',
     spacing: 'Spaziatura', margin: 'Margine', major: 'Raggio anello', minor: 'Spessore filo',
-    align: 'Allineamento', altRoll: 'Alternanza (°)',
+    align: 'Allineamento', altRoll: 'Alternanza (°)', motif: 'Motivo', mode: 'Modalità', rotate: 'Rotazione (°)',
   },
   ru: {
     value: 'Цвет', thickness: 'Толщина', outset: 'Смещение', ratio: 'Ширина рамки', scale: 'Масштаб',
@@ -776,7 +776,7 @@ const FIELD_LABELS_I18N = {
     sides: 'Стороны', aspect: 'Пропорция', star: 'Звезда', flutes: 'Желобки',
     midScale: 'Середина', arc: 'Дуга', extend: 'Выступ', count: 'Количество',
     spacing: 'Интервал', margin: 'Отступ', major: 'Радиус кольца', minor: 'Толщина',
-    align: 'Выравнивание', altRoll: 'Чередование (°)',
+    align: 'Выравнивание', altRoll: 'Чередование (°)', motif: 'Узор', mode: 'Режим', rotate: 'Поворот (°)',
   },
   zh: {
     value: '颜色', thickness: '厚度', outset: '外移', ratio: '边框比例', scale: '缩放',
@@ -788,7 +788,7 @@ const FIELD_LABELS_I18N = {
     sides: '边数', aspect: '扁平比', star: '星形', flutes: '凹槽',
     midScale: '中部缩放', arc: '拱度', extend: '延伸', count: '数量',
     spacing: '间距', margin: '边距', major: '环半径', minor: '线径',
-    align: '对齐', altRoll: '交替旋转 (°)',
+    align: '对齐', altRoll: '交替旋转 (°)', motif: '图案', mode: '模式', rotate: '旋转 (°)',
   },
   ja: {
     value: '色', thickness: '厚み', outset: 'オフセット', ratio: '枠幅比', scale: 'スケール',
@@ -800,7 +800,7 @@ const FIELD_LABELS_I18N = {
     sides: '辺数', aspect: '縦横比', star: '星形', flutes: '溝',
     midScale: '中央スケール', arc: 'アーチ', extend: '延長', count: '個数',
     spacing: '間隔', margin: '余白', major: 'リング半径', minor: '線半径',
-    align: '整列', altRoll: '交互回転 (°)',
+    align: '整列', altRoll: '交互回転 (°)', motif: '模様', mode: 'モード', rotate: '回転 (°)',
   },
 };
 
@@ -809,13 +809,13 @@ export function tFieldLabel(fieldKey, fallback) {
 }
 
 const EXTRA_UI_I18N = {
-  fr: { moveUp: 'Monter', moveDown: 'Descendre', delete: 'Supprimer', advancedTransform: 'Transformations & biseaux', edgesUnit: 'arêtes', verticesUnit: 'sommets', refPrefix: 'Réf.' },
-  en: { moveUp: 'Move up', moveDown: 'Move down', delete: 'Delete', advancedTransform: 'Transforms & bevels', edgesUnit: 'edges', verticesUnit: 'vertices', refPrefix: 'Ref.' },
-  es: { moveUp: 'Subir', moveDown: 'Bajar', delete: 'Eliminar', advancedTransform: 'Transformaciones y biseles', edgesUnit: 'aristas', verticesUnit: 'vértices', refPrefix: 'Ref.' },
-  it: { moveUp: 'Sposta su', moveDown: 'Sposta giù', delete: 'Elimina', advancedTransform: 'Trasformazioni e smussi', edgesUnit: 'spigoli', verticesUnit: 'vertici', refPrefix: 'Rif.' },
-  ru: { moveUp: 'Вверх', moveDown: 'Вниз', delete: 'Удалить', advancedTransform: 'Трансформации и фаски', edgesUnit: 'рёбер', verticesUnit: 'вершин', refPrefix: 'Ист.' },
-  zh: { moveUp: '上移', moveDown: '下移', delete: '删除', advancedTransform: '变换与倒角', edgesUnit: '条边', verticesUnit: '个顶点', refPrefix: '参考' },
-  ja: { moveUp: '上へ', moveDown: '下へ', delete: '削除', advancedTransform: '変形と面取り', edgesUnit: '辺', verticesUnit: '頂点', refPrefix: '出典' },
+  fr: { moveUp: 'Monter', moveDown: 'Descendre', delete: 'Supprimer', advancedTransform: 'Transformations & biseaux', edgesUnit: 'arêtes', verticesUnit: 'sommets', refPrefix: 'Réf.', importSvgTitle: 'Importer un fichier .svg comme motif de gravure' },
+  en: { moveUp: 'Move up', moveDown: 'Move down', delete: 'Delete', advancedTransform: 'Transforms & bevels', edgesUnit: 'edges', verticesUnit: 'vertices', refPrefix: 'Ref.', importSvgTitle: 'Import an .svg file as an engraving motif' },
+  es: { moveUp: 'Subir', moveDown: 'Bajar', delete: 'Eliminar', advancedTransform: 'Transformaciones y biseles', edgesUnit: 'aristas', verticesUnit: 'vértices', refPrefix: 'Ref.', importSvgTitle: 'Importar un archivo .svg como motivo de grabado' },
+  it: { moveUp: 'Sposta su', moveDown: 'Sposta giù', delete: 'Elimina', advancedTransform: 'Trasformazioni e smussi', edgesUnit: 'spigoli', verticesUnit: 'vertici', refPrefix: 'Rif.', importSvgTitle: 'Importa un file .svg come motivo di incisione' },
+  ru: { moveUp: 'Вверх', moveDown: 'Вниз', delete: 'Удалить', advancedTransform: 'Трансформации и фаски', edgesUnit: 'рёбер', verticesUnit: 'вершин', refPrefix: 'Ист.', importSvgTitle: 'Импортировать .svg файл как узор для гравировки' },
+  zh: { moveUp: '上移', moveDown: '下移', delete: '删除', advancedTransform: '变换与倒角', edgesUnit: '条边', verticesUnit: '个顶点', refPrefix: '参考', importSvgTitle: '导入 .svg 文件作为雕刻图案' },
+  ja: { moveUp: '上へ', moveDown: '下へ', delete: '削除', advancedTransform: '変形と面取り', edgesUnit: '辺', verticesUnit: '頂点', refPrefix: '出典', importSvgTitle: '.svg ファイルを彫刻模様としてインポート' },
 };
 
 export function tExtra(key) {
@@ -832,6 +832,7 @@ const OP_TIPS_I18N = {
     twist: 'Extrusion vrillée hélicoïdale qui fait tourner la face active au fil des étapes.',
     hollow: 'Creuse un renfoncement bordé vers l’intérieur du polyèdre.',
     pyramid: 'Ferme la face active en une pointe (ou sommet arrondi si chanfrein > 0).',
+    engrave: 'Grave un motif vectoriel (procédural ou SVG) en relief (+) ou en creux (− soustrait au STL Manifold).',
     corners: 'Place une perle/sphère sur chaque coin de l’anneau courant (solides autonomes).',
     open: 'Supprime le capuchon final pour laisser la face ouverte.',
     prism: 'Barreau prismatique sculpté le long de l’arête (étoile, vrille, renflement, arche).',
@@ -850,6 +851,7 @@ const OP_TIPS_I18N = {
     twist: 'Helical twisted extrusion rotating the active face across steps.',
     hollow: 'Carves a bordered recess inward into the polyhedron.',
     pyramid: 'Closes the active face into a tip (or rounded apex if bevel > 0).',
+    engrave: 'Engraves a procedural or SVG vector motif in relief (+) or carved recess (− boolean-subtracted in STL).',
     corners: 'Places a sphere/bead at each corner of the current face ring.',
     open: 'Removes the final cap to leave the face open.',
     prism: 'Sculpted prismatic bar along the edge (star, twist, taper, arch).',
@@ -903,6 +905,9 @@ const FIELD_TIPS_I18N = {
     minor: 'Rayon du fil (épaisseur) de chaque anneau torique.',
     align: 'Orientation des anneaux : radial, chaîne (alternée 90°) ou à plat.',
     altRoll: 'Rotation alternée (°) d’un anneau sur deux.',
+    motif: 'Motif vectoriel adapté à la symétrie de la face (ou fichier SVG importé).',
+    mode: 'Relief (+) ajoute du volume ; Gravé (−) creuse la face par soustraction booléenne STL.',
+    rotate: 'Rotation angulaire (°) du motif dans le plan de la face.',
   },
   en: {
     thickness: 'Frame thickness along the face outward normal.',
@@ -940,6 +945,9 @@ const FIELD_TIPS_I18N = {
     minor: 'Tube wire radius (thickness) of each ring.',
     align: 'Ring alignment mode: radial, chain (alternating 90°), or flat.',
     altRoll: 'Alternating roll angle (°) on every other ring.',
+    motif: 'Vector motif adapted to the face symmetry (or imported SVG file).',
+    mode: 'Relief (+) adds raised volume; Carve (−) cuts into the face via boolean STL difference.',
+    rotate: 'Angular rotation (°) of the motif in the face plane.',
   },
 };
 
