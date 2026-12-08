@@ -5,7 +5,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { triangulateFaces } from './polyEngine.js';
 import { buildPoseAccessory } from './poseSolver.js';
 import { createThreeMaterial } from './materials.js';
@@ -455,20 +454,35 @@ export class PolyViewer {
     // Optional accessory mesh (socle or hanging ring) — included in exports
     if (solid) {
       const tris = triangulateFaces(solid.vertices, solid.faces);
-      const positions = new Float32Array(tris.length * 9);
-      let ptr = 0;
-      for (const t of tris) {
-        const va = solid.vertices[t.a];
-        const vb = solid.vertices[t.b];
-        const vc = solid.vertices[t.c];
-        positions[ptr++] = va[0]; positions[ptr++] = va[1]; positions[ptr++] = va[2];
-        positions[ptr++] = vb[0]; positions[ptr++] = vb[1]; positions[ptr++] = vb[2];
-        positions[ptr++] = vc[0]; positions[ptr++] = vc[1]; positions[ptr++] = vc[2];
-      }
-      let geom = new THREE.BufferGeometry();
-      geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const geom = new THREE.BufferGeometry();
       if (solid.smoothHint) {
-        geom = mergeVertices(geom, 1e-4);
+        const positions = new Float32Array(solid.vertices.length * 3);
+        for (let i = 0; i < solid.vertices.length; i++) {
+          const v = solid.vertices[i];
+          positions[i * 3] = v[0];
+          positions[i * 3 + 1] = v[1];
+          positions[i * 3 + 2] = v[2];
+        }
+        const indices = new Uint32Array(tris.length * 3);
+        for (let i = 0; i < tris.length; i++) {
+          indices[i * 3] = tris[i].a;
+          indices[i * 3 + 1] = tris[i].b;
+          indices[i * 3 + 2] = tris[i].c;
+        }
+        geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geom.setIndex(new THREE.BufferAttribute(indices, 1));
+      } else {
+        const positions = new Float32Array(tris.length * 9);
+        let ptr = 0;
+        for (const t of tris) {
+          const va = solid.vertices[t.a];
+          const vb = solid.vertices[t.b];
+          const vc = solid.vertices[t.c];
+          positions[ptr++] = va[0]; positions[ptr++] = va[1]; positions[ptr++] = va[2];
+          positions[ptr++] = vb[0]; positions[ptr++] = vb[1]; positions[ptr++] = vb[2];
+          positions[ptr++] = vc[0]; positions[ptr++] = vc[1]; positions[ptr++] = vc[2];
+        }
+        geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
       }
       geom.computeVertexNormals();
 
@@ -570,58 +584,86 @@ export class PolyViewer {
       });
     }
 
+    const pushBatchTri = (group, verts, solidKey, t) => {
+      if (group.smooth) {
+        let baseOff = group.solidOffsets.get(solidKey);
+        if (baseOff === undefined) {
+          baseOff = group.vArr.length / 3;
+          group.solidOffsets.set(solidKey, baseOff);
+          for (let i = 0; i < verts.length; i++) {
+            const v = verts[i];
+            group.vArr.push(v[0], v[1], v[2]);
+          }
+        }
+        group.iArr.push(baseOff + t.a, baseOff + t.b, baseOff + t.c);
+      } else {
+        const va = verts[t.a];
+        const vb = verts[t.b];
+        const vc = verts[t.c];
+        group.positions.push(va[0], va[1], va[2], vb[0], vb[1], vb[2], vc[0], vc[1], vc[2]);
+      }
+    };
+
+    const buildBatchGeometry = (group) => {
+      const geom = new THREE.BufferGeometry();
+      if (group.smooth) {
+        geom.setAttribute('position', new THREE.BufferAttribute(new Float32Array(group.vArr), 3));
+        geom.setIndex(group.iArr);
+      } else {
+        geom.setAttribute('position', new THREE.BufferAttribute(new Float32Array(group.positions), 3));
+      }
+      geom.computeVertexNormals();
+      return geom;
+    };
+
+    const useSmoothGlobal = this.smoothOverride !== null ? this.smoothOverride : Boolean(program.smooth);
+
     // 1. Main body + independent thick frame solids grouped by material/color/ruleKey
     if (!program.hideBody) {
       const byMat = new Map();
-      const addMeshFaces = (verts, faces, fallbackRuleKey = null, isShell = false) => {
+      const addMeshFaces = (verts, faces, fallbackRuleKey = null, isShell = false, solidKey = verts) => {
         if (!faces || faces.length === 0) return;
         const tris = triangulateFaces(verts, faces);
         for (const t of tris) {
           const rk = t.ruleKey || fallbackRuleKey || '';
           const doubleSided = Boolean(isShell && meshData.isOpen);
           const key = `${t.material}__${t.color}__${rk}__${doubleSided ? 'ds' : 'fs'}`;
-          if (!byMat.has(key)) {
-            byMat.set(key, {
+          let grp = byMat.get(key);
+          if (!grp) {
+            grp = {
               material: t.material,
               color: t.color,
               ruleKey: rk || null,
               doubleSided,
+              smooth: useSmoothGlobal,
               positions: [],
-            });
+              vArr: [],
+              iArr: [],
+              solidOffsets: new Map(),
+            };
+            byMat.set(key, grp);
           }
-          const arr = byMat.get(key).positions;
-          const va = verts[t.a];
-          const vb = verts[t.b];
-          const vc = verts[t.c];
-          arr.push(va[0], va[1], va[2], vb[0], vb[1], vb[2], vc[0], vc[1], vc[2]);
+          pushBatchTri(grp, verts, solidKey, t);
         }
       };
 
-      addMeshFaces(meshData.vertices, meshData.faces, null, true);
+      addMeshFaces(meshData.vertices, meshData.faces, null, true, meshData);
       if (meshData.solids) {
         for (const solid of meshData.solids) {
-          addMeshFaces(solid.vertices, solid.faces, solid.ruleKey || null, false);
+          addMeshFaces(solid.vertices, solid.faces, solid.ruleKey || null, false, solid);
         }
       }
 
-      const useSmooth = this.smoothOverride !== null ? this.smoothOverride : Boolean(program.smooth);
-
       for (const group of byMat.values()) {
-        const positions = new Float32Array(group.positions);
-        let geom = new THREE.BufferGeometry();
-        geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-        if (useSmooth) {
-          geom = mergeVertices(geom, 1e-4);
-        }
-        geom.computeVertexNormals();
+        const geom = buildBatchGeometry(group);
 
         const mat = createThreeMaterial(group.color, group.material, {
           customMaterials: program?.materials || null,
-          flatShading: !useSmooth,
+          flatShading: !useSmoothGlobal,
           side: group.doubleSided ? THREE.DoubleSide : THREE.FrontSide,
           fallback: {
-            roughness: useSmooth ? 0.48 : 0.38,
-            metalness: useSmooth ? 0.06 : 0.12,
+            roughness: useSmoothGlobal ? 0.48 : 0.38,
+            metalness: useSmoothGlobal ? 0.06 : 0.12,
           },
         });
 
@@ -638,7 +680,6 @@ export class PolyViewer {
 
     // 2. Sculpted edge solids (prism, tube, beads, rings) batched by material/color/shading
     if (!program.hideEdges && meshData.edgeSolids && meshData.edgeSolids.length > 0) {
-      const useSmoothGlobal = this.smoothOverride !== null ? this.smoothOverride : Boolean(program.smooth);
       const edgeByMat = new Map();
 
       for (const solid of meshData.edgeSolids) {
@@ -647,14 +688,21 @@ export class PolyViewer {
         const tris = triangulateFaces(solid.vertices, solid.faces);
         for (const t of tris) {
           const key = `${t.material}__${t.color}__${smooth ? 1 : 0}__${rk}`;
-          if (!edgeByMat.has(key)) {
-            edgeByMat.set(key, { material: t.material, color: t.color, smooth, ruleKey: rk || null, positions: [] });
+          let grp = edgeByMat.get(key);
+          if (!grp) {
+            grp = {
+              material: t.material,
+              color: t.color,
+              smooth,
+              ruleKey: rk || null,
+              positions: [],
+              vArr: [],
+              iArr: [],
+              solidOffsets: new Map(),
+            };
+            edgeByMat.set(key, grp);
           }
-          const arr = edgeByMat.get(key).positions;
-          const va = solid.vertices[t.a];
-          const vb = solid.vertices[t.b];
-          const vc = solid.vertices[t.c];
-          arr.push(va[0], va[1], va[2], vb[0], vb[1], vb[2], vc[0], vc[1], vc[2]);
+          pushBatchTri(grp, solid.vertices, solid, t);
         }
       }
 
@@ -662,13 +710,7 @@ export class PolyViewer {
       edgeGroup.name = 'EdgeSolids';
 
       for (const group of edgeByMat.values()) {
-        const positions = new Float32Array(group.positions);
-        let geom = new THREE.BufferGeometry();
-        geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-        if (group.smooth) {
-          geom = mergeVertices(geom, 1e-4);
-        }
-        geom.computeVertexNormals();
+        const geom = buildBatchGeometry(group);
 
         const edgeMat = createThreeMaterial(group.color, group.material, {
           customMaterials: program?.materials || null,
@@ -691,7 +733,6 @@ export class PolyViewer {
 
     // 3. Sculpted vertex solids (sphere, tangent frame/extrude/pyramid) batched by material/color/shading
     if (!program.hideVertices && meshData.vertexSolids && meshData.vertexSolids.length > 0) {
-      const useSmoothGlobal = this.smoothOverride !== null ? this.smoothOverride : Boolean(program.smooth);
       const vertByMat = new Map();
 
       for (const solid of meshData.vertexSolids) {
@@ -700,14 +741,21 @@ export class PolyViewer {
         const tris = triangulateFaces(solid.vertices, solid.faces);
         for (const t of tris) {
           const key = `${t.material}__${t.color}__${smooth ? 1 : 0}__${rk}`;
-          if (!vertByMat.has(key)) {
-            vertByMat.set(key, { material: t.material, color: t.color, smooth, ruleKey: rk || null, positions: [] });
+          let grp = vertByMat.get(key);
+          if (!grp) {
+            grp = {
+              material: t.material,
+              color: t.color,
+              smooth,
+              ruleKey: rk || null,
+              positions: [],
+              vArr: [],
+              iArr: [],
+              solidOffsets: new Map(),
+            };
+            vertByMat.set(key, grp);
           }
-          const arr = vertByMat.get(key).positions;
-          const va = solid.vertices[t.a];
-          const vb = solid.vertices[t.b];
-          const vc = solid.vertices[t.c];
-          arr.push(va[0], va[1], va[2], vb[0], vb[1], vb[2], vc[0], vc[1], vc[2]);
+          pushBatchTri(grp, solid.vertices, solid, t);
         }
       }
 
@@ -715,13 +763,7 @@ export class PolyViewer {
       vertGroup.name = 'VertexSolids';
 
       for (const group of vertByMat.values()) {
-        const positions = new Float32Array(group.positions);
-        let geom = new THREE.BufferGeometry();
-        geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-        if (group.smooth) {
-          geom = mergeVertices(geom, 1e-4);
-        }
-        geom.computeVertexNormals();
+        const geom = buildBatchGeometry(group);
 
         const vertMat = createThreeMaterial(group.color, group.material, {
           customMaterials: program?.materials || null,
