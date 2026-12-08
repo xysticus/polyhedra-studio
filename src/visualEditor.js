@@ -1111,7 +1111,7 @@ export class VisualEditor {
     for (const [key, schema] of Object.entries(schemas)) {
       const opt = document.createElement('option');
       opt.value = key;
-      opt.textContent = `${schema.badge} ${tOpLabel(type, schema.label)}`;
+      opt.textContent = `${schema.badge} ${tOpLabel(key, schema.label)}`;
       sel.appendChild(opt);
     }
 
