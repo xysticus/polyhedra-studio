@@ -2000,3 +2000,63 @@ input[type="search"]:focus, select:focus {
   color: #334155;
   border-color: #cbd5e1;
 }
+
+/* ---------- Viewport 3D Printability Badge (Étanche / Connexe / Imprimable) ---------- */
+.printability-badge {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.86);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(51, 65, 85, 0.75);
+  color: #cbd5e1;
+  font-size: 0.72rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.16s, opacity 0.16s, background 0.16s;
+}
+.printability-badge:hover {
+  border-color: rgba(148, 163, 184, 0.8);
+}
+.printability-badge.is-checking {
+  opacity: 0.72;
+}
+.printability-badge.is-ok {
+  border-color: rgba(34, 197, 94, 0.55);
+}
+.printability-badge.is-warn {
+  border-color: rgba(245, 158, 11, 0.6);
+}
+.printability-badge.is-fail {
+  border-color: rgba(239, 68, 68, 0.55);
+}
+.pb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+.pb-chip.is-pass { color: #4ade80; }
+.pb-chip.is-warn { color: #fbbf24; }
+.pb-chip.is-fail { color: #f87171; }
+.pb-chip.is-muted { color: #94a3b8; }
+.pb-sep {
+  width: 1px;
+  height: 11px;
+  background: rgba(148, 163, 184, 0.3);
+}
+[data-theme="light"] .printability-badge {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: rgba(148, 163, 184, 0.65);
+  color: #334155;
+}
+[data-theme="light"] .pb-chip.is-pass { color: #15803d; }
+[data-theme="light"] .pb-chip.is-warn { color: #b45309; }
+[data-theme="light"] .pb-chip.is-fail { color: #dc2626; }
+[data-theme="light"] .pb-chip.is-muted { color: #64748b; }

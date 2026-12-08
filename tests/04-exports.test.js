@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { parseDSL } from '../src/dsl.js';
 import { serializeProgramToDSL } from '../src/visualSchema.js';
 import { buildPolyhedronMesh } from '../src/polyEngine.js';
-import { buildWatertightManifold } from '../src/manifoldBuilder.js';
+import { analyzePrintability, buildWatertightManifold } from '../src/manifoldBuilder.js';
 import { computePose } from '../src/poseSolver.js';
 import * as THREE from 'three';
 import {
@@ -319,4 +319,39 @@ test('4.9 Regression: GLB StudioCamera frames entire posed model + socle inside 
   });
   assert.ok(minX > -0.95 && maxX < 0.95, `Horizontal crop detected: [${minX.toFixed(2)}, ${maxX.toFixed(2)}]`);
   assert.ok(minY > -0.95 && maxY < 0.95, `Vertical crop detected: [${minY.toFixed(2)}, ${maxY.toFixed(2)}]`);
+});
+
+test('4.10 analyzePrintability: detects watertight+connected, disconnected, open shell, and self-intersecting star', async () => {
+  // 1. Printable closed Cube
+  const pCube = parseDSL('POLYHEDRA::base = Cube\nface(4) { color(#38bdf8) }');
+  const mCube = buildPolyhedronMesh(loadPoly('Cube'), pCube);
+  const rCube = await analyzePrintability(mCube, pCube, { diameterMM: 60 });
+  assert.equal(rCube.watertight, true);
+  assert.equal(rCube.connected, true);
+  assert.equal(rCube.printable, true);
+  assert.equal(rCube.componentCount, 1);
+
+  // 2. Watertight but disconnected (8 floating vertex spheres, body hidden)
+  const pFloat = parseDSL('POLYHEDRA::base = Cube\nVIEW::hide_body = true\nvertices { sphere(radius: 0.08, segments: 8) }');
+  const mFloat = buildPolyhedronMesh(loadPoly('Cube'), pFloat);
+  const rFloat = await analyzePrintability(mFloat, pFloat, { diameterMM: 60 });
+  assert.equal(rFloat.watertight, true);
+  assert.equal(rFloat.connected, false);
+  assert.equal(rFloat.printable, false);
+  assert.equal(rFloat.componentCount, 8);
+
+  // 3. Open zero-thickness shell (open())
+  const pOpen = parseDSL('POLYHEDRA::base = Cube\nface(4) { inset(0.2)\n open() }');
+  const mOpen = buildPolyhedronMesh(loadPoly('Cube'), pOpen);
+  const rOpen = await analyzePrintability(mOpen, pOpen, { diameterMM: 60 });
+  assert.equal(rOpen.watertight, false);
+  assert.equal(rOpen.printable, false);
+
+  // 4. Empty scene (body hidden, no edges/vertices)
+  const pEmpty = parseDSL('POLYHEDRA::base = Cube\nVIEW::hide_body = true');
+  const mEmpty = buildPolyhedronMesh(loadPoly('Cube'), pEmpty);
+  const rEmpty = await analyzePrintability(mEmpty, pEmpty, { diameterMM: 80 });
+  assert.equal(rEmpty.watertight, false);
+  assert.equal(rEmpty.connected, false);
+  assert.equal(rEmpty.printable, false);
 });

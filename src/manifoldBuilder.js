@@ -164,6 +164,12 @@ export async function buildWatertightManifold(
     const numTri = scaled.numTri();
     const scaledStatus = scaled.status();
     const isManifold = scaledStatus === 'NoError' || scaledStatus === 0;
+    let componentCount = 0;
+    if (isManifold && numTri > 0) {
+      const comps = scaled.decompose();
+      componentCount = comps.length;
+      for (const c of comps) c.delete();
+    }
     scaled.delete();
 
     return {
@@ -173,6 +179,7 @@ export async function buildWatertightManifold(
       volumeMM3,
       numTri,
       isManifold,
+      componentCount,
     };
   } catch (err) {
     for (const p of parts) {
@@ -182,6 +189,71 @@ export async function buildWatertightManifold(
       try { sp.delete(); } catch { /* ignore */ }
     }
     throw err;
+  }
+}
+
+/**
+ * Evaluate whether the current scene, if exported to STL, is:
+ *  - watertight (closed 2-manifold with no omitted open zero-thickness shells)
+ *  - connected (single connected 3D component)
+ *  - printable (watertight && connected && positive volume)
+ */
+export async function analyzePrintability(
+  meshData,
+  program,
+  { diameterMM = 80, poseData = null, poseOptions = null } = {}
+) {
+  const hasOpenShell = Boolean(!program?.hideBody && meshData?.isOpen && meshData?.faces?.length > 0);
+  if (hasOpenShell) {
+    return {
+      watertight: false,
+      connected: false,
+      printable: false,
+      componentCount: 0,
+      volumeMM3: 0,
+      numTri: 0,
+      reason: 'Faces ouvertes sans épaisseur (open()) — non étanche.',
+    };
+  }
+
+  try {
+    const res = await buildWatertightManifold(meshData, program, {
+      diameterMM,
+      poseData,
+      poseOptions,
+    });
+    const watertight = Boolean(res.isManifold && res.numTri > 0 && res.volumeMM3 > 0);
+    const componentCount = res.componentCount || 0;
+    const connected = watertight && componentCount === 1;
+    const printable = watertight && connected;
+    let reason = '';
+    if (!watertight) {
+      reason = 'Maillage non étanche ou volume nul.';
+    } else if (!connected) {
+      reason = `Étanche mais non connexe (${componentCount} morceaux séparés).`;
+    } else {
+      const volCm3 = (res.volumeMM3 / 1000).toFixed(1);
+      reason = `Prêt pour l'impression 3D (${volCm3} cm³ · ${res.numTri} triangles · 1 bloc connexe).`;
+    }
+    return {
+      watertight,
+      connected,
+      printable,
+      componentCount,
+      volumeMM3: res.volumeMM3,
+      numTri: res.numTri,
+      reason,
+    };
+  } catch (err) {
+    return {
+      watertight: false,
+      connected: false,
+      printable: false,
+      componentCount: 0,
+      volumeMM3: 0,
+      numTri: 0,
+      reason: err?.message || 'Géométrie non manifold / non étanche.',
+    };
   }
 }
 

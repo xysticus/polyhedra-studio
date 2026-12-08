@@ -7,7 +7,7 @@ import { PolyViewer } from './viewer.js';
 import { DesignSubViewManager } from './designSubView.js';
 import { computeGeometrySignature, computePose } from './poseSolver.js';
 import { SUPPORTED_LANGS, applyStaticI18n, getLang, onLangChange, setLang, t, tExtra } from './i18n.js';
-import { buildWatertightManifold } from './manifoldBuilder.js';
+import { analyzePrintability, buildWatertightManifold } from './manifoldBuilder.js';
 import { downloadBlob, exportGroupToGLB, exportGroupToOBJ, exportManifoldToSTL } from './exporters.js';
 import { deleteSavedModel, listSavedModels, loadDraft, saveDraft, saveModel } from './storage.js';
 import { VisualEditor } from './visualEditor.js';
@@ -58,6 +58,7 @@ const btnGLB = document.getElementById('btn-glb');
 const btnOBJ = document.getElementById('btn-obj');
 const btnPNG = document.getElementById('btn-png');
 const statusBar = document.getElementById('status-bar');
+const printabilityBadge = document.getElementById('printability-badge');
 
 const viewer = new PolyViewer(document.getElementById('viewport'));
 
@@ -229,6 +230,7 @@ function runPoseCalculation(targetMode) {
       poseGeoSignature = computeGeometrySignature(currentProgram);
       viewer.setPose(activePoseData, getPoseOptions());
       updatePoseUI();
+      schedulePrintabilityCheck({ delayMs: 250 });
 
       const dt = pose.computeMs.toFixed(1);
       if (targetMode === 'resting') {
@@ -451,6 +453,82 @@ function setStatus(msg) {
   statusBar.textContent = msg;
 }
 
+// Live 3D printability diagnostic (Étanche / Connexe / Imprimable)
+let printabilityTimer = null;
+let printabilitySeq = 0;
+let lastPrintabilityKey = '';
+let lastPrintabilityResult = null;
+
+function renderPrintabilityBadge(state) {
+  if (!printabilityBadge) return;
+  printabilityBadge.classList.remove('is-checking', 'is-ok', 'is-warn', 'is-fail');
+
+  if (!state || state.checking) {
+    printabilityBadge.classList.add('is-checking');
+    printabilityBadge.innerHTML = '<span class="pb-chip is-muted">… Analyse STL</span>';
+    printabilityBadge.title = 'Vérification étanchéité et connexité (Manifold-3D) en cours…';
+    return;
+  }
+
+  const wtChip = state.watertight
+    ? '<span class="pb-chip is-pass">✓ Étanche</span>'
+    : '<span class="pb-chip is-fail">✕ Non étanche</span>';
+  const connLabel = state.connected
+    ? '✓ Connexe'
+    : state.watertight && state.componentCount > 1
+      ? `✕ ${state.componentCount} blocs`
+      : '✕ Non connexe';
+  const connClass = state.connected ? 'is-pass' : state.watertight ? 'is-warn' : 'is-fail';
+  const connChip = `<span class="pb-chip ${connClass}">${connLabel}</span>`;
+  const printChip = state.printable
+    ? '<span class="pb-chip is-pass">✓ Imprimable</span>'
+    : '<span class="pb-chip is-fail">✕ Non imprimable</span>';
+
+  printabilityBadge.classList.add(state.printable ? 'is-ok' : state.watertight ? 'is-warn' : 'is-fail');
+  printabilityBadge.innerHTML = `${wtChip}<span class="pb-sep"></span>${connChip}<span class="pb-sep"></span>${printChip}`;
+  printabilityBadge.title = `${state.reason || ''}\n(Cliquer pour relancer la vérification)`.trim();
+}
+
+function schedulePrintabilityCheck({ delayMs = 600, force = false } = {}) {
+  if (!printabilityBadge || !currentMeshData || !currentProgram) return;
+  const poseOpts = getPoseOptions();
+  const poseActive = !poseStale && activePoseData ? poseMode : 'free';
+  const key = [
+    computeGeometrySignature(currentProgram),
+    poseActive,
+    poseActive === 'resting' && poseOpts.withSocle ? 'socle' : '',
+    poseActive === 'hanging' && poseOpts.withRing ? 'ring' : '',
+  ].join('|');
+
+  if (!force && key === lastPrintabilityKey && lastPrintabilityResult) {
+    return;
+  }
+  clearTimeout(printabilityTimer);
+  const seq = ++printabilitySeq;
+  renderPrintabilityBadge({ checking: true });
+
+  const meshSnap = currentMeshData;
+  const progSnap = currentProgram;
+  const poseSnap = !poseStale ? activePoseData : null;
+  const diameterMM = progSnap.stl?.size ?? 80;
+
+  printabilityTimer = setTimeout(async () => {
+    const result = await analyzePrintability(meshSnap, progSnap, {
+      diameterMM,
+      poseData: poseSnap,
+      poseOptions: poseOpts,
+    });
+    if (seq !== printabilitySeq) return;
+    lastPrintabilityKey = key;
+    lastPrintabilityResult = result;
+    renderPrintabilityBadge(result);
+  }, delayMs);
+}
+
+printabilityBadge?.addEventListener('click', () => {
+  schedulePrintabilityCheck({ delayMs: 0, force: true });
+});
+
 async function resolvePolyhedron(id) {
   if (customPolyhedra.has(id)) return customPolyhedra.get(id);
   return loadLocalPolyhedron(id);
@@ -554,6 +632,7 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
         (extraParts.length ? ` (${extraParts.join(', ')})` : '') +
         ` · ${dt} ms`
     );
+    schedulePrintabilityCheck();
   } catch (err) {
     showError(err.message || String(err));
     setStatus('Erreur de construction');
@@ -723,6 +802,7 @@ poseFreeRadio.addEventListener('change', () => {
   if (poseFreeRadio.checked) {
     clearPoseToFree();
     setStatus('Vue libre');
+    schedulePrintabilityCheck({ delayMs: 250 });
   }
 });
 poseRestingRadio.addEventListener('change', () => {
@@ -738,6 +818,7 @@ poseSocleCheck.addEventListener('change', () => {
   if (poseMode === 'resting') {
     if (activePoseData && !poseStale) {
       viewer.setPose(activePoseData, getPoseOptions());
+      schedulePrintabilityCheck({ delayMs: 250 });
     } else {
       runPoseCalculation('resting');
     }
@@ -747,6 +828,7 @@ poseRingCheck.addEventListener('change', () => {
   if (poseMode === 'hanging') {
     if (activePoseData && !poseStale) {
       viewer.setPose(activePoseData, getPoseOptions());
+      schedulePrintabilityCheck({ delayMs: 250 });
     } else {
       runPoseCalculation('hanging');
     }
@@ -886,6 +968,7 @@ async function init() {
       base: currentProgram?.base || null,
       dual: Boolean(currentProgram?.dual),
       poseMode,
+      printability: lastPrintabilityResult,
       camera: viewer.getCameraState(),
       code: codeEditor.value,
       summary: currentSummary
