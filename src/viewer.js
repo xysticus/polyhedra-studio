@@ -141,7 +141,7 @@ export class PolyViewer {
       const spMat = new THREE.SpriteMaterial({ map: tex, depthTest: false });
       const sprite = new THREE.Sprite(spMat);
       sprite.position.copy(dir).normalize().multiplyScalar(len + 0.28);
-      sprite.scale.set(0.42, 0.42, 1);
+      sprite.scale.set(0.46, 0.46, 1);
       this._axesScene.add(sprite);
     };
 
@@ -213,14 +213,14 @@ export class PolyViewer {
     this.renderer.setViewport(0, 0, w, h);
     this.renderer.render(this.scene, this.camera);
 
-    if (this.showAxes && this._axesScene && this._axesCamera && w > 120 && h > 120) {
-      const size = 96;
-      const padX = 12;
-      const padY = 40;
+    if (this.showAxes && this._axesScene && this._axesCamera && w > 140 && h > 140) {
+      const size = 124;
+      const padX = 10;
+      const padY = 38;
       const dir = new THREE.Vector3()
         .subVectors(this.camera.position, this.controls.target)
         .normalize();
-      this._axesCamera.position.copy(dir).multiplyScalar(3.4);
+      this._axesCamera.position.copy(dir).multiplyScalar(4.35);
       this._axesCamera.up.copy(this.camera.up);
       this._axesCamera.lookAt(0, 0, 0);
 
