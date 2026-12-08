@@ -7,7 +7,7 @@ import { PolyViewer } from './viewer.js';
 import { DesignSubViewManager } from './designSubView.js';
 import { computeGeometrySignature, computePose } from './poseSolver.js';
 import { SUPPORTED_LANGS, applyStaticI18n, getLang, onLangChange, setLang, t, tExtra } from './i18n.js';
-import { analyzePrintability, buildWatertightManifold } from './manifoldBuilder.js';
+import { analyzePrintabilityAsync, buildWatertightManifoldAsync } from './manifoldClient.js';
 import { downloadBlob, exportGroupToGLB, exportGroupToOBJ, exportManifoldToSTL } from './exporters.js';
 import { deleteSavedModel, listSavedModels, loadDraft, saveDraft, saveModel } from './storage.js';
 import { VisualEditor } from './visualEditor.js';
@@ -513,12 +513,12 @@ function schedulePrintabilityCheck({ delayMs = 600, force = false } = {}) {
   const diameterMM = progSnap.stl?.size ?? 80;
 
   printabilityTimer = setTimeout(async () => {
-    const result = await analyzePrintability(meshSnap, progSnap, {
+    const result = await analyzePrintabilityAsync(meshSnap, progSnap, {
       diameterMM,
       poseData: poseSnap,
       poseOptions: poseOpts,
     });
-    if (seq !== printabilitySeq) return;
+    if (!result || seq !== printabilitySeq) return;
     lastPrintabilityKey = key;
     lastPrintabilityResult = result;
     renderPrintabilityBadge(result);
@@ -853,7 +853,7 @@ btnSTL.addEventListener('click', async () => {
     const poseData = !poseStale ? activePoseData : null;
     const poseOptions = poseData ? getPoseOptions() : null;
     const t0 = performance.now();
-    const res = await buildWatertightManifold(currentMeshData, currentProgram, {
+    const res = await buildWatertightManifoldAsync(currentMeshData, currentProgram, {
       diameterMM,
       poseData,
       poseOptions,
