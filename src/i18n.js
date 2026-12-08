@@ -912,6 +912,9 @@ const FIELD_TIPS_I18N = {
     mode: 'Relief (+) ajoute du volume ; Gravé (−) creuse la face par soustraction booléenne STL.',
     rotate: 'Rotation angulaire (°) du motif dans le plan de la face.',
     value: 'Finition PBR appliquée aux opérations suivantes (ex. matte, metal, ceramic, glass).',
+    innerMaterial: 'Finition PBR spécifique pour les tranches / parois intérieures du cadre ou du creusement (ex. metal pour des tranches cuivre).',
+    sideColor: 'Couleur spécifique pour la tranche extérieure du cadre.',
+    sideMaterial: 'Finition PBR spécifique pour la tranche extérieure du cadre (ex. metal pour un cerclage cuivre sur un cadre en verre).',
   },
   en: {
     thickness: 'Frame thickness along the face outward normal.',
@@ -954,6 +957,9 @@ const FIELD_TIPS_I18N = {
     mode: 'Relief (+) adds raised volume; Carve (−) cuts into the face via boolean STL difference.',
     rotate: 'Angular rotation (°) of the motif in the face plane.',
     value: 'PBR material finish applied to subsequent operations (e.g. matte, metal, ceramic, glass).',
+    innerMaterial: 'Dedicated PBR surface finish for inner hole/recess walls (e.g. metal for copper edges on a glass frame).',
+    sideColor: 'Dedicated color for the outer rim / edge of the frame.',
+    sideMaterial: 'Dedicated PBR surface finish for the outer rim / edge of the frame (e.g. metal for a copper trim on a glass frame).',
   },
 };
 

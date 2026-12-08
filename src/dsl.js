@@ -710,6 +710,8 @@ function parseOps(block) {
         bevel: clampVal(toNum(named.bevel, 0), 0, 10),
         bevelSteps: toIntClamped(named.bevelSteps ?? named.bevel_steps, 4, 1, 16),
         color: named.color,
+        sideColor: named.sideColor ?? named.side_color,
+        sideMaterial: named.sideMaterial ?? named.side_material,
       });
     } else if (name === 'twist') {
       pushOp({
@@ -728,6 +730,8 @@ function parseOps(block) {
         bevel: clampVal(toNum(named.bevel, 0), 0, 10),
         bevelSteps: toIntClamped(named.bevelSteps ?? named.bevel_steps, 4, 1, 16),
         color: named.color,
+        sideColor: named.sideColor ?? named.side_color,
+        sideMaterial: named.sideMaterial ?? named.side_material,
       });
     } else if (name === 'hollow') {
       pushOp({
@@ -745,6 +749,9 @@ function parseOps(block) {
         bevel: clampVal(toNum(named.bevel, 0), 0, 10),
         color: named.color,
         innerColor: named.innerColor ?? named.inner_color,
+        innerMaterial: named.innerMaterial ?? named.inner_material,
+        sideColor: named.sideColor ?? named.side_color,
+        sideMaterial: named.sideMaterial ?? named.side_material,
       });
     } else if (name === 'pyramid' || name === 'stellate') {
       pushOp({
@@ -762,6 +769,8 @@ function parseOps(block) {
         bevel: clampVal(toNum(named.bevel, 0), 0, 10),
         bevelSteps: toIntClamped(named.bevelSteps ?? named.bevel_steps, 4, 1, 16),
         color: named.color,
+        sideColor: named.sideColor ?? named.side_color,
+        sideMaterial: named.sideMaterial ?? named.side_material,
       });
     } else if (name === 'frame' || name === 'pierce') {
       const twistVal = toNum(named.twist, 0);
@@ -787,6 +796,9 @@ function parseOps(block) {
         holeTwist: toNum(named.holeTwist, 0),
         color: named.color,
         innerColor: named.innerColor ?? named.inner_color,
+        innerMaterial: named.innerMaterial ?? named.inner_material,
+        sideColor: named.sideColor ?? named.side_color,
+        sideMaterial: named.sideMaterial ?? named.side_material,
       });
     } else if (name === 'open' || name === 'delete' || name === 'none') {
       pushOp({ type: 'open' });

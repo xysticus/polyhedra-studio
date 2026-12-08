@@ -6,6 +6,11 @@
 import { isRandomExpr, formatRandomExpr } from './rng.js';
 import { MATERIAL_OPTIONS } from './materials.js';
 
+const OPTIONAL_MATERIAL_OPTIONS = [
+  { value: '', label: 'Identique (héritée)' },
+  ...MATERIAL_OPTIONS,
+];
+
 const MATERIAL_OP_SCHEMA = {
   label: 'Matière PBR (material)',
   badge: '✨',
@@ -43,6 +48,9 @@ export const FACE_OP_SCHEMAS = {
       holeTwist: 0,
       color: undefined,
       innerColor: undefined,
+      innerMaterial: undefined,
+      sideColor: undefined,
+      sideMaterial: undefined,
     }),
     fields: [
       { key: 'thickness', label: 'Épaisseur', type: 'range', min: 0.01, max: 0.45, step: 0.005, default: 0.12 },
@@ -51,6 +59,9 @@ export const FACE_OP_SCHEMAS = {
       { key: 'scale', label: 'Échelle ext.', type: 'range', min: 0.5, max: 1.8, step: 0.01, default: 1.0 },
       { key: 'color', label: 'Couleur ext.', type: 'color', optional: true, default: '#38bdf8' },
       { key: 'innerColor', label: 'Couleur int.', type: 'color', optional: true, default: '#0369a1' },
+      { key: 'innerMaterial', label: 'Matière int.', type: 'select', options: OPTIONAL_MATERIAL_OPTIONS, optional: true, default: '' },
+      { key: 'sideColor', label: 'Couleur tranche ext.', type: 'color', optional: true, default: '#c87533' },
+      { key: 'sideMaterial', label: 'Matière tranche ext.', type: 'select', options: OPTIONAL_MATERIAL_OPTIONS, optional: true, default: '' },
       { key: 'backScale', label: 'Échelle arrière', type: 'range', min: 0.5, max: 1.8, step: 0.01, optional: true, default: 1.0, group: 'transform' },
       { key: 'roll', label: 'Rotation (roll °)', type: 'range', min: -180, max: 180, step: 1, default: 0, group: 'transform' },
       { key: 'holeScale', label: 'Échelle trou', type: 'range', min: 0.1, max: 0.92, step: 0.01, optional: true, default: 0.62, group: 'transform' },
@@ -92,6 +103,8 @@ export const FACE_OP_SCHEMAS = {
       bevel: 0,
       bevelSteps: 4,
       color: undefined,
+      sideColor: undefined,
+      sideMaterial: undefined,
     }),
     fields: [
       { key: 'height', label: 'Hauteur', type: 'range', min: -0.4, max: 0.8, step: 0.01, default: 0.22 },
@@ -99,6 +112,8 @@ export const FACE_OP_SCHEMAS = {
       { key: 'twist', label: 'Vrille (°)', type: 'range', min: -180, max: 180, step: 1, default: 0 },
       { key: 'steps', label: 'Étapes', type: 'range', min: 1, max: 24, step: 1, default: 4 },
       { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#38bdf8' },
+      { key: 'sideColor', label: 'Couleur tranche ext.', type: 'color', optional: true, default: '#c87533' },
+      { key: 'sideMaterial', label: 'Matière tranche ext.', type: 'select', options: OPTIONAL_MATERIAL_OPTIONS, optional: true, default: '' },
       { key: 'baseScale', label: 'Débordement base', type: 'range', min: 0.3, max: 1.8, step: 0.01, default: 1.0, group: 'transform' },
       { key: 'outset', label: 'Décalage (outset)', type: 'range', min: -0.2, max: 0.3, step: 0.005, default: 0, group: 'transform' },
       { key: 'roll', label: 'Rotation (roll °)', type: 'range', min: -180, max: 180, step: 1, default: 0, group: 'transform' },
@@ -615,6 +630,8 @@ function serializeFaceOp(op) {
       if (op.bevelSteps !== undefined && op.bevelSteps !== 4) args.push(['bevelSteps', op.bevelSteps]);
     }
     if (op.color) args.push(['color', op.color]);
+    if (op.sideColor) args.push(['sideColor', op.sideColor]);
+    if (op.sideMaterial) args.push(['sideMaterial', op.sideMaterial]);
     args.push(...h);
     return `${op.type}(${formatArgs(args)})`;
   }
@@ -631,6 +648,7 @@ function serializeFaceOp(op) {
     if (op.bevel) args.push(['bevel', op.bevel]);
     if (op.color) args.push(['color', op.color]);
     if (op.innerColor) args.push(['innerColor', op.innerColor]);
+    if (op.innerMaterial) args.push(['innerMaterial', op.innerMaterial]);
     args.push(...h);
     return `hollow(${formatArgs(args)})`;
   }
@@ -661,6 +679,9 @@ function serializeFaceOp(op) {
     }
     if (op.color) args.push(['color', op.color]);
     if (op.innerColor) args.push(['innerColor', op.innerColor]);
+    if (op.innerMaterial) args.push(['innerMaterial', op.innerMaterial]);
+    if (op.sideColor) args.push(['sideColor', op.sideColor]);
+    if (op.sideMaterial) args.push(['sideMaterial', op.sideMaterial]);
     args.push(...h);
     return `frame(${formatArgs(args)})`;
   }

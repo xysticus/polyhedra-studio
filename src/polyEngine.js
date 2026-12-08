@@ -533,6 +533,9 @@ export function buildPolyhedronMesh(basePoly, program) {
           material: currentMat,
           color: op.color || currentColor,
           innerColor: op.innerColor || op.color || currentColor,
+          innerMaterial: op.innerMaterial,
+          sideColor: op.sideColor,
+          sideMaterial: op.sideMaterial,
         });
         solids.push(solid);
         hasDetachedSolid = true;
@@ -574,6 +577,8 @@ export function buildPolyhedronMesh(basePoly, program) {
             bevelSteps,
             material: currentMat,
             color: op.color || currentColor,
+            sideColor: op.sideColor,
+            sideMaterial: op.sideMaterial,
           });
           if (solid) {
             solids.push(solid);
@@ -588,8 +593,8 @@ export function buildPolyhedronMesh(basePoly, program) {
           scale,
           twist,
           steps,
-          material: currentMat,
-          color: op.color || currentColor,
+          material: op.sideMaterial || currentMat,
+          color: op.sideColor || op.color || currentColor,
         });
         hasSurfaceOp = true;
         continue;
@@ -628,6 +633,8 @@ export function buildPolyhedronMesh(basePoly, program) {
             bevelSteps,
             material: currentMat,
             color: op.color || currentColor,
+            sideColor: op.sideColor,
+            sideMaterial: op.sideMaterial,
           });
           if (solid) {
             solids.push(solid);
@@ -647,6 +654,8 @@ export function buildPolyhedronMesh(basePoly, program) {
             indices: [currentRing[i], currentRing[(i + 1) % n], apexIdx],
             material: currentMat,
             color: op.color || currentColor,
+            sideColor: op.sideColor,
+            sideMaterial: op.sideMaterial,
           });
         }
         hasSurfaceOp = true;
@@ -685,6 +694,7 @@ export function buildPolyhedronMesh(basePoly, program) {
           material: currentMat,
           color: op.color || currentColor,
         });
+        const hollowInnerMat = op.innerMaterial || `${currentMat}_inner`;
         // Optional chamfered lip into the recess
         const lipBevel = bevel > 0 ? Math.min(bevel, depth * 0.4) : 0;
         if (lipBevel > 1e-5) {
@@ -693,7 +703,7 @@ export function buildPolyhedronMesh(basePoly, program) {
             scale: 0.94,
             twist: 0,
             steps: 1,
-            material: `${currentMat}_inner`,
+            material: hollowInnerMat,
             color: op.innerColor || op.color || currentColor,
           });
         }
@@ -703,7 +713,7 @@ export function buildPolyhedronMesh(basePoly, program) {
           scale: op.scale ?? 0.92,
           twist,
           steps,
-          material: `${currentMat}_inner`,
+          material: hollowInnerMat,
           color: op.innerColor || op.color || currentColor,
         });
         hasSurfaceOp = true;
@@ -862,6 +872,9 @@ function buildThickPiercedFace(
     material,
     color,
     innerColor,
+    innerMaterial,
+    sideColor,
+    sideMaterial,
   }
 ) {
   const centroid = computePolygonCentroid(globalVertices, ring);
@@ -988,17 +1001,20 @@ function buildThickPiercedFace(
 
   const localFaces = [];
 
+  const outerSideColor = sideColor || color;
+  const outerSideMat = sideMaterial || (sideColor && sideColor !== color ? `${material}_side` : material);
+
   // Outer side walls (step by step from back to front)
   for (let k = 0; k < ringCount - 1; k++) {
     const prev = outerRings[k];
     const curr = outerRings[k + 1];
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
-      localFaces.push({ indices: [prev[i], prev[j], curr[j], curr[i]], material, color });
+      localFaces.push({ indices: [prev[i], prev[j], curr[j], curr[i]], material: outerSideMat, color: outerSideColor });
     }
   }
 
-  const innerMat = innerColor === color ? material : `${material}_inner`;
+  const innerMat = innerMaterial || (innerColor === color ? material : `${material}_inner`);
 
   // Inner hole walls (step by step from front to back)
   for (let k = 0; k < ringCount - 1; k++) {
@@ -1099,6 +1115,8 @@ function buildDetachedExtrude(
     bevelSteps = 4,
     material,
     color,
+    sideColor,
+    sideMaterial,
   }
 ) {
   if (Math.abs(height) < 1e-5) return null;
@@ -1176,13 +1194,15 @@ function buildDetachedExtrude(
     rings.push(r);
   }
 
+  const wallColor = sideColor || color;
+  const wallMat = sideMaterial || (sideColor && sideColor !== color ? `${material}_side` : material);
   const localFaces = [];
   for (let k = 0; k < rings.length - 1; k++) {
     const prev = rings[k];
     const curr = rings[k + 1];
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
-      localFaces.push({ indices: [prev[i], prev[j], curr[j], curr[i]], material, color });
+      localFaces.push({ indices: [prev[i], prev[j], curr[j], curr[i]], material: wallMat, color: wallColor });
     }
   }
 
@@ -1222,6 +1242,8 @@ function buildDetachedPyramid(
     bevelSteps = 4,
     material,
     color,
+    sideColor,
+    sideMaterial,
   }
 ) {
   if (Math.abs(height) < 1e-5) return null;
@@ -2228,6 +2250,9 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
             material,
             color,
             innerColor: op.innerColor || color,
+            innerMaterial: op.innerMaterial,
+            sideColor: op.sideColor,
+            sideMaterial: op.sideMaterial,
           });
           if (solid) {
             solid.smoothHint = (op.round ?? 0) >= 2 || (op.bevel ?? 0) > 0;
