@@ -11,6 +11,7 @@ import {
   formatVertexSelector,
 } from './visualSchema.js';
 import { analyzeRuleActivity } from './polyEngine.js';
+import { t, tExtra, tFaceLabel, tFieldLabel, tOpLabel } from './i18n.js';
 
 const FACE_NAMES = {
   3: 'Triangles',
@@ -29,9 +30,7 @@ const EYE_OPEN_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none
 const EYE_OFF_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>`;
 
 function faceLabel(sides, count) {
-  if (sides === '*') return 'Toutes les faces · face(*)';
-  const name = FACE_NAMES[sides] || `${sides} côtés`;
-  return count !== undefined ? `${name} · face(${sides}) (${count})` : `${name} · face(${sides})`;
+  return tFaceLabel(sides, count);
 }
 
 function fmtDisplay(v, step) {
@@ -85,6 +84,16 @@ export class VisualEditor {
     }
   }
 
+  _clearHighlightIfMatches(ruleKey) {
+    clearTimeout(this._hoverTimer);
+    this._hoverTimer = null;
+    this.onRuleHover?.(null);
+    if (this.lockedFocusKey === ruleKey) {
+      this.setLockedFocus(null);
+      this.onRuleFocus?.(null);
+    }
+  }
+
   _attachRuleHeaderFocus(header, actions, ruleKey, targetMeta) {
     header.addEventListener('mouseenter', () => {
       clearTimeout(this._hoverTimer);
@@ -101,7 +110,7 @@ export class VisualEditor {
     const subBtn = document.createElement('button');
     subBtn.type = 'button';
     subBtn.className = 've-icon-btn ve-subview-btn';
-    subBtn.title = 'Ouvrir dans la sous-vue de conception (poignées 3D)';
+    subBtn.title = t('subviewBtnTitle');
     subBtn.textContent = '◫';
     subBtn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -112,7 +121,7 @@ export class VisualEditor {
     focusBtn.type = 'button';
     focusBtn.className = `ve-icon-btn ve-focus-btn${this.lockedFocusKey === ruleKey ? ' is-active' : ''}`;
     focusBtn.dataset.ruleKey = ruleKey;
-    focusBtn.title = 'Focus / Isoler cette règle dans la vue 3D principale';
+    focusBtn.title = t('focusRuleTitle');
     focusBtn.textContent = '◎';
     focusBtn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -166,15 +175,15 @@ export class VisualEditor {
 
     const items = [
       {
-        label: 'Dual',
-        title: 'Calcule le dual topologique par centroïdes à la volée (pour un solide de Catalan exact à faces planes, préfère le catalogue)',
+        label: t('dual'),
+        title: t('dualTitle'),
         structure: true,
         get: () => Boolean(this.program.dual),
         set: (v) => { this.program.dual = v; },
       },
       {
-        label: 'Blender : lissé',
-        title: 'Directive blender { smooth: true } — exporte les normales lissées en GLB/OBJ (sans effet sur le STL)',
+        label: t('blenderSmooth'),
+        title: t('blenderSmoothTitle'),
         structure: false,
         get: () => Boolean(this.program.blender?.smooth ?? this.program.smooth),
         set: (v) => {
@@ -301,7 +310,7 @@ export class VisualEditor {
   _buildFacesSection() {
     const faceTypes = this.summary?.faceTypes || [];
     const activeCount = (this.program.faceRules || []).length;
-    const { details, body } = this._makeSection('sec:faces', 'Faces', `${activeCount} règle(s)`, 'hideBody');
+    const { details, body } = this._makeSection('sec:faces', t('secFaces'), t('ruleCount', { n: activeCount }), 'hideBody');
 
     const listedSides = new Set();
     const entries = [];
@@ -345,8 +354,8 @@ export class VisualEditor {
       if (isUnused) {
         const badge = document.createElement('span');
         badge.className = 've-unused-badge';
-        badge.textContent = 'inactif';
-        badge.title = 'Non utilisé par ce polyèdre (conservé pour d’autres bases)';
+        badge.textContent = t('inactive');
+        badge.title = t('inactiveTitle');
         titleSpan.appendChild(badge);
       }
 
@@ -357,7 +366,7 @@ export class VisualEditor {
         const addBtn = document.createElement('button');
         addBtn.type = 'button';
         addBtn.className = 'btn small';
-        addBtn.textContent = '+ Activer';
+        addBtn.textContent = t('activate');
         addBtn.addEventListener('click', () => {
           const defaultCol = DEFAULT_FACE_COLORS[idx % DEFAULT_FACE_COLORS.length];
           this.program.faceRules.push({
@@ -371,6 +380,7 @@ export class VisualEditor {
       } else {
         const eyeBtn = this._makeEyeButton(isHidden, `face(${entry.sides})`, () => {
           rule.hidden = !rule.hidden;
+          if (rule.hidden) this._clearHighlightIfMatches(ruleKey);
           this._emit(true);
         });
         const delBtn = document.createElement('button');
@@ -381,11 +391,12 @@ export class VisualEditor {
         delBtn.addEventListener('click', (e) => {
           e.preventDefault();
           e.stopPropagation();
+          this._clearHighlightIfMatches(ruleKey);
           this.program.faceRules = this.program.faceRules.filter((r) => r.sides !== entry.sides);
           this._emit(true);
         });
         actions.append(eyeBtn, delBtn);
-        if (!isUnused) {
+        if (!isUnused && !isHidden && !this.program.hideBody) {
           this._attachRuleHeaderFocus(header, actions, ruleKey, {
             kind: 'face',
             ruleKey,
@@ -421,7 +432,7 @@ export class VisualEditor {
         });
 
         card.appendChild(stack);
-        card.appendChild(this._buildAddOpRow(rule.ops, FACE_OP_SCHEMAS, '+ Ajouter opération de face…'));
+        card.appendChild(this._buildAddOpRow(rule.ops, FACE_OP_SCHEMAS, t('addFaceOp')));
       }
 
       body.appendChild(card);
@@ -432,7 +443,7 @@ export class VisualEditor {
       const addWild = document.createElement('button');
       addWild.type = 'button';
       addWild.className = 'btn small ve-add-btn';
-      addWild.textContent = '+ Règle générique face(*)';
+      addWild.textContent = t('addWildcardFace');
       addWild.addEventListener('click', () => {
         this.program.faceRules.push({
           sides: '*',
@@ -448,7 +459,7 @@ export class VisualEditor {
 
   _buildEdgesSection() {
     const rules = this.program.edgeRules || [];
-    const { details, body } = this._makeSection('sec:edges', 'Arêtes', `${rules.length} règle(s)`, 'hideEdges');
+    const { details, body } = this._makeSection('sec:edges', t('secEdges'), t('ruleCount', { n: rules.length }), 'hideEdges');
 
     rules.forEach((rule, ruleIdx) => {
       const isHidden = Boolean(rule.hidden);
@@ -476,8 +487,8 @@ export class VisualEditor {
       if (isUnused) {
         const badge = document.createElement('span');
         badge.className = 've-unused-badge';
-        badge.textContent = 'inactif';
-        badge.title = 'Non utilisé par ce polyèdre (conservé pour d’autres bases)';
+        badge.textContent = t('inactive');
+        badge.title = t('inactiveTitle');
         title.appendChild(badge);
       }
 
@@ -486,6 +497,7 @@ export class VisualEditor {
 
       const eyeBtn = this._makeEyeButton(isHidden, formatEdgeSelector(rule), () => {
         rule.hidden = !rule.hidden;
+        if (rule.hidden) this._clearHighlightIfMatches(edgeKey);
         this._emit(true);
       });
 
@@ -497,6 +509,7 @@ export class VisualEditor {
       delBtn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
+        this._clearHighlightIfMatches(edgeKey);
         this.program.edgeRules.splice(ruleIdx, 1);
         this._emit(true);
       });
@@ -508,7 +521,7 @@ export class VisualEditor {
         ruleIdx,
         label: formatEdgeSelector(rule),
       };
-      if (!isUnused) {
+      if (!isUnused && !isHidden && !this.program.hideEdges) {
         this._attachRuleHeaderFocus(header, actions, edgeTarget.ruleKey, edgeTarget);
       }
       header.append(title, actions);
@@ -531,7 +544,7 @@ export class VisualEditor {
       });
 
       card.appendChild(stack);
-      card.appendChild(this._buildAddOpRow(rule.ops, EDGE_OP_SCHEMAS, '+ Ajouter opération d\'arête…'));
+      card.appendChild(this._buildAddOpRow(rule.ops, EDGE_OP_SCHEMAS, t('addEdgeOp')));
       body.appendChild(card);
     });
 
@@ -543,7 +556,7 @@ export class VisualEditor {
 
     const placeholder = document.createElement('option');
     placeholder.value = '';
-    placeholder.textContent = '+ Ajouter une règle d\'arêtes…';
+    placeholder.textContent = t('addEdgeRule');
     sel.appendChild(placeholder);
 
     const choices = [
@@ -597,7 +610,7 @@ export class VisualEditor {
 
   _buildVerticesSection() {
     const rules = this.program.vertexRules || [];
-    const { details, body } = this._makeSection('sec:vertices', 'Sommets', `${rules.length} règle(s)`, 'hideVertices');
+    const { details, body } = this._makeSection('sec:vertices', t('secVertices'), t('ruleCount', { n: rules.length }), 'hideVertices');
 
     rules.forEach((rule, ruleIdx) => {
       const isHidden = Boolean(rule.hidden);
@@ -625,8 +638,8 @@ export class VisualEditor {
       if (isUnused) {
         const badge = document.createElement('span');
         badge.className = 've-unused-badge';
-        badge.textContent = 'inactif';
-        badge.title = 'Non utilisé par ce polyèdre (conservé pour d’autres bases)';
+        badge.textContent = t('inactive');
+        badge.title = t('inactiveTitle');
         title.appendChild(badge);
       }
 
@@ -635,6 +648,7 @@ export class VisualEditor {
 
       const eyeBtn = this._makeEyeButton(isHidden, formatVertexSelector(rule), () => {
         rule.hidden = !rule.hidden;
+        if (rule.hidden) this._clearHighlightIfMatches(vertKey);
         this._emit(true);
       });
 
@@ -646,6 +660,7 @@ export class VisualEditor {
       delBtn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
+        this._clearHighlightIfMatches(vertKey);
         this.program.vertexRules.splice(ruleIdx, 1);
         this._emit(true);
       });
@@ -657,7 +672,7 @@ export class VisualEditor {
         ruleIdx,
         label: formatVertexSelector(rule),
       };
-      if (!isUnused) {
+      if (!isUnused && !isHidden && !this.program.hideVertices) {
         this._attachRuleHeaderFocus(header, actions, vertexTarget.ruleKey, vertexTarget);
       }
       header.append(title, actions);
@@ -680,7 +695,7 @@ export class VisualEditor {
       });
 
       card.appendChild(stack);
-      card.appendChild(this._buildAddOpRow(rule.ops, VERTEX_OP_SCHEMAS, '+ Ajouter opération de sommet…'));
+      card.appendChild(this._buildAddOpRow(rule.ops, VERTEX_OP_SCHEMAS, t('addVertexOp')));
       body.appendChild(card);
     });
 
@@ -691,7 +706,7 @@ export class VisualEditor {
 
     const placeholder = document.createElement('option');
     placeholder.value = '';
-    placeholder.textContent = '+ Ajouter une règle de sommets…';
+    placeholder.textContent = t('addVertexRule');
     sel.appendChild(placeholder);
 
     const choices = [
@@ -800,7 +815,7 @@ export class VisualEditor {
     const left = document.createElement('span');
     left.className = 've-op-title';
     const badge = schema?.badge || '⚙️';
-    const label = schema?.label || op.type;
+    const label = tOpLabel(op.type, schema?.label || op.type);
     left.textContent = `${badge} ${label}`;
 
     if (op.type === 'color' && op.value) {
@@ -834,17 +849,17 @@ export class VisualEditor {
         if (!op.hidden) delete op.hidden;
         this._emit(true);
       }, true),
-      mkBtn('▲', 'Monter', opIdx === 0, () => {
+      mkBtn('▲', tExtra('moveUp'), opIdx === 0, () => {
         [opsArray[opIdx - 1], opsArray[opIdx]] = [opsArray[opIdx], opsArray[opIdx - 1]];
         this._emit(true);
       }),
-      mkBtn('▼', 'Descendre', opIdx === opsArray.length - 1, () => {
+      mkBtn('▼', tExtra('moveDown'), opIdx === opsArray.length - 1, () => {
         [opsArray[opIdx + 1], opsArray[opIdx]] = [opsArray[opIdx], opsArray[opIdx + 1]];
         this._emit(true);
       }),
       mkBtn(
         '✕',
-        'Supprimer',
+        tExtra('delete'),
         false,
         () => {
           opsArray.splice(opIdx, 1);
@@ -885,7 +900,7 @@ export class VisualEditor {
 
         const subSum = document.createElement('summary');
         subSum.className = 've-subpanel-header';
-        subSum.textContent = 'Débordement, décalage, arrondi & chanfrein';
+        subSum.textContent = tExtra('advancedTransform');
         sub.appendChild(subSum);
 
         const subBody = document.createElement('div');
@@ -930,7 +945,7 @@ export class VisualEditor {
     }
 
     const nameSpan = document.createElement('span');
-    nameSpan.textContent = field.label;
+    nameSpan.textContent = tFieldLabel(field.key, field.label);
     labelWrap.appendChild(nameSpan);
     row.appendChild(labelWrap);
 
@@ -1096,7 +1111,7 @@ export class VisualEditor {
     for (const [key, schema] of Object.entries(schemas)) {
       const opt = document.createElement('option');
       opt.value = key;
-      opt.textContent = `${schema.badge} ${schema.label}`;
+      opt.textContent = `${schema.badge} ${tOpLabel(type, schema.label)}`;
       sel.appendChild(opt);
     }
 

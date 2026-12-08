@@ -11,10 +11,10 @@
         <div class="topbar-left">
           <span class="brand">Polyhedra Studio</span>
           <span class="doc-pill" id="doc-title" title="Modèle en cours d'édition">Brouillon</span>
-          <button id="btn-save" class="btn small" title="Sauvegarder le modèle dans le navigateur">
+          <button id="btn-save" class="btn small" data-i18n="save" data-i18n-title="saveTitle" title="Sauvegarder le modèle dans le navigateur">
             Sauver
           </button>
-          <button id="btn-delete-save" class="btn danger small" title="Supprimer la sauvegarde sélectionnée" disabled>
+          <button id="btn-delete-save" class="btn danger small" data-i18n-title="deleteSaveTitle" title="Supprimer la sauvegarde sélectionnée" disabled>
             🗑
           </button>
         </div>
@@ -24,10 +24,10 @@
             <option value="">— Mes modèles —</option>
           </select>
           <select id="preset-select" class="topbar-select" title="Charger un exemple prédéfini">
-            <option value="">— Presets —</option>
+            <option value="" data-i18n="presets">— Presets —</option>
           </select>
-          <label class="btn small" title="Importer un polyèdre McCooey (.txt / .html)">
-            ⬆ Import
+          <label class="btn small" data-i18n-title="importTitle" title="Importer un polyèdre McCooey (.txt / .html)">
+            <span data-i18n="importBtn">⬆ Import</span>
             <input type="file" id="mccooey-file" accept=".txt,.html" hidden />
           </label>
           <a id="mccooey-link" href="./dmccooey/polyhedra/index.html" target="_blank" rel="noreferrer" class="ext-link" title="Catalogue McCooey">
@@ -36,7 +36,7 @@
         </div>
 
         <div class="topbar-right">
-          <span class="export-label">Exporter :</span>
+          <span class="export-label" data-i18n="exportLabel">Exporter :</span>
           <button id="btn-stl" class="btn small" title="Fusion booléenne étanche via Manifold-3D">
             ⬇ STL
           </button>
@@ -46,6 +46,11 @@
           <button id="btn-obj" class="btn small" title="Export OBJ avec couleurs pour MeshLab / Blender">
             ⬇ OBJ
           </button>
+          <span class="tool-sep" aria-hidden="true"></span>
+          <select id="lang-select" class="topbar-select lang-select" data-i18n-title="langTitle" title="Choisir la langue"></select>
+          <button id="btn-theme" class="btn small theme-btn" type="button" data-i18n-title="themeToggleTitle" title="Basculer thème clair / sombre">
+            ☀
+          </button>
         </div>
       </header>
 
@@ -53,7 +58,7 @@
         <aside class="sidebar sidebar-left">
           <section class="poly-picker" id="poly-picker-host">
             <div class="poly-picker-row">
-              <span class="poly-picker-label">Polyèdre <span id="catalog-count" class="muted-inline"></span></span>
+              <span class="poly-picker-label"><span data-i18n="polyhedron">Polyèdre</span> <span id="catalog-count" class="muted-inline"></span></span>
             </div>
           </section>
 
@@ -70,36 +75,37 @@
 
           <div class="toolbar-top">
             <div class="tool-group">
-              <label class="toggle" title="Afficher les sommets (points)"><input type="checkbox" id="toggle-vertices" /> Sommets</label>
-              <label class="toggle" title="Afficher le maillage fil de fer"><input type="checkbox" id="toggle-wire" /> Fil de fer</label>
-              <label class="toggle" title="Afficher les faces facettées"><input type="checkbox" id="toggle-faces" checked /> Faces</label>
-              <label class="toggle" title="Afficher les faces lissées"><input type="checkbox" id="toggle-smooth" /> Faces lissées</label>
+              <label class="toggle" title="Afficher les sommets (points)"><input type="checkbox" id="toggle-vertices" /> <span data-i18n="vertices">Sommets</span></label>
+              <label class="toggle" title="Afficher le maillage fil de fer"><input type="checkbox" id="toggle-wire" /> <span data-i18n="wireframe">Fil de fer</span></label>
+              <label class="toggle" title="Afficher les faces facettées"><input type="checkbox" id="toggle-faces" checked /> <span data-i18n="faces">Faces</span></label>
+              <label class="toggle" title="Afficher les faces lissées"><input type="checkbox" id="toggle-smooth" /> <span data-i18n="smoothFaces">Faces lissées</span></label>
               <span class="tool-sep" aria-hidden="true"></span>
-              <label class="toggle" title="Rotation automatique de la caméra"><input type="checkbox" id="toggle-rotate" /> Rotation</label>
+              <label class="toggle" title="Afficher le mini repère orthogonal X-Y-Z"><input type="checkbox" id="toggle-axes" /> <span data-i18n="axesXYZ">Repère XYZ</span></label>
+              <label class="toggle" title="Rotation automatique de la caméra"><input type="checkbox" id="toggle-rotate" /> <span data-i18n="rotate">Rotation</span></label>
               <span class="tool-sep" aria-hidden="true"></span>
               <span class="pose-group" id="pose-group">
                 <label class="toggle toggle-pose-free" title="Vue libre standard">
-                  <input type="radio" name="pose-mode" id="pose-free" value="free" checked /> Libre
+                  <input type="radio" name="pose-mode" id="pose-free" value="free" checked /> <span data-i18n="poseFree">Libre</span>
                 </label>
                 <label class="toggle toggle-pose-temp" id="pose-resting-label" title="Vue temporaire calculée : posé à plat sur son appui le plus stable (utilisée pour l'export)">
-                  <input type="radio" name="pose-mode" id="pose-resting" value="resting" /> Posé
+                  <input type="radio" name="pose-mode" id="pose-resting" value="resting" /> <span data-i18n="poseResting">Posé</span>
                 </label>
                 <label class="toggle toggle-pose-temp" id="pose-hanging-label" title="Vue temporaire calculée : suspendu par un sommet (utilisée pour l'export)">
-                  <input type="radio" name="pose-mode" id="pose-hanging" value="hanging" /> Suspendu
+                  <input type="radio" name="pose-mode" id="pose-hanging" value="hanging" /> <span data-i18n="poseHanging">Suspendu</span>
                 </label>
                 <label class="toggle toggle-pose-opt hidden" id="pose-socle-label" title="Ajouter un socle sous le polyèdre posé (fusionné dans les exports)">
-                  <input type="checkbox" id="pose-socle" /> + Socle
+                  <input type="checkbox" id="pose-socle" /> <span data-i18n="addSocle">+ Socle</span>
                 </label>
                 <label class="toggle toggle-pose-opt hidden" id="pose-ring-label" title="Ajouter un anneau au point de suspension (fusionné dans les exports)">
-                  <input type="checkbox" id="pose-ring" /> + Anneau
+                  <input type="checkbox" id="pose-ring" /> <span data-i18n="addRing">+ Anneau</span>
                 </label>
-                <button id="btn-pose-recalc" class="btn-pose-recalc hidden" type="button" title="Recalculer la pose suite à une modification géométrique">
+                <button id="btn-pose-recalc" class="btn-pose-recalc hidden" type="button" data-i18n="recalc" title="Recalculer la pose suite à une modification géométrique">
                   ↻ Recalculer
                 </button>
               </span>
             </div>
             <div id="code-toggle-group" class="tool-group">
-              <button id="btn-toggle-code" class="btn-subtle" type="button" aria-pressed="false" title="Afficher le volet Code Hedra">
+              <button id="btn-toggle-code" class="btn-subtle" type="button" aria-pressed="false" data-i18n="code" data-i18n-title="codeTitle" title="Afficher le volet Code Hedra">
                 Code
               </button>
             </div>
@@ -110,9 +116,9 @@
 
         <aside id="code-drawer" class="sidebar sidebar-code hidden">
           <div class="code-drawer-header">
-            <span class="muted-inline">Hedra (synchro live)</span>
+            <span class="muted-inline" data-i18n="codeLive">Hedra (synchro live)</span>
             <span class="code-drawer-head-actions">
-              <button id="btn-code-mode" class="btn-subtle is-active" type="button" title="Basculer entre la vue à blocs repliables (code mort replié) et l'édition texte brute">
+              <button id="btn-code-mode" class="btn-subtle is-active" type="button" data-i18n="editText" title="Basculer entre la vue à blocs repliables (code mort replié) et l'édition texte brute">
                 Éditer
               </button>
               <button id="btn-close-code" class="ve-icon-btn" type="button" title="Fermer le volet Code">✕</button>
@@ -122,15 +128,15 @@
           <textarea id="code-editor" class="hidden" spellcheck="false"></textarea>
           <div class="code-drawer-actions">
             <label class="btn small" title="Importer un fichier source (.hedra)">
-              ⬆ Importer .hedra
+              <span data-i18n="importHedra">⬆ Importer .hedra</span>
               <input type="file" id="dsl-file" accept=".hedra,.plstd,.dsl,.txt" hidden />
             </label>
-            <button id="btn-dsl" class="btn small" type="button" title="Télécharger le fichier source (.hedra)">
+            <button id="btn-dsl" class="btn small" type="button" data-i18n="exportHedra" title="Télécharger le fichier source (.hedra)">
               ⬇ Exporter .hedra
             </button>
           </div>
           <details class="cheatsheet">
-            <summary>Aide-mémoire Hedra</summary>
+            <summary data-i18n="cheatsheet">Aide-mémoire Hedra</summary>
             <pre>base: TruncatedIcosahedron
 dual              # optionnel : passe au dual
 hide_body         # masque les faces (vue & export)

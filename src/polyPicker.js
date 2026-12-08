@@ -4,6 +4,7 @@
  */
 
 import { FEATURED_IDS, renderPolyThumbDataURL } from './mccooey.js';
+import { t } from './i18n.js';
 
 export class PolyPicker {
   constructor(triggerHost, { onSelect }) {
@@ -47,9 +48,9 @@ export class PolyPicker {
     this.backdrop.innerHTML = `
       <div class="poly-modal" role="dialog" aria-modal="true" aria-label="Catalogue des polyèdres">
         <div class="poly-modal-header">
-          <span class="poly-modal-title">Catalogue Visual Polyhedra <span class="muted-inline" id="pm-count"></span></span>
-          <input type="search" id="pm-search" class="poly-modal-search" placeholder="Filtrer (ex. snub, catalan, J91, U25, geodesic…)" autocomplete="off" />
-          <button type="button" class="ve-icon-btn" id="pm-close" title="Fermer (Échap)">✕</button>
+          <span class="poly-modal-title"><span id="pm-title-text">${t('catalogTitle')}</span> <span class="muted-inline" id="pm-count"></span></span>
+          <input type="search" id="pm-search" class="poly-modal-search" placeholder="${t('catalogSearchPlaceholder')}" autocomplete="off" />
+          <button type="button" class="ve-icon-btn" id="pm-close" title="✕">✕</button>
         </div>
         <div class="poly-modal-body">
           <nav class="poly-cat-tree" id="pm-cat-tree" aria-label="Catégories McCooey"></nav>
@@ -62,6 +63,7 @@ export class PolyPicker {
     `;
     document.body.appendChild(this.backdrop);
 
+    this.titleTextEl = this.backdrop.querySelector('#pm-title-text');
     this.countEl = this.backdrop.querySelector('#pm-count');
     this.searchInput = this.backdrop.querySelector('#pm-search');
     this.closeBtn = this.backdrop.querySelector('#pm-close');
@@ -87,7 +89,16 @@ export class PolyPicker {
 
   setCatalog(catalog) {
     this.catalog = catalog || { categories: [], entries: {}, totalCount: 0, isLocalMirror: false };
-    this.countEl.textContent = `(${this.catalog.totalCount} polyèdres · ${this.catalog.categories.length} catégories)`;
+    this.refreshI18n();
+  }
+
+  refreshI18n() {
+    if (this.titleTextEl) this.titleTextEl.textContent = t('catalogTitle');
+    this.searchInput.placeholder = t('catalogSearchPlaceholder');
+    this.countEl.textContent = t('catalogMeta', {
+      n: this.catalog.totalCount,
+      c: this.catalog.categories.length,
+    });
     this._updateTrigger();
     if (this.isOpen) {
       this._renderCategories();
@@ -145,13 +156,13 @@ export class PolyPicker {
     const list = [];
     const featItems = FEATURED_IDS.filter((id) => Boolean(this._getEntry(id)));
     if (featItems.length > 0) {
-      list.push({ id: '__featured__', title: '★ Classiques recommandés', items: featItems });
+      list.push({ id: '__featured__', title: t('featuredCat'), items: featItems });
     }
     for (const cat of this.catalog.categories || []) {
       list.push(cat);
     }
     if (this.customEntries.size > 0) {
-      list.push({ id: '__custom__', title: 'Importés', items: [...this.customEntries.keys()] });
+      list.push({ id: '__custom__', title: t('importedCat'), items: [...this.customEntries.keys()] });
     }
     return list;
   }
@@ -257,7 +268,7 @@ export class PolyPicker {
           }
         }
       }
-      this.gridHeaderEl.textContent = `Résultats pour « ${this.searchInput.value.trim()} » (${matches.length})`;
+      this.gridHeaderEl.textContent = t('searchResults', { q: this.searchInput.value.trim(), n: matches.length });
       const frag = document.createDocumentFragment();
       for (const entry of matches.slice(0, 180)) {
         frag.appendChild(this._makeThumbCard(entry));

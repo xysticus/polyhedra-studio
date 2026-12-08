@@ -65,6 +65,8 @@ export class PolyViewer {
     this.activePose = null;
     this.poseOptions = { withSocle: false, withRing: false };
     this.focusRuleKey = null;
+    this.theme = 'dark';
+    this.showAxes = false;
     this.onMeshHover = null;
     this._raycaster = new THREE.Raycaster();
     this._pointer = new THREE.Vector2();
@@ -105,7 +107,63 @@ export class PolyViewer {
       }, 160);
     });
 
+    this._initAxesGizmo();
     this._animate();
+  }
+
+  _initAxesGizmo() {
+    this._axesScene = new THREE.Scene();
+    this._axesCamera = new THREE.PerspectiveCamera(42, 1, 0.1, 20);
+
+    const makeAxis = (dir, color, label) => {
+      const len = 1.05;
+      const arrow = new THREE.ArrowHelper(
+        dir.clone().normalize(),
+        new THREE.Vector3(0, 0, 0),
+        len,
+        color,
+        0.26,
+        0.14
+      );
+      this._axesScene.add(arrow);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 64;
+      canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+      ctx.font = 'bold 42px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = color;
+      ctx.fillText(label, 32, 34);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      const spMat = new THREE.SpriteMaterial({ map: tex, depthTest: false });
+      const sprite = new THREE.Sprite(spMat);
+      sprite.position.copy(dir).normalize().multiplyScalar(len + 0.28);
+      sprite.scale.set(0.42, 0.42, 1);
+      this._axesScene.add(sprite);
+    };
+
+    makeAxis(new THREE.Vector3(1, 0, 0), '#ef4444', 'X');
+    makeAxis(new THREE.Vector3(0, 1, 0), '#22c55e', 'Y');
+    makeAxis(new THREE.Vector3(0, 0, 1), '#3b82f6', 'Z');
+
+    const originMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.08, 12, 12),
+      new THREE.MeshBasicMaterial({ color: '#94a3b8' })
+    );
+    this._axesScene.add(originMesh);
+  }
+
+  setAxesVisible(enabled) {
+    this.showAxes = Boolean(enabled);
+  }
+
+  setTheme(theme) {
+    this.theme = theme === 'light' ? 'light' : 'dark';
+    this.scene.background = new THREE.Color(this.theme === 'light' ? '#e6edf6' : '#0f172a');
+    this._syncRenderOverlays();
   }
 
   _clearMeshHover() {
@@ -148,7 +206,34 @@ export class PolyViewer {
   _animate() {
     requestAnimationFrame(() => this._animate());
     this.controls.update();
+
+    const w = this.container.clientWidth;
+    const h = this.container.clientHeight;
+    this.renderer.setScissorTest(false);
+    this.renderer.setViewport(0, 0, w, h);
     this.renderer.render(this.scene, this.camera);
+
+    if (this.showAxes && this._axesScene && this._axesCamera && w > 120 && h > 120) {
+      const size = 96;
+      const padX = 12;
+      const padY = 40;
+      const dir = new THREE.Vector3()
+        .subVectors(this.camera.position, this.controls.target)
+        .normalize();
+      this._axesCamera.position.copy(dir).multiplyScalar(3.4);
+      this._axesCamera.up.copy(this.camera.up);
+      this._axesCamera.lookAt(0, 0, 0);
+
+      this.renderer.autoClear = false;
+      this.renderer.clearDepth();
+      this.renderer.setScissorTest(true);
+      this.renderer.setViewport(padX, padY, size, size);
+      this.renderer.setScissor(padX, padY, size, size);
+      this.renderer.render(this._axesScene, this._axesCamera);
+      this.renderer.setScissorTest(false);
+      this.renderer.setViewport(0, 0, w, h);
+      this.renderer.autoClear = true;
+    }
   }
 
   setAutoRotate(enabled) {
@@ -195,8 +280,21 @@ export class PolyViewer {
 
   _syncRenderOverlays() {
     const showFaces = this.faceMode !== 'none';
-    const focus = this.focusRuleKey;
-    const wireColor = showFaces ? '#0f172a' : '#93c5fd';
+    const rawFocus = this.focusRuleKey;
+
+    // Never dim the scene if the focused rule has no visible meshes (e.g. just hidden via eye button)
+    let hasFocusMatch = false;
+    if (rawFocus) {
+      this.poseRoot.traverse((obj) => {
+        if (obj.isMesh && !obj.userData?.isWireOverlay && !obj.userData?.isVertexOverlay && obj.userData?.ruleKey === rawFocus) {
+          hasFocusMatch = true;
+        }
+      });
+    }
+    const focus = hasFocusMatch ? rawFocus : null;
+
+    const isLight = this.theme === 'light';
+    const wireColor = showFaces ? '#0f172a' : isLight ? '#1e3a8a' : '#93c5fd';
     const wireOpacity = showFaces ? 0.3 : 0.78;
 
     this.poseRoot.traverse((obj) => {

@@ -8,6 +8,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildRepresentativeSample, triangulateFaces } from './polyEngine.js';
+import { EDGE_OP_SCHEMAS, FACE_OP_SCHEMAS, VERTEX_OP_SCHEMAS } from './visualSchema.js';
+import { t, tFieldLabel } from './i18n.js';
 
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
@@ -236,9 +238,13 @@ function buildGizmoSpecs(kind, op, sample) {
 }
 
 export class DesignSubView {
-  constructor(parentEl, { onParamChange }) {
+  constructor(parentEl, { onParamChange, onClose = null, onFocusWindow = null, offsetIndex = 0, theme = 'dark' }) {
     this.parentEl = parentEl;
     this.onParamChange = onParamChange;
+    this.onClose = onClose;
+    this.onFocusWindow = onFocusWindow;
+    this.offsetIndex = offsetIndex;
+    this.theme = theme;
 
     this.isOpen = false;
     this.isExpanded = false;
@@ -246,6 +252,7 @@ export class DesignSubView {
     this.program = null;
     this.target = null; // { kind, ruleKey, sides?, ruleIdx?, opIdx, opType, label }
     this.lastFrameKey = null;
+    this.lastFallbackKey = null;
     this.currentSample = null;
 
     this.renderer = null;
@@ -269,27 +276,67 @@ export class DesignSubView {
   _buildDOM() {
     this.root = document.createElement('div');
     this.root.className = 'subview-panel hidden';
+    const cascade = (this.offsetIndex % 5) * 28;
+    this.root.style.right = `${12 + cascade}px`;
+    this.root.style.bottom = `${44 + cascade}px`;
+
     this.root.innerHTML = `
-      <div class="subview-header">
-        <span class="subview-title" id="subview-title">Sous-vue</span>
+      <div class="subview-header" title="Glisser pour déplacer la fenêtre">
+        <span class="subview-title">Sous-vue</span>
         <span class="subview-actions">
-          <button type="button" class="ve-icon-btn" id="subview-expand" title="Agrandir / Réduire">⤢</button>
-          <button type="button" class="ve-icon-btn" id="subview-close" title="Fermer la sous-vue">✕</button>
+          <button type="button" class="ve-icon-btn subview-expand" title="${t('subviewExpandTitle')}">⤢</button>
+          <button type="button" class="ve-icon-btn subview-close" title="${t('subviewCloseTitle')}">✕</button>
         </span>
       </div>
-      <div class="subview-canvas-wrap" id="subview-canvas-wrap">
-        <div class="subview-tooltip hidden" id="subview-tooltip"></div>
-        <div class="subview-hint" id="subview-hint">Glisse les poignées · Shift = cran · 2×clic = défaut</div>
+      <div class="subview-canvas-wrap">
+        <div class="subview-tooltip hidden"></div>
+        <div class="subview-hint">${t('subviewHintGizmos')}</div>
       </div>
+      <div class="subview-fallback hidden"></div>
     `;
     this.parentEl.appendChild(this.root);
 
-    this.titleEl = this.root.querySelector('#subview-title');
-    this.canvasWrap = this.root.querySelector('#subview-canvas-wrap');
-    this.tooltipEl = this.root.querySelector('#subview-tooltip');
-    this.hintEl = this.root.querySelector('#subview-hint');
-    this.expandBtn = this.root.querySelector('#subview-expand');
-    this.closeBtn = this.root.querySelector('#subview-close');
+    this.headerEl = this.root.querySelector('.subview-header');
+    this.titleEl = this.root.querySelector('.subview-title');
+    this.canvasWrap = this.root.querySelector('.subview-canvas-wrap');
+    this.tooltipEl = this.root.querySelector('.subview-tooltip');
+    this.hintEl = this.root.querySelector('.subview-hint');
+    this.fallbackEl = this.root.querySelector('.subview-fallback');
+    this.expandBtn = this.root.querySelector('.subview-expand');
+    this.closeBtn = this.root.querySelector('.subview-close');
+
+    this.root.addEventListener('pointerdown', () => this.onFocusWindow?.(this));
+
+    // Draggable header bar
+    this.headerEl.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) return;
+      e.preventDefault();
+      const parentRect = this.parentEl.getBoundingClientRect();
+      const panelRect = this.root.getBoundingClientRect();
+      const startLeft = panelRect.left - parentRect.left;
+      const startTop = panelRect.top - parentRect.top;
+      const startX = e.clientX;
+      const startY = e.clientY;
+      this.root.style.right = 'auto';
+      this.root.style.bottom = 'auto';
+      this.root.style.left = `${startLeft}px`;
+      this.root.style.top = `${startTop}px`;
+
+      const onMove = (ev) => {
+        const maxLeft = Math.max(0, parentRect.width - panelRect.width);
+        const maxTop = Math.max(0, parentRect.height - panelRect.height);
+        const nx = clamp(startLeft + (ev.clientX - startX), 0, maxLeft);
+        const ny = clamp(startTop + (ev.clientY - startY), 0, maxTop);
+        this.root.style.left = `${nx}px`;
+        this.root.style.top = `${ny}px`;
+      };
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    });
 
     this.closeBtn.addEventListener('click', () => this.close());
     this.expandBtn.addEventListener('click', () => {
@@ -306,11 +353,25 @@ export class DesignSubView {
     }
   }
 
+  setTheme(theme) {
+    this.theme = theme === 'light' ? 'light' : 'dark';
+    if (this.scene) {
+      this.scene.background = new THREE.Color(this.theme === 'light' ? '#e6edf6' : '#0c1425');
+    }
+  }
+
+  refreshI18n() {
+    this.expandBtn.title = t('subviewExpandTitle');
+    this.closeBtn.title = t('subviewCloseTitle');
+    this.lastFallbackKey = null;
+    if (this.isOpen) this._rebuildScene();
+  }
+
   _ensureRenderer() {
     if (this.renderer) return;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#0c1425');
+    this.scene.background = new THREE.Color(this.theme === 'light' ? '#e6edf6' : '#0c1425');
 
     const w = this.canvasWrap.clientWidth || 300;
     const h = this.canvasWrap.clientHeight || 230;
@@ -405,6 +466,17 @@ export class DesignSubView {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
     }
+    this._resizeObserver?.disconnect();
+    if (this.renderer) {
+      this._disposeChildren(this.ghostGroup);
+      this._disposeChildren(this.sampleGroup);
+      this._disposeChildren(this.gizmoGroup);
+      this.renderer.dispose();
+      try { this.renderer.forceContextLoss(); } catch { /* ignore */ }
+      this.renderer = null;
+    }
+    this.root.remove();
+    this.onClose?.(this);
   }
 
   _getActiveOp() {
@@ -599,9 +671,9 @@ export class DesignSubView {
     }
 
     this.hintEl.textContent =
-      specs.length > 0
-        ? 'Poignées 3D · Shift = cran · 2×clic = défaut'
-        : 'Aperçu isolé (utilise les sliders pour cette op)';
+      specs.length > 0 ? t('subviewHintGizmos') : t('subviewHintReadonly');
+
+    this._renderFallbackSliders(sample.kind, activeOp, specs);
 
     // Auto-frame camera cleanly on the exact bounding box center of the isolated element
     const frameKey = `${this.target.kind}:${this.target.ruleKey}`;
@@ -609,6 +681,114 @@ export class DesignSubView {
       this.lastFrameKey = frameKey;
       this._frameSample();
     }
+  }
+
+  _renderFallbackSliders(kind, op, specs) {
+    if (!op) {
+      this.fallbackEl.classList.add('hidden');
+      this.fallbackEl.innerHTML = '';
+      return;
+    }
+    const schemas = kind === 'face' ? FACE_OP_SCHEMAS : kind === 'edge' ? EDGE_OP_SCHEMAS : VERTEX_OP_SCHEMAS;
+    const schema = schemas[op.type];
+    if (!schema || !schema.fields?.length) {
+      this.fallbackEl.classList.add('hidden');
+      this.fallbackEl.innerHTML = '';
+      return;
+    }
+
+    const gizmoKeys = new Set(specs.map((s) => s.key));
+    const fallbackFields = schema.fields.filter((f) => !gizmoKeys.has(f.key));
+    if (fallbackFields.length === 0) {
+      this.fallbackEl.classList.add('hidden');
+      this.fallbackEl.innerHTML = '';
+      return;
+    }
+
+    const fbKey = `${kind}:${this.target.ruleKey}:${op.type}:${fallbackFields.map((f) => f.key).join(',')}`;
+    if (this.lastFallbackKey === fbKey && this.fallbackEl.contains(document.activeElement)) {
+      return;
+    }
+    this.lastFallbackKey = fbKey;
+    this.fallbackEl.classList.remove('hidden');
+    this.fallbackEl.innerHTML = '';
+
+    const grid = document.createElement('div');
+    grid.className = 'subview-fallback-grid';
+
+    for (const field of fallbackFields) {
+      const row = document.createElement('label');
+      row.className = 'subview-fb-row';
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'subview-fb-label';
+      nameEl.textContent = tFieldLabel(field.key, field.label || field.key);
+      row.appendChild(nameEl);
+
+      if (field.type === 'color') {
+        const colIn = document.createElement('input');
+        colIn.type = 'color';
+        colIn.className = 'subview-fb-color';
+        colIn.value = op[field.key] || field.default || '#cbd5e1';
+        colIn.addEventListener('input', () => {
+          op[field.key] = colIn.value;
+          this._rebuildScene();
+          this.onParamChange(structuredClone(this.program), { commit: false });
+        });
+        colIn.addEventListener('change', () => {
+          this.onParamChange(structuredClone(this.program), { commit: true });
+        });
+        row.appendChild(colIn);
+      } else if (field.type === 'select' && Array.isArray(field.options)) {
+        const sel = document.createElement('select');
+        sel.className = 'subview-fb-select';
+        const cur = op[field.key] ?? field.default ?? '';
+        for (const optDef of field.options) {
+          const opt = document.createElement('option');
+          opt.value = typeof optDef === 'object' ? optDef.value : optDef;
+          opt.textContent = typeof optDef === 'object' ? optDef.label : String(optDef);
+          if (String(opt.value) === String(cur)) opt.selected = true;
+          sel.appendChild(opt);
+        }
+        sel.addEventListener('change', () => {
+          const raw = sel.value;
+          op[field.key] = raw === '' ? undefined : (Number.isNaN(Number(raw)) ? raw : Number(raw));
+          this._rebuildScene();
+          this.onParamChange(structuredClone(this.program), { commit: true });
+        });
+        row.appendChild(sel);
+      } else {
+        const curVal = op[field.key] ?? field.default ?? 0;
+        const range = document.createElement('input');
+        range.type = 'range';
+        range.className = 'subview-fb-range';
+        range.min = String(field.min ?? 0);
+        range.max = String(field.max ?? 1);
+        range.step = String(field.step ?? 0.01);
+        range.value = String(curVal);
+
+        const valSpan = document.createElement('span');
+        valSpan.className = 'subview-fb-val';
+        const fmt = (v) => ((field.step ?? 0.01) >= 1 ? String(Math.round(v)) : Number(v).toFixed(2).replace(/0+$/, '').replace(/\.$/, ''));
+        valSpan.textContent = fmt(curVal);
+
+        range.addEventListener('input', () => {
+          const v = Number(range.value);
+          op[field.key] = v;
+          valSpan.textContent = fmt(v);
+          this._rebuildScene();
+          this.onParamChange(structuredClone(this.program), { commit: false });
+        });
+        range.addEventListener('change', () => {
+          this.onParamChange(structuredClone(this.program), { commit: true });
+        });
+        row.append(range, valSpan);
+      }
+
+      grid.appendChild(row);
+    }
+
+    this.fallbackEl.appendChild(grid);
   }
 
   _frameSample() {
@@ -657,7 +837,7 @@ export class DesignSubView {
   _showTooltip(spec, val) {
     const unit = spec.unit || '';
     const txt = spec.step >= 1 ? `${Math.round(val)}${unit}` : `${val.toFixed(3).replace(/0+$/, '').replace(/\.$/, '')}${unit}`;
-    this.tooltipEl.textContent = `${spec.label} (${spec.key}) : ${txt}`;
+    this.tooltipEl.textContent = `${tFieldLabel(spec.key, spec.label)} (${spec.key}) : ${txt}`;
     this.tooltipEl.classList.remove('hidden');
   }
 
@@ -796,5 +976,69 @@ export class DesignSubView {
     this._showTooltip(spec, spec.def);
     this._rebuildScene();
     this.onParamChange(structuredClone(this.program), { commit: true });
+  }
+}
+
+/**
+ * Manages multiple simultaneous draggable DesignSubView windows (keyed by ruleKey).
+ */
+export class DesignSubViewManager {
+  constructor(parentEl, { onParamChange }) {
+    this.parentEl = parentEl;
+    this.onParamChange = onParamChange;
+    this.windows = new Map(); // ruleKey -> DesignSubView
+    this.zCounter = 25;
+    this.spawnCounter = 0;
+    this.theme = 'dark';
+  }
+
+  _bringToFront(win) {
+    this.zCounter++;
+    win.root.style.zIndex = String(this.zCounter);
+  }
+
+  open(basePoly, program, target) {
+    if (!target?.ruleKey) return;
+    let win = this.windows.get(target.ruleKey);
+    if (!win) {
+      // Cap at 5 simultaneous WebGL sub-view windows to stay safely under browser context limits
+      if (this.windows.size >= 5) {
+        const oldestKey = this.windows.keys().next().value;
+        this.windows.get(oldestKey)?.close();
+      }
+      win = new DesignSubView(this.parentEl, {
+        onParamChange: this.onParamChange,
+        offsetIndex: this.spawnCounter++,
+        theme: this.theme,
+        onFocusWindow: (w) => this._bringToFront(w),
+        onClose: () => {
+          this.windows.delete(target.ruleKey);
+        },
+      });
+      this.windows.set(target.ruleKey, win);
+    }
+    this._bringToFront(win);
+    win.open(basePoly, program, target);
+  }
+
+  updateAll(basePoly, program) {
+    for (const win of this.windows.values()) {
+      if (!win.dragState) {
+        win.updateData(basePoly, program);
+      }
+    }
+  }
+
+  setTheme(theme) {
+    this.theme = theme === 'light' ? 'light' : 'dark';
+    for (const win of this.windows.values()) {
+      win.setTheme(this.theme);
+    }
+  }
+
+  refreshI18n() {
+    for (const win of this.windows.values()) {
+      win.refreshI18n();
+    }
   }
 }

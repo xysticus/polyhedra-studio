@@ -4,8 +4,9 @@ import { PolyPicker } from './polyPicker.js';
 import { analyzeRuleActivity, buildPolyhedronMesh, computeDual, summarizePolyhedron } from './polyEngine.js';
 import { PRESETS, parseDSL } from './dsl.js';
 import { PolyViewer } from './viewer.js';
-import { DesignSubView } from './designSubView.js';
+import { DesignSubViewManager } from './designSubView.js';
 import { computeGeometrySignature, computePose } from './poseSolver.js';
+import { SUPPORTED_LANGS, applyStaticI18n, getLang, onLangChange, setLang, t, tExtra } from './i18n.js';
 import { buildWatertightManifold } from './manifoldBuilder.js';
 import { downloadBlob, exportGroupToGLB, exportGroupToOBJ, exportManifoldToSTL } from './exporters.js';
 import { deleteSavedModel, listSavedModels, loadDraft, saveDraft, saveModel } from './storage.js';
@@ -37,7 +38,10 @@ const toggleVertices = document.getElementById('toggle-vertices');
 const toggleWire = document.getElementById('toggle-wire');
 const toggleFaces = document.getElementById('toggle-faces');
 const toggleSmooth = document.getElementById('toggle-smooth');
+const toggleAxes = document.getElementById('toggle-axes');
 const toggleRotate = document.getElementById('toggle-rotate');
+const langSelect = document.getElementById('lang-select');
+const btnTheme = document.getElementById('btn-theme');
 const poseGroupEl = document.getElementById('pose-group');
 const poseFreeRadio = document.getElementById('pose-free');
 const poseRestingRadio = document.getElementById('pose-resting');
@@ -274,7 +278,7 @@ viewer.onMeshHover = (ruleKey) => {
   syncViewerFocus({ scrollDesigner: Boolean(ruleKey) });
 };
 
-const designSubView = new DesignSubView(document.querySelector('.viewport-wrap'), {
+const designSubViews = new DesignSubViewManager(document.querySelector('.viewport-wrap'), {
   onParamChange(updatedProgram, { commit }) {
     const dsl = serializeProgramToDSL(updatedProgram);
     codeEditor.value = dsl;
@@ -287,6 +291,53 @@ const designSubView = new DesignSubView(document.querySelector('.viewport-wrap')
       applyProgramToScene(updatedProgram, { syncVisual: Boolean(commit) });
     });
   },
+});
+
+// Theme management (respects OS/browser prefers-color-scheme by default, persisted in localStorage)
+const THEME_KEY = 'polyhedra_studio_theme_v1';
+const mediaLight = window.matchMedia?.('(prefers-color-scheme: light)');
+let currentTheme =
+  localStorage.getItem(THEME_KEY) || (mediaLight?.matches ? 'light' : 'dark');
+
+function applyTheme(theme, persist = false) {
+  currentTheme = theme === 'light' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = currentTheme;
+  btnTheme.textContent = currentTheme === 'light' ? '☾' : '☀';
+  viewer.setTheme(currentTheme);
+  designSubViews.setTheme(currentTheme);
+  if (persist) {
+    try { localStorage.setItem(THEME_KEY, currentTheme); } catch { /* ignore */ }
+  }
+}
+
+btnTheme.addEventListener('click', () => {
+  applyTheme(currentTheme === 'light' ? 'dark' : 'light', true);
+});
+mediaLight?.addEventListener?.('change', (e) => {
+  if (!localStorage.getItem(THEME_KEY)) {
+    applyTheme(e.matches ? 'light' : 'dark', false);
+  }
+});
+
+// Language selector (auto-detects browser language by default, persisted in localStorage)
+for (const lang of SUPPORTED_LANGS) {
+  const opt = document.createElement('option');
+  opt.value = lang.code;
+  opt.textContent = lang.label;
+  langSelect.appendChild(opt);
+}
+langSelect.value = getLang();
+langSelect.addEventListener('change', () => setLang(langSelect.value));
+
+onLangChange(() => {
+  applyStaticI18n();
+  btnCodeMode.textContent = codeEditMode ? t('blocksView') : t('editText');
+  refreshSavedSelect(activeSavedId);
+  polyPicker.refreshI18n();
+  designSubViews.refreshI18n();
+  if (currentProgram && currentSummary) {
+    visualEditor.render(currentProgram, currentSummary);
+  }
 });
 
 const visualEditor = new VisualEditor(visualEditorLeftEl, visualEditorRightEl, {
@@ -313,7 +364,7 @@ const visualEditor = new VisualEditor(visualEditorLeftEl, visualEditorRightEl, {
   onOpInteract(target) {
     if (!currentBasePoly || !currentProgram) return;
     if (target?.openSubView) {
-      designSubView.open(currentBasePoly, currentProgram, target);
+      designSubViews.open(currentBasePoly, currentProgram, target);
     }
   },
 });
@@ -333,7 +384,7 @@ function refreshSavedSelect(selectedId = activeSavedId) {
   const placeholder = document.createElement('option');
   placeholder.value = '';
   placeholder.textContent =
-    saves.length > 0 ? `— Mes modèles (${saves.length}) —` : '— Aucune sauvegarde —';
+    saves.length > 0 ? t('myModelsCount', { n: saves.length }) : t('noSaves');
   savedSelect.appendChild(placeholder);
 
   for (const s of saves) {
@@ -427,13 +478,13 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
       .join(' · ');
     const refsHtml =
       basePoly.references && basePoly.references.length > 0
-        ? `<br/><span class="muted-inline" title="${basePoly.references.join(' | ').replace(/"/g, '&quot;')}">Réf. : ${basePoly.references[0]}</span>`
+        ? `<br/><span class="muted-inline" title="${basePoly.references.join(' | ').replace(/"/g, '&quot;')}">${tExtra('refPrefix')} : ${basePoly.references[0]}</span>`
         : '';
     polyInfo.innerHTML =
       `${summary.name}<br/>` +
       `${faceBadges}` +
-      (edgeBadges ? `<br/>${edgeBadges}` : ` · ${summary.edgeCount} arêtes`) +
-      (vertexBadges ? `<br/>${vertexBadges}` : ` · ${summary.vertexCount} sommets`) +
+      (edgeBadges ? `<br/>${edgeBadges}` : ` · ${summary.edgeCount} ${tExtra('edgesUnit')}`) +
+      (vertexBadges ? `<br/>${vertexBadges}` : ` · ${summary.vertexCount} ${tExtra('verticesUnit')}`) +
       refsHtml;
 
     const mcLink = document.getElementById('mccooey-link');
@@ -476,9 +527,7 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
     if (!codeEditMode) {
       renderCodeBlocksView();
     }
-    if (designSubView.isOpen && !designSubView.dragState) {
-      designSubView.updateData(basePoly, program);
-    }
+    designSubViews.updateAll(basePoly, program);
 
     const totalFaces =
       meshData.faces.length +
@@ -657,6 +706,7 @@ toggleSmooth.addEventListener('change', () => {
   applyFaceModeSelection(toggleSmooth.checked ? 'smooth' : 'none');
 });
 
+toggleAxes.addEventListener('change', () => viewer.setAxesVisible(toggleAxes.checked));
 toggleRotate.addEventListener('change', () => viewer.setAutoRotate(toggleRotate.checked));
 
 poseFreeRadio.addEventListener('change', () => {
@@ -756,6 +806,8 @@ btnOBJ.addEventListener('click', () => {
 
 // Boot
 async function init() {
+  applyTheme(currentTheme, false);
+  applyStaticI18n();
   refreshSavedSelect(null);
   try {
     fullCatalog = await loadCatalog();
