@@ -310,6 +310,10 @@ const TOOLS = [
       type: 'object',
       properties: {
         code: { type: 'string', description: 'Hedra DSL source code to load into the live studio.' },
+        saveAs: {
+          type: 'string',
+          description: 'Optional model name to save into browser localStorage (also selectable in "My Models").',
+        },
       },
       required: ['code'],
     },
@@ -520,7 +524,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
     }
 
     if (name === 'live_set_hedra') {
-      const res = await callBrowser('set_hedra', { code: args.code });
+      const res = await callBrowser('set_hedra', { code: args.code, saveAs: args.saveAs });
       return { content: [{ type: 'text', text: JSON.stringify(res, null, 2) }] };
     }
 

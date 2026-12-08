@@ -897,13 +897,27 @@ async function init() {
           }
         : null,
     }),
-    set_hedra: async ({ code }) => {
+    set_hedra: async ({ code, saveAs }) => {
       if (typeof code !== 'string' || !code.trim()) {
         throw new Error('Code Hedra vide.');
       }
-      codeEditor.value = code;
-      saveDraft(code);
+      let cleanCode = code;
+      let targetSaveName = typeof saveAs === 'string' && saveAs.trim() ? saveAs.trim() : null;
+      const saveHeader = cleanCode.match(/^\s*(?:#|\/\/)\s*@save:\s*(.+?)\s*(?:\r?\n|$)/i);
+      if (saveHeader) {
+        if (!targetSaveName) targetSaveName = saveHeader[1].trim();
+        cleanCode = cleanCode.slice(saveHeader[0].length);
+      }
+      codeEditor.value = cleanCode;
+      saveDraft(cleanCode);
       if (!codeEditMode) renderCodeBlocksView();
+      let savedRecord = null;
+      if (targetSaveName) {
+        savedRecord = saveModel({ name: targetSaveName, code: cleanCode });
+        refreshSavedSelect(savedRecord.id);
+        activeDocName = savedRecord.name;
+        cleanCodeSnapshot = cleanCode;
+      }
       updateDocTitle();
       await rebuild();
       const errText = errorBox.classList.contains('hidden') ? null : errorBox.textContent;
@@ -912,6 +926,7 @@ async function init() {
         error: errText,
         base: currentProgram?.base || null,
         status: statusBar.textContent,
+        savedAs: savedRecord ? savedRecord.name : null,
       };
     },
     set_view: async (opts) => {
