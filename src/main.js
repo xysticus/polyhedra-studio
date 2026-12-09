@@ -300,6 +300,9 @@ const designSubViews = new DesignSubViewManager(document.querySelector('.viewpor
       applyProgramToScene(updatedProgram, { syncVisual: Boolean(commit) });
     });
   },
+  onWindowsChange(openKeys) {
+    visualEditor?.setOpenSubViews(openKeys);
+  },
 });
 
 // Theme management (respects OS/browser prefers-color-scheme by default, persisted in localStorage)
@@ -372,7 +375,9 @@ const visualEditor = new VisualEditor(visualEditorLeftEl, visualEditorRightEl, {
   },
   onOpInteract(target) {
     if (!currentBasePoly || !currentProgram) return;
-    if (target?.openSubView) {
+    if (target?.toggleSubView) {
+      designSubViews.toggle(currentBasePoly, currentProgram, target);
+    } else if (target?.openSubView) {
       designSubViews.open(currentBasePoly, currentProgram, target);
     }
   },

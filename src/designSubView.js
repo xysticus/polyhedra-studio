@@ -1096,18 +1096,33 @@ export class DesignSubView {
  * Manages multiple simultaneous draggable DesignSubView windows (keyed by ruleKey).
  */
 export class DesignSubViewManager {
-  constructor(parentEl, { onParamChange }) {
+  constructor(parentEl, { onParamChange, onWindowsChange }) {
     this.parentEl = parentEl;
     this.onParamChange = onParamChange;
+    this.onWindowsChange = onWindowsChange;
     this.windows = new Map(); // ruleKey -> DesignSubView
     this.zCounter = 25;
     this.spawnCounter = 0;
     this.theme = 'dark';
   }
 
+  _notifyChange() {
+    this.onWindowsChange?.(new Set(this.windows.keys()));
+  }
+
   _bringToFront(win) {
     this.zCounter++;
     win.root.style.zIndex = String(this.zCounter);
+  }
+
+  toggle(basePoly, program, target) {
+    if (!target?.ruleKey) return;
+    const existing = this.windows.get(target.ruleKey);
+    if (existing) {
+      existing.close();
+      return;
+    }
+    this.open(basePoly, program, target);
   }
 
   open(basePoly, program, target) {
@@ -1126,12 +1141,14 @@ export class DesignSubViewManager {
         onFocusWindow: (w) => this._bringToFront(w),
         onClose: () => {
           this.windows.delete(target.ruleKey);
+          this._notifyChange();
         },
       });
       this.windows.set(target.ruleKey, win);
     }
     this._bringToFront(win);
     win.open(basePoly, program, target);
+    this._notifyChange();
   }
 
   updateAll(basePoly, program) {

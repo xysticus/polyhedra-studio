@@ -59,7 +59,19 @@ export class VisualEditor {
     this.openKeys = new Set();
     this._initializedOpen = false;
     this.lockedFocusKey = null;
+    this.openSubViewKeys = new Set();
     this._hoverTimer = null;
+  }
+
+  setOpenSubViews(keysSet) {
+    this.openSubViewKeys = keysSet instanceof Set ? new Set(keysSet) : new Set(keysSet || []);
+    for (const root of [this.leftContainer, this.rightContainer]) {
+      root.querySelectorAll('.ve-subview-btn[data-rule-key]').forEach((btn) => {
+        const isOpen = this.openSubViewKeys.has(btn.dataset.ruleKey);
+        btn.classList.toggle('is-active', isOpen);
+        btn.setAttribute('aria-pressed', String(isOpen));
+      });
+    }
   }
 
   setLockedFocus(ruleKey) {
@@ -109,14 +121,17 @@ export class VisualEditor {
       this.onRuleHover?.(null);
     });
 
+    const isSubOpen = this.openSubViewKeys.has(ruleKey);
     const subBtn = document.createElement('button');
     subBtn.type = 'button';
-    subBtn.className = 've-icon-btn ve-subview-btn';
+    subBtn.className = `ve-icon-btn ve-subview-btn${isSubOpen ? ' is-active' : ''}`;
+    subBtn.dataset.ruleKey = ruleKey;
+    subBtn.setAttribute('aria-pressed', String(isSubOpen));
     subBtn.title = t('subviewBtnTitle');
     subBtn.textContent = '◫';
     subBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      this.onOpInteract?.({ ...targetMeta, opIdx: 0, openSubView: true, pin: true });
+      this.onOpInteract?.({ ...targetMeta, opIdx: 0, toggleSubView: true, pin: true });
     });
 
     const focusBtn = document.createElement('button');
