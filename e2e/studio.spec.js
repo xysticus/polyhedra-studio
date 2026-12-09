@@ -137,9 +137,6 @@ test('E2E 6: Real browser downloads for PNG, OBJ, GLB, STL (Manifold-3D), and .h
   // Switch to simple Cube preset via code so STL Manifold is super fast
   await page.locator('#btn-toggle-code').click();
   const codeEditor = page.locator('#code-editor');
-  if (await codeEditor.isHidden()) {
-    await page.locator('#btn-code-mode').click();
-  }
   await codeEditor.fill(`POLYHEDRA::base = Cube
 STL::size = 60
 face(4) {
@@ -190,7 +187,6 @@ test('E2E 7: LocalStorage draft persistence across reload & real browser SVG mot
 
   // Write a custom draft and verify it survives page.reload()
   await page.locator('#btn-toggle-code').click();
-  await page.locator('#btn-code-mode').click();
   const customCode = `POLYHEDRA::base = Dodecahedron\nface(5) {\n  color(#0ea5e9)\n  engrave(motif: rosette, mode: relief, depth: 0.03, color: #fbbf24)\n}`;
   await page.locator('#code-editor').fill(customCode);
   await page.locator('#code-editor').dispatchEvent('input');
@@ -216,7 +212,6 @@ test('E2E 8: Real mouse drag on 3D gizmo handles (linear, rotate, Shift-snap, db
 
   // Load a Cube with extrude (has both linear handles like height/scale and rotate handle twist)
   await page.locator('#btn-toggle-code').click();
-  await page.locator('#btn-code-mode').click();
   await page.locator('#code-editor').fill(`POLYHEDRA::base = Cube
 face(4) {
   color(#1e3a5f)

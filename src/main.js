@@ -1,7 +1,7 @@
 import './style.css';
 import { loadCatalog, loadLocalPolyhedron, parseMcCooey } from './mccooey.js';
 import { PolyPicker } from './polyPicker.js';
-import { analyzeRuleActivity, buildPolyhedronMesh, computeDual, summarizePolyhedron } from './polyEngine.js';
+import { buildPolyhedronMesh, computeDual, summarizePolyhedron } from './polyEngine.js';
 import { PRESETS, parseDSL } from './dsl.js';
 import { PolyViewer } from './viewer.js';
 import { DesignSubViewManager } from './designSubView.js';
@@ -24,8 +24,6 @@ const btnLoupeMode = document.getElementById('btn-loupe-mode');
 const codeToggleGroupEl = document.getElementById('code-toggle-group');
 const btnCloseCode = document.getElementById('btn-close-code');
 const codeDrawerEl = document.getElementById('code-drawer');
-const codeBlocksViewEl = document.getElementById('code-blocks-view');
-const btnCodeMode = document.getElementById('btn-code-mode');
 const presetSelect = document.getElementById('preset-select');
 const polyPickerHost = document.getElementById('poly-picker-host');
 const catalogCount = document.getElementById('catalog-count');
@@ -75,111 +73,6 @@ let cleanCodeSnapshot = '';
 let debounceTimer = null;
 let rafBuildId = null;
 let codeDrawerOpen = localStorage.getItem('polyhedra_studio_code_drawer_v1') === '1';
-let codeEditMode = true;
-
-function setCodeEditMode(editing) {
-  codeEditMode = Boolean(editing);
-  codeEditor.classList.toggle('hidden', !codeEditMode);
-  codeBlocksViewEl.classList.toggle('hidden', codeEditMode);
-  btnCodeMode.textContent = codeEditMode ? 'Blocs' : 'Éditer';
-  btnCodeMode.classList.toggle('is-active', codeEditMode);
-  if (codeEditMode) {
-    codeEditor.focus();
-  } else {
-    renderCodeBlocksView();
-  }
-}
-
-btnCodeMode.addEventListener('click', () => setCodeEditMode(!codeEditMode));
-
-function renderCodeBlocksView() {
-  if (!codeBlocksViewEl) return;
-  const text = codeEditor.value || '';
-  const { inactiveKeys } = analyzeRuleActivity(currentProgram, currentSummary);
-
-  const lines = text.split('\n');
-  const segments = [];
-  let activeBuf = [];
-  let edgeIdx = 0;
-  let vertIdx = 0;
-
-  const flushActive = () => {
-    if (activeBuf.length === 0) return;
-    segments.push({ dead: false, text: activeBuf.join('\n') });
-    activeBuf = [];
-  };
-
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const trimmed = line.trim();
-    const blockMatch = trimmed.match(/^(?:(?:hidden|off)\s+)?(face|edges|vertices)\b([^{]*)\{/i);
-    if (blockMatch) {
-      const kind = blockMatch[1].toLowerCase();
-      const args = blockMatch[2].trim();
-      let ruleKey = null;
-      if (kind === 'face') {
-        const m = args.match(/\(\s*(\*|\d+)\s*\)/);
-        if (m) ruleKey = `face:${m[1]}`;
-      } else if (kind === 'edges') {
-        ruleKey = `edge:${edgeIdx++}`;
-      } else if (kind === 'vertices') {
-        ruleKey = `vertex:${vertIdx++}`;
-      }
-
-      // Collect full brace-balanced block
-      let depth = (line.match(/\{/g) || []).length - (line.match(/\}/g) || []).length;
-      const blockLines = [line];
-      while (depth > 0 && i + 1 < lines.length) {
-        i++;
-        const nextLine = lines[i];
-        blockLines.push(nextLine);
-        depth += (nextLine.match(/\{/g) || []).length - (nextLine.match(/\}/g) || []).length;
-      }
-
-      if (ruleKey && inactiveKeys.has(ruleKey)) {
-        flushActive();
-        segments.push({
-          dead: true,
-          header: trimmed.replace(/\{.*$/, '{ … }'),
-          text: blockLines.join('\n'),
-        });
-      } else {
-        activeBuf.push(...blockLines);
-      }
-    } else {
-      activeBuf.push(line);
-    }
-  }
-  flushActive();
-
-  codeBlocksViewEl.innerHTML = '';
-  for (const seg of segments) {
-    if (seg.dead) {
-      const det = document.createElement('details');
-      det.className = 'code-dead-block';
-      const sum = document.createElement('summary');
-      sum.textContent = seg.header;
-      const tag = document.createElement('span');
-      tag.className = 'code-dead-tag';
-      tag.textContent = '# inactif';
-      sum.appendChild(tag);
-      const pre = document.createElement('pre');
-      pre.textContent = seg.text;
-      det.append(sum, pre);
-      codeBlocksViewEl.appendChild(det);
-    } else if (seg.text.trim() !== '') {
-      const pre = document.createElement('pre');
-      pre.className = 'code-active-block';
-      pre.textContent = seg.text;
-      pre.addEventListener('click', () => {
-        const sel = window.getSelection?.();
-        if (sel && sel.toString().length > 0) return;
-        setCodeEditMode(true);
-      });
-      codeBlocksViewEl.appendChild(pre);
-    }
-  }
-}
 
 // Temporary calculated pose state ('free' | 'resting' | 'hanging')
 let poseMode = 'free';
@@ -380,7 +273,6 @@ langSelect.addEventListener('change', () => setLang(langSelect.value));
 
 onLangChange(() => {
   applyStaticI18n();
-  btnCodeMode.textContent = codeEditMode ? t('blocksView') : t('editText');
   updateDocTitle();
   if (lastPrintabilityResult) renderPrintabilityBadge(lastPrintabilityResult);
   refreshSavedSelect(activeSavedId);
@@ -695,9 +587,6 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
 
     if (syncVisual) {
       visualEditor.render(program, summary);
-    }
-    if (!codeEditMode) {
-      renderCodeBlocksView();
     }
     designSubViews.updateAll(basePoly, program);
 
@@ -1077,7 +966,6 @@ async function init() {
       }
       codeEditor.value = cleanCode;
       saveDraft(cleanCode);
-      if (!codeEditMode) renderCodeBlocksView();
       let savedRecord = null;
       if (targetSaveName) {
         savedRecord = saveModel({ name: targetSaveName, code: cleanCode });

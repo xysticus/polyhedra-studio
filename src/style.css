@@ -802,69 +802,10 @@ input[type="search"]:focus, select:focus {
   vertical-align: middle;
 }
 
-/* Code drawer collapsible blocks view */
 .code-drawer-head-actions {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-}
-
-.code-blocks-view {
-  flex: 1;
-  min-height: 360px;
-  overflow-y: auto;
-  background: #090e1a;
-  border: 1px solid #334155;
-  border-radius: 8px;
-  padding: 10px 12px;
-  font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
-  font-size: 0.8rem;
-  line-height: 1.5;
-  color: #e2e8f0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.code-active-block {
-  margin: 0;
-  white-space: pre-wrap;
-  word-break: break-word;
-  cursor: text;
-}
-
-.code-dead-block {
-  border: 1px dashed rgba(100, 116, 139, 0.38);
-  border-radius: 6px;
-  padding: 4px 8px;
-  background: rgba(30, 41, 59, 0.35);
-  color: #64748b;
-}
-
-.code-dead-block > summary {
-  cursor: pointer;
-  font-size: 0.76rem;
-  color: #94a3b8;
-  opacity: 0.75;
-  user-select: none;
-}
-
-.code-dead-block > summary:hover {
-  opacity: 1;
-}
-
-.code-dead-tag {
-  margin-left: 8px;
-  font-style: italic;
-  color: #64748b;
-  font-size: 0.72rem;
-}
-
-.code-dead-block > pre {
-  margin: 6px 0 2px;
-  white-space: pre-wrap;
-  color: #64748b;
-  font-size: 0.76rem;
 }
 
 /* Hierarchical Polyhedron Picker Trigger & Modal */
@@ -1238,15 +1179,9 @@ input[type="search"]:focus, select:focus {
   color: #b45309;
 }
 
-[data-theme="light"] #code-editor,
-[data-theme="light"] .code-blocks-view {
+[data-theme="light"] #code-editor {
   background: #ffffff;
   color: #0f172a;
-  border-color: #cbd5e1;
-}
-
-[data-theme="light"] .code-dead-block {
-  background: #f1f5f9;
   border-color: #cbd5e1;
 }
 
