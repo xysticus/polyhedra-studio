@@ -411,6 +411,99 @@ export function buildPolyhedronMesh(basePoly, program) {
   const progSeed = program.seed ?? 0;
   const progPalettes = program.palettes || null;
 
+  // Pre-scan: determine if any face type present on the polyhedron leaves the base shell open
+  // (missing/hidden rule, open(), frame, corners, or detached extrude/pyramid).
+  // When the base shell is already open, standalone extrude/pyramid ops on other face types
+  // automatically emit closed watertight solids instead of open-bottomed shell caps.
+  const opIsInherentlyDetached = (op) => {
+    if (op.type === 'frame' || op.type === 'corners') return true;
+    if (op.type === 'extrude' || op.type === 'twist') {
+      return (
+        Math.abs(op.outset ?? 0) > 1e-6 ||
+        (op.anchor ?? 'out') !== 'out' ||
+        Math.abs((op.baseScale ?? 1) - 1) > 1e-4 ||
+        Math.abs(op.roll ?? 0) > 1e-4 ||
+        (op.round ?? 0) > 0 ||
+        (op.bevel ?? 0) > 1e-6
+      );
+    }
+    if (op.type === 'pyramid' || op.type === 'stellate') {
+      return (
+        Math.abs(op.outset ?? 0) > 1e-6 ||
+        (op.anchor ?? 'out') !== 'out' ||
+        Math.abs((op.baseScale ?? 1) - 1) > 1e-4 ||
+        Math.abs(op.roll ?? 0) > 1e-4 ||
+        Math.abs(op.twist ?? 0) > 1e-4 ||
+        (op.round ?? 0) > 0
+      );
+    }
+    return false;
+  };
+
+  let shellWillBeOpen = false;
+  const uniqueSides = new Set(workingPoly.faces.map((f) => f.length));
+  for (const sides of uniqueSides) {
+    const specificRules = program.faceRules.filter((r) => r.sides === sides);
+    const wildcardRules = program.faceRules.filter((r) => r.sides === '*');
+    const activeRules = (specificRules.length > 0 ? specificRules : wildcardRules).filter((r) => !r.hidden);
+    if (activeRules.length === 0) {
+      shellWillBeOpen = true;
+      break;
+    }
+    let typeDetached = false;
+    let typeSurface = false;
+    for (const r of activeRules) {
+      for (const rawOp of r.ops) {
+        if (rawOp.hidden) continue;
+        if (rawOp.type === 'open' || rawOp.type === 'delete' || rawOp.type === 'hide') {
+          shellWillBeOpen = true;
+          break;
+        }
+        if (opIsInherentlyDetached(rawOp)) {
+          typeDetached = true;
+        } else if (
+          rawOp.type === 'inset' ||
+          rawOp.type === 'hollow' ||
+          rawOp.type === 'extrude' ||
+          rawOp.type === 'twist' ||
+          rawOp.type === 'pyramid' ||
+          rawOp.type === 'stellate' ||
+          (rawOp.type === 'engrave' && rawOp.mode === 'carve')
+        ) {
+          typeSurface = true;
+        }
+      }
+      if (shellWillBeOpen) break;
+    }
+    if (shellWillBeOpen || (typeDetached && !typeSurface)) {
+      shellWillBeOpen = true;
+      break;
+    }
+  }
+
+  const hasLaterSurfaceOp = (opsList, startIdx) => {
+    for (let j = startIdx + 1; j < opsList.length; j++) {
+      const next = opsList[j];
+      if (!next || next.hidden) continue;
+      if (
+        next.type === 'inset' ||
+        next.type === 'hollow' ||
+        next.type === 'open' ||
+        next.type === 'delete' ||
+        (next.type === 'engrave' && next.mode === 'carve')
+      ) {
+        return true;
+      }
+      if (
+        (next.type === 'extrude' || next.type === 'twist' || next.type === 'pyramid' || next.type === 'stellate') &&
+        !opIsInherentlyDetached(next)
+      ) {
+        return true;
+      }
+    }
+    return false;
+  };
+
   for (let faceIdx = 0; faceIdx < workingPoly.faces.length; faceIdx++) {
     const origFace = workingPoly.faces[faceIdx];
     const sides = origFace.length;
@@ -565,7 +658,8 @@ export function buildPolyhedronMesh(basePoly, program) {
           Math.abs(baseScale - 1) > 1e-4 ||
           Math.abs(roll) > 1e-4 ||
           round > 0 ||
-          bevel > 1e-6;
+          bevel > 1e-6 ||
+          (shellWillBeOpen && !hasSurfaceOp && !hasLaterSurfaceOp(ops, opIdx));
 
         if (isDetached) {
           const solid = buildDetachedExtrude(vertices, currentRing, {
@@ -625,7 +719,8 @@ export function buildPolyhedronMesh(basePoly, program) {
           Math.abs(roll) > 1e-4 ||
           Math.abs(twist) > 1e-4 ||
           round > 0 ||
-          bevel > 1e-6;
+          bevel > 1e-6 ||
+          (shellWillBeOpen && !hasSurfaceOp && !hasLaterSurfaceOp(ops, opIdx));
 
         if (isDetached) {
           const solid = buildDetachedPyramid(vertices, currentRing, {

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { PRESETS, parseDSL } from '../src/dsl.js';
 import { buildPolyhedronMesh, computeDual, summarizePolyhedron } from '../src/polyEngine.js';
 import { computePose, computeGeometrySignature, buildPoseAccessory, getPoseMatrix4 } from '../src/poseSolver.js';
-import { buildWatertightManifold } from '../src/manifoldBuilder.js';
+import { buildWatertightManifold, analyzePrintability } from '../src/manifoldBuilder.js';
 import { parseMcCooey } from '../src/mccooey.js';
 import { registerCustomSvgMotif, listCustomSvgMotifs } from '../src/engraveMotifs.js';
 import { loadPoly, assertMeshDataValid } from './helpers.js';
@@ -221,4 +221,39 @@ test('5.8 Regression: high-poly spiked RhombicTriacontahedron rests on multiple 
     }
   }
   assert.ok(maxSpread > pose.maxRadius * 0.5, `Ground footprint too narrow (${maxSpread.toFixed(3)}) — balancing on 1 tip`);
+});
+
+test('5.9 Regression: mixing outset!=0 extrude with outset=0 extrudes auto-closes solids and stays watertight & connected', async () => {
+  const prog = parseDSL(`
+    POLYHEDRA::base = TruncatedCuboctahedron
+    VIEW::hide_edges = true
+
+    face(4) {
+      color(#80b649)
+      extrude(height: 0.22, scale: 1, outset: -0.13)
+    }
+
+    face(6) {
+      color(#38bdf8)
+      extrude(height: 0.07, scale: 1)
+    }
+
+    face(8) {
+      color(#f472b6)
+      extrude(height: 0.07, scale: 1)
+    }
+
+    vertices {
+      sphere(radius: 0.062, segments: 16, color: #fbbf24)
+    }
+  `);
+  const mesh = buildPolyhedronMesh(loadPoly('TruncatedCuboctahedron'), prog);
+  assert.equal(mesh.faces.length, 0, 'No open shell faces should remain when all extrudes become closed solids');
+  assert.equal(mesh.solids.length, 26, 'All 26 faces (12+8+6) must emit closed extrude solids');
+
+  const check = await analyzePrintability(mesh, prog, { diameterMM: 80 });
+  assert.equal(check.watertight, true, `Expected watertight, got: ${check.reason}`);
+  assert.equal(check.connected, true, `Expected 1 connected component, got ${check.componentCount}`);
+  assert.equal(check.printable, true, `Expected printable, got: ${check.reason}`);
+  assert.equal(check.componentCount, 1);
 });
