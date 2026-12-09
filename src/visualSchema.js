@@ -4,7 +4,7 @@
  */
 
 import { isRandomExpr, formatRandomExpr } from './rng.js';
-import { MATERIAL_OPTIONS } from './materials.js';
+import { MATERIAL_OPTIONS, PBR_PROP_DEFS } from './materials.js';
 
 const OPTIONAL_MATERIAL_OPTIONS = [
   { value: '', label: 'Identique (héritée)' },
@@ -21,7 +21,20 @@ const MATERIAL_OP_SCHEMA = {
   label: 'Matière PBR (material)',
   badge: '✨',
   defaults: () => ({ type: 'material', value: 'matte' }),
-  fields: [{ key: 'value', label: 'Matière', type: 'select', options: MATERIAL_OPTIONS, default: 'matte' }],
+  fields: [
+    { key: 'value', label: 'Matière', type: 'select', options: MATERIAL_OPTIONS, default: 'matte', materialSelect: 'required' },
+    ...PBR_PROP_DEFS.map((d) => ({
+      key: d.key,
+      label: d.label,
+      type: 'range',
+      min: d.min,
+      max: d.max,
+      step: d.step,
+      default: d.default,
+      optional: true,
+      group: 'pbr',
+    })),
+  ],
 };
 
 export const FACE_OP_SCHEMAS = {
@@ -67,9 +80,9 @@ export const FACE_OP_SCHEMAS = {
       { key: 'scale', label: 'Échelle ext.', type: 'range', min: 0.5, max: 1.8, step: 0.01, default: 1.0 },
       { key: 'color', label: 'Couleur ext.', type: 'color', optional: true, default: '#38bdf8' },
       { key: 'innerColor', label: 'Couleur int.', type: 'color', optional: true, default: '#0369a1' },
-      { key: 'innerMaterial', label: 'Matière int.', type: 'select', options: OPTIONAL_MATERIAL_OPTIONS, optional: true, default: '' },
+      { key: 'innerMaterial', label: 'Matière int.', type: 'select', options: OPTIONAL_MATERIAL_OPTIONS, optional: true, default: '', materialSelect: 'optional' },
       { key: 'sideColor', label: 'Couleur tranche ext.', type: 'color', optional: true, default: '#c87533' },
-      { key: 'sideMaterial', label: 'Matière tranche ext.', type: 'select', options: OPTIONAL_MATERIAL_OPTIONS, optional: true, default: '' },
+      { key: 'sideMaterial', label: 'Matière tranche ext.', type: 'select', options: OPTIONAL_MATERIAL_OPTIONS, optional: true, default: '', materialSelect: 'optional' },
       { key: 'baseScale', label: 'Échelle base', type: 'range', min: 0.5, max: 1.8, step: 0.01, optional: true, default: 1.0, group: 'transform' },
       { key: 'roll', label: 'Rotation (roll °)', type: 'range', min: -180, max: 180, step: 1, default: 0, group: 'transform' },
       { key: 'holeScale', label: 'Échelle trou', type: 'range', min: 0.1, max: 0.92, step: 0.01, optional: true, default: 0.62, group: 'transform' },
@@ -122,7 +135,7 @@ export const FACE_OP_SCHEMAS = {
       { key: 'steps', label: 'Étapes', type: 'range', min: 1, max: 24, step: 1, default: 1 },
       { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#38bdf8' },
       { key: 'sideColor', label: 'Couleur tranche ext.', type: 'color', optional: true, default: '#c87533' },
-      { key: 'sideMaterial', label: 'Matière tranche ext.', type: 'select', options: OPTIONAL_MATERIAL_OPTIONS, optional: true, default: '' },
+      { key: 'sideMaterial', label: 'Matière tranche ext.', type: 'select', options: OPTIONAL_MATERIAL_OPTIONS, optional: true, default: '', materialSelect: 'optional' },
       { key: 'baseScale', label: 'Débordement base', type: 'range', min: 0.3, max: 1.8, step: 0.01, default: 1.0, group: 'transform' },
       { key: 'outset', label: 'Décalage (outset)', type: 'range', min: -0.2, max: 0.3, step: 0.005, default: 0, group: 'transform' },
       { key: 'anchor', label: 'Ancrage', type: 'select', options: ANCHOR_OPTIONS, default: 'out', group: 'transform' },
@@ -574,6 +587,19 @@ function formatArgs(pairs) {
     .join(', ');
 }
 
+function serializeMaterialOp(op) {
+  const parts = [fmtVal(op.value)];
+  const named = [];
+  for (const def of PBR_PROP_DEFS) {
+    if (op[def.key] !== undefined && op[def.key] !== null) {
+      named.push([def.key, op[def.key]]);
+    }
+  }
+  if (op.hidden) named.push(['hidden', 1]);
+  if (named.length > 0) parts.push(formatArgs(named));
+  return `material(${parts.join(', ')})`;
+}
+
 function serializeFaceOp(op) {
   const h = op.hidden ? [['hidden', 1]] : [];
   if (op.type === 'color') {
@@ -581,8 +607,7 @@ function serializeFaceOp(op) {
     return op.hidden ? `color(${v}, hidden: 1)` : `color(${v})`;
   }
   if (op.type === 'material') {
-    const v = fmtVal(op.value);
-    return op.hidden ? `material(${v}, hidden: 1)` : `material(${v})`;
+    return serializeMaterialOp(op);
   }
   if (op.type === 'open') return op.hidden ? `open(hidden: 1)` : `open()`;
   if (op.type === 'inset') {
@@ -729,8 +754,7 @@ function serializeEdgeOp(op) {
     return op.hidden ? `color(${v}, hidden: 1)` : `color(${v})`;
   }
   if (op.type === 'material') {
-    const v = fmtVal(op.value);
-    return op.hidden ? `material(${v}, hidden: 1)` : `material(${v})`;
+    return serializeMaterialOp(op);
   }
   if (op.type === 'open') return op.hidden ? `none(hidden: 1)` : `none()`;
   if (op.type === 'tube') {

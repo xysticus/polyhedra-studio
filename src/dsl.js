@@ -681,7 +681,17 @@ function parseOps(block) {
       pushOp({ type: 'color', value: isRandomExpr(rawColor) ? rawColor : String(rawColor) });
     } else if (name === 'material') {
       const rawMat = named.name ?? named.value ?? positional[0] ?? 'matte';
-      pushOp({ type: 'material', value: isRandomExpr(rawMat) ? rawMat : String(rawMat) });
+      const matOp = { type: 'material', value: isRandomExpr(rawMat) ? rawMat : String(rawMat) };
+      if (named.metalness !== undefined) matOp.metalness = clampVal(toNum(named.metalness, 0), 0, 1);
+      if (named.roughness !== undefined) matOp.roughness = clampVal(toNum(named.roughness, 0.4), 0.01, 1);
+      if (named.clearcoat !== undefined) matOp.clearcoat = clampVal(toNum(named.clearcoat, 0), 0, 1);
+      if (named.clearcoatRoughness !== undefined) {
+        matOp.clearcoatRoughness = clampVal(toNum(named.clearcoatRoughness, 0.1), 0.01, 1);
+      }
+      if (named.transmission !== undefined) matOp.transmission = clampVal(toNum(named.transmission, 0), 0, 1);
+      if (named.ior !== undefined) matOp.ior = clampVal(toNum(named.ior, 1.5), 1.0, 2.5);
+      if (named.emissive !== undefined) matOp.emissive = clampVal(toNum(named.emissive, 0), 0, 20);
+      pushOp(matOp);
     } else if (name === 'inset') {
       pushOp({
         type: 'inset',

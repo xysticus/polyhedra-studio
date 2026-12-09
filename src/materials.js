@@ -111,29 +111,97 @@ export const MATERIAL_ALIASES = {
   glow: 'emissive',
 };
 
+export const PBR_PROP_DEFS = [
+  { key: 'metalness', short: 'm', label: 'Métallique', min: 0, max: 1, step: 0.01, default: 0.12 },
+  { key: 'roughness', short: 'r', label: 'Rugosité', min: 0.01, max: 1, step: 0.01, default: 0.38 },
+  { key: 'clearcoat', short: 'c', label: 'Vernis (clearcoat)', min: 0, max: 1, step: 0.01, default: 0 },
+  { key: 'clearcoatRoughness', short: 'cr', label: 'Rugosité vernis', min: 0.01, max: 1, step: 0.01, default: 0.1 },
+  { key: 'transmission', short: 't', label: 'Transparence', min: 0, max: 1, step: 0.01, default: 0 },
+  { key: 'ior', short: 'ior', label: 'Réfraction (IOR)', min: 1.0, max: 2.5, step: 0.01, default: 1.5 },
+  { key: 'emissive', short: 'e', label: 'Émission', min: 0, max: 10, dslMax: 20, step: 0.05, default: 0 },
+];
+
+const SHORT_TO_PBR = Object.fromEntries(PBR_PROP_DEFS.map((d) => [d.short, d]));
+
 export const MATERIAL_OPTIONS = Object.entries(MATERIAL_PRESETS).map(([value, def]) => ({
   value,
   label: def.label,
 }));
 
 /**
- * Resolve a material name (preset, alias, or user-defined MATERIAL::<name>) into PBR numbers.
+ * Encode optional inline PBR overrides into a deterministic material key string,
+ * e.g. "emissive~e=2.35~r=0.2". Returns baseMat unchanged when no overrides are present.
+ * Values are quantized to 2 decimals so continuous rand() values deduplicate cleanly in GLB/Three.js.
+ */
+export function encodeInlineMaterial(baseMat, overrides = null) {
+  const base = String(baseMat || 'default').trim() || 'default';
+  if (!overrides || typeof overrides !== 'object') return base;
+  const parts = [];
+  for (const def of PBR_PROP_DEFS) {
+    const raw = overrides[def.key];
+    if (typeof raw !== 'number' || !Number.isFinite(raw)) continue;
+    const hi = def.dslMax ?? def.max;
+    const clamped = Math.max(def.min, Math.min(hi, raw));
+    const q = Math.round(clamped * 100) / 100;
+    parts.push(`${def.short}=${q}`);
+  }
+  return parts.length > 0 ? `${base}~${parts.join('~')}` : base;
+}
+
+/**
+ * Parse inline PBR overrides from a material key string (after stripping structural suffixes).
+ */
+export function parseInlineMaterialKey(matName) {
+  const raw = String(matName || '').trim();
+  const stripped = raw.replace(
+    /_(cap|side|inner|bevel|frame|top|bottom|wall|engrave|corners|hollow|extrude|pyramid)$/i,
+    ''
+  );
+  const tildeIdx = stripped.indexOf('~');
+  if (tildeIdx < 0) return { baseName: stripped, overrides: null };
+  const baseName = stripped.slice(0, tildeIdx).trim() || 'default';
+  const overrides = {};
+  let hasAny = false;
+  for (const seg of stripped.slice(tildeIdx + 1).split('~')) {
+    const eqIdx = seg.indexOf('=');
+    if (eqIdx <= 0) continue;
+    const shortKey = seg.slice(0, eqIdx).trim();
+    const def = SHORT_TO_PBR[shortKey];
+    if (!def) continue;
+    const num = Number(seg.slice(eqIdx + 1));
+    if (!Number.isFinite(num)) continue;
+    const hi = def.dslMax ?? def.max;
+    overrides[def.key] = Math.max(def.min, Math.min(hi, num));
+    hasAny = true;
+  }
+  return { baseName, overrides: hasAny ? overrides : null };
+}
+
+/**
+ * Resolve a material name (preset, alias, user-defined MATERIAL::<name>, or inline PBR key) into PBR numbers.
  */
 export function resolveMaterialProps(matName, customMaterials = null, fallback = null) {
   const raw = String(matName || '').trim();
-  const baseName = raw.replace(/_(cap|side|inner|bevel|frame|top|bottom|wall|engrave|corners|hollow|extrude|pyramid)$/i, '');
+  const { baseName, overrides } = parseInlineMaterialKey(raw);
   const key = baseName.toLowerCase();
+  let resolved = null;
   if (customMaterials) {
-    if (customMaterials[raw]) return { ...MATERIAL_PRESETS.default, ...customMaterials[raw] };
-    if (customMaterials[baseName]) return { ...MATERIAL_PRESETS.default, ...customMaterials[baseName] };
-    const matchKey = Object.keys(customMaterials).find((k) => k.toLowerCase() === key);
-    if (matchKey) return { ...MATERIAL_PRESETS.default, ...customMaterials[matchKey] };
+    if (customMaterials[raw]) resolved = { ...MATERIAL_PRESETS.default, ...customMaterials[raw] };
+    else if (customMaterials[baseName]) resolved = { ...MATERIAL_PRESETS.default, ...customMaterials[baseName] };
+    else {
+      const matchKey = Object.keys(customMaterials).find((k) => k.toLowerCase() === key);
+      if (matchKey) resolved = { ...MATERIAL_PRESETS.default, ...customMaterials[matchKey] };
+    }
   }
-  const canonical = MATERIAL_ALIASES[key] || key;
-  if (MATERIAL_PRESETS[canonical]) {
-    return { ...MATERIAL_PRESETS[canonical] };
+  if (!resolved) {
+    const canonical = MATERIAL_ALIASES[key] || key;
+    if (MATERIAL_PRESETS[canonical]) {
+      resolved = { ...MATERIAL_PRESETS[canonical] };
+    } else {
+      resolved = { ...MATERIAL_PRESETS.default, ...(fallback || {}) };
+    }
   }
-  return { ...MATERIAL_PRESETS.default, ...(fallback || {}) };
+  return overrides ? { ...resolved, ...overrides } : resolved;
 }
 
 /**

@@ -158,9 +158,11 @@ VIEW::hide_edges = true   # masque les arêtes (vue & export)
 VIEW::hide_vertices = true # masque les sommets (vue & export)
 STL::size = 80            # diamètre cible (mm) pour l'export STL
 BLENDER::smooth = true    # normales lissées pour GLB/OBJ
+MATERIAL::or_satine = metalness: 0.94, roughness: 0.22, clearcoat: 0.25
 
 face(5) {         # face(3), face(4), face(*)
   color(#e05d44)
+  material(emissive, emissive: rand(0.4, 3.5)) # ou matte|metal|glass|or_satine|pick(...)
   frame(thickness: 0.14, ratio: 0.34, outset: 0, anchor: out|center|in, scale: 1.0, baseScale: 1.0, round: 3, roundSize: 0.35, bevel: 0.025, holeSides: 3, holeScale: 0.6, twist: 20, steps: 6, innerColor: #b45309)
   inset(0.2)
   extrude(height: 0.3, scale: 0.6, outset: 0, anchor: out|center|in, twist: 30, steps: 8)

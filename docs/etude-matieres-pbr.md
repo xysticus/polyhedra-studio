@@ -61,6 +61,19 @@ face(5) {
 }
 ```
 
+### Niveau 3 — Surcharges PBR inline & hasard continu par élément
+Toute opération `material(...)` (sur `face`, `edges` ou `vertices`) accepte en plus des paramètres PBR nommés (`metalness`, `roughness`, `clearcoat`, `clearcoatRoughness`, `transmission`, `ior`, `emissive`), en valeur fixe **ou** aléatoire (`rand(min, max)`, `jitter(base, delta)`) évaluée par élément :
+```hedra
+POLYHEDRA::base = Dodecahedron
+POLYHEDRA::seed = 77
+
+face(5) {
+  color(#fbbf24)
+  material(emissive, emissive: rand(0.4, 3.5), roughness: 0.2)
+}
+```
+Chaque panneau de la lanterne reçoit ainsi sa propre intensité lumineuse (quantifiée à 2 décimales pour dédupliquer proprement les matériaux dans Three.js et dans l'export `.glb` / Blender). Les surcharges s'empilent aussi au-dessus d'une matière personnalisée `MATERIAL::*` (ex. `material(or_satine, roughness: jitter(0.25, 0.1))`).
+
 ### Extension naturelle aux autres éléments
 - Paramètre optionnel `material: metal` directement sur une opération (`engrave(..., material: metal)`, `tube(..., material: brushed)`, `sphere(..., material: glass)`).
 - Directive `SOCLE::material = matte` (ou `ceramic`, `metal`…) pour le socle.
@@ -95,18 +108,19 @@ Un matériau très métallique (`metalness: 0.96`) ou vitreux (`transmission: 0.
 
 ## 4. Interface utilisateur (Concepteur visuel)
 
-1. **Opération `material(...)`** dans le menu `+ Ajouter opération…` (faces, arêtes, sommets) :
-   - Sélecteur déroulant listant les presets (`Plastique mat`, `Satiné`, `Céramique`, `Métal brillant`, `Métal brossé`, `Verre`, `Verre dépoli`, `Néon`) + les matières custom `MATERIAL::*`.
-   - Bouton `🎲` optionnel pour piocher une matière aléatoire.
-2. **Section repliable `✨ Matières`** (en Phase 2, sur le modèle de `🎨 Palettes`) :
-   - Créer une matière nommée `MATERIAL::<nom>` avec 5 sliders compacts : `Métallique`, `Rugosité`, `Vernis`, `Transparence`, `Émission`.
+1. **Section repliable `✨ Matières`** (à gauche, sous `🎨 Palettes`) :
+   - Crée et édite des matières nommées `MATERIAL::<nom>` (à partir d'un nom libre ou de presets de départ : *Or satiné*, *Cuivre brossé*, *Verre lagon*, *Céramique laquée*, *Lanterne douce*) avec les 7 sliders PBR (`metalness`, `roughness`, `clearcoat`, `clearcoatRoughness`, `transmission`, `ior`, `emissive`) éditables au clavier.
+   - Les matières créées apparaissent automatiquement dans un groupe `✨ Personnalisées` dans tous les menus déroulants (`material`, `innerMaterial`, `sideMaterial`).
+2. **Opération `material(...)`** dans le menu `+ Ajouter opération…` (faces, arêtes, sommets) :
+   - Sélecteur déroulant listant les presets + les matières personnalisées `MATERIAL::*`, avec bouton `🎲` pour basculer en `pick(...)`.
+   - Sous-panneau repliable `🎛 Réglages PBR (surcharge / hasard)` avec les 7 sliders PBR optionnels (pré-remplis depuis la matière de base sélectionnée) et leur bouton `🎲` pour `rand(...)` / `jitter(...)` par élément.
 
 ---
 
-## 5. Feuille de route recommandée
+## 5. État d'avancement
 
-| Phase | Contenu | Effort | Valeur ajoutée |
-|---|---|---|---|
-| **Phase 1 (MVP)** | `src/materials.js` (8 presets PBR) + `RoomEnvironment` dans `viewer.js` + `MeshPhysicalMaterial` dans `viewer.js`, `exporters.js`, `bin/hedra.js` + `SOCLE::material` + sélecteur UI `material(...)` + mise à jour du preset *Géodésique pastel & or* + tests | Faible (~1 session) | **Immense** : plastique mat vs or brillant dès la vue web ET dans Blender Cycles |
-| **Phase 2** | Directives `MATERIAL::<nom> = ...`, sérialisation lossless, section UI `✨ Matières`, paramètre `material:` sur `engrave`/`tube`/`sphere`, support `pick(...)` sur matières | Moyen | Personnalisation fine sans quitter le studio |
-| **Phase 3** | Shaders procéduraux Cycles (`wood`, `marble`, `hammered`) dans `scripts/export_blend.py` | Moyen | Rendus photoréalistes avancés dans Blender |
+| Phase | Contenu | État |
+|---|---|---|
+| **Phase 1** | `src/materials.js` (9 presets PBR) + `RoomEnvironment` dans `viewer.js` + `MeshPhysicalMaterial` dans `viewer.js`, `exporters.js`, `bin/hedra.js` + `SOCLE::material` + sélecteur UI `material(...)` + tests | ✅ Implémenté |
+| **Phase 2** | Directives `MATERIAL::<nom> = ...`, surcharges PBR inline `material(base, emissive: rand(...))`, sérialisation lossless, section UI `✨ Matières`, sous-panneau `🎛 Réglages PBR`, support `pick(...)`/`rand(...)`/`jitter(...)` sur matières, tests (`tests/12-materials-pbr.test.js`) | ✅ Implémenté |
+| **Phase 3** | Shaders procéduraux Cycles (`wood`, `marble`, `hammered`) dans `scripts/export_blend.py` | ⏳ Optionnel |

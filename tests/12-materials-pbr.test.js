@@ -5,7 +5,13 @@ import { parseDSL } from '../src/dsl.js';
 import { serializeProgramToDSL } from '../src/visualSchema.js';
 import { buildPolyhedronMesh } from '../src/polyEngine.js';
 import { computeGeometrySignature, computePose, buildPoseAccessory } from '../src/poseSolver.js';
-import { resolveMaterialProps, createThreeMaterial, MATERIAL_PRESETS } from '../src/materials.js';
+import {
+  resolveMaterialProps,
+  createThreeMaterial,
+  encodeInlineMaterial,
+  parseInlineMaterialKey,
+  MATERIAL_PRESETS,
+} from '../src/materials.js';
 import { PolyViewer } from '../src/viewer.js';
 import { loadPoly } from './helpers.js';
 
@@ -115,4 +121,76 @@ test('12.4 Material-only edits preserve pose geometry signature & SOCLE::materia
   const pose = computePose(mesh, p2, 'resting');
   const acc = buildPoseAccessory(pose, { withSocle: true, socle: p2.socle });
   assert.equal(acc.solid.faces[0].material, 'ceramic');
+});
+
+test('12.5 Inline PBR encoding, structural suffix stripping & stacking over custom MATERIAL::*', () => {
+  assert.equal(encodeInlineMaterial('matte', {}), 'matte');
+  const key = encodeInlineMaterial('or_satine', { roughness: 0.256, emissive: 1.444 });
+  assert.equal(key, 'or_satine~r=0.26~e=1.44');
+
+  const parsed = parseInlineMaterialKey(`${key}_side`);
+  assert.equal(parsed.baseName, 'or_satine');
+  assert.deepEqual(parsed.overrides, { roughness: 0.26, emissive: 1.44 });
+
+  const customMats = { or_satine: { metalness: 0.94, roughness: 0.22, clearcoat: 0.3 } };
+  const resolved = resolveMaterialProps(`${key}_side`, customMats);
+  assert.equal(resolved.metalness, 0.94);
+  assert.equal(resolved.clearcoat, 0.3);
+  assert.equal(resolved.roughness, 0.26);
+  assert.equal(resolved.emissive, 1.44);
+});
+
+test('12.6 Inline PBR overrides with rand()/jitter() parse, round-trip & vary continuously per face (lantern)', () => {
+  const src = `
+    POLYHEDRA::base = Dodecahedron
+    POLYHEDRA::seed = 77
+    MATERIAL::or_satine = metalness: 0.94, roughness: 0.22
+
+    face(5) {
+      color(#fbbf24)
+      material(emissive, emissive: rand(0.4, 3.5), roughness: 0.2)
+    }
+
+    edges {
+      color(#f59e0b)
+      material(or_satine, roughness: jitter(0.25, 0.1))
+      tube(radius: 0.03)
+    }
+  `;
+  const ast1 = parseDSL(src);
+  const fMat = ast1.faceRules[0].ops[1];
+  assert.equal(fMat.type, 'material');
+  assert.equal(fMat.value, 'emissive');
+  assert.deepEqual(fMat.emissive, { expr: 'rand', min: 0.4, max: 3.5, scope: 'element' });
+  assert.equal(fMat.roughness, 0.2);
+
+  const ast2 = parseDSL(serializeProgramToDSL(ast1));
+  assert.deepEqual(ast2, ast1);
+
+  const meshData = buildPolyhedronMesh(loadPoly('Dodecahedron'), ast1);
+  const faceMats = new Set(meshData.faces.map((f) => f.material));
+  assert.ok(faceMats.size >= 4, `Expected multiple distinct emissive panels, got ${faceMats.size}`);
+
+  for (const mKey of faceMats) {
+    const props = resolveMaterialProps(mKey, ast1.materials);
+    assert.ok(props.emissive >= 0.4 && props.emissive <= 3.5, `emissive ${props.emissive} out of [0.4, 3.5]`);
+    assert.equal(props.roughness, 0.2);
+  }
+
+  // Verify PolyViewer builds distinct emissiveIntensity materials per panel (also exported to GLB)
+  const mockViewer = {
+    modelGroup: new THREE.Group(),
+    smoothOverride: null,
+    faceMode: 'flat',
+    focusRuleKey: null,
+    _addMeshOverlays() {},
+    _applyFocusVisuals() {},
+  };
+  PolyViewer.prototype.setModel.call(mockViewer, meshData, ast1);
+  const emissiveIntensities = new Set(
+    mockViewer.modelGroup.children
+      .filter((c) => c.isMesh && c.material.emissiveIntensity > 0)
+      .map((c) => c.material.emissiveIntensity)
+  );
+  assert.ok(emissiveIntensities.size >= 4, 'PolyViewer must emit distinct emissive intensities per panel');
 });

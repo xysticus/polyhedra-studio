@@ -2048,12 +2048,31 @@ input[type="search"]:focus, select:focus {
   text-align: center;
   outline: none;
 }
-.ve-palette-card {
+.ve-palette-card,
+.ve-material-card {
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 6px 8px;
   margin-bottom: 6px;
   background: var(--panel);
+}
+.ve-material-fields {
+  padding: 4px 0 0;
+  gap: 3px;
+}
+.ve-rand-badge {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 6px;
+  border-radius: 5px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(56, 189, 248, 0.1);
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-family: ui-monospace, monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .ve-palette-head {
   display: flex;
@@ -2172,9 +2191,15 @@ input[type="search"]:focus, select:focus {
   color: #334155;
   border-color: #cbd5e1;
 }
-[data-theme="light"] .ve-palette-card {
+[data-theme="light"] .ve-palette-card,
+[data-theme="light"] .ve-material-card {
   background: #ffffff;
   border-color: #cbd5e1;
+}
+[data-theme="light"] .ve-rand-badge {
+  background: rgba(37, 99, 235, 0.1);
+  border-color: rgba(37, 99, 235, 0.35);
+  color: #1d4ed8;
 }
 [data-theme="light"] .ve-rand-btn.is-active {
   background: rgba(37, 99, 235, 0.14);

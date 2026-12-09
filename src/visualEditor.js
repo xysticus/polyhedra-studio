@@ -13,6 +13,7 @@ import {
 import { analyzeRuleActivity } from './polyEngine.js';
 import { listCustomSvgMotifs, registerCustomSvgMotif } from './engraveMotifs.js';
 import { isRandomExpr } from './rng.js';
+import { PBR_PROP_DEFS, MATERIAL_PRESETS, resolveMaterialProps } from './materials.js';
 import { t, tExtra, tFaceLabel, tFieldLabel, tFieldTip, tOpLabel, tOpTip } from './i18n.js';
 
 const FACE_NAMES = {
@@ -170,9 +171,10 @@ export class VisualEditor {
     this.leftContainer.innerHTML = '';
     this.rightContainer.innerHTML = '';
 
-    // Left panel: Global options + Palettes + Faces
+    // Left panel: Global options + Palettes + Custom PBR Materials + Faces
     this.leftContainer.appendChild(this._buildGlobalsBar());
     this.leftContainer.appendChild(this._buildPalettesSection());
+    this.leftContainer.appendChild(this._buildMaterialsSection());
     this.leftContainer.appendChild(this._buildFacesSection());
 
     // Right panel: Edges + Vertices
@@ -437,6 +439,183 @@ export class VisualEditor {
         this.program.seed = 42;
       }
       this.openKeys.add('sec:palettes');
+      this._emit(true);
+    });
+
+    footer.appendChild(addSelect);
+    body.appendChild(footer);
+    return details;
+  }
+
+  _buildMaterialsSection() {
+    const materials = this.program.materials || {};
+    const entries = Object.entries(materials);
+    const { details, body } = this._makeSection('sec:materials', '✨ Matières', `${entries.length}`, null);
+
+    const PRESET_CUSTOM_MATS = [
+      {
+        name: 'or_satine',
+        label: 'Or satiné',
+        props: { metalness: 0.94, roughness: 0.22, clearcoat: 0.25 },
+      },
+      {
+        name: 'cuivre_brosse',
+        label: 'Cuivre brossé',
+        props: { metalness: 0.92, roughness: 0.34 },
+      },
+      {
+        name: 'verre_lagon',
+        label: 'Verre lagon',
+        props: { metalness: 0, roughness: 0.08, transmission: 0.88, ior: 1.52 },
+      },
+      {
+        name: 'ceramique_laque',
+        label: 'Céramique laquée',
+        props: { metalness: 0, roughness: 0.14, clearcoat: 1.0, clearcoatRoughness: 0.06 },
+      },
+      {
+        name: 'lanterne_douce',
+        label: 'Lanterne douce (émissif)',
+        props: { metalness: 0, roughness: 0.35, emissive: 1.8 },
+      },
+    ];
+
+    for (const [matName, def] of entries) {
+      const card = document.createElement('div');
+      card.className = 've-material-card';
+
+      const head = document.createElement('div');
+      head.className = 've-palette-head';
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 've-palette-name';
+      nameEl.textContent = matName;
+
+      const actions = document.createElement('span');
+      actions.className = 've-op-actions';
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 've-icon-btn danger';
+      delBtn.textContent = '✕';
+      delBtn.title = `Supprimer la matière "${matName}"`;
+      delBtn.addEventListener('click', () => {
+        delete this.program.materials[matName];
+        this._emit(true);
+      });
+
+      actions.appendChild(delBtn);
+      head.append(nameEl, actions);
+
+      const fieldsWrap = document.createElement('div');
+      fieldsWrap.className = 've-fields ve-material-fields';
+      for (const propDef of PBR_PROP_DEFS) {
+        const row = document.createElement('div');
+        row.className = 've-field-row';
+
+        const lbl = document.createElement('label');
+        lbl.className = 've-field-label';
+        lbl.textContent = propDef.label;
+
+        const ctrl = document.createElement('div');
+        ctrl.className = 've-field-ctrl';
+
+        const curNum =
+          typeof def[propDef.key] === 'number' && Number.isFinite(def[propDef.key])
+            ? def[propDef.key]
+            : MATERIAL_PRESETS.default[propDef.key];
+
+        const range = document.createElement('input');
+        range.type = 'range';
+        range.className = 've-range-input';
+        range.min = String(propDef.min);
+        range.max = String(propDef.max);
+        range.step = String(propDef.step);
+        range.value = String(Math.max(propDef.min, Math.min(propDef.max, curNum)));
+
+        const numInput = document.createElement('input');
+        numInput.type = 'text';
+        numInput.className = 've-val-input';
+        numInput.inputMode = 'decimal';
+        numInput.value = fmtDisplay(curNum, propDef.step);
+
+        const commitVal = (num) => {
+          const hi = propDef.dslMax ?? propDef.max;
+          const clamped = Math.max(propDef.min, Math.min(hi, num));
+          const rounded = Math.round(clamped * 1000) / 1000;
+          def[propDef.key] = rounded;
+          range.value = String(Math.min(propDef.max, rounded));
+          numInput.value = fmtDisplay(rounded, propDef.step);
+          this._emit(false);
+        };
+
+        range.addEventListener('input', () => commitVal(Number(range.value)));
+        numInput.addEventListener('focus', () => numInput.select());
+        numInput.addEventListener('blur', () => {
+          const parsed = Number(numInput.value.trim().replace(',', '.'));
+          if (Number.isFinite(parsed)) commitVal(parsed);
+          else numInput.value = fmtDisplay(def[propDef.key] ?? curNum, propDef.step);
+        });
+        numInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            numInput.blur();
+          } else if (e.key === 'Escape') {
+            numInput.value = fmtDisplay(def[propDef.key] ?? curNum, propDef.step);
+            numInput.blur();
+          }
+        });
+
+        ctrl.append(range, numInput);
+        row.append(lbl, ctrl);
+        fieldsWrap.appendChild(row);
+      }
+
+      card.append(head, fieldsWrap);
+      body.appendChild(card);
+    }
+
+    const footer = document.createElement('div');
+    footer.className = 've-palette-footer';
+
+    const addSelect = document.createElement('select');
+    addSelect.className = 've-add-select';
+    const defOpt = document.createElement('option');
+    defOpt.value = '';
+    defOpt.textContent = '+ Ajouter une matière PBR…';
+    addSelect.appendChild(defOpt);
+
+    const customOpt = document.createElement('option');
+    customOpt.value = '__custom__';
+    customOpt.textContent = '✨ Nouvelle matière personnalisée…';
+    addSelect.appendChild(customOpt);
+
+    for (const p of PRESET_CUSTOM_MATS) {
+      const opt = document.createElement('option');
+      opt.value = p.name;
+      opt.textContent = `✨ Preset : ${p.label}`;
+      addSelect.appendChild(opt);
+    }
+
+    addSelect.addEventListener('change', () => {
+      const choice = addSelect.value;
+      addSelect.value = '';
+      if (!choice) return;
+      if (!this.program.materials) this.program.materials = {};
+      if (choice === '__custom__') {
+        const rawName = window.prompt(
+          'Nom de la matière (lettres, chiffres, _) :',
+          `mat${entries.length + 1}`
+        );
+        if (!rawName) return;
+        let clean = rawName.trim().replace(/[^a-zA-Z0-9_]/g, '_');
+        if (!clean || !/^[a-zA-Z_]/.test(clean)) clean = `m_${clean}`;
+        this.program.materials[clean] = { metalness: 0.2, roughness: 0.35 };
+      } else {
+        const preset = PRESET_CUSTOM_MATS.find((p) => p.name === choice);
+        if (preset) this.program.materials[preset.name] = { ...preset.props };
+      }
+      this.openKeys.add('sec:materials');
       this._emit(true);
     });
 
@@ -1074,13 +1253,43 @@ export class VisualEditor {
         }
       }
 
-      const mainFields = schema.fields.filter((f) => f.group !== 'transform');
+      const mainFields = schema.fields.filter((f) => f.group !== 'transform' && f.group !== 'pbr');
+      const pbrFields = schema.fields.filter((f) => f.group === 'pbr');
       const transformFields = schema.fields.filter((f) => f.group === 'transform');
 
       const fieldsWrap = document.createElement('div');
       fieldsWrap.className = 've-fields';
       for (const field of mainFields) {
         fieldsWrap.appendChild(this._buildFieldRow(op, field, ruleColor));
+      }
+
+      if (pbrFields.length > 0) {
+        const subKey = `${cardKey}:pbr`;
+        const hasActivePbr = pbrFields.some((f) => {
+          const v = op[f.key];
+          return v !== undefined && v !== null && v !== '';
+        });
+
+        const sub = document.createElement('details');
+        sub.className = 've-subpanel';
+        sub.open = this.openKeys.has(subKey) || hasActivePbr;
+        sub.addEventListener('toggle', () => {
+          if (sub.open) this.openKeys.add(subKey);
+          else this.openKeys.delete(subKey);
+        });
+
+        const subSum = document.createElement('summary');
+        subSum.className = 've-subpanel-header';
+        subSum.textContent = '🎛 Réglages PBR (surcharge / hasard)';
+        sub.appendChild(subSum);
+
+        const subBody = document.createElement('div');
+        subBody.className = 've-subpanel-body';
+        for (const field of pbrFields) {
+          subBody.appendChild(this._buildFieldRow(op, field, ruleColor));
+        }
+        sub.appendChild(subBody);
+        fieldsWrap.appendChild(sub);
       }
 
       if (transformFields.length > 0) {
@@ -1142,6 +1351,10 @@ export class VisualEditor {
               field.key === 'color'
                 ? ruleColor || field.default
                 : ownColor || ruleColor || field.default;
+          } else if (field.group === 'pbr' && targetObj.type === 'material') {
+            const baseName = typeof targetObj.value === 'string' ? targetObj.value : 'default';
+            const baseProps = resolveMaterialProps(baseName, this.program.materials);
+            targetObj[field.key] = baseProps[field.key] ?? field.default;
           } else {
             targetObj[field.key] = field.default;
           }
@@ -1331,43 +1544,103 @@ export class VisualEditor {
         ctrlWrap.append(input, hexInput, randBtn);
       }
     } else if (field.type === 'select') {
-      const sel = document.createElement('select');
-      sel.className = 've-select-input';
-      for (const optDef of field.options) {
-        const opt = document.createElement('option');
-        opt.value = optDef.value;
-        opt.textContent = optDef.label;
-        sel.appendChild(opt);
-      }
+      if (field.materialSelect === 'required' && isRandomExpr(val)) {
+        const exprBadge = document.createElement('span');
+        exprBadge.className = 've-rand-badge';
+        const vals = Array.isArray(val.values) ? val.values.join(', ') : '';
+        exprBadge.textContent = `pick(${vals})`;
+        exprBadge.title = 'Matière tirée aléatoirement par élément (éditer dans le code ou cliquer 🎲 pour revenir à une matière fixe)';
 
-      if (targetObj.type === 'engrave' && field.key === 'motif') {
-        const customNames = listCustomSvgMotifs();
-        if (customNames.length > 0) {
-          const grp = document.createElement('optgroup');
-          grp.label = 'SVG';
-          for (const name of customNames) {
-            const opt = document.createElement('option');
-            opt.value = `svg:${name}`;
-            opt.textContent = `SVG: ${name}`;
-            grp.appendChild(opt);
+        const randBtn = document.createElement('button');
+        randBtn.type = 'button';
+        randBtn.className = 've-rand-btn is-active';
+        randBtn.textContent = '🎲';
+        randBtn.title = 'Revenir à une matière fixe';
+        randBtn.addEventListener('click', () => {
+          targetObj[field.key] = (Array.isArray(val.values) && val.values[0]) || field.default || 'matte';
+          this._emit(true);
+        });
+
+        ctrlWrap.append(exprBadge, randBtn);
+      } else {
+        const sel = document.createElement('select');
+        sel.className = 've-select-input';
+        for (const optDef of field.options) {
+          const opt = document.createElement('option');
+          opt.value = optDef.value;
+          opt.textContent = optDef.label;
+          sel.appendChild(opt);
+        }
+
+        if (field.materialSelect) {
+          const customMatNames = Object.keys(this.program.materials || {});
+          if (customMatNames.length > 0) {
+            const grp = document.createElement('optgroup');
+            grp.label = '✨ Personnalisées';
+            for (const name of customMatNames) {
+              const opt = document.createElement('option');
+              opt.value = name;
+              opt.textContent = `✨ ${name}`;
+              grp.appendChild(opt);
+            }
+            sel.appendChild(grp);
           }
-          sel.appendChild(grp);
+          const curVal = val ?? field.default;
+          if (typeof curVal === 'string' && curVal && ![...sel.options].some((o) => o.value === curVal)) {
+            const fallbackOpt = document.createElement('option');
+            fallbackOpt.value = curVal;
+            fallbackOpt.textContent = curVal;
+            sel.appendChild(fallbackOpt);
+          }
         }
-        const curVal = val ?? field.default;
-        if (curVal && ![...sel.options].some((o) => o.value === curVal)) {
-          const fallbackOpt = document.createElement('option');
-          fallbackOpt.value = curVal;
-          fallbackOpt.textContent = curVal;
-          sel.appendChild(fallbackOpt);
+
+        if (targetObj.type === 'engrave' && field.key === 'motif') {
+          const customNames = listCustomSvgMotifs();
+          if (customNames.length > 0) {
+            const grp = document.createElement('optgroup');
+            grp.label = 'SVG';
+            for (const name of customNames) {
+              const opt = document.createElement('option');
+              opt.value = `svg:${name}`;
+              opt.textContent = `SVG: ${name}`;
+              grp.appendChild(opt);
+            }
+            sel.appendChild(grp);
+          }
+          const curVal = val ?? field.default;
+          if (curVal && ![...sel.options].some((o) => o.value === curVal)) {
+            const fallbackOpt = document.createElement('option');
+            fallbackOpt.value = curVal;
+            fallbackOpt.textContent = curVal;
+            sel.appendChild(fallbackOpt);
+          }
+        }
+
+        sel.value = val ?? field.default;
+        sel.addEventListener('change', () => {
+          targetObj[field.key] = sel.value;
+          this._emit(false);
+        });
+        ctrlWrap.appendChild(sel);
+
+        if (field.materialSelect === 'required') {
+          const randBtn = document.createElement('button');
+          randBtn.type = 'button';
+          randBtn.className = 've-rand-btn';
+          randBtn.textContent = '🎲';
+          randBtn.title = 'Piocher aléatoirement entre deux matières (pick)';
+          randBtn.addEventListener('click', () => {
+            const cur = typeof val === 'string' && val ? val : 'matte';
+            const alt = cur === 'emissive' ? 'glass' : cur === 'metal' ? 'matte' : 'metal';
+            targetObj[field.key] = { expr: 'pick', values: [cur, alt], scope: 'element' };
+            if (this.program.seed === null || this.program.seed === undefined) {
+              this.program.seed = 42;
+            }
+            this._emit(true);
+          });
+          ctrlWrap.appendChild(randBtn);
         }
       }
-
-      sel.value = val ?? field.default;
-      sel.addEventListener('change', () => {
-        targetObj[field.key] = sel.value;
-        this._emit(false);
-      });
-      ctrlWrap.appendChild(sel);
 
       if (targetObj.type === 'engrave' && field.key === 'motif') {
         const fileInput = document.createElement('input');

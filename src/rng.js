@@ -106,6 +106,13 @@ const PARAM_CLAMPS = {
   radius: [0.003, 0.5],
   major: [0.004, 0.3],
   minor: [0.002, 0.15],
+  metalness: [0, 1],
+  roughness: [0.01, 1],
+  clearcoat: [0, 1],
+  clearcoatRoughness: [0.01, 1],
+  transmission: [0, 1],
+  ior: [1.0, 2.5],
+  emissive: [0, 20],
 };
 
 /**

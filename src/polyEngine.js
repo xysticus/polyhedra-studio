@@ -7,6 +7,7 @@
 import { computePolygonCentroid, computePolygonNormal } from './mccooey.js';
 import { buildEngraveSolidsOnFace, tryCarveMotifIntoFaceCap } from './engraveMotifs.js';
 import { resolveOpParams } from './rng.js';
+import { encodeInlineMaterial } from './materials.js';
 
 function cross(a, b) {
   return [
@@ -452,7 +453,7 @@ export function buildPolyhedronMesh(basePoly, program) {
         continue;
       }
       if (op.type === 'material') {
-        currentMat = op.value;
+        currentMat = encodeInlineMaterial(op.value, op);
         continue;
       }
       if (op.type === 'engrave') {
@@ -1670,7 +1671,7 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
           continue;
         }
         if (op.type === 'material') {
-          currentMat = op.value;
+          currentMat = encodeInlineMaterial(op.value, op);
           continue;
         }
 
@@ -2372,7 +2373,7 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
           continue;
         }
         if (op.type === 'material') {
-          currentMat = op.value;
+          currentMat = encodeInlineMaterial(op.value, op);
           continue;
         }
 
