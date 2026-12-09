@@ -307,7 +307,7 @@ const visualEditor = new VisualEditor(visualEditorLeftEl, visualEditorRightEl, {
     if (!currentBasePoly || !currentProgram) return;
     if (target?.toggleSubView) {
       designSubViews.toggle(currentBasePoly, currentProgram, target);
-    } else if (target?.openSubView) {
+    } else if (target?.openSubView && designSubViews.windows.has(target.ruleKey)) {
       designSubViews.open(currentBasePoly, currentProgram, target);
     }
   },
