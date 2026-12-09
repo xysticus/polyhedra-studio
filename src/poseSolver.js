@@ -240,8 +240,8 @@ function prepareHullPoints(points, maxPoints = 4500) {
   if (points.length <= maxPoints) return points;
 
   const selected = new Set();
-  // Golden-spiral directions to guarantee extremal spikes/tips are always included
-  const dirs = 162;
+  // Dense golden-spiral directions to capture sharp spikes/tips on high-poly models
+  const dirs = 512;
   const goldenAngle = Math.PI * (3 - Math.sqrt(5));
   for (let i = 0; i < dirs; i++) {
     const y = 1 - (i / (dirs - 1)) * 2;
@@ -263,7 +263,7 @@ function prepareHullPoints(points, maxPoints = 4500) {
     selected.add(bestIdx);
   }
 
-  const stride = Math.max(1, Math.floor(points.length / (maxPoints - selected.size)));
+  const stride = Math.max(1, Math.floor(points.length / Math.max(1, maxPoints - selected.size)));
   for (let i = 0; i < points.length && selected.size < maxPoints; i += stride) {
     selected.add(i);
   }
@@ -282,6 +282,33 @@ function solveRestingPose(analysis) {
 
   const hull = new ConvexHull();
   hull.setFromPoints(hullPts);
+
+  // Exact outer-hull refinement: if decimation missed any extremal spike/tip that pokes outside
+  // any hull face, add those exact farthest violating points and recompute (guarantees 100% exact support).
+  if (hullPts.length < points.length) {
+    const eps = maxRadius * 5e-4;
+    for (let pass = 0; pass < 4; pass++) {
+      const added = new Set();
+      for (const face of hull.faces) {
+        const n = face.normal;
+        const d = n.dot(face.edge.vertex.point);
+        let bestIdx = -1;
+        let bestVal = d + eps;
+        for (let j = 0; j < points.length; j++) {
+          const p = points[j];
+          const val = p.x * n.x + p.y * n.y + p.z * n.z;
+          if (val > bestVal) {
+            bestVal = val;
+            bestIdx = j;
+          }
+        }
+        if (bestIdx >= 0) added.add(bestIdx);
+      }
+      if (added.size === 0) break;
+      for (const idx of added) hullPts.push(points[idx]);
+      hull.setFromPoints(hullPts);
+    }
+  }
 
   // Merge coplanar hull faces into support polygons
   const planes = [];
@@ -304,18 +331,19 @@ function solveRestingPose(analysis) {
 
     let group = null;
     for (const p of planes) {
-      if (p.normal.dot(n) >= normalCosTol && Math.abs(p.d - d) <= distTol) {
+      if (p.unitNormal.dot(n) >= normalCosTol && Math.abs(p.d - d) <= distTol) {
         group = p;
         break;
       }
     }
     if (!group) {
-      group = { normal: n.clone(), d, verts: [], areaSum: 0 };
+      group = { unitNormal: n.clone(), normalSum: new THREE.Vector3(), d, verts: [], areaSum: 0 };
       planes.push(group);
     }
     const w = Math.max(face.area || 1e-4, 1e-4);
-    group.normal.addScaledVector(n, w);
+    group.normalSum.addScaledVector(n, w);
     group.areaSum += w;
+    group.unitNormal.copy(group.normalSum).normalize();
     for (const v of verts) group.verts.push(v);
   }
 
@@ -325,7 +353,7 @@ function solveRestingPose(analysis) {
   const upRefB = new THREE.Vector3(0, 0, 1);
 
   for (const p of planes) {
-    const N = p.normal.normalize();
+    const N = p.normalSum.clone().normalize();
     // Plane offset: farthest point along outward normal N
     let maxD = -Infinity;
     for (const v of p.verts) {

@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseDSL } from '../src/dsl.js';
+import * as THREE from 'three';
+import { PRESETS, parseDSL } from '../src/dsl.js';
 import { buildPolyhedronMesh, computeDual, summarizePolyhedron } from '../src/polyEngine.js';
-import { computePose, computeGeometrySignature, buildPoseAccessory } from '../src/poseSolver.js';
+import { computePose, computeGeometrySignature, buildPoseAccessory, getPoseMatrix4 } from '../src/poseSolver.js';
 import { buildWatertightManifold } from '../src/manifoldBuilder.js';
 import { parseMcCooey } from '../src/mccooey.js';
 import { registerCustomSvgMotif, listCustomSvgMotifs } from '../src/engraveMotifs.js';
@@ -190,4 +191,34 @@ test('5.7 Custom SOCLE::color, diameter, and thickness apply to pedestal, stay w
     poseOptions: { withSocle: true, socle: pSocle.socle },
   });
   assert.equal(manifold.isManifold, true, 'Custom socle must fuse watertight in Manifold-3D');
+});
+
+test('5.8 Regression: high-poly spiked RhombicTriacontahedron rests on multiple ground contacts (not 1 tip)', () => {
+  const preset = PRESETS.find((p) => p.code.includes('RhombicTriacontahedron'));
+  assert.ok(preset, 'RhombicTriacontahedron preset must exist');
+  const prog = parseDSL(preset.code);
+  const mesh = buildPolyhedronMesh(loadPoly(prog.base), prog);
+  const pose = computePose(mesh, prog, 'resting');
+
+  const mat = getPoseMatrix4(pose, 0);
+  const touching = [];
+  const collect = (verts) => {
+    for (const v of verts) {
+      const p = new THREE.Vector3(v[0], v[1], v[2]).applyMatrix4(mat);
+      if (p.y < 0.005) touching.push(p);
+    }
+  };
+  for (const s of mesh.solids || []) collect(s.vertices);
+  for (const s of mesh.edgeSolids || []) collect(s.vertices);
+  for (const s of mesh.vertexSolids || []) collect(s.vertices);
+
+  assert.ok(touching.length >= 3, `Expected >= 3 ground contact vertices, got ${touching.length}`);
+  let maxSpread = 0;
+  for (let i = 0; i < touching.length; i++) {
+    for (let j = i + 1; j < touching.length; j++) {
+      const d = Math.hypot(touching[i].x - touching[j].x, touching[i].z - touching[j].z);
+      if (d > maxSpread) maxSpread = d;
+    }
+  }
+  assert.ok(maxSpread > pose.maxRadius * 0.5, `Ground footprint too narrow (${maxSpread.toFixed(3)}) — balancing on 1 tip`);
 });
