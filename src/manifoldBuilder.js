@@ -177,10 +177,12 @@ export async function buildWatertightManifold(
     if (isManifold && numTri > 0) {
       const comps = scaled.decompose();
       // Manifold.decompose() splits by topological boundary shell:
-      // positive-volume shells are solid bodies; negative-volume shells are internal cavities inside a hollow solid.
+      // positive-volume shells are solid bodies; negative-volume shells are internal cavities
+      // inside a hollow solid. Also ignore microscopic boolean slivers (< 0.01 mm³ / 1e-5 of total).
+      const minBodyVol = Math.max(1e-2, Math.abs(volumeMM3) * 1e-5);
       let positiveBodies = 0;
       for (const c of comps) {
-        if (c.volume() > 0) positiveBodies++;
+        if (c.volume() > minBodyVol) positiveBodies++;
         c.delete();
       }
       componentCount = positiveBodies;
