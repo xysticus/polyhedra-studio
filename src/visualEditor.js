@@ -2010,7 +2010,19 @@ export class VisualEditor {
     sel.addEventListener('change', () => {
       const type = sel.value;
       if (!type || !schemas[type]) return;
-      opsArray.push(schemas[type].defaults());
+      const newOp = schemas[type].defaults();
+      // State ops (color / material) apply to subsequent geometry ops: if none of that type exists yet,
+      // insert before the first geometry op so adding Color or Material via UI takes effect immediately.
+      if ((type === 'material' || type === 'color') && !opsArray.some((o) => o.type === type)) {
+        const firstGeomIdx = opsArray.findIndex((o) => o.type !== 'color' && o.type !== 'material');
+        if (firstGeomIdx >= 0) {
+          opsArray.splice(firstGeomIdx, 0, newOp);
+        } else {
+          opsArray.push(newOp);
+        }
+      } else {
+        opsArray.push(newOp);
+      }
       this._emit(true);
     });
 

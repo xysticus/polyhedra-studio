@@ -524,6 +524,7 @@ export function buildPolyhedronMesh(basePoly, program) {
     const solidStartIdx = solids.length;
     let currentRing = [...origFace];
     let closed = false;
+    let explicitlyOpened = false;
     let hasDetachedSolid = false;
     let hasSurfaceOp = false;
     let currentColor = defaultColor;
@@ -823,6 +824,7 @@ export function buildPolyhedronMesh(basePoly, program) {
         hasSurfaceOp = true;
       } else if (op.type === 'open' || op.type === 'delete') {
         closed = true;
+        explicitlyOpened = true;
         isOpen = true;
       }
     }
@@ -835,6 +837,33 @@ export function buildPolyhedronMesh(basePoly, program) {
         material: `${currentMat}_cap`,
         color: currentColor,
       });
+    }
+
+    // If the polyhedron shell is open (e.g. another face rule uses hide() or frame() only)
+    // and this face built chained surface geometry (e.g. extrude -> hollow) without open(),
+    // close its base with reversed origFace and promote it to a watertight closed solid.
+    if (shellWillBeOpen && hasSurfaceOp && !explicitlyOpened && outFaces.length > faceStartIdx) {
+      const faceSlice = outFaces.splice(faceStartIdx);
+      faceSlice.push({
+        indices: [...origFace].reverse(),
+        material: `${currentMat}_base`,
+        color: currentColor,
+      });
+      const vertMap = new Map();
+      const solidVerts = [];
+      const solidFaces = faceSlice.map((f) => ({
+        ...f,
+        indices: f.indices.map((vi) => {
+          let ni = vertMap.get(vi);
+          if (ni === undefined) {
+            ni = solidVerts.length;
+            vertMap.set(vi, ni);
+            solidVerts.push([...vertices[vi]]);
+          }
+          return ni;
+        }),
+      }));
+      solids.push({ vertices: solidVerts, faces: solidFaces, ruleKey: faceRuleKey });
     }
 
     for (let k = faceStartIdx; k < outFaces.length; k++) {

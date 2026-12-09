@@ -257,3 +257,28 @@ test('5.9 Regression: mixing outset!=0 extrude with outset=0 extrudes auto-close
   assert.equal(check.printable, true, `Expected printable, got: ${check.reason}`);
   assert.equal(check.componentCount, 1);
 });
+
+test('5.10 Chained extrude -> hollow on open shell auto-closes base into watertight printable solid', async () => {
+  const prog = parseDSL(`
+    POLYHEDRA::base = SmallDodecicosidodecahedron
+    face(5) {
+      color(#38bdf8)
+      frame(thickness: 0.12, ratio: 0.32)
+    }
+    face(3) {
+      color(#f59e0b)
+      extrude(height: 0.12, scale: 1)
+      hollow(ratio: 0.29, depth: 0.04, scale: 0.85)
+    }
+    face(10) { hide() }
+    edges { tube(radius: 0.016, segments: 10, color: #64748b) }
+  `);
+  const mesh = buildPolyhedronMesh(loadPoly('SmallDodecicosidodecahedron'), prog);
+  assert.equal(mesh.faces.length, 0, 'Chained extrude->hollow on open shell should promote to closed solids');
+  assert.equal(mesh.solids.length, 32, '12 frames + 20 extruded-hollowed triangles');
+
+  const check = await analyzePrintability(mesh, prog, { diameterMM: 80 });
+  assert.equal(check.watertight, true, `Expected watertight, got: ${check.reason}`);
+  assert.equal(check.connected, true, `Expected 1 connected component, got ${check.componentCount}`);
+  assert.equal(check.printable, true, `Expected printable, got: ${check.reason}`);
+});
