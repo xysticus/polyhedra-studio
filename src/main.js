@@ -463,6 +463,34 @@ let printabilityTimer = null;
 let printabilitySeq = 0;
 let lastPrintabilityKey = '';
 let lastPrintabilityResult = null;
+let isSliderDragging = false;
+let pendingPrintabilityAfterDrag = false;
+
+window.addEventListener(
+  'pointerdown',
+  (e) => {
+    const target = e.target;
+    if (
+      target instanceof HTMLElement &&
+      (target.matches('input[type="range"]') || target.closest('.subview-canvas'))
+    ) {
+      isSliderDragging = true;
+      clearTimeout(printabilityTimer);
+    }
+  },
+  true
+);
+
+const endSliderDrag = () => {
+  if (!isSliderDragging) return;
+  isSliderDragging = false;
+  if (pendingPrintabilityAfterDrag) {
+    pendingPrintabilityAfterDrag = false;
+    schedulePrintabilityCheck({ delayMs: 250 });
+  }
+};
+window.addEventListener('pointerup', endSliderDrag, true);
+window.addEventListener('pointercancel', endSliderDrag, true);
 
 function renderPrintabilityBadge(state) {
   if (!printabilityBadge) return;
@@ -496,6 +524,11 @@ function renderPrintabilityBadge(state) {
 
 function schedulePrintabilityCheck({ delayMs = 600, force = false } = {}) {
   if (!printabilityBadge || !currentMeshData || !currentProgram) return;
+  if (isSliderDragging && !force) {
+    pendingPrintabilityAfterDrag = true;
+    clearTimeout(printabilityTimer);
+    return;
+  }
   const poseOpts = getPoseOptions();
   const poseActive = !poseStale && activePoseData ? poseMode : 'free';
   const key = [

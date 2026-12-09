@@ -9,6 +9,7 @@ import {
   analyzePrintability as analyzeDirect,
   buildWatertightManifold as buildDirect,
 } from './manifoldBuilder.js';
+import { triangulateFaces } from './polyEngine.js';
 
 let workerInstance = null;
 let workerFailed = false;
@@ -37,6 +38,7 @@ function getWorker() {
       else entry.reject(new Error(error || 'Erreur Manifold Worker'));
     });
     w.addEventListener('error', (err) => {
+      console.warn('[ManifoldWorker] error:', err?.message || err);
       workerFailed = true;
       workerInstance = null;
       for (const [, entry] of pending) {
@@ -46,21 +48,59 @@ function getWorker() {
     });
     workerInstance = w;
     return w;
-  } catch {
+  } catch (err) {
+    console.warn('[ManifoldWorker] init failed:', err?.message || err);
     workerFailed = true;
     return null;
   }
 }
 
-function packMeshForWorker(meshData) {
+function packSolid(vertices, faces, booleanOp, transfers) {
+  if (!vertices || !faces || faces.length === 0) return null;
+  const tris = triangulateFaces(vertices, faces);
+  if (tris.length === 0) return null;
+  const vertProperties = new Float32Array(vertices.length * 3);
+  for (let i = 0; i < vertices.length; i++) {
+    const v = vertices[i];
+    vertProperties[i * 3] = v[0];
+    vertProperties[i * 3 + 1] = v[1];
+    vertProperties[i * 3 + 2] = v[2];
+  }
+  const triVerts = new Uint32Array(tris.length * 3);
+  for (let i = 0; i < tris.length; i++) {
+    triVerts[i * 3] = tris[i].a;
+    triVerts[i * 3 + 1] = tris[i].b;
+    triVerts[i * 3 + 2] = tris[i].c;
+  }
+  transfers.push(vertProperties.buffer, triVerts.buffer);
+  return booleanOp ? { vertProperties, triVerts, booleanOp } : { vertProperties, triVerts };
+}
+
+function packMeshForWorker(meshData, program, transfers) {
   if (!meshData) return null;
+  const packedBody =
+    !program?.hideBody && meshData.faces?.length > 0
+      ? packSolid(meshData.vertices, meshData.faces, null, transfers)
+      : null;
+
+  const packList = (list, hidden) => {
+    if (hidden || !list || list.length === 0) return [];
+    const out = [];
+    for (const s of list) {
+      const p = packSolid(s.vertices, s.faces, s.booleanOp || null, transfers);
+      if (p) out.push(p);
+    }
+    return out;
+  };
+
   return {
-    vertices: meshData.vertices,
-    faces: meshData.faces,
+    vertices: [],
+    faces: [],
+    packedBody,
     isOpen: Boolean(meshData.isOpen),
-    solids: meshData.solids,
-    edgeSolids: meshData.edgeSolids,
-    vertexSolids: meshData.vertexSolids,
+    solids: packList(meshData.solids, program?.hideBody),
+    edgeSolids: packList(meshData.edgeSolids, program?.hideEdges),
+    vertexSolids: packList(meshData.vertexSolids, program?.hideVertices),
   };
 }
 
@@ -96,15 +136,20 @@ function rpcWorker(type, meshData, program, options) {
   const w = getWorker();
   if (!w) return null;
   const id = nextReqId++;
+  const transfers = [];
+  const packedMesh = packMeshForWorker(meshData, program, transfers);
   return new Promise((resolve, reject) => {
     pending.set(id, { resolve, reject });
-    w.postMessage({
-      id,
-      type,
-      meshData: packMeshForWorker(meshData),
-      program: packProgramForWorker(program),
-      options: packOptionsForWorker(options),
-    });
+    w.postMessage(
+      {
+        id,
+        type,
+        meshData: packedMesh,
+        program: packProgramForWorker(program),
+        options: packOptionsForWorker(options),
+      },
+      transfers
+    );
   });
 }
 
@@ -122,6 +167,18 @@ export async function buildWatertightManifoldAsync(meshData, program, options = 
  * never queue up stale WASM jobs. Returns `null` if superseded by a newer request.
  */
 export function analyzePrintabilityAsync(meshData, program, options = {}) {
+  // Never block the browser main thread with synchronous WASM CSG if the Worker failed
+  if (typeof window !== 'undefined' && !canUseWorker()) {
+    return Promise.resolve({
+      watertight: false,
+      connected: false,
+      printable: false,
+      componentCount: 0,
+      volumeMM3: 0,
+      numTri: 0,
+      reason: 'Manifold Worker indisponible (calcul hors thread désactivé).',
+    });
+  }
   if (!canUseWorker()) {
     return analyzeDirect(meshData, program, options);
   }

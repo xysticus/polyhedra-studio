@@ -28,7 +28,7 @@ export async function getManifoldModule() {
 export async function buildWatertightManifold(
   meshData,
   program,
-  { diameterMM = 80, poseData = null, poseOptions = null } = {}
+  { diameterMM = 80, poseData = null, poseOptions = null, skipMesh = false } = {}
 ) {
   const wasm = await getManifoldModule();
   const { Manifold, Mesh } = wasm;
@@ -37,30 +37,39 @@ export async function buildWatertightManifold(
 
   try {
     // 1. Main polyhedron body (only if closed and not hidden)
-    if (!program.hideBody && !meshData.isOpen && meshData.faces.length > 0) {
-      const tris = triangulateFaces(meshData.vertices, meshData.faces);
-      const vertProperties = new Float32Array(meshData.vertices.length * 3);
-      for (let i = 0; i < meshData.vertices.length; i++) {
-        vertProperties[i * 3] = meshData.vertices[i][0];
-        vertProperties[i * 3 + 1] = meshData.vertices[i][1];
-        vertProperties[i * 3 + 2] = meshData.vertices[i][2];
-      }
-      const triVerts = new Uint32Array(tris.length * 3);
-      for (let i = 0; i < tris.length; i++) {
-        triVerts[i * 3] = tris[i].a;
-        triVerts[i * 3 + 1] = tris[i].b;
-        triVerts[i * 3 + 2] = tris[i].c;
-      }
+    if (!program.hideBody && !meshData.isOpen) {
+      if (meshData.packedBody) {
+        const bodyManifold = solidToManifold(Manifold, Mesh, meshData.packedBody);
+        if (bodyManifold) {
+          parts.push(bodyManifold);
+        } else {
+          throw new Error("Le corps du polyèdre n'est pas fermé/manifold.");
+        }
+      } else if (meshData.faces && meshData.faces.length > 0) {
+        const tris = triangulateFaces(meshData.vertices, meshData.faces);
+        const vertProperties = new Float32Array(meshData.vertices.length * 3);
+        for (let i = 0; i < meshData.vertices.length; i++) {
+          vertProperties[i * 3] = meshData.vertices[i][0];
+          vertProperties[i * 3 + 1] = meshData.vertices[i][1];
+          vertProperties[i * 3 + 2] = meshData.vertices[i][2];
+        }
+        const triVerts = new Uint32Array(tris.length * 3);
+        for (let i = 0; i < tris.length; i++) {
+          triVerts[i * 3] = tris[i].a;
+          triVerts[i * 3 + 1] = tris[i].b;
+          triVerts[i * 3 + 2] = tris[i].c;
+        }
 
-      const mMesh = new Mesh({ numProp: 3, vertProperties, triVerts });
-      mMesh.merge();
-      const bodyManifold = new Manifold(mMesh);
-      const st = bodyManifold.status();
-      if ((st === 'NoError' || st === 0) && bodyManifold.numTri() > 0) {
-        parts.push(bodyManifold);
-      } else {
-        bodyManifold.delete();
-        throw new Error(`Le corps du polyèdre n'est pas fermé/manifold (${st}).`);
+        const mMesh = new Mesh({ numProp: 3, vertProperties, triVerts });
+        mMesh.merge();
+        const bodyManifold = new Manifold(mMesh);
+        const st = bodyManifold.status();
+        if ((st === 'NoError' || st === 0) && bodyManifold.numTri() > 0) {
+          parts.push(bodyManifold);
+        } else {
+          bodyManifold.delete();
+          throw new Error(`Le corps du polyèdre n'est pas fermé/manifold (${st}).`);
+        }
       }
     }
 
@@ -159,7 +168,7 @@ export async function buildWatertightManifold(
     const scaled = combined.scale([scaleFactor, scaleFactor, scaleFactor]);
     combined.delete();
 
-    const outMesh = scaled.getMesh();
+    const outMesh = skipMesh ? null : scaled.getMesh();
     const volumeMM3 = scaled.volume();
     const numTri = scaled.numTri();
     const scaledStatus = scaled.status();
@@ -179,9 +188,9 @@ export async function buildWatertightManifold(
     scaled.delete();
 
     return {
-      vertProperties: outMesh.vertProperties,
-      triVerts: outMesh.triVerts,
-      numProp: outMesh.numProp,
+      vertProperties: outMesh ? outMesh.vertProperties : null,
+      triVerts: outMesh ? outMesh.triVerts : null,
+      numProp: outMesh ? outMesh.numProp : 3,
       volumeMM3,
       numTri,
       isManifold,
@@ -209,7 +218,11 @@ export async function analyzePrintability(
   program,
   { diameterMM = 80, poseData = null, poseOptions = null } = {}
 ) {
-  const hasOpenShell = Boolean(!program?.hideBody && meshData?.isOpen && meshData?.faces?.length > 0);
+  const hasOpenShell = Boolean(
+    !program?.hideBody &&
+      meshData?.isOpen &&
+      ((meshData?.faces?.length > 0) || Boolean(meshData?.packedBody))
+  );
   if (hasOpenShell) {
     return {
       watertight: false,
@@ -227,6 +240,7 @@ export async function analyzePrintability(
       diameterMM,
       poseData,
       poseOptions,
+      skipMesh: true,
     });
     const watertight = Boolean(res.isManifold && res.numTri > 0 && res.volumeMM3 > 0);
     const componentCount = res.componentCount || 0;
@@ -264,19 +278,28 @@ export async function analyzePrintability(
 }
 
 function solidToManifold(Manifold, Mesh, solid) {
-  if (!solid || !solid.faces || solid.faces.length === 0) return null;
-  const tris = triangulateFaces(solid.vertices, solid.faces);
-  const vertProperties = new Float32Array(solid.vertices.length * 3);
-  for (let i = 0; i < solid.vertices.length; i++) {
-    vertProperties[i * 3] = solid.vertices[i][0];
-    vertProperties[i * 3 + 1] = solid.vertices[i][1];
-    vertProperties[i * 3 + 2] = solid.vertices[i][2];
-  }
-  const triVerts = new Uint32Array(tris.length * 3);
-  for (let i = 0; i < tris.length; i++) {
-    triVerts[i * 3] = tris[i].a;
-    triVerts[i * 3 + 1] = tris[i].b;
-    triVerts[i * 3 + 2] = tris[i].c;
+  if (!solid) return null;
+  let vertProperties;
+  let triVerts;
+  if (solid.vertProperties && solid.triVerts) {
+    if (solid.triVerts.length === 0) return null;
+    vertProperties = solid.vertProperties;
+    triVerts = solid.triVerts;
+  } else {
+    if (!solid.faces || solid.faces.length === 0) return null;
+    const tris = triangulateFaces(solid.vertices, solid.faces);
+    vertProperties = new Float32Array(solid.vertices.length * 3);
+    for (let i = 0; i < solid.vertices.length; i++) {
+      vertProperties[i * 3] = solid.vertices[i][0];
+      vertProperties[i * 3 + 1] = solid.vertices[i][1];
+      vertProperties[i * 3 + 2] = solid.vertices[i][2];
+    }
+    triVerts = new Uint32Array(tris.length * 3);
+    for (let i = 0; i < tris.length; i++) {
+      triVerts[i * 3] = tris[i].a;
+      triVerts[i * 3 + 1] = tris[i].b;
+      triVerts[i * 3 + 2] = tris[i].c;
+    }
   }
   const mMesh = new Mesh({ numProp: 3, vertProperties, triVerts });
   mMesh.merge();
