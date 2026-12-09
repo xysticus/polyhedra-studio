@@ -163,7 +163,7 @@
         <h2>3. Règles de faces — <code>face(N) { … }</code></h2>
         <p>
           Sélectionne toutes les faces à <code>N</code> côtés (<code>face(3)</code>, <code>face(4)</code>, <code>face(5)</code>…) ou toutes les faces non couvertes par une règle spécifique via <code>face(*)</code>.
-          Les opérations s'enchaînent dans l'ordre du bloc. Ajouter <code>hide()</code> masque temporairement la règle entière, et passer <code>hidden: 1</code> sur une opération individuelle la désactive sans perdre ses paramètres.
+          Les opérations s'enchaînent dans l'ordre du bloc sur la <em>face active</em> (note : sur <code>extrude</code> et <code>pyramid</code>, utiliser <code>bevel</code>, <code>round</code>, <code>outset ≠ 0</code>, <code>anchor ≠ out</code>, <code>baseScale ≠ 1</code> ou <code>roll ≠ 0</code> génère un solide fermé indépendant qui ne déplace pas la face active). Ajouter <code>hide()</code> masque temporairement la règle entière, et passer <code>hidden: 1</code> sur une opération individuelle la désactive sans perdre ses paramètres.
         </p>
         <table>
           <thead><tr><th>Opération</th><th>Paramètres principaux</th><th>Effet</th></tr></thead>
