@@ -20,6 +20,7 @@ const savedSelect = document.getElementById('saved-select');
 const btnSave = document.getElementById('btn-save');
 const btnDeleteSave = document.getElementById('btn-delete-save');
 const btnToggleCode = document.getElementById('btn-toggle-code');
+const btnLoupeMode = document.getElementById('btn-loupe-mode');
 const codeToggleGroupEl = document.getElementById('code-toggle-group');
 const btnCloseCode = document.getElementById('btn-close-code');
 const codeDrawerEl = document.getElementById('code-drawer');
@@ -272,19 +273,54 @@ function updateDocTitle() {
   document.title = `${label} — Polyhedra Studio`;
 }
 
+let inspectMode = false;
 let lockedFocusRuleKey = null;
-let hoverFocusRuleKey = null;
 let viewportHoverRuleKey = null;
 
 function syncViewerFocus({ scrollDesigner = false } = {}) {
-  const effective = lockedFocusRuleKey || hoverFocusRuleKey || viewportHoverRuleKey;
+  const effective = lockedFocusRuleKey || (inspectMode ? viewportHoverRuleKey : null);
   viewer.setFocusRule(effective);
   visualEditor.setHighlightedRule(effective, { scroll: scrollDesigner });
 }
 
+function setInspectMode(enabled) {
+  inspectMode = Boolean(enabled);
+  viewer.setInspectMode(inspectMode);
+  if (btnLoupeMode) {
+    btnLoupeMode.classList.toggle('is-active', inspectMode);
+    btnLoupeMode.setAttribute('aria-pressed', String(inspectMode));
+  }
+  if (!inspectMode) {
+    lockedFocusRuleKey = null;
+    viewportHoverRuleKey = null;
+    visualEditor?.setLockedFocus(null);
+    syncViewerFocus();
+  }
+}
+
+btnLoupeMode?.addEventListener('click', () => {
+  setInspectMode(!inspectMode);
+});
+
 viewer.onMeshHover = (ruleKey) => {
+  if (!inspectMode) return;
   viewportHoverRuleKey = ruleKey;
-  syncViewerFocus({ scrollDesigner: Boolean(ruleKey) });
+  syncViewerFocus({ scrollDesigner: Boolean(ruleKey && !lockedFocusRuleKey) });
+};
+
+viewer.onMeshClick = (ruleKey) => {
+  if (!inspectMode) return;
+  if (lockedFocusRuleKey !== null) {
+    lockedFocusRuleKey = null;
+    visualEditor.setLockedFocus(null);
+    syncViewerFocus();
+    return;
+  }
+  if (ruleKey) {
+    lockedFocusRuleKey = ruleKey;
+    visualEditor.setLockedFocus(ruleKey);
+    syncViewerFocus({ scrollDesigner: true });
+  }
 };
 
 const designSubViews = new DesignSubViewManager(document.querySelector('.viewport-wrap'), {
@@ -365,12 +401,11 @@ const visualEditor = new VisualEditor(visualEditorLeftEl, visualEditorRightEl, {
       applyProgramToScene(updatedProgram, { syncVisual: structureChanged });
     });
   },
-  onRuleHover(ruleKey) {
-    hoverFocusRuleKey = ruleKey;
-    syncViewerFocus();
-  },
   onRuleFocus(ruleKey) {
     lockedFocusRuleKey = ruleKey;
+    if (ruleKey && !inspectMode) {
+      setInspectMode(true);
+    }
     syncViewerFocus();
   },
   onOpInteract(target) {
@@ -472,10 +507,16 @@ window.addEventListener(
     const target = e.target;
     if (
       target instanceof HTMLElement &&
-      (target.matches('input[type="range"]') || target.closest('.subview-canvas'))
+      (target.matches('input[type="range"]') ||
+        target.closest('.subview-canvas') ||
+        target.closest('#viewport'))
     ) {
       isSliderDragging = true;
-      clearTimeout(printabilityTimer);
+      if (printabilityTimer !== null) {
+        clearTimeout(printabilityTimer);
+        printabilityTimer = null;
+        pendingPrintabilityAfterDrag = true;
+      }
     }
   },
   true
@@ -522,7 +563,7 @@ function renderPrintabilityBadge(state) {
   printabilityBadge.title = `${state.reason || ''}\n(Cliquer pour relancer la vérification)`.trim();
 }
 
-function schedulePrintabilityCheck({ delayMs = 600, force = false } = {}) {
+function schedulePrintabilityCheck({ delayMs = 900, force = false } = {}) {
   if (!printabilityBadge || !currentMeshData || !currentProgram) return;
   if (isSliderDragging && !force) {
     pendingPrintabilityAfterDrag = true;
@@ -542,6 +583,7 @@ function schedulePrintabilityCheck({ delayMs = 600, force = false } = {}) {
     return;
   }
   clearTimeout(printabilityTimer);
+  printabilityTimer = null;
   const seq = ++printabilitySeq;
   renderPrintabilityBadge({ checking: true });
 
@@ -551,6 +593,7 @@ function schedulePrintabilityCheck({ delayMs = 600, force = false } = {}) {
   const diameterMM = progSnap.stl?.size ?? 80;
 
   printabilityTimer = setTimeout(async () => {
+    printabilityTimer = null;
     const result = await analyzePrintabilityAsync(meshSnap, progSnap, {
       diameterMM,
       poseData: poseSnap,

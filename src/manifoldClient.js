@@ -76,31 +76,56 @@ function packSolid(vertices, faces, booleanOp, transfers) {
   return booleanOp ? { vertProperties, triVerts, booleanOp } : { vertProperties, triVerts };
 }
 
-function packMeshForWorker(meshData, program, transfers) {
+function yieldToMain() {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+async function packMeshForWorkerAsync(meshData, program, transfers, isStale) {
   if (!meshData) return null;
+  const BUDGET_MS = 4;
+  let sliceStart = performance.now();
+  const maybeYield = async () => {
+    if (performance.now() - sliceStart >= BUDGET_MS) {
+      await yieldToMain();
+      sliceStart = performance.now();
+    }
+  };
+
   const packedBody =
     !program?.hideBody && meshData.faces?.length > 0
       ? packSolid(meshData.vertices, meshData.faces, null, transfers)
       : null;
+  if (isStale?.()) return null;
+  await maybeYield();
 
-  const packList = (list, hidden) => {
+  const packList = async (list, hidden) => {
     if (hidden || !list || list.length === 0) return [];
     const out = [];
-    for (const s of list) {
+    for (let i = 0; i < list.length; i++) {
+      if (isStale?.()) return null;
+      const s = list[i];
       const p = packSolid(s.vertices, s.faces, s.booleanOp || null, transfers);
       if (p) out.push(p);
+      if ((i & 3) === 3) await maybeYield();
     }
     return out;
   };
+
+  const solids = await packList(meshData.solids, program?.hideBody);
+  if (solids === null) return null;
+  const edgeSolids = await packList(meshData.edgeSolids, program?.hideEdges);
+  if (edgeSolids === null) return null;
+  const vertexSolids = await packList(meshData.vertexSolids, program?.hideVertices);
+  if (vertexSolids === null) return null;
 
   return {
     vertices: [],
     faces: [],
     packedBody,
     isOpen: Boolean(meshData.isOpen),
-    solids: packList(meshData.solids, program?.hideBody),
-    edgeSolids: packList(meshData.edgeSolids, program?.hideEdges),
-    vertexSolids: packList(meshData.vertexSolids, program?.hideVertices),
+    solids,
+    edgeSolids,
+    vertexSolids,
   };
 }
 
@@ -132,12 +157,13 @@ function packOptionsForWorker(options) {
   };
 }
 
-function rpcWorker(type, meshData, program, options) {
+async function rpcWorker(type, meshData, program, options, isStale = null) {
   const w = getWorker();
   if (!w) return null;
-  const id = nextReqId++;
   const transfers = [];
-  const packedMesh = packMeshForWorker(meshData, program, transfers);
+  const packedMesh = await packMeshForWorkerAsync(meshData, program, transfers, isStale);
+  if (!packedMesh || isStale?.()) return null;
+  const id = nextReqId++;
   return new Promise((resolve, reject) => {
     pending.set(id, { resolve, reject });
     w.postMessage(
@@ -157,9 +183,9 @@ function rpcWorker(type, meshData, program, options) {
  * Off-thread watertight Manifold-3D STL builder (zero-copy buffer transfer).
  */
 export async function buildWatertightManifoldAsync(meshData, program, options = {}) {
-  const p = rpcWorker('build', meshData, program, options);
-  if (!p) return buildDirect(meshData, program, options);
-  return p;
+  const res = await rpcWorker('build', meshData, program, options);
+  if (res === null) return buildDirect(meshData, program, options);
+  return res;
 }
 
 /**
@@ -200,9 +226,27 @@ async function drainAnalyzeQueue() {
   analyzeInFlight = true;
 
   try {
-    const p = rpcWorker('analyze', job.meshData, job.program, job.options);
-    const res = p ? await p : await analyzeDirect(job.meshData, job.program, job.options);
-    job.resolve(res);
+    const isStale = () => Boolean(queuedAnalyze);
+    const res = await rpcWorker('analyze', job.meshData, job.program, job.options, isStale);
+    if (res === null) {
+      if (isStale()) {
+        job.resolve(null);
+      } else if (typeof window !== 'undefined') {
+        job.resolve({
+          watertight: false,
+          connected: false,
+          printable: false,
+          componentCount: 0,
+          volumeMM3: 0,
+          numTri: 0,
+          reason: 'Manifold Worker indisponible.',
+        });
+      } else {
+        job.resolve(await analyzeDirect(job.meshData, job.program, job.options));
+      }
+    } else {
+      job.resolve(res);
+    }
   } catch (err) {
     job.resolve({
       watertight: false,

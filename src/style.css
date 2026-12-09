@@ -401,6 +401,42 @@ input[type="search"]:focus, select:focus {
   flex-wrap: wrap;
 }
 
+.toolbar-top-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.btn-loupe-view {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.84);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(51, 65, 85, 0.7);
+  color: #cbd5e1;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn-loupe-view:hover {
+  color: #f8fafc;
+  border-color: rgba(148, 163, 184, 0.7);
+}
+
+.btn-loupe-view.is-active {
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.22);
+  border-color: rgba(56, 189, 248, 0.65);
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.28);
+}
+
 .tool-group {
   display: flex;
   align-items: center;
@@ -476,6 +512,12 @@ input[type="search"]:focus, select:focus {
 }
 
 /* Focus & Sub-View buttons in rule headers */
+.ve-focus-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .ve-focus-btn.is-active {
   color: #38bdf8;
   background: rgba(56, 189, 248, 0.22);
@@ -1894,6 +1936,25 @@ input[type="search"]:focus, select:focus {
   background: #f1f5f9;
   color: #94a3b8;
   border-color: #cbd5e1;
+}
+
+[data-theme="light"] .btn-loupe-view {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: rgba(148, 163, 184, 0.65);
+  color: #334155;
+}
+
+[data-theme="light"] .btn-loupe-view:hover {
+  color: #0f172a;
+  border-color: #94a3b8;
+}
+
+[data-theme="light"] .btn-loupe-view.is-active,
+[data-theme="light"] .btn-loupe-view.is-active:hover {
+  background: rgba(37, 99, 235, 0.16);
+  color: #1d4ed8;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.28);
 }
 
 [data-theme="light"] .ve-focus-btn.is-active,

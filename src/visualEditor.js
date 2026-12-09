@@ -31,6 +31,7 @@ const DEFAULT_FACE_COLORS = ['#f59e0b', '#38bdf8', '#f472b6', '#22c55e', '#a78bf
 
 const EYE_OPEN_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`;
 const EYE_OFF_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>`;
+const LOUPE_SVG = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`;
 
 function faceLabel(sides, count) {
   return tFaceLabel(sides, count);
@@ -79,7 +80,9 @@ export class VisualEditor {
     this.lockedFocusKey = ruleKey || null;
     for (const root of [this.leftContainer, this.rightContainer]) {
       root.querySelectorAll('.ve-focus-btn').forEach((btn) => {
-        btn.classList.toggle('is-active', btn.dataset.ruleKey === this.lockedFocusKey);
+        const isLocked = btn.dataset.ruleKey === this.lockedFocusKey;
+        btn.classList.toggle('is-active', isLocked);
+        btn.setAttribute('aria-pressed', String(isLocked));
       });
     }
   }
@@ -109,19 +112,7 @@ export class VisualEditor {
     }
   }
 
-  _attachRuleHeaderFocus(header, actions, ruleKey, targetMeta) {
-    header.addEventListener('mouseenter', () => {
-      clearTimeout(this._hoverTimer);
-      this._hoverTimer = setTimeout(() => {
-        this.onRuleHover?.(ruleKey);
-      }, 160);
-    });
-    header.addEventListener('mouseleave', () => {
-      clearTimeout(this._hoverTimer);
-      this._hoverTimer = null;
-      this.onRuleHover?.(null);
-    });
-
+  _attachRuleHeaderFocus(_header, actions, ruleKey, targetMeta) {
     const isSubOpen = this.openSubViewKeys.has(ruleKey);
     const subBtn = document.createElement('button');
     subBtn.type = 'button';
@@ -135,12 +126,14 @@ export class VisualEditor {
       this.onOpInteract?.({ ...targetMeta, opIdx: 0, toggleSubView: true, pin: true });
     });
 
+    const isLocked = this.lockedFocusKey === ruleKey;
     const focusBtn = document.createElement('button');
     focusBtn.type = 'button';
-    focusBtn.className = `ve-icon-btn ve-focus-btn${this.lockedFocusKey === ruleKey ? ' is-active' : ''}`;
+    focusBtn.className = `ve-icon-btn ve-focus-btn${isLocked ? ' is-active' : ''}`;
     focusBtn.dataset.ruleKey = ruleKey;
+    focusBtn.setAttribute('aria-pressed', String(isLocked));
     focusBtn.title = t('focusRuleTitle');
-    focusBtn.textContent = '◎';
+    focusBtn.innerHTML = LOUPE_SVG;
     focusBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       const next = this.lockedFocusKey === ruleKey ? null : ruleKey;

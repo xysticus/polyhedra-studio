@@ -141,12 +141,16 @@
       <section>
         <h2>4. Sculpter dans le concepteur &amp; fenêtres de réglage 3D</h2>
         <ul>
-          <li><strong>Surlignage bidirectionnel</strong> : s'attarder <code>160 ms</code> sur l'en-tête d'une règle met la pièce correspondante en exergue dans la vue 3D ; inversement, s'attarder sur une pièce dans la vue 3D met en évidence sa carte dans le concepteur.</li>
-          <li><strong>Bouton <code>◎</code> (Focus)</strong> : verrouille l'isolation d'une règle dans la vue 3D pendant tes réglages.</li>
+          <li><strong>Mode Loupe (mise en évidence bidirectionnelle)</strong> :
+            <ul>
+              <li><strong>Dans le concepteur</strong> : clique sur le bouton <strong>loupe</strong> d'une règle pour verrouiller sa mise en évidence dans la vue 3D (le survol de l'en-tête ne déclenche plus rien) ; cela allume automatiquement le mode loupe de la vue 3D.</li>
+              <li><strong>Dans la vue 3D</strong> : active le bouton <strong>loupe</strong> (en haut à droite) pour mettre en évidence au survol l'élément pointé sur le modèle (et sa carte dans le concepteur), sans effet hors du modèle. Un <strong>clic-glisser</strong> continue de faire tourner la vue normalement ; un <strong>clic simple</strong> verrouille la pièce, et un nouveau clic déverrouille.</li>
+            </ul>
+          </li>
           <li><strong>Bouton œil</strong> : masque temporairement une section, une règle ou une opération (sans supprimer ses paramètres).</li>
           <li><strong>Règles inactives</strong> : lorsque tu changes de polyèdre de base, les règles inutilisées sur la nouvelle base restent conservées en grisé/replié (badge <code>inactif</code>) et se réactivent dès que tu reviens sur un polyèdre compatible.</li>
-          <li><strong>Hasard à graine &amp; Palettes (<code>🎲</code>)</strong> : définis une graine globale (<code>POLYHEDRA::seed</code>) et des palettes de couleurs réutilisables dans la section <strong>🎨 Palettes</strong>. Le bouton <code>🎲</code> à côté de chaque slider bascule en intervalle <code>min … max</code> (<code>Par élément</code> ou <code>Global</code>), et celui des couleurs permet de piocher dans tes palettes nommées.</li>
-          <li><strong>Fenêtres de réglage isolées (<code>◫</code>)</strong> : clique sur <code>◫</code> ou sur une opération pour ouvrir une fenêtre flottante déplaçable affichant 1 élément isolé à grande échelle avec ses <strong>poignées 3D manipulables à la souris</strong> (<code>Shift</code> = cran, double-clic = valeur par défaut) et les sliders des paramètres complémentaires juste en dessous. Tu peux ouvrir <strong>plusieurs fenêtres en même temps</strong>.</li>
+          <li><strong>Hasard à graine, Palettes &amp; Matières PBR (<code>🎲</code>)</strong> : définis une graine globale (<code>POLYHEDRA::seed</code>), des palettes de couleurs réutilisables dans <strong>🎨 Palettes</strong> et des matières physiques nommées (<code>MATERIAL::*</code>) dans <strong>✨ Matières</strong>. Le bouton <code>🎲</code> à côté de chaque slider (y compris les surcharges PBR de <code>material(...)</code>) bascule en intervalle <code>min … max</code> (<code>Par élément</code> ou <code>Global</code>), et celui des couleurs permet de piocher dans tes palettes nommées.</li>
+          <li><strong>Fenêtres de réglage isolées (<code>◫</code>)</strong> : clique sur <code>◫</code> (le bouton reste allumé tant que la fenêtre est ouverte) pour afficher 1 élément isolé à grande échelle avec ses <strong>poignées 3D manipulables à la souris</strong> (<code>Shift</code> = cran, double-clic = valeur par défaut), des <strong>onglets d'opérations</strong> si la règle en contient plusieurs, et les sliders complémentaires en dessous. Tu peux ouvrir <strong>plusieurs fenêtres en même temps</strong>.</li>
         </ul>
       </section>
 

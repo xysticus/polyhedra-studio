@@ -76,12 +76,15 @@ export class PolyViewer {
     this.focusRuleKey = null;
     this.theme = 'dark';
     this.showAxes = false;
+    this.inspectMode = false;
     this.onMeshHover = null;
+    this.onMeshClick = null;
     this._raycaster = new THREE.Raycaster();
     this._pointer = new THREE.Vector2();
     this._hoverTimer = null;
     this._lastHoverKey = null;
     this._isPointerDown = false;
+    this._downPos = null;
     this.wireframeOverlay = false;
     this.verticesOverlay = false;
     this.faceMode = 'flat'; // 'flat' | 'smooth' | 'none'
@@ -91,19 +94,39 @@ export class PolyViewer {
     window.addEventListener('resize', this._onResize);
 
     const dom = this.renderer.domElement;
-    dom.addEventListener('pointerdown', () => {
+    dom.addEventListener('pointerdown', (e) => {
       this._isPointerDown = true;
-      this._clearMeshHover();
+      this._downPos = e.button === 0 ? { x: e.clientX, y: e.clientY } : null;
+      if (e.button !== 0) {
+        this._clearMeshHover();
+      }
+    });
+    dom.addEventListener('pointerup', (e) => {
+      const start = this._downPos;
+      this._downPos = null;
+      this._isPointerDown = false;
+      if (!this.inspectMode || !start || e.button !== 0) return;
+      const dist = Math.hypot(e.clientX - start.x, e.clientY - start.y);
+      if (dist >= 5) return; // Dragged to orbit camera — not a click
+      const rect = dom.getBoundingClientRect();
+      this._pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      this._pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      const hitKey = this._raycastRuleKey();
+      this.onMeshClick?.(hitKey);
     });
     window.addEventListener('pointerup', () => {
       this._isPointerDown = false;
+      this._downPos = null;
     });
     dom.addEventListener('pointerleave', () => {
       this._clearMeshHover();
     });
     dom.addEventListener('pointermove', (e) => {
+      if (!this.inspectMode) return;
       if (this._isPointerDown || e.buttons !== 0) {
-        this._clearMeshHover();
+        if (!this._downPos || Math.hypot(e.clientX - this._downPos.x, e.clientY - this._downPos.y) >= 5) {
+          this._clearMeshHover();
+        }
         return;
       }
       const rect = dom.getBoundingClientRect();
@@ -113,7 +136,7 @@ export class PolyViewer {
       clearTimeout(this._hoverTimer);
       this._hoverTimer = setTimeout(() => {
         this._pickMeshUnderPointer();
-      }, 160);
+      }, 60);
     });
 
     this._initAxesGizmo();
@@ -175,6 +198,13 @@ export class PolyViewer {
     this._syncRenderOverlays();
   }
 
+  setInspectMode(enabled) {
+    this.inspectMode = Boolean(enabled);
+    if (!this.inspectMode) {
+      this._clearMeshHover();
+    }
+  }
+
   _clearMeshHover() {
     clearTimeout(this._hoverTimer);
     this._hoverTimer = null;
@@ -184,19 +214,22 @@ export class PolyViewer {
     }
   }
 
-  _pickMeshUnderPointer() {
-    if (!this.onMeshHover) return;
+  _raycastRuleKey() {
     const targets = [];
     this.modelGroup.traverse((obj) => {
       if (obj.isMesh && !obj.userData?.isWireOverlay && !obj.userData?.isVertexOverlay && obj.userData?.ruleKey) {
         targets.push(obj);
       }
     });
-    if (targets.length === 0) return;
-
+    if (targets.length === 0) return null;
     this._raycaster.setFromCamera(this._pointer, this.camera);
     const hits = this._raycaster.intersectObjects(targets, false);
-    const hitKey = hits.length > 0 ? hits[0].object.userData.ruleKey : null;
+    return hits.length > 0 ? hits[0].object.userData.ruleKey : null;
+  }
+
+  _pickMeshUnderPointer() {
+    if (!this.inspectMode || !this.onMeshHover) return;
+    const hitKey = this._raycastRuleKey();
     if (hitKey !== this._lastHoverKey) {
       this._lastHoverKey = hitKey;
       this.onMeshHover(hitKey);

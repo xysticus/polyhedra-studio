@@ -916,6 +916,13 @@ const FIELD_TIPS_I18N = {
     innerMaterial: 'Finition PBR spécifique pour les tranches / parois intérieures du cadre ou du creusement (ex. metal pour des tranches cuivre).',
     sideColor: 'Couleur spécifique pour la tranche extérieure du cadre.',
     sideMaterial: 'Finition PBR spécifique pour la tranche extérieure du cadre (ex. metal pour un cerclage cuivre sur un cadre en verre).',
+    metalness: 'Caractère métallique PBR (0 = diélectrique/plastique, 1 = métal pur).',
+    roughness: 'Rugosité de surface PBR (0.01 = miroir poli, 1 = parfaitement mat).',
+    clearcoat: 'Intensité du vernis transparent de surface (laque, céramique).',
+    clearcoatRoughness: 'Rugosité de la couche de vernis transparent.',
+    transmission: 'Transparence réfractive PBR (0 = opaque, 1 = verre/cristal).',
+    ior: 'Indice de réfraction optique (1.46 plastique, 1.52 verre, 2.4 diamant).',
+    emissive: 'Intensité lumineuse auto-émissive (0 = éteint, > 0 = néon/lanterne, supporte rand()).',
   },
   en: {
     thickness: 'Frame thickness along the face outward normal.',
@@ -962,6 +969,13 @@ const FIELD_TIPS_I18N = {
     innerMaterial: 'Dedicated PBR surface finish for inner hole/recess walls (e.g. metal for copper edges on a glass frame).',
     sideColor: 'Dedicated color for the outer rim / edge of the frame.',
     sideMaterial: 'Dedicated PBR surface finish for the outer rim / edge of the frame (e.g. metal for a copper trim on a glass frame).',
+    metalness: 'PBR metalness factor (0 = dielectric/plastic, 1 = pure metal).',
+    roughness: 'PBR surface roughness (0.01 = mirror polish, 1 = fully matte).',
+    clearcoat: 'Clearcoat lacquer intensity on top of the base layer (ceramic, car paint).',
+    clearcoatRoughness: 'Roughness of the transparent clearcoat layer.',
+    transmission: 'PBR optical transmission (0 = opaque, 1 = clear glass/crystal).',
+    ior: 'Index of refraction (1.46 plastic, 1.52 glass, 2.4 diamond).',
+    emissive: 'Self-emissive glow intensity (0 = off, > 0 = neon/lantern, supports rand()).',
   },
 };
 
