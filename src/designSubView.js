@@ -290,6 +290,7 @@ export class DesignSubView {
           <button type="button" class="ve-icon-btn subview-close" title="${t('subviewCloseTitle')}">✕</button>
         </span>
       </div>
+      <div class="subview-op-tabs hidden"></div>
       <div class="subview-canvas-wrap">
         <div class="subview-tooltip hidden"></div>
         <div class="subview-hint">${t('subviewHintGizmos')}</div>
@@ -300,6 +301,7 @@ export class DesignSubView {
 
     this.headerEl = this.root.querySelector('.subview-header');
     this.titleEl = this.root.querySelector('.subview-title');
+    this.opTabsEl = this.root.querySelector('.subview-op-tabs');
     this.canvasWrap = this.root.querySelector('.subview-canvas-wrap');
     this.tooltipEl = this.root.querySelector('.subview-tooltip');
     this.hintEl = this.root.querySelector('.subview-hint');
@@ -493,23 +495,71 @@ export class DesignSubView {
     this.onClose?.(this);
   }
 
-  _getActiveOp() {
+  _getActiveRule() {
     if (!this.program || !this.target) return null;
-    let rule = null;
     if (this.target.kind === 'face') {
-      rule = (this.program.faceRules || []).find((r) => r.sides === this.target.sides);
-    } else if (this.target.kind === 'edge') {
-      rule = (this.program.edgeRules || [])[this.target.ruleIdx];
-    } else if (this.target.kind === 'vertex') {
-      rule = (this.program.vertexRules || [])[this.target.ruleIdx];
+      return (this.program.faceRules || []).find((r) => r.sides === this.target.sides) || null;
     }
-    if (!rule || !rule.ops?.length) return null;
+    if (this.target.kind === 'edge') {
+      return (this.program.edgeRules || [])[this.target.ruleIdx] || null;
+    }
+    if (this.target.kind === 'vertex') {
+      return (this.program.vertexRules || [])[this.target.ruleIdx] || null;
+    }
+    return null;
+  }
 
-    let op = rule.ops[this.target.opIdx];
-    if (!op || op.type === 'color' || op.type === 'open') {
-      op = rule.ops.find((o) => !o.hidden && o.type !== 'color' && o.type !== 'open') || null;
+  _getEditableOps(rule) {
+    if (!rule || !rule.ops?.length) return [];
+    const list = [];
+    rule.ops.forEach((op, idx) => {
+      if (!op.hidden && op.type !== 'color' && op.type !== 'material' && op.type !== 'open') {
+        list.push({ op, idx });
+      }
+    });
+    return list;
+  }
+
+  _getActiveOp() {
+    const rule = this._getActiveRule();
+    const editable = this._getEditableOps(rule);
+    if (editable.length === 0) return null;
+
+    const direct = editable.find((e) => e.idx === this.target.opIdx);
+    if (direct) return direct.op;
+
+    this.target.opIdx = editable[0].idx;
+    return editable[0].op;
+  }
+
+  _renderOpTabs() {
+    const rule = this._getActiveRule();
+    const editable = this._getEditableOps(rule);
+    if (editable.length <= 1) {
+      this.opTabsEl.classList.add('hidden');
+      this.opTabsEl.innerHTML = '';
+      return;
     }
-    return op;
+
+    this.opTabsEl.classList.remove('hidden');
+    this.opTabsEl.innerHTML = '';
+    const activeIdx = this.target.opIdx;
+
+    editable.forEach(({ op, idx }, order) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `subview-op-tab${idx === activeIdx ? ' is-active' : ''}`;
+      btn.textContent = `${order + 1}. ${op.type}`;
+      btn.title = `Afficher les gizmos et réglages de ${op.type}`;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (this.target.opIdx === idx) return;
+        this.target.opIdx = idx;
+        this.lastFallbackKey = null;
+        this._rebuildScene();
+      });
+      this.opTabsEl.appendChild(btn);
+    });
   }
 
   _disposeChildren(group) {
@@ -537,6 +587,7 @@ export class DesignSubView {
     this.gizmoHitMeshes = [];
 
     const activeOp = this._getActiveOp();
+    this._renderOpTabs();
     const opSuffix = activeOp ? ` · ${activeOp.type}` : '';
     this.titleEl.textContent = `${this.target.label || this.target.ruleKey}${opSuffix}`;
 
