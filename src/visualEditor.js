@@ -44,6 +44,91 @@ function fmtDisplay(v, step) {
   return v.toFixed(decimals);
 }
 
+export function computeFaceOpFlow(ops = []) {
+  const isNonZero = (v) => (isRandomExpr(v) ? true : Math.abs(Number(v) || 0) > 1e-6);
+  const isNotOne = (v) => (isRandomExpr(v) ? true : Math.abs((Number(v) ?? 1) - 1) > 1e-4);
+
+  let closed = false;
+
+  return ops.map((op) => {
+    if (!op || op.hidden) {
+      return { flow: 'hidden', closedAfter: closed, reasons: [] };
+    }
+
+    const t = op.type;
+    if (t === 'color' || t === 'material') {
+      return { flow: 'state', closedAfter: closed, reasons: [] };
+    }
+
+    if (t === 'frame' || t === 'corners') {
+      return { flow: 'solid', closedAfter: closed, reasons: [] };
+    }
+
+    if (t === 'engrave') {
+      return {
+        flow: 'solid',
+        subKind: op.mode === 'carve' ? 'carve' : 'relief',
+        closedAfter: closed,
+        reasons: [],
+      };
+    }
+
+    if (t === 'extrude' || t === 'twist') {
+      const reasons = [];
+      if (isNonZero(op.bevel)) reasons.push('bevel > 0');
+      if (isRandomExpr(op.round) || (op.round ?? 0) > 0) reasons.push('round > 0');
+      if (isNonZero(op.outset)) reasons.push('outset ≠ 0');
+      if ((op.anchor ?? 'out') !== 'out') reasons.push(`anchor: ${op.anchor}`);
+      if (isNotOne(op.baseScale)) reasons.push('baseScale ≠ 1');
+      if (isNonZero(op.roll)) reasons.push('roll ≠ 0');
+
+      if (reasons.length > 0) {
+        return { flow: 'solid', closedAfter: closed, reasons };
+      }
+      if (closed) {
+        return { flow: 'ignored', closedAfter: closed, reasons: [] };
+      }
+      return { flow: 'cap', closedAfter: closed, reasons: [] };
+    }
+
+    if (t === 'pyramid' || t === 'stellate') {
+      const reasons = [];
+      if (isRandomExpr(op.round) || (op.round ?? 0) > 0) reasons.push('round > 0');
+      if (isNonZero(op.outset)) reasons.push('outset ≠ 0');
+      if ((op.anchor ?? 'out') !== 'out') reasons.push(`anchor: ${op.anchor}`);
+      if (isNotOne(op.baseScale)) reasons.push('baseScale ≠ 1');
+      if (isNonZero(op.roll)) reasons.push('roll ≠ 0');
+      if (isNonZero(op.twist)) reasons.push('twist ≠ 0');
+
+      if (reasons.length > 0) {
+        return { flow: 'solid', closedAfter: closed, reasons };
+      }
+      if (closed) {
+        return { flow: 'ignored', closedAfter: closed, reasons: [] };
+      }
+      closed = true;
+      return { flow: 'end', closedAfter: closed, reasons: [] };
+    }
+
+    if (t === 'inset' || t === 'hollow') {
+      if (closed) {
+        return { flow: 'ignored', closedAfter: closed, reasons: [] };
+      }
+      return { flow: 'cap', closedAfter: closed, reasons: [] };
+    }
+
+    if (t === 'open') {
+      if (closed) {
+        return { flow: 'ignored', closedAfter: closed, reasons: [] };
+      }
+      closed = true;
+      return { flow: 'end', closedAfter: closed, reasons: [] };
+    }
+
+    return { flow: 'state', closedAfter: closed, reasons: [] };
+  });
+}
+
 export class VisualEditor {
   constructor(
     leftContainer,
@@ -155,6 +240,7 @@ export class VisualEditor {
       this.openKeys.add('sec:edges');
       this.openKeys.add('sec:vertices');
     }
+    this._faceFlowTargets = [];
 
     const leftScrollHost = this.leftContainer.closest('.sidebar') || this.leftContainer;
     const rightScrollHost = this.rightContainer.closest('.sidebar') || this.rightContainer;
@@ -179,7 +265,50 @@ export class VisualEditor {
   }
 
   _emit(structureChanged = false) {
+    if (!structureChanged && typeof this._refreshAllFaceFlows === 'function') {
+      this._refreshAllFaceFlows();
+    }
     this.onProgramChange(structuredClone(this.program), { structureChanged });
+  }
+
+  _refreshAllFaceFlows() {
+    if (!this._faceFlowTargets) return;
+    for (const { rule, stack } of this._faceFlowTargets) {
+      this._applyFaceFlowToStack(rule.ops, stack);
+    }
+  }
+
+  _applyFaceFlowToStack(ops, stack) {
+    const flowInfo = computeFaceOpFlow(ops);
+    const cards = stack.querySelectorAll(':scope > .ve-op-card');
+    cards.forEach((card, idx) => {
+      const info = flowInfo[idx];
+      if (!info) return;
+      card.dataset.flow = info.flow;
+      card.classList.toggle('is-flow-ignored', info.flow === 'ignored');
+      card.classList.toggle('is-flow-closed-after', Boolean(info.closedAfter));
+
+      const pill = card.querySelector(':scope > .ve-op-header .ve-flow-pill');
+      if (!pill) return;
+      pill.className = `ve-flow-pill is-${info.flow}`;
+      if (info.flow === 'cap') {
+        pill.textContent = '↳ Cap';
+        pill.title = 'Met à jour la face active vers ce nouveau capuchon (l’opération suivante repart d’ici).';
+      } else if (info.flow === 'solid') {
+        pill.textContent = info.subKind === 'carve' ? '◆ Gravé' : '◆ Solide';
+        const reasonTxt = info.reasons?.length ? ` (${info.reasons.join(', ')})` : '';
+        pill.title = `Solide fermé indépendant${reasonTxt} — ne déplace pas la face active.`;
+      } else if (info.flow === 'end') {
+        pill.textContent = '⏹ Fin';
+        pill.title = 'Termine et ferme/ouvre la face active (aucune opération de surface ne peut suivre).';
+      } else if (info.flow === 'ignored') {
+        pill.textContent = '∅ Ignoré';
+        pill.title = 'Ignoré : la face active a déjà été fermée par une opération précédente.';
+      } else {
+        pill.textContent = '';
+        pill.title = '';
+      }
+    });
   }
 
   _buildGlobalsBar() {
@@ -773,7 +902,7 @@ export class VisualEditor {
 
       if (rule) {
         const stack = document.createElement('div');
-        stack.className = 've-op-stack';
+        stack.className = 've-op-stack has-flow-rail';
 
         rule.ops.forEach((op, opIdx) => {
           stack.appendChild(
@@ -783,6 +912,7 @@ export class VisualEditor {
               opsArray: rule.ops,
               schemas: FACE_OP_SCHEMAS,
               cardKey: `face:${entry.sides}:${opIdx}:${op.type}`,
+              hasFlowPill: true,
               ruleTarget: {
                 kind: 'face',
                 ruleKey: `face:${entry.sides}`,
@@ -792,6 +922,9 @@ export class VisualEditor {
             })
           );
         });
+
+        this._applyFaceFlowToStack(rule.ops, stack);
+        this._faceFlowTargets.push({ rule, stack });
 
         card.appendChild(stack);
         card.appendChild(this._buildAddOpRow(rule.ops, FACE_OP_SCHEMAS, t('addFaceOp')));
@@ -1144,7 +1277,7 @@ export class VisualEditor {
     return eyeBtn;
   }
 
-  _buildOpCard({ op, opIdx, opsArray, schemas, cardKey, ruleTarget = null }) {
+  _buildOpCard({ op, opIdx, opsArray, schemas, cardKey, ruleTarget = null, hasFlowPill = false }) {
     const schema = schemas[op.type];
     const isHidden = Boolean(op.hidden);
     const card = document.createElement('details');
@@ -1187,6 +1320,12 @@ export class VisualEditor {
       dot.className = 've-color-dot';
       dot.style.background = op.value;
       left.appendChild(dot);
+    }
+
+    if (hasFlowPill) {
+      const flowPill = document.createElement('span');
+      flowPill.className = 've-flow-pill';
+      left.appendChild(flowPill);
     }
 
     const actions = document.createElement('span');

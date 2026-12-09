@@ -1579,6 +1579,182 @@ input[type="search"]:focus, select:focus {
   gap: 5px;
 }
 
+.ve-op-stack.has-flow-rail {
+  position: relative;
+  padding-left: 15px;
+}
+
+.ve-op-stack.has-flow-rail > .ve-op-card {
+  position: relative;
+  overflow: visible;
+}
+
+.ve-op-stack.has-flow-rail > .ve-op-card > .ve-op-header {
+  border-radius: 5px 5px 0 0;
+}
+
+.ve-op-stack.has-flow-rail > .ve-op-card:not([open]) > .ve-op-header {
+  border-radius: 5px;
+}
+
+/* Vertical rail segment along each op card */
+.ve-op-stack.has-flow-rail > .ve-op-card::before {
+  content: '';
+  position: absolute;
+  left: -11px;
+  top: -5px;
+  bottom: -5px;
+  width: 2px;
+  background: rgba(56, 189, 248, 0.35);
+}
+
+.ve-op-stack.has-flow-rail > .ve-op-card:first-child::before {
+  top: 12px;
+}
+
+.ve-op-stack.has-flow-rail > .ve-op-card:last-child::before {
+  bottom: calc(100% - 14px);
+}
+
+.ve-op-stack.has-flow-rail > .ve-op-card.is-flow-closed-after::before {
+  background: transparent;
+  border-left: 2px dotted rgba(100, 116, 139, 0.35);
+}
+
+.ve-op-stack.has-flow-rail > .ve-op-card.is-flow-closed-after[data-flow="end"]::before {
+  bottom: calc(100% - 14px);
+  border-left: none;
+  background: rgba(56, 189, 248, 0.35);
+}
+
+/* Node marker on the rail for each op */
+.ve-op-stack.has-flow-rail > .ve-op-card::after {
+  content: '';
+  position: absolute;
+  left: -14px;
+  top: 10px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #0f172a;
+  border: 2px solid rgba(148, 163, 184, 0.45);
+  box-sizing: border-box;
+}
+
+.ve-op-stack.has-flow-rail > .ve-op-card[data-flow="cap"]::after {
+  background: #38bdf8;
+  border-color: #bae6fd;
+  box-shadow: 0 0 6px rgba(56, 189, 248, 0.6);
+}
+
+.ve-op-stack.has-flow-rail > .ve-op-card[data-flow="solid"]::after {
+  left: -10px;
+  top: 13px;
+  width: 10px;
+  height: 0;
+  border-radius: 0;
+  border: none;
+  border-top: 2px dashed #fbbf24;
+  background: transparent;
+}
+
+.ve-op-stack.has-flow-rail > .ve-op-card[data-flow="end"]::after {
+  border-radius: 2px;
+  background: #f43f5e;
+  border-color: #fda4af;
+}
+
+.ve-op-stack.has-flow-rail > .ve-op-card[data-flow="state"]::after,
+.ve-op-stack.has-flow-rail > .ve-op-card[data-flow="hidden"]::after {
+  left: -12px;
+  top: 12px;
+  width: 4px;
+  height: 4px;
+  border: none;
+  background: rgba(148, 163, 184, 0.55);
+}
+
+.ve-op-stack.has-flow-rail > .ve-op-card.is-flow-ignored {
+  opacity: 0.52;
+}
+
+.ve-flow-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 5px;
+  height: 15px;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: help;
+}
+
+.ve-flow-pill:empty {
+  display: none;
+}
+
+.ve-flow-pill.is-cap {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+}
+
+.ve-flow-pill.is-solid {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fcd34d;
+  border: 1px solid rgba(245, 158, 11, 0.42);
+}
+
+.ve-flow-pill.is-end {
+  background: rgba(244, 63, 94, 0.16);
+  color: #fda4af;
+  border: 1px solid rgba(244, 63, 94, 0.4);
+}
+
+.ve-flow-pill.is-ignored {
+  background: rgba(100, 116, 139, 0.18);
+  color: #94a3b8;
+  border: 1px solid rgba(100, 116, 139, 0.35);
+}
+
+[data-theme="light"] .ve-op-stack.has-flow-rail > .ve-op-card::after {
+  background: #ffffff;
+}
+[data-theme="light"] .ve-op-stack.has-flow-rail > .ve-op-card[data-flow="cap"]::after {
+  background: #0284c7;
+  border-color: #e0f2fe;
+}
+[data-theme="light"] .ve-op-stack.has-flow-rail > .ve-op-card[data-flow="solid"]::after {
+  border-top-color: #d97706;
+  background: transparent;
+}
+[data-theme="light"] .ve-op-stack.has-flow-rail > .ve-op-card[data-flow="end"]::after {
+  background: #e11d48;
+  border-color: #ffe4e6;
+}
+[data-theme="light"] .ve-flow-pill.is-cap {
+  background: rgba(2, 132, 199, 0.1);
+  color: #0369a1;
+  border-color: rgba(2, 132, 199, 0.35);
+}
+[data-theme="light"] .ve-flow-pill.is-solid {
+  background: rgba(217, 119, 6, 0.1);
+  color: #b45309;
+  border-color: rgba(217, 119, 6, 0.35);
+}
+[data-theme="light"] .ve-flow-pill.is-end {
+  background: rgba(225, 29, 72, 0.1);
+  color: #be123c;
+  border-color: rgba(225, 29, 72, 0.35);
+}
+[data-theme="light"] .ve-flow-pill.is-ignored {
+  background: rgba(100, 116, 139, 0.12);
+  color: #475569;
+  border-color: rgba(100, 116, 139, 0.3);
+}
+
 .ve-op-card {
   background: #0b1120;
   border: 1px solid #1f2937;

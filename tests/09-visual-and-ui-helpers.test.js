@@ -7,6 +7,7 @@ import { getBuiltinPolyhedra, getBuiltinCatalog } from '../src/builtinPolyhedra.
 import { summarizePolyhedron, buildPolyhedronMesh } from '../src/polyEngine.js';
 import { parseDSL } from '../src/dsl.js';
 import { PolyViewer } from '../src/viewer.js';
+import { computeFaceOpFlow } from '../src/visualEditor.js';
 import { DATA_DIR, loadPoly, assertMeshDataValid } from './helpers.js';
 
 /**
@@ -108,4 +109,25 @@ test('9.4 Regression: open shell with engrave solids renders shell faces DoubleS
   PolyViewer.prototype.setModel.call(vClosed, closedMeshData, closedProg);
   const closedMesh = vClosed.modelGroup.children.find((c) => c.isMesh);
   assert.equal(closedMesh.material.side, THREE.FrontSide, 'Closed polyhedron shell stays FrontSide');
+});
+
+test('9.5 computeFaceOpFlow: distinguishes cap-moving ops, detached beveled solids, terminal ops, and ignored ops', () => {
+  const flow = computeFaceOpFlow([
+    { type: 'color', value: '#38bdf8' },
+    { type: 'inset', ratio: 0.2 },
+    { type: 'extrude', height: 0.2, scale: 0.8 },
+    { type: 'extrude', height: 0.1, scale: 0.9, bevel: 0.015 },
+    { type: 'frame', thickness: 0.08 },
+    { type: 'pyramid', height: 0.2 },
+    { type: 'hollow', ratio: 0.2, depth: 0.1 },
+  ]);
+
+  assert.equal(flow[0].flow, 'state');
+  assert.equal(flow[1].flow, 'cap');
+  assert.equal(flow[2].flow, 'cap');
+  assert.equal(flow[3].flow, 'solid');
+  assert.deepEqual(flow[3].reasons, ['bevel > 0']);
+  assert.equal(flow[4].flow, 'solid');
+  assert.equal(flow[5].flow, 'end');
+  assert.equal(flow[6].flow, 'ignored');
 });
