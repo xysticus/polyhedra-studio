@@ -310,7 +310,7 @@ export class VisualEditor {
   _buildPalettesSection() {
     const palettes = this.program.palettes || {};
     const entries = Object.entries(palettes);
-    const { details, body } = this._makeSection('sec:palettes', '🎨 Palettes', `${entries.length}`, null);
+    const { details, body } = this._makeSection('sec:palettes', t('secPalettes'), `${entries.length}`, null);
 
     const PRESET_PALETTES = [
       { name: 'noel', label: 'Noël', colors: ['#1e3a5f', '#fbbf24', '#f43f5e', '#0f766e'] },
@@ -443,7 +443,7 @@ export class VisualEditor {
   _buildMaterialsSection() {
     const materials = this.program.materials || {};
     const entries = Object.entries(materials);
-    const { details, body } = this._makeSection('sec:materials', '✨ Matières', `${entries.length}`, null);
+    const { details, body } = this._makeSection('sec:materials', t('secMaterials'), `${entries.length}`, null);
 
     const PRESET_CUSTOM_MATS = [
       {
@@ -1273,7 +1273,7 @@ export class VisualEditor {
 
         const subSum = document.createElement('summary');
         subSum.className = 've-subpanel-header';
-        subSum.textContent = '🎛 Réglages PBR (surcharge / hasard)';
+        subSum.textContent = t('pbrOverridesTitle');
         sub.appendChild(subSum);
 
         const subBody = document.createElement('div');

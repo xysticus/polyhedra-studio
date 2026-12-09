@@ -31,8 +31,8 @@ function createMockLocalStorage() {
   };
 }
 
-test('8.1 i18n: all 7 supported languages translate core keys & interpolate placeholders', () => {
-  assert.equal(SUPPORTED_LANGS.length, 7);
+test('8.1 i18n: all 10 supported languages translate core keys & interpolate placeholders', () => {
+  assert.equal(SUPPORTED_LANGS.length, 10);
   const origLS = globalThis.localStorage;
   globalThis.localStorage = createMockLocalStorage();
   const prevLang = getLang();

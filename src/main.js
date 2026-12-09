@@ -70,7 +70,7 @@ let currentProgram = null;
 let currentSummary = null;
 let currentBasePoly = null;
 let activeSavedId = null;
-let activeDocName = 'Brouillon';
+let activeDocName = null;
 let cleanCodeSnapshot = '';
 let debounceTimer = null;
 let rafBuildId = null;
@@ -263,13 +263,14 @@ btnToggleCode.addEventListener('click', () => setCodeDrawerOpen(!codeDrawerOpen)
 btnCloseCode.addEventListener('click', () => setCodeDrawerOpen(false));
 
 function updateDocTitle() {
+  const displayName = activeDocName || t('draft');
   const isDirty = cleanCodeSnapshot !== '' && codeEditor.value.trim() !== cleanCodeSnapshot.trim();
-  const label = isDirty ? `${activeDocName} •` : activeDocName;
+  const label = isDirty ? `${displayName} •` : displayName;
   docTitleEl.textContent = label;
   docTitleEl.classList.toggle('is-dirty', isDirty);
   docTitleEl.title = isDirty
-    ? `${activeDocName} (modifications non sauvegardées)`
-    : `${activeDocName} (à jour)`;
+    ? t('docTitleDirty', { name: displayName })
+    : t('docTitleClean', { name: displayName });
   document.title = `${label} — Polyhedra Studio`;
 }
 
@@ -380,6 +381,8 @@ langSelect.addEventListener('change', () => setLang(langSelect.value));
 onLangChange(() => {
   applyStaticI18n();
   btnCodeMode.textContent = codeEditMode ? t('blocksView') : t('editText');
+  updateDocTitle();
+  if (lastPrintabilityResult) renderPrintabilityBadge(lastPrintabilityResult);
   refreshSavedSelect(activeSavedId);
   polyPicker.refreshI18n();
   designSubViews.refreshI18n();
@@ -539,28 +542,28 @@ function renderPrintabilityBadge(state) {
 
   if (!state || state.checking) {
     printabilityBadge.classList.add('is-checking');
-    printabilityBadge.innerHTML = '<span class="pb-chip is-muted">… Analyse STL</span>';
-    printabilityBadge.title = 'Vérification étanchéité et connexité (Manifold-3D) en cours…';
+    printabilityBadge.innerHTML = `<span class="pb-chip is-muted">${t('pbAnalyzing')}</span>`;
+    printabilityBadge.title = t('pbAnalyzingTitle');
     return;
   }
 
   const wtChip = state.watertight
-    ? '<span class="pb-chip is-pass">✓ Étanche</span>'
-    : '<span class="pb-chip is-fail">✕ Non étanche</span>';
+    ? `<span class="pb-chip is-pass">${t('pbWatertight')}</span>`
+    : `<span class="pb-chip is-fail">${t('pbNotWatertight')}</span>`;
   const connLabel = state.connected
-    ? '✓ Connexe'
+    ? t('pbConnected')
     : state.watertight && state.componentCount > 1
-      ? `✕ ${state.componentCount} blocs`
-      : '✕ Non connexe';
+      ? t('pbBlocks', { n: state.componentCount })
+      : t('pbNotConnected');
   const connClass = state.connected ? 'is-pass' : state.watertight ? 'is-warn' : 'is-fail';
   const connChip = `<span class="pb-chip ${connClass}">${connLabel}</span>`;
   const printChip = state.printable
-    ? '<span class="pb-chip is-pass">✓ Imprimable</span>'
-    : '<span class="pb-chip is-fail">✕ Non imprimable</span>';
+    ? `<span class="pb-chip is-pass">${t('pbPrintable')}</span>`
+    : `<span class="pb-chip is-fail">${t('pbNotPrintable')}</span>`;
 
   printabilityBadge.classList.add(state.printable ? 'is-ok' : state.watertight ? 'is-warn' : 'is-fail');
   printabilityBadge.innerHTML = `${wtChip}<span class="pb-sep"></span>${connChip}<span class="pb-sep"></span>${printChip}`;
-  printabilityBadge.title = `${state.reason || ''}\n(Cliquer pour relancer la vérification)`.trim();
+  printabilityBadge.title = `${state.reason || ''}\n(${t('pbClickRetry')})`.trim();
 }
 
 function schedulePrintabilityCheck({ delayMs = 900, force = false } = {}) {
@@ -777,7 +780,7 @@ btnDeleteSave.addEventListener('click', () => {
   if (!window.confirm(`Supprimer la sauvegarde « ${found.name} » ?`)) return;
   deleteSavedModel(activeSavedId);
   refreshSavedSelect(null);
-  activeDocName = 'Brouillon';
+  activeDocName = null;
   cleanCodeSnapshot = '';
   updateDocTitle();
   setStatus(`Sauvegarde « ${found.name} » supprimée`);
@@ -1029,7 +1032,7 @@ async function init() {
   const draft = loadDraft();
   if (draft) {
     codeEditor.value = draft;
-    activeDocName = 'Brouillon';
+    activeDocName = null;
     cleanCodeSnapshot = '';
   } else {
     codeEditor.value = PRESETS[0].code;

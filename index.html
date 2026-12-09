@@ -10,7 +10,7 @@
       <header class="topbar">
         <div class="topbar-left">
           <span class="brand">Polyhedra Studio</span>
-          <span class="doc-pill" id="doc-title" title="Modèle en cours d'édition">Brouillon</span>
+          <span class="doc-pill" id="doc-title" data-i18n="draft" data-i18n-title="docTitleDefault" title="Modèle en cours d'édition">Brouillon</span>
           <button id="btn-save" class="btn small" data-i18n="save" data-i18n-title="saveTitle" title="Sauvegarder le modèle dans le navigateur">
             Sauver
           </button>
@@ -20,10 +20,10 @@
         </div>
 
         <div class="topbar-center">
-          <select id="saved-select" class="topbar-select" title="Charger un modèle sauvegardé">
-            <option value="">— Mes modèles —</option>
+          <select id="saved-select" class="topbar-select" data-i18n-title="savedSelectTitle" title="Charger un modèle sauvegardé">
+            <option value="" data-i18n="myModels">— Mes modèles —</option>
           </select>
-          <select id="preset-select" class="topbar-select" title="Charger un exemple prédéfini">
+          <select id="preset-select" class="topbar-select" data-i18n-title="presetSelectTitle" title="Charger un exemple prédéfini">
             <option value="" data-i18n="presets">— Presets —</option>
           </select>
           <label class="btn small" data-i18n-title="importTitle" title="Importer un polyèdre McCooey (.txt / .html)">
@@ -33,23 +33,26 @@
           <a id="mccooey-link" href="https://dmccooey.com/polyhedra/" target="_blank" rel="noreferrer" class="ext-link" title="Catalogue McCooey">
             McCooey ↗
           </a>
-          <a href="./user-manual.html" target="_blank" rel="noreferrer" class="ext-link" data-i18n="manualLink" title="Ouvrir le manuel de l'utilisateur">
+          <a href="./user-manual.html" target="_blank" rel="noreferrer" class="ext-link" data-i18n="manualLink" data-i18n-title="manualLinkTitle" title="Ouvrir le manuel de l'utilisateur">
             📖 Manuel ↗
+          </a>
+          <a href="https://github.com/xysticus/polyhedra-studio" target="_blank" rel="noreferrer" class="ext-link" data-i18n-title="githubLinkTitle" title="Voir le dépôt GitHub du projet">
+            GitHub ↗
           </a>
         </div>
 
         <div class="topbar-right">
           <span class="export-label" data-i18n="exportLabel">Exporter :</span>
-          <button id="btn-stl" class="btn small" title="Fusion booléenne étanche via Manifold-3D">
+          <button id="btn-stl" class="btn small" data-i18n-title="exportStlTitle" title="Fusion booléenne étanche via Manifold-3D">
             ⬇ STL
           </button>
-          <button id="btn-glb" class="btn small" title="Export GLB avec matériaux pour Blender">
+          <button id="btn-glb" class="btn small" data-i18n-title="exportGlbTitle" title="Export GLB avec matériaux PBR pour Blender">
             ⬇ GLB
           </button>
-          <button id="btn-obj" class="btn small" title="Export OBJ avec couleurs pour MeshLab / Blender">
+          <button id="btn-obj" class="btn small" data-i18n-title="exportObjTitle" title="Export OBJ avec couleurs pour MeshLab / Blender">
             ⬇ OBJ
           </button>
-          <button id="btn-png" class="btn small" title="Export PNG de la vue 3D actuelle">
+          <button id="btn-png" class="btn small" data-i18n-title="exportPngTitle" title="Export PNG de la vue 3D actuelle">
             ⬇ PNG
           </button>
           <span class="tool-sep" aria-hidden="true"></span>
@@ -68,7 +71,7 @@
             </div>
           </section>
 
-          <div id="poly-info" class="poly-info">Chargement…</div>
+          <div id="poly-info" class="poly-info" data-i18n="loading">Chargement…</div>
 
           <section class="editor-section">
             <div id="visual-editor-left" class="visual-editor"></div>
@@ -116,6 +119,7 @@
                 class="btn-loupe-view"
                 type="button"
                 aria-pressed="false"
+                data-i18n-title="loupeModeTitle"
                 title="Mode loupe : survoler le modèle pour mettre en évidence une règle, cliquer pour verrouiller / déverrouiller"
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -131,9 +135,9 @@
             </div>
           </div>
 
-          <div id="status-bar" class="status-bar">Prêt</div>
-          <button id="printability-badge" class="printability-badge is-checking" type="button" title="Diagnostic d'imprimabilité 3D (Manifold-3D) — cliquer pour relancer">
-            <span class="pb-chip">… Analyse STL</span>
+          <div id="status-bar" class="status-bar" data-i18n="ready">Prêt</div>
+          <button id="printability-badge" class="printability-badge is-checking" type="button" data-i18n-title="pbAnalyzingTitle" title="Diagnostic d'imprimabilité 3D (Manifold-3D) — cliquer pour relancer">
+            <span class="pb-chip" data-i18n="pbAnalyzing">… Analyse STL</span>
           </button>
         </main>
 
@@ -141,10 +145,10 @@
           <div class="code-drawer-header">
             <span class="muted-inline" data-i18n="codeLive">Hedra (synchro live)</span>
             <span class="code-drawer-head-actions">
-              <button id="btn-code-mode" class="btn-subtle is-active" type="button" title="Basculer entre l'édition texte brute et la vue à blocs repliables (code mort replié)">
+              <button id="btn-code-mode" class="btn-subtle is-active" type="button" data-i18n-title="codeModeTitle" title="Basculer entre l'édition texte brute et la vue à blocs repliables (code mort replié)">
                 Blocs
               </button>
-              <button id="btn-close-code" class="ve-icon-btn" type="button" title="Fermer le volet Code">✕</button>
+              <button id="btn-close-code" class="ve-icon-btn" type="button" data-i18n-title="closeCodeTitle" title="Fermer le volet Code">✕</button>
             </span>
           </div>
           <div id="code-blocks-view" class="code-blocks-view hidden" title="Cliquer sur un bloc actif ou sur « Éditer » pour modifier le texte brut"></div>
