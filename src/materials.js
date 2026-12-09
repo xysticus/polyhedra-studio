@@ -67,6 +67,50 @@ export const MATERIAL_PRESETS = {
     ior: 1.5,
     emissive: 0,
   },
+  yellow_gold: {
+    label: 'Or jaune (yellow_gold)',
+    color: '#ffd166',
+    metalness: 1.0,
+    roughness: 0.05,
+    clearcoat: 0.25,
+    clearcoatRoughness: 0.03,
+    transmission: 0,
+    ior: 1.5,
+    emissive: 0,
+  },
+  white_gold: {
+    label: 'Or blanc (white_gold)',
+    color: '#ebe6dc',
+    metalness: 1.0,
+    roughness: 0.05,
+    clearcoat: 0.25,
+    clearcoatRoughness: 0.03,
+    transmission: 0,
+    ior: 1.5,
+    emissive: 0,
+  },
+  rose_gold: {
+    label: 'Or rose (rose_gold)',
+    color: '#f2b59f',
+    metalness: 1.0,
+    roughness: 0.05,
+    clearcoat: 0.25,
+    clearcoatRoughness: 0.03,
+    transmission: 0,
+    ior: 1.5,
+    emissive: 0,
+  },
+  rhodium: {
+    label: 'Rhodium (rhodium)',
+    color: '#e6ebf0',
+    metalness: 1.0,
+    roughness: 0.03,
+    clearcoat: 0.35,
+    clearcoatRoughness: 0.02,
+    transmission: 0,
+    ior: 1.5,
+    emissive: 0,
+  },
   glass: {
     label: 'Verre / Cristal (glass)',
     metalness: 0.0,
@@ -105,8 +149,16 @@ export const MATERIAL_ALIASES = {
   glossy: 'ceramic',
   laque: 'ceramic',
   chrome: 'metal',
-  gold: 'metal',
   metallic: 'metal',
+  gold: 'yellow_gold',
+  or: 'yellow_gold',
+  or_jaune: 'yellow_gold',
+  yellowgold: 'yellow_gold',
+  or_blanc: 'white_gold',
+  whitegold: 'white_gold',
+  or_rose: 'rose_gold',
+  rosegold: 'rose_gold',
+  pink_gold: 'rose_gold',
   neon: 'emissive',
   glow: 'emissive',
 };
@@ -215,7 +267,7 @@ export function createThreeMaterial(
   { customMaterials = null, flatShading = true, side = THREE.FrontSide, fallback = null } = {}
 ) {
   const props = resolveMaterialProps(matName, customMaterials, fallback);
-  const col = new THREE.Color(colorHex || '#cbd5e1');
+  const col = new THREE.Color(props.color || colorHex || '#cbd5e1');
   const needsPhysical = props.clearcoat > 0 || props.transmission > 0;
 
   const opts = {

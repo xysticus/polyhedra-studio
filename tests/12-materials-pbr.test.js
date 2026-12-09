@@ -34,7 +34,23 @@ test('12.1 Built-in PBR presets & aliases resolve cleanly to expected metalness/
   const ceramic = resolveMaterialProps('ceramic');
   assert.equal(ceramic.clearcoat, 1.0);
 
-  assert.ok(Object.keys(MATERIAL_PRESETS).length >= 9);
+  assert.ok(Object.keys(MATERIAL_PRESETS).length >= 13);
+
+  for (const [name, alias] of [
+    ['yellow_gold', 'or_jaune'],
+    ['white_gold', 'or_blanc'],
+    ['rose_gold', 'or_rose'],
+    ['rhodium', 'rhodium'],
+  ]) {
+    const p = resolveMaterialProps(name);
+    const pa = resolveMaterialProps(alias);
+    assert.equal(p.metalness, 1.0, `${name} must be 100% metallic`);
+    assert.ok(p.roughness <= 0.06, `${name} must have mirror jewelry polish`);
+    assert.ok(p.clearcoat > 0, `${name} must have specular clearcoat shine`);
+    assert.equal(p.color, pa.color, `Alias ${alias} must match ${name}`);
+    const threeMat = createThreeMaterial('#000000', name);
+    assert.equal(`#${threeMat.color.getHexString()}`, p.color);
+  }
 });
 
 test('12.2 MATERIAL::<name>, SOCLE::material & material(pick(...)) parse and round-trip', () => {

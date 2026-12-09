@@ -706,7 +706,7 @@ export class PolyViewer {
         const mesh = new THREE.Mesh(geom, mat);
         mesh.name = group.material;
         mesh.userData.ruleKey = group.ruleKey;
-        mesh.userData.baseColor = new THREE.Color(group.color);
+        mesh.userData.baseColor = mat.color.clone();
         mesh.visible = this.faceMode !== 'none';
         this.modelGroup.add(mesh);
 
@@ -757,7 +757,7 @@ export class PolyViewer {
         const mesh = new THREE.Mesh(geom, edgeMat);
         mesh.name = group.material;
         mesh.userData.ruleKey = group.ruleKey;
-        mesh.userData.baseColor = new THREE.Color(group.color);
+        mesh.userData.baseColor = edgeMat.color.clone();
         mesh.visible = this.faceMode !== 'none';
         edgeGroup.add(mesh);
 
@@ -810,7 +810,7 @@ export class PolyViewer {
         const mesh = new THREE.Mesh(geom, vertMat);
         mesh.name = group.material;
         mesh.userData.ruleKey = group.ruleKey;
-        mesh.userData.baseColor = new THREE.Color(group.color);
+        mesh.userData.baseColor = vertMat.color.clone();
         mesh.visible = this.faceMode !== 'none';
         vertGroup.add(mesh);
 
