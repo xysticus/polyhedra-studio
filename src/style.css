@@ -287,6 +287,15 @@ input[type="search"]:focus, select:focus {
   line-height: 1.45;
 }
 
+.poly-info-source {
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .editor-section {
   display: flex;
   flex-direction: column;
