@@ -560,11 +560,13 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
 
     const meshData = buildPolyhedronMesh(basePoly, program);
     if (viewer.faceMode !== 'none') {
-      const isSmooth = Boolean(program.blender?.smooth ?? program.smooth);
+      const isSmooth =
+        viewer.smoothOverride !== null
+          ? viewer.smoothOverride
+          : Boolean(program.blender?.smooth ?? program.smooth);
       toggleFaces.checked = !isSmooth;
       toggleSmooth.checked = isSmooth;
       viewer.faceMode = isSmooth ? 'smooth' : 'flat';
-      viewer.setSmooth(null);
     }
     viewer.setModel(meshData, program);
     viewer.applyStudioDirectives(program);

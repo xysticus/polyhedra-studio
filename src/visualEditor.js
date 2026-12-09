@@ -902,7 +902,7 @@ export class VisualEditor {
 
       if (rule) {
         const stack = document.createElement('div');
-        stack.className = 've-op-stack has-flow-rail';
+        stack.className = 've-op-stack';
 
         rule.ops.forEach((op, opIdx) => {
           stack.appendChild(

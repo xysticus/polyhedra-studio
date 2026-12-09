@@ -649,7 +649,10 @@ export class PolyViewer {
       return geom;
     };
 
-    const useSmoothGlobal = this.smoothOverride !== null ? this.smoothOverride : Boolean(program.smooth);
+    const useSmoothGlobal =
+      this.smoothOverride !== null
+        ? this.smoothOverride
+        : Boolean(program.blender?.smooth ?? program.smooth);
 
     // 1. Main body + independent thick frame solids grouped by material/color/ruleKey
     if (!program.hideBody) {
