@@ -1050,13 +1050,22 @@ export class VisualEditor {
     card.appendChild(summary);
 
     if (schema && schema.fields.length > 0) {
+      let ruleColor = null;
+      for (let i = opIdx - 1; i >= 0; i--) {
+        const prev = opsArray[i];
+        if (!prev?.hidden && prev?.type === 'color' && typeof prev.value === 'string') {
+          ruleColor = prev.value;
+          break;
+        }
+      }
+
       const mainFields = schema.fields.filter((f) => f.group !== 'transform');
       const transformFields = schema.fields.filter((f) => f.group === 'transform');
 
       const fieldsWrap = document.createElement('div');
       fieldsWrap.className = 've-fields';
       for (const field of mainFields) {
-        fieldsWrap.appendChild(this._buildFieldRow(op, field));
+        fieldsWrap.appendChild(this._buildFieldRow(op, field, ruleColor));
       }
 
       if (transformFields.length > 0) {
@@ -1083,7 +1092,7 @@ export class VisualEditor {
         const subBody = document.createElement('div');
         subBody.className = 've-subpanel-body';
         for (const field of transformFields) {
-          subBody.appendChild(this._buildFieldRow(op, field));
+          subBody.appendChild(this._buildFieldRow(op, field, ruleColor));
         }
         sub.appendChild(subBody);
         fieldsWrap.appendChild(sub);
@@ -1095,7 +1104,7 @@ export class VisualEditor {
     return card;
   }
 
-  _buildFieldRow(targetObj, field) {
+  _buildFieldRow(targetObj, field, ruleColor = null) {
     const row = document.createElement('div');
     row.className = 've-field-row';
 
@@ -1112,7 +1121,15 @@ export class VisualEditor {
       optCb.title = 'Activer / désactiver ce paramètre optionnel';
       optCb.addEventListener('change', () => {
         if (optCb.checked) {
-          targetObj[field.key] = field.default;
+          if (field.type === 'color') {
+            const ownColor = typeof targetObj.color === 'string' ? targetObj.color : null;
+            targetObj[field.key] =
+              field.key === 'color'
+                ? ruleColor || field.default
+                : ownColor || ruleColor || field.default;
+          } else {
+            targetObj[field.key] = field.default;
+          }
         } else {
           targetObj[field.key] = undefined;
         }
