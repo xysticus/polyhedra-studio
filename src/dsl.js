@@ -15,7 +15,7 @@ BLENDER::smooth = true
 
 face(4) {
   color(#1e293b)
-  frame(thickness: 0.08, outset: 0.01, ratio: 0.28, bevel: 0.015, innerColor: #0f172a)
+  frame(thickness: 0.08, outset: -0.07, ratio: 0.28, bevel: 0.015, innerColor: #0f172a)
 }
 
 edges {
@@ -23,7 +23,7 @@ edges {
 }
 
 vertices(5) {
-  frame(radius: 0.16, thickness: 0.06, outset: 0.04, ratio: 0.38, round: 2, roundSize: 0.4, bevel: 0.012, color: #f59e0b)
+  frame(radius: 0.16, thickness: 0.06, outset: -0.02, ratio: 0.38, round: 2, roundSize: 0.4, bevel: 0.012, color: #f59e0b)
   pyramid(radius: 0.08, height: 0.16, outset: 0.03, twist: 36, steps: 6, bevel: 0.02, color: #fde047)
 }
 
@@ -39,7 +39,7 @@ POLYHEDRA::base = Dodecahedron
 
 face(5) {
   color(#1e293b)
-  frame(thickness: 0.08, outset: 0.01, ratio: 0.24, innerColor: #0f172a)
+  frame(thickness: 0.08, outset: -0.07, ratio: 0.24, innerColor: #0f172a)
 }
 
 edges {
@@ -60,12 +60,12 @@ BLENDER::smooth = true
 
 face(5) {
   color(#f59e0b)
-  frame(thickness: 0.11, ratio: 0.34, outset: 0.02, innerColor: #b45309)
+  frame(thickness: 0.11, ratio: 0.34, outset: -0.09, innerColor: #b45309)
 }
 
 face(6) {
   color(#0ea5e9)
-  frame(thickness: 0.10, ratio: 0.32, outset: 0.015, innerColor: #0369a1)
+  frame(thickness: 0.10, ratio: 0.32, outset: -0.085, innerColor: #0369a1)
 }
 
 edges(5, 6) {
@@ -90,12 +90,12 @@ POLYHEDRA::base = TruncatedIcosahedron
 
 face(5) {
   color(#f59e0b)
-  frame(thickness: 0.14, ratio: 0.34, outset: 0.03, holeTwist: 36, innerColor: #b45309)
+  frame(thickness: 0.14, ratio: 0.34, outset: 0.03, anchor: in, holeTwist: 36, innerColor: #b45309)
 }
 
 face(6) {
   color(#38bdf8)
-  frame(thickness: 0.12, ratio: 0.30, outset: 0.02, innerColor: #0369a1)
+  frame(thickness: 0.12, ratio: 0.30, outset: 0.02, anchor: in, innerColor: #0369a1)
 }
 
 vertices {
@@ -112,12 +112,12 @@ BLENDER::smooth = true
 
 face(3) {
   color(#f472b6)
-  frame(thickness: 0.075, outset: 0.05, backScale: 1.0, scale: 1.42, holeScale: 0.56, round: 3, bevel: 0.03, twist: 22, steps: 6, innerColor: #db2777)
+  frame(thickness: 0.075, outset: 0.05, anchor: in, baseScale: 1.0, scale: 1.42, holeScale: 0.56, round: 3, bevel: 0.03, twist: 22, steps: 6, innerColor: #db2777)
 }
 
 face(4) {
   color(#fdba74)
-  frame(thickness: 0.07, outset: 0.045, backScale: 1.0, scale: 1.38, holeScale: 0.58, round: 3, bevel: 0.028, twist: 20, steps: 6, innerColor: #ea580c)
+  frame(thickness: 0.07, outset: 0.045, anchor: in, baseScale: 1.0, scale: 1.38, holeScale: 0.58, round: 3, bevel: 0.028, twist: 20, steps: 6, innerColor: #ea580c)
 }
 
 vertices {
@@ -132,12 +132,12 @@ POLYHEDRA::base = TruncatedIcosahedron
 
 face(6) {
   color(#38bdf8)
-  frame(thickness: 0.14, outset: 0.03, holeSides: 3, holeScale: 0.62, holeTwist: 30, innerColor: #0369a1)
+  frame(thickness: 0.14, outset: 0.03, anchor: in, holeSides: 3, holeScale: 0.62, holeTwist: 30, innerColor: #0369a1)
 }
 
 face(5) {
   color(#f59e0b)
-  frame(thickness: 0.14, outset: 0.03, holeSides: 24, holeScale: 0.58, innerColor: #b45309)
+  frame(thickness: 0.14, outset: 0.03, anchor: in, holeSides: 24, holeScale: 0.58, innerColor: #b45309)
 }
 
 vertices {
@@ -153,7 +153,7 @@ POLYHEDRA::base = Dodecahedron
 
 face(5) {
   color(#f97316)
-  frame(thickness: 0.12, ratio: 0.30, outset: 0.08, scale: 1.32, holeScale: 0.72, innerColor: #9a3412)
+  frame(thickness: 0.12, ratio: 0.30, outset: -0.04, scale: 1.32, holeScale: 0.72, innerColor: #9a3412)
 }
 
 edges {
@@ -699,6 +699,7 @@ function parseOps(block) {
         scale: toNum(named.scale ?? positional[1], 1.0),
         baseScale: toNum(named.baseScale ?? named.base_scale, 1.0),
         outset: toNum(named.outset, 0),
+        anchor: parseAnchor(named.anchor),
         roll: toNum(named.roll, 0),
         twist: toNum(named.twist ?? named.angle ?? positional[2], 0),
         steps:
@@ -723,6 +724,7 @@ function parseOps(block) {
         scale: toNum(named.scale ?? positional[2], 0.7),
         baseScale: toNum(named.baseScale ?? named.base_scale, 1.0),
         outset: toNum(named.outset, 0),
+        anchor: parseAnchor(named.anchor),
         roll: toNum(named.roll, 0),
         steps: toIntClamped(named.steps ?? positional[3], 6, 1, 64),
         round: toIntClamped(named.round, 0, 0, 3),
@@ -761,6 +763,7 @@ function parseOps(block) {
         height: toNum(named.height ?? positional[0], 0.3),
         baseScale: toNum(named.baseScale ?? named.base_scale ?? named.scale, 1.0),
         outset: toNum(named.outset, 0),
+        anchor: parseAnchor(named.anchor),
         roll: toNum(named.roll, 0),
         twist: toNum(named.twist ?? named.angle, 0),
         steps: named.steps !== undefined ? toIntClamped(named.steps, 8, 1, 48) : undefined,
@@ -775,15 +778,17 @@ function parseOps(block) {
     } else if (name === 'frame' || name === 'pierce') {
       const twistVal = toNum(named.twist, 0);
       const hasTwist = isRandomExpr(twistVal) || Math.abs(twistVal) > 0;
+      const rawBaseScale = named.baseScale ?? named.base_scale ?? named.backScale;
       pushOp({
         type: 'frame',
         radius: named.radius !== undefined ? toNum(named.radius, undefined) : undefined,
         sides: named.sides !== undefined ? toIntClamped(named.sides, 6, 3, 32) : undefined,
-        thickness: toNum(named.thickness ?? positional[0], 0.12),
+        thickness: toNum(named.thickness ?? named.height ?? positional[0], 0.12),
         ratio: toNum(named.ratio ?? positional[1], 0.32),
-        outset: toNum(named.outset ?? positional[2], undefined),
+        outset: toNum(named.outset ?? positional[2], 0),
+        anchor: parseAnchor(named.anchor),
         scale: toNum(named.scale, 1.0),
-        backScale: named.backScale !== undefined ? toNum(named.backScale, undefined) : undefined,
+        baseScale: rawBaseScale !== undefined ? toNum(rawBaseScale, undefined) : undefined,
         roll: toNum(named.roll, 0),
         holeScale: named.holeScale !== undefined ? toNum(named.holeScale, undefined) : undefined,
         holeSides: named.holeSides !== undefined ? toIntClamped(named.holeSides, 3, 3, 64) : undefined,
@@ -1088,6 +1093,13 @@ function parseVertexSelector(raw) {
   }
 
   return { scope, degree, faceSides, specificity };
+}
+
+function parseAnchor(raw) {
+  if (raw === undefined || raw === null || raw === '') return 'out';
+  const s = String(raw).trim().toLowerCase();
+  if (s === 'in' || s === 'center' || s === 'out') return s;
+  return 'out';
 }
 
 function clampVal(v, lo, hi) {

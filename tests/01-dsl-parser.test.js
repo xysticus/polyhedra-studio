@@ -353,3 +353,29 @@ test('1.14 SOCLE::color, diameter (radius alias), and thickness (height alias) p
   assert.equal(aliased.socle.diameter, 1.5);
   assert.equal(aliased.socle.thickness, 0.22);
 });
+
+test('1.15 Unified anchor (out|center|in), baseScale/backScale & height aliases on frame/extrude/pyramid', () => {
+  const src = `
+    POLYHEDRA::base = Cube
+    face(4) {
+      frame(height: 0.14, outset: 0.02, anchor: center, backScale: 0.9, scale: 1.1)
+      extrude(height: 0.2, scale: 0.8, anchor: in)
+      pyramid(height: 0.3, anchor: center)
+    }
+  `;
+  const ast1 = parseDSL(src);
+  const [fr, ex, py] = ast1.faceRules[0].ops;
+  assert.equal(fr.thickness, 0.14);
+  assert.equal(fr.outset, 0.02);
+  assert.equal(fr.anchor, 'center');
+  assert.equal(fr.baseScale, 0.9);
+  assert.equal(ex.anchor, 'in');
+  assert.equal(py.anchor, 'center');
+
+  const dsl = serializeProgramToDSL(ast1);
+  assert.ok(dsl.includes('baseScale: 0.9'), 'frame should serialize baseScale');
+  assert.ok(dsl.includes('anchor: center'), 'frame/pyramid should serialize non-default anchor');
+  assert.ok(dsl.includes('anchor: in'), 'extrude should serialize non-default anchor');
+  const ast2 = parseDSL(dsl);
+  assert.deepEqual(ast2, ast1);
+});

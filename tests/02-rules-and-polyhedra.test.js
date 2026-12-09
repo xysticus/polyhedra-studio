@@ -243,3 +243,46 @@ test('2.9 All 13 built-in PRESETS build valid non-empty 3D geometry', () => {
     assert.ok(total > 0, `Preset ${preset.id} produced empty geometry`);
   }
 });
+
+test('2.10 Unified anchor (out|center|in) places frame, extrude, and pyramid consistently along face normal', () => {
+  // On normalized Cube (circumradius = 1), each face lies at distance d = 1 / sqrt(3) (~0.57735)
+  const faceDist = 1 / Math.sqrt(3);
+  const h = 0.2;
+
+  const maxCoord = (mesh) => {
+    let m = 0;
+    if (mesh.faces.length > 0) {
+      for (const v of mesh.vertices) {
+        m = Math.max(m, Math.abs(v[0]), Math.abs(v[1]), Math.abs(v[2]));
+      }
+    }
+    for (const s of mesh.solids) {
+      for (const v of s.vertices) {
+        m = Math.max(m, Math.abs(v[0]), Math.abs(v[1]), Math.abs(v[2]));
+      }
+    }
+    return m;
+  };
+
+  for (const opExpr of [
+    (a) => `frame(thickness: ${h}, outset: 0, anchor: ${a}, ratio: 0.3)`,
+    (a) => `extrude(height: ${h}, scale: 1.0, outset: 0, anchor: ${a}, bevel: 0.005)`,
+    (a) => `pyramid(height: ${h}, outset: 0, anchor: ${a}, baseScale: 1.0)`,
+  ]) {
+    const { mesh: mOut } = buildFromCode(`POLYHEDRA::base = Cube\nface(4) { ${opExpr('out')} }`);
+    const { mesh: mCen } = buildFromCode(`POLYHEDRA::base = Cube\nface(4) { ${opExpr('center')} }`);
+    const { mesh: mIn } = buildFromCode(`POLYHEDRA::base = Cube\nface(4) { ${opExpr('in')} }`);
+
+    assertMeshDataValid(mOut, { label: 'anchor:out' });
+    assertMeshDataValid(mCen, { label: 'anchor:center' });
+    assertMeshDataValid(mIn, { label: 'anchor:in' });
+
+    const rOut = maxCoord(mOut);
+    const rCen = maxCoord(mCen);
+    const rIn = maxCoord(mIn);
+
+    assert.ok(Math.abs(rOut - (faceDist + h)) < 1e-3, `out max ${rOut} != ${faceDist + h}`);
+    assert.ok(Math.abs(rCen - (faceDist + h / 2)) < 1e-3, `center max ${rCen} != ${faceDist + h / 2}`);
+    assert.ok(Math.abs(rIn - faceDist) < 1e-3, `in max ${rIn} != ${faceDist}`);
+  }
+});

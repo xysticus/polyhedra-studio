@@ -161,11 +161,11 @@ BLENDER::smooth = true    # normales lissées pour GLB/OBJ
 
 face(5) {         # face(3), face(4), face(*)
   color(#e05d44)
-  frame(thickness: 0.14, ratio: 0.34, outset: 0.03, scale: 1.0, round: 3, roundSize: 0.35, bevel: 0.025, holeSides: 3, holeScale: 0.6, twist: 20, steps: 6, innerColor: #b45309)
+  frame(thickness: 0.14, ratio: 0.34, outset: 0, anchor: out|center|in, scale: 1.0, baseScale: 1.0, round: 3, roundSize: 0.35, bevel: 0.025, holeSides: 3, holeScale: 0.6, twist: 20, steps: 6, innerColor: #b45309)
   inset(0.2)
-  extrude(height: 0.3, scale: 0.6, twist: 30, steps: 8)
+  extrude(height: 0.3, scale: 0.6, outset: 0, anchor: out|center|in, twist: 30, steps: 8)
   hollow(ratio: 0.2, depth: 0.15, scale: 0.85)
-  pyramid(0.25)
+  pyramid(height: 0.25, outset: 0, anchor: out|center|in)
   engrave(motif: rosette|star|sun|rings|spiral|flower|svg:nom, mode: relief|carve, depth: 0.03, scale: 0.72, rotate: 0, outset: 0, color: #f59e0b)
   corners(radius: 0.032, outset: 0, color: #fde047)
   open()          # supprime le capuchon

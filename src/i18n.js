@@ -719,7 +719,7 @@ export function tOpLabel(opType, fallback) {
 
 const FIELD_LABELS_I18N = {
   fr: {
-    value: 'Couleur', thickness: 'Épaisseur', outset: 'Décalage', ratio: 'Bordure', scale: 'Échelle',
+    value: 'Couleur', thickness: 'Épaisseur', outset: 'Décalage', anchor: 'Ancrage', ratio: 'Bordure', scale: 'Échelle',
     color: 'Couleur', innerColor: 'Couleur int.', backScale: 'Échelle arrière', roll: 'Rotation (°)',
     holeScale: 'Échelle trou', holeSides: 'Côtés du trou', holeTwist: 'Rotation trou (°)',
     twist: 'Vrille (°)', steps: 'Étapes', round: 'Arrondi', roundSize: 'Portée arrondi',
@@ -731,7 +731,7 @@ const FIELD_LABELS_I18N = {
     align: 'Alignement', altRoll: 'Alternance (°)', motif: 'Motif', mode: 'Mode', rotate: 'Rotation (°)',
   },
   en: {
-    value: 'Color', thickness: 'Thickness', outset: 'Outset', ratio: 'Border ratio', scale: 'Scale',
+    value: 'Color', thickness: 'Thickness', outset: 'Outset', anchor: 'Anchor', ratio: 'Border ratio', scale: 'Scale',
     color: 'Color', innerColor: 'Inner color', backScale: 'Back scale', roll: 'Roll (°)',
     holeScale: 'Hole scale', holeSides: 'Hole sides', holeTwist: 'Hole twist (°)',
     twist: 'Twist (°)', steps: 'Steps', round: 'Rounding', roundSize: 'Round reach',
@@ -743,7 +743,7 @@ const FIELD_LABELS_I18N = {
     align: 'Alignment', altRoll: 'Alt roll (°)', motif: 'Motif', mode: 'Mode', rotate: 'Rotate (°)',
   },
   es: {
-    value: 'Color', thickness: 'Grosor', outset: 'Desfase', ratio: 'Borde', scale: 'Escala',
+    value: 'Color', thickness: 'Grosor', outset: 'Desfase', anchor: 'Anclaje', ratio: 'Borde', scale: 'Escala',
     color: 'Color', innerColor: 'Color int.', backScale: 'Escala trasera', roll: 'Rotación (°)',
     holeScale: 'Escala hueco', holeSides: 'Lados hueco', holeTwist: 'Giro hueco (°)',
     twist: 'Torsión (°)', steps: 'Pasos', round: 'Redondeo', roundSize: 'Alcance redondeo',
@@ -755,7 +755,7 @@ const FIELD_LABELS_I18N = {
     align: 'Alineación', altRoll: 'Alternancia (°)', motif: 'Motivo', mode: 'Modo', rotate: 'Rotación (°)',
   },
   it: {
-    value: 'Colore', thickness: 'Spessore', outset: 'Spostamento', ratio: 'Bordo', scale: 'Scala',
+    value: 'Colore', thickness: 'Spessore', outset: 'Spostamento', anchor: 'Ancoraggio', ratio: 'Bordo', scale: 'Scala',
     color: 'Colore', innerColor: 'Colore int.', backScale: 'Scala retro', roll: 'Rotazione (°)',
     holeScale: 'Scala foro', holeSides: 'Lati foro', holeTwist: 'Giro foro (°)',
     twist: 'Torsione (°)', steps: 'Passi', round: 'Arrotondamento', roundSize: 'Ampiezza',
@@ -767,7 +767,7 @@ const FIELD_LABELS_I18N = {
     align: 'Allineamento', altRoll: 'Alternanza (°)', motif: 'Motivo', mode: 'Modalità', rotate: 'Rotazione (°)',
   },
   ru: {
-    value: 'Цвет', thickness: 'Толщина', outset: 'Смещение', ratio: 'Ширина рамки', scale: 'Масштаб',
+    value: 'Цвет', thickness: 'Толщина', outset: 'Смещение', anchor: 'Привязка', ratio: 'Ширина рамки', scale: 'Масштаб',
     color: 'Цвет', innerColor: 'Внутр. цвет', backScale: 'Тыльный масштаб', roll: 'Поворот (°)',
     holeScale: 'Размер выреза', holeSides: 'Стороны выреза', holeTwist: 'Поворот выреза (°)',
     twist: 'Скручивание (°)', steps: 'Шаги', round: 'Скругление', roundSize: 'Радиус скругл.',
@@ -779,7 +779,7 @@ const FIELD_LABELS_I18N = {
     align: 'Выравнивание', altRoll: 'Чередование (°)', motif: 'Узор', mode: 'Режим', rotate: 'Поворот (°)',
   },
   zh: {
-    value: '颜色', thickness: '厚度', outset: '外移', ratio: '边框比例', scale: '缩放',
+    value: '颜色', thickness: '厚度', outset: '外移', anchor: '锚点', ratio: '边框比例', scale: '缩放',
     color: '颜色', innerColor: '内部颜色', backScale: '背面缩放', roll: '旋转 (°)',
     holeScale: '孔缩放', holeSides: '孔边数', holeTwist: '孔旋转 (°)',
     twist: '扭转 (°)', steps: '步数', round: '圆角', roundSize: '圆角范围',
@@ -791,7 +791,7 @@ const FIELD_LABELS_I18N = {
     align: '对齐', altRoll: '交替旋转 (°)', motif: '图案', mode: '模式', rotate: '旋转 (°)',
   },
   ja: {
-    value: '色', thickness: '厚み', outset: 'オフセット', ratio: '枠幅比', scale: 'スケール',
+    value: '色', thickness: '厚み', outset: 'オフセット', anchor: 'アンカー', ratio: '枠幅比', scale: 'スケール',
     color: '色', innerColor: '内側色', backScale: '背面スケール', roll: '回転 (°)',
     holeScale: '穴スケール', holeSides: '穴の辺数', holeTwist: '穴回転 (°)',
     twist: 'ねじり (°)', steps: '分割数', round: '丸め', roundSize: '丸め範囲',
@@ -874,6 +874,7 @@ const FIELD_TIPS_I18N = {
   fr: {
     thickness: 'Épaisseur du cadre le long de la normale de la face.',
     outset: 'Décalage de la base le long de la normale (+ vers l’extérieur, − vers l’intérieur).',
+    anchor: 'Sens de croissance depuis outset : out (dehors), center (à cheval), in (dedans).',
     ratio: 'Proportion de la bordure par rapport au rayon de la face.',
     scale: 'Échelle du contour (1 = taille d’origine, > 1 = débordant).',
     backScale: 'Échelle de la face arrière du cadre (permet un profil évasé ou pincé).',
@@ -919,6 +920,7 @@ const FIELD_TIPS_I18N = {
   en: {
     thickness: 'Frame thickness along the face outward normal.',
     outset: 'Base offset along the normal (+ outward, − inward).',
+    anchor: 'Growth direction from outset: out (outward), center (straddling), in (inward).',
     ratio: 'Border width ratio relative to the face radius.',
     scale: 'Profile scale factor (1 = original size, > 1 = overhanging).',
     backScale: 'Scale of the frame back face (flared or tapered profile).',

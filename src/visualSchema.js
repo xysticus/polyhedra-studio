@@ -11,6 +11,12 @@ const OPTIONAL_MATERIAL_OPTIONS = [
   ...MATERIAL_OPTIONS,
 ];
 
+const ANCHOR_OPTIONS = [
+  { value: 'out', label: 'Dehors (out)' },
+  { value: 'center', label: 'Centré (center)' },
+  { value: 'in', label: 'Dedans (in)' },
+];
+
 const MATERIAL_OP_SCHEMA = {
   label: 'Matière PBR (material)',
   badge: '✨',
@@ -33,9 +39,10 @@ export const FACE_OP_SCHEMAS = {
       type: 'frame',
       thickness: 0.12,
       ratio: 0.32,
-      outset: 0.03,
+      outset: 0,
+      anchor: 'out',
       scale: 1.0,
-      backScale: undefined,
+      baseScale: undefined,
       roll: 0,
       holeScale: undefined,
       holeSides: undefined,
@@ -54,7 +61,8 @@ export const FACE_OP_SCHEMAS = {
     }),
     fields: [
       { key: 'thickness', label: 'Épaisseur', type: 'range', min: 0.01, max: 0.45, step: 0.005, default: 0.12 },
-      { key: 'outset', label: 'Décalage (outset)', type: 'range', min: -0.1, max: 0.25, step: 0.005, default: 0.03 },
+      { key: 'outset', label: 'Décalage (outset)', type: 'range', min: -0.2, max: 0.25, step: 0.005, default: 0 },
+      { key: 'anchor', label: 'Ancrage', type: 'select', options: ANCHOR_OPTIONS, default: 'out' },
       { key: 'ratio', label: 'Bordure (ratio)', type: 'range', min: 0.06, max: 0.85, step: 0.01, default: 0.32 },
       { key: 'scale', label: 'Échelle ext.', type: 'range', min: 0.5, max: 1.8, step: 0.01, default: 1.0 },
       { key: 'color', label: 'Couleur ext.', type: 'color', optional: true, default: '#38bdf8' },
@@ -62,7 +70,7 @@ export const FACE_OP_SCHEMAS = {
       { key: 'innerMaterial', label: 'Matière int.', type: 'select', options: OPTIONAL_MATERIAL_OPTIONS, optional: true, default: '' },
       { key: 'sideColor', label: 'Couleur tranche ext.', type: 'color', optional: true, default: '#c87533' },
       { key: 'sideMaterial', label: 'Matière tranche ext.', type: 'select', options: OPTIONAL_MATERIAL_OPTIONS, optional: true, default: '' },
-      { key: 'backScale', label: 'Échelle arrière', type: 'range', min: 0.5, max: 1.8, step: 0.01, optional: true, default: 1.0, group: 'transform' },
+      { key: 'baseScale', label: 'Échelle base', type: 'range', min: 0.5, max: 1.8, step: 0.01, optional: true, default: 1.0, group: 'transform' },
       { key: 'roll', label: 'Rotation (roll °)', type: 'range', min: -180, max: 180, step: 1, default: 0, group: 'transform' },
       { key: 'holeScale', label: 'Échelle trou', type: 'range', min: 0.1, max: 0.92, step: 0.01, optional: true, default: 0.62, group: 'transform' },
       { key: 'holeSides', label: 'Côtés du trou', type: 'range', min: 3, max: 32, step: 1, optional: true, default: 6, group: 'transform' },
@@ -92,12 +100,13 @@ export const FACE_OP_SCHEMAS = {
     defaults: () => ({
       type: 'extrude',
       height: 0.22,
-      scale: 0.75,
+      scale: 1.0,
       baseScale: 1.0,
       outset: 0,
+      anchor: 'out',
       roll: 0,
       twist: 0,
-      steps: 4,
+      steps: 1,
       round: 0,
       roundSize: 0.1,
       bevel: 0,
@@ -108,14 +117,15 @@ export const FACE_OP_SCHEMAS = {
     }),
     fields: [
       { key: 'height', label: 'Hauteur', type: 'range', min: -0.4, max: 0.8, step: 0.01, default: 0.22 },
-      { key: 'scale', label: 'Échelle sommet', type: 'range', min: 0.1, max: 1.8, step: 0.01, default: 0.75 },
+      { key: 'scale', label: 'Échelle sommet', type: 'range', min: 0.1, max: 1.8, step: 0.01, default: 1.0 },
       { key: 'twist', label: 'Vrille (°)', type: 'range', min: -180, max: 180, step: 1, default: 0 },
-      { key: 'steps', label: 'Étapes', type: 'range', min: 1, max: 24, step: 1, default: 4 },
+      { key: 'steps', label: 'Étapes', type: 'range', min: 1, max: 24, step: 1, default: 1 },
       { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#38bdf8' },
       { key: 'sideColor', label: 'Couleur tranche ext.', type: 'color', optional: true, default: '#c87533' },
       { key: 'sideMaterial', label: 'Matière tranche ext.', type: 'select', options: OPTIONAL_MATERIAL_OPTIONS, optional: true, default: '' },
       { key: 'baseScale', label: 'Débordement base', type: 'range', min: 0.3, max: 1.8, step: 0.01, default: 1.0, group: 'transform' },
       { key: 'outset', label: 'Décalage (outset)', type: 'range', min: -0.2, max: 0.3, step: 0.005, default: 0, group: 'transform' },
+      { key: 'anchor', label: 'Ancrage', type: 'select', options: ANCHOR_OPTIONS, default: 'out', group: 'transform' },
       { key: 'roll', label: 'Rotation (roll °)', type: 'range', min: -180, max: 180, step: 1, default: 0, group: 'transform' },
       { key: 'round', label: 'Arrondi (finesse)', type: 'range', min: 0, max: 3, step: 1, default: 0, group: 'transform' },
       { key: 'roundSize', label: 'Portée arrondi', type: 'range', min: 0.05, max: 1.0, step: 0.05, default: 0.1, group: 'transform' },
@@ -126,6 +136,7 @@ export const FACE_OP_SCHEMAS = {
   twist: {
     label: 'Vrille (twist)',
     badge: '🌀',
+    hiddenFromMenu: true,
     defaults: () => ({
       type: 'twist',
       twist: 30,
@@ -133,6 +144,7 @@ export const FACE_OP_SCHEMAS = {
       scale: 0.7,
       baseScale: 1.0,
       outset: 0,
+      anchor: 'out',
       roll: 0,
       steps: 6,
       round: 0,
@@ -149,6 +161,7 @@ export const FACE_OP_SCHEMAS = {
       { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#38bdf8' },
       { key: 'baseScale', label: 'Débordement base', type: 'range', min: 0.3, max: 1.8, step: 0.01, default: 1.0, group: 'transform' },
       { key: 'outset', label: 'Décalage (outset)', type: 'range', min: -0.2, max: 0.3, step: 0.005, default: 0, group: 'transform' },
+      { key: 'anchor', label: 'Ancrage', type: 'select', options: ANCHOR_OPTIONS, default: 'out', group: 'transform' },
       { key: 'roll', label: 'Rotation (roll °)', type: 'range', min: -180, max: 180, step: 1, default: 0, group: 'transform' },
       { key: 'round', label: 'Arrondi (finesse)', type: 'range', min: 0, max: 3, step: 1, default: 0, group: 'transform' },
       { key: 'roundSize', label: 'Portée arrondi', type: 'range', min: 0.05, max: 1.0, step: 0.05, default: 0.1, group: 'transform' },
@@ -193,6 +206,7 @@ export const FACE_OP_SCHEMAS = {
       height: 0.24,
       baseScale: 1.0,
       outset: 0,
+      anchor: 'out',
       roll: 0,
       twist: 0,
       steps: 8,
@@ -205,6 +219,7 @@ export const FACE_OP_SCHEMAS = {
       { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#f43f5e' },
       { key: 'baseScale', label: 'Débordement base', type: 'range', min: 0.25, max: 1.8, step: 0.01, default: 1.0, group: 'transform' },
       { key: 'outset', label: 'Décalage (outset)', type: 'range', min: -0.2, max: 0.35, step: 0.005, default: 0, group: 'transform' },
+      { key: 'anchor', label: 'Ancrage', type: 'select', options: ANCHOR_OPTIONS, default: 'out', group: 'transform' },
       { key: 'roll', label: 'Rotation (roll °)', type: 'range', min: -180, max: 180, step: 1, default: 0, group: 'transform' },
       { key: 'twist', label: 'Vrille (°)', type: 'range', min: -180, max: 180, step: 1, default: 0, group: 'transform' },
       { key: 'steps', label: 'Étapes (steps)', type: 'range', min: 1, max: 24, step: 1, optional: true, default: 8, group: 'transform' },
@@ -492,8 +507,8 @@ export const VERTEX_OP_SCHEMAS = {
       radius: 0.1,
       sides: undefined,
       height: 0.07,
-      scale: 0.85,
-      outset: 0.01,
+      scale: 1.0,
+      outset: 0,
       bevel: 0.012,
       color: '#38bdf8',
     }),
@@ -515,6 +530,7 @@ export const VERTEX_OP_SCHEMAS = {
   twist: {
     label: 'Vrille (twist)',
     badge: '🌀',
+    hiddenFromMenu: true,
     defaults: () => ({
       ...FACE_OP_SCHEMAS.twist.defaults(),
       radius: 0.1,
@@ -595,6 +611,7 @@ function serializeFaceOp(op) {
     args.push(['height', op.height]);
     if (op.baseScale !== undefined && op.baseScale !== 1) args.push(['baseScale', op.baseScale]);
     if (op.outset) args.push(['outset', op.outset]);
+    if (op.anchor && op.anchor !== 'out') args.push(['anchor', op.anchor]);
     if (op.roll) args.push(['roll', op.roll]);
     if (op.twist) args.push(['twist', op.twist]);
     if (op.steps !== undefined && (op.twist || op.bevel)) args.push(['steps', op.steps]);
@@ -618,6 +635,7 @@ function serializeFaceOp(op) {
     args.push(['height', op.height], ['scale', op.scale]);
     if (op.baseScale !== undefined && op.baseScale !== 1) args.push(['baseScale', op.baseScale]);
     if (op.outset) args.push(['outset', op.outset]);
+    if (op.anchor && op.anchor !== 'out') args.push(['anchor', op.anchor]);
     if (op.roll) args.push(['roll', op.roll]);
     if (op.twist) args.push(['twist', op.twist]);
     if (op.steps !== undefined && op.steps !== 1) args.push(['steps', op.steps]);
@@ -656,14 +674,17 @@ function serializeFaceOp(op) {
     const args = [];
     if (op.radius !== undefined) args.push(['radius', op.radius]);
     if (op.sides !== undefined) args.push(['sides', op.sides]);
-    args.push(['thickness', op.thickness], ['outset', op.outset]);
+    args.push(['thickness', op.thickness]);
+    if (op.outset) args.push(['outset', op.outset]);
+    if (op.anchor && op.anchor !== 'out') args.push(['anchor', op.anchor]);
     if (op.holeScale !== undefined) {
       args.push(['holeScale', op.holeScale]);
     } else {
       args.push(['ratio', op.ratio]);
     }
     if (op.scale !== undefined && op.scale !== 1) args.push(['scale', op.scale]);
-    if (op.backScale !== undefined) args.push(['backScale', op.backScale]);
+    const effBaseScale = op.baseScale ?? op.backScale;
+    if (effBaseScale !== undefined) args.push(['baseScale', effBaseScale]);
     if (op.roll) args.push(['roll', op.roll]);
     if (op.holeSides !== undefined) args.push(['holeSides', op.holeSides]);
     if (op.holeTwist) args.push(['holeTwist', op.holeTwist]);

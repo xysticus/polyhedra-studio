@@ -1580,6 +1580,7 @@ export class VisualEditor {
     sel.appendChild(ph);
 
     for (const [key, schema] of Object.entries(schemas)) {
+      if (schema.hiddenFromMenu) continue;
       const opt = document.createElement('option');
       opt.value = key;
       opt.textContent = `${schema.badge} ${tOpLabel(key, schema.label)}`;

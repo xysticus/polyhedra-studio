@@ -502,11 +502,12 @@ export function buildPolyhedronMesh(basePoly, program) {
 
       if (op.type === 'frame') {
         const thickness = Math.max(0.005, op.thickness ?? 0.12);
-        const outset = op.outset ?? thickness * 0.25;
+        const outset = op.outset ?? 0;
+        const anchor = op.anchor ?? 'out';
         const ratio = clamp(op.ratio ?? 0.32, 0.05, 0.92);
         const holeScale = op.holeScale !== undefined ? clamp(op.holeScale, 0.05, 0.95) : 1 - ratio;
         const outerScale = op.scale ?? 1.0;
-        const backScale = op.backScale ?? outerScale;
+        const baseScale = op.baseScale ?? op.backScale ?? outerScale;
         const rollRad = ((op.roll ?? 0) * Math.PI) / 180;
         const twistRad = ((op.twist ?? 0) * Math.PI) / 180;
         const steps = Math.max(1, Math.min(48, Math.round(op.steps ?? (Math.abs(twistRad) > 1e-6 ? 8 : 1))));
@@ -518,8 +519,9 @@ export function buildPolyhedronMesh(basePoly, program) {
         const solid = buildThickPiercedFace(vertices, currentRing, {
           thickness,
           outset,
+          anchor,
           outerScale,
-          backScale,
+          baseScale,
           rollRad,
           holeScale,
           holeSides: op.holeSides,
@@ -547,6 +549,7 @@ export function buildPolyhedronMesh(basePoly, program) {
         const scale = op.scale ?? 1.0;
         const baseScale = op.baseScale ?? 1.0;
         const outset = op.outset ?? 0;
+        const anchor = op.anchor ?? 'out';
         const roll = op.roll ?? 0;
         const twist = op.twist ?? op.angle ?? 0;
         const round = Math.max(0, Math.min(3, Math.round(op.round ?? 0)));
@@ -557,6 +560,7 @@ export function buildPolyhedronMesh(basePoly, program) {
 
         const isDetached =
           Math.abs(outset) > 1e-6 ||
+          anchor !== 'out' ||
           Math.abs(baseScale - 1) > 1e-4 ||
           Math.abs(roll) > 1e-4 ||
           round > 0 ||
@@ -568,6 +572,7 @@ export function buildPolyhedronMesh(basePoly, program) {
             scale,
             baseScale,
             outset,
+            anchor,
             rollRad: (roll * Math.PI) / 180,
             twistRad: (twist * Math.PI) / 180,
             steps,
@@ -604,6 +609,7 @@ export function buildPolyhedronMesh(basePoly, program) {
         const height = op.height ?? 0.35;
         const baseScale = op.baseScale ?? 1.0;
         const outset = op.outset ?? 0;
+        const anchor = op.anchor ?? 'out';
         const roll = op.roll ?? 0;
         const twist = op.twist ?? 0;
         const round = Math.max(0, Math.min(3, Math.round(op.round ?? 0)));
@@ -613,6 +619,7 @@ export function buildPolyhedronMesh(basePoly, program) {
 
         const isDetached =
           Math.abs(outset) > 1e-6 ||
+          anchor !== 'out' ||
           Math.abs(baseScale - 1) > 1e-4 ||
           Math.abs(roll) > 1e-4 ||
           Math.abs(twist) > 1e-4 ||
@@ -624,6 +631,7 @@ export function buildPolyhedronMesh(basePoly, program) {
             height,
             baseScale,
             outset,
+            anchor,
             rollRad: (roll * Math.PI) / 180,
             twistRad: (twist * Math.PI) / 180,
             steps: op.steps,
@@ -845,20 +853,32 @@ function chaikinSubdivide(offsets, iterations) {
   return pts;
 }
 
+function resolveAnchoredSpan(outset, size, anchor = 'out') {
+  if (anchor === 'center') {
+    return { zStart: outset - size * 0.5, zEnd: outset + size * 0.5 };
+  }
+  if (anchor === 'in') {
+    return { zStart: outset - size, zEnd: outset };
+  }
+  return { zStart: outset, zEnd: outset + size };
+}
+
 /**
  * Build a self-contained closed watertight toroidal slab (thick face pierced
  * by a smaller copy of itself, or by a regular polygon with `holeSides` sides),
  * with optional smooth helical `twist` over `steps` rings, `round` Chaikin corner
- * softening, and `backScale -> outerScale` flare.
+ * softening, `anchor` (out | center | in), and `baseScale -> outerScale` flare.
  */
 function buildThickPiercedFace(
   globalVertices,
   ring,
   {
     thickness,
-    outset,
+    outset = 0,
+    anchor = 'out',
     outerScale,
-    backScale = outerScale,
+    baseScale,
+    backScale,
     rollRad = 0,
     holeScale,
     holeSides,
@@ -877,6 +897,7 @@ function buildThickPiercedFace(
     sideMaterial,
   }
 ) {
+  const effectiveBaseScale = baseScale ?? backScale ?? outerScale;
   const centroid = computePolygonCentroid(globalVertices, ring);
   const normal = computePolygonNormal(globalVertices, ring);
   let baseOffsets = ring.map((idx) => sub(globalVertices[idx], centroid));
@@ -892,8 +913,9 @@ function buildThickPiercedFace(
   for (const off of baseOffsets) avgR += Math.hypot(off[0], off[1], off[2]);
   avgR = avgR / n || 1;
 
-  const zBack = outset - thickness;
-  const zFront = outset;
+  const { zStart, zEnd } = resolveAnchoredSpan(outset, thickness, anchor);
+  const zBack = Math.min(zStart, zEnd);
+  const zFront = Math.max(zStart, zEnd);
 
   const useCustomHole = holeSides !== undefined && holeSides >= 3;
   const m = useCustomHole ? holeSides : n;
@@ -919,7 +941,7 @@ function buildThickPiercedFace(
   // Build vertical profile samples { z, inset } with optional rounded/elliptical bevel.
   // rZ is limited by half-thickness; rX can grow wider (up to maxRadialBevel) so
   // increasing `bevel` on a thin petal visibly widens and softens the profile!
-  const minScale = Math.min(backScale, outerScale);
+  const minScale = Math.min(effectiveBaseScale, outerScale);
   const maxRadialBevel = avgR * minScale * (1 - holeScale) * 0.45;
   const rZ = bevel > 0 ? Math.min(bevel, thickness * 0.49) : 0;
   const rX = bevel > 0 ? Math.min(bevel, maxRadialBevel) : 0;
@@ -968,7 +990,7 @@ function buildThickPiercedFace(
 
   for (const sample of profile) {
     const t = thickness > 1e-9 ? (sample.z - zBack) / thickness : 0;
-    const sOutBase = backScale + (outerScale - backScale) * t;
+    const sOutBase = effectiveBaseScale + (outerScale - effectiveBaseScale) * t;
     const sInBase = sOutBase * holeScale;
     const deltaS = sample.inset / avgR;
     const sOut = sOutBase - deltaS;
@@ -1106,6 +1128,7 @@ function buildDetachedExtrude(
     scale = 1.0,
     baseScale = 1.0,
     outset = 0,
+    anchor = 'out',
     rollRad = 0,
     twistRad = 0,
     steps = 1,
@@ -1135,9 +1158,10 @@ function buildDetachedExtrude(
   avgR = avgR / n || 1;
 
   // Ensure monotonic zLow -> zHigh along +normal for consistent outward winding
-  const flip = height < 0;
-  const zLow = flip ? outset + height : outset;
-  const zHigh = flip ? outset : outset + height;
+  const { zStart, zEnd } = resolveAnchoredSpan(outset, height, anchor);
+  const flip = zEnd < zStart;
+  const zLow = flip ? zEnd : zStart;
+  const zHigh = flip ? zStart : zEnd;
   const span = zHigh - zLow;
   const sLow = flip ? scale : baseScale;
   const sHigh = flip ? baseScale : scale;
@@ -1233,6 +1257,7 @@ function buildDetachedPyramid(
     height = 0.3,
     baseScale = 1.0,
     outset = 0,
+    anchor = 'out',
     rollRad = 0,
     twistRad = 0,
     steps,
@@ -1257,8 +1282,18 @@ function buildDetachedPyramid(
     baseOffsets = roundPolygonOffsets(baseOffsets, round, roundSize);
   }
   const n = baseOffsets.length;
-  const dir = height >= 0 ? 1 : -1;
-  const H = Math.abs(height);
+  let zBase = outset;
+  let zApex = outset + height;
+  if (anchor === 'center') {
+    zBase = outset - height * 0.5;
+    zApex = outset + height * 0.5;
+  } else if (anchor === 'in') {
+    zBase = outset;
+    zApex = outset - height;
+  }
+  const effHeight = zApex - zBase;
+  const dir = effHeight >= 0 ? 1 : -1;
+  const H = Math.abs(effHeight);
   const numSteps = Math.max(
     1,
     Math.min(
@@ -1278,7 +1313,7 @@ function buildDetachedPyramid(
     for (let k = 0; k <= numSteps; k++) {
       const t = (k / numSteps) * tBevel;
       samples.push({
-        z: outset + dir * H * t,
+        z: zBase + dir * H * t,
         s: Math.max(0.01, baseScale * (1 - t)),
         ang: twistRad * t,
       });
@@ -1289,7 +1324,7 @@ function buildDetachedPyramid(
       const phi = (k / bevelSteps) * (Math.PI / 2);
       const t = tBevel + (1 - tBevel) * Math.sin(phi);
       samples.push({
-        z: outset + dir * (H * tBevel + rZ * Math.sin(phi)),
+        z: zBase + dir * (H * tBevel + rZ * Math.sin(phi)),
         s: Math.max(0.005, sAtB * Math.cos(phi)),
         ang: twistRad * t,
       });
@@ -1298,7 +1333,7 @@ function buildDetachedPyramid(
     for (let k = 0; k < numSteps; k++) {
       const t = k / numSteps;
       samples.push({
-        z: outset + dir * H * t,
+        z: zBase + dir * H * t,
         s: Math.max(0.01, baseScale * (1 - t)),
         ang: twistRad * t,
       });
@@ -1319,9 +1354,9 @@ function buildDetachedPyramid(
   }
 
   const centerBase = localVerts.length;
-  localVerts.push(add(centroid, scaleVec(normal, outset)));
+  localVerts.push(add(centroid, scaleVec(normal, zBase)));
   const apexIdx = localVerts.length;
-  localVerts.push(add(centroid, scaleVec(normal, outset + height)));
+  localVerts.push(add(centroid, scaleVec(normal, zApex)));
 
   const localFaces = [];
   const r0 = rings[0];
@@ -2361,17 +2396,19 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
             radius: op.radius ?? 0.12,
           });
           const thickness = Math.max(0.005, op.thickness ?? 0.06);
-          const outset = op.outset ?? thickness * 0.5;
+          const outset = op.outset ?? 0;
+          const anchor = op.anchor ?? 'out';
           const ratio = clamp(op.ratio ?? 0.35, 0.05, 0.92);
           const holeScale = op.holeScale !== undefined ? clamp(op.holeScale, 0.05, 0.95) : 1 - ratio;
           const outerScale = op.scale ?? 1.0;
-          const backScale = op.backScale ?? outerScale;
+          const baseScale = op.baseScale ?? op.backScale ?? outerScale;
           const twistRad = ((op.twist ?? 0) * Math.PI) / 180;
           const solid = buildThickPiercedFace(verts, ring, {
             thickness,
             outset,
+            anchor,
             outerScale,
-            backScale,
+            baseScale,
             rollRad: ((op.roll ?? 0) * Math.PI) / 180,
             holeScale,
             holeSides: op.holeSides,
@@ -2405,6 +2442,7 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
             scale: op.scale ?? 0.85,
             baseScale: op.baseScale ?? 1.0,
             outset: op.outset ?? 0,
+            anchor: op.anchor ?? 'out',
             rollRad: ((op.roll ?? 0) * Math.PI) / 180,
             twistRad: (twist * Math.PI) / 180,
             steps: Math.max(1, Math.min(48, Math.round(op.steps ?? (Math.abs(twist) > 0 ? 6 : 1)))),
@@ -2429,6 +2467,7 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
             height: op.height ?? 0.16,
             baseScale: op.baseScale ?? 1.0,
             outset: op.outset ?? 0,
+            anchor: op.anchor ?? 'out',
             rollRad: ((op.roll ?? 0) * Math.PI) / 180,
             twistRad: ((op.twist ?? 0) * Math.PI) / 180,
             steps: op.steps,
