@@ -1,8 +1,9 @@
 import './style.css';
 import { loadCatalog, loadLocalPolyhedron, parseMcCooey } from './mccooey.js';
 import { PolyPicker } from './polyPicker.js';
-import { buildPolyhedronMesh, computeDual, summarizePolyhedron } from './polyEngine.js';
+import { analyzeRuleActivity, buildPolyhedronMesh, computeDual, summarizePolyhedron } from './polyEngine.js';
 import { PRESETS, parseDSL } from './dsl.js';
+import { findRuleBlocks, joinRules, splitRules, withPolyhedron } from './ruleReserve.js';
 import { PolyViewer } from './viewer.js';
 import { DesignSubViewManager } from './designSubView.js';
 import { computeGeometrySignature, computePose } from './poseSolver.js';
@@ -24,6 +25,7 @@ const btnLoupeMode = document.getElementById('btn-loupe-mode');
 const codeToggleGroupEl = document.getElementById('code-toggle-group');
 const btnCloseCode = document.getElementById('btn-close-code');
 const codeDrawerEl = document.getElementById('code-drawer');
+const PRESET_KEEP_KEY = 'polyhedra_studio_preset_keep_v1';
 const presetSelect = document.getElementById('preset-select');
 const polyPickerHost = document.getElementById('poly-picker-host');
 const catalogCount = document.getElementById('catalog-count');
@@ -33,6 +35,10 @@ const polyInfo = document.getElementById('poly-info');
 const visualEditorLeftEl = document.getElementById('visual-editor-left');
 const visualEditorRightEl = document.getElementById('visual-editor-right');
 const codeEditor = document.getElementById('code-editor');
+const codeReservePanel = document.getElementById('code-reserve-panel');
+const codeReserveEditor = document.getElementById('code-reserve');
+const codeReserveSummary = document.getElementById('code-reserve-summary');
+const presetKeepCheck = document.getElementById('preset-keep');
 const errorBox = document.getElementById('error-box');
 const toggleVertices = document.getElementById('toggle-vertices');
 const toggleWire = document.getElementById('toggle-wire');
@@ -155,9 +161,65 @@ function setCodeDrawerOpen(open) {
 btnToggleCode.addEventListener('click', () => setCodeDrawerOpen(!codeDrawerOpen));
 btnCloseCode.addEventListener('click', () => setCodeDrawerOpen(false));
 
+// The code pane shows the rules used by the current polyhedron; the others wait in the
+// folded reserve. getCode() is always the whole program.
+let distributedFor = null;
+
+function getCode() {
+  return joinRules(codeEditor.value, codeReserveEditor.value);
+}
+
+function setReserve(text) {
+  codeReserveEditor.value = text;
+  const blocks = findRuleBlocks(text);
+  codeReservePanel.classList.toggle('hidden', !text.trim());
+  codeReserveSummary.textContent = t('codeReserve', {
+    n: blocks.length,
+    rules: blocks.map((b) => b.label).join(', '),
+  });
+  codeReserveEditor.rows = Math.min(18, text.split('\n').length + 1);
+}
+
+function setCode(code) {
+  codeEditor.value = code;
+  setReserve('');
+  distributeRules();
+}
+
+function polyhedronKey(program) {
+  return `${program.base}|${program.dual}`;
+}
+
+/** Split the code between both panes. No-op while it is invalid or its polyhedron not loaded yet. */
+function distributeRules() {
+  distributedFor = null;
+  if (!currentProgram || !currentSummary) return;
+  const code = getCode();
+  let program;
+  try {
+    program = parseDSL(code);
+  } catch {
+    return;
+  }
+  if (polyhedronKey(program) !== polyhedronKey(currentProgram)) return;
+  distributedFor = polyhedronKey(program);
+
+  const wasClean = cleanCodeSnapshot !== '' && code.trim() === cleanCodeSnapshot.trim();
+  const { main, reserve } = splitRules(code, analyzeRuleActivity(program, currentSummary).inactiveKeys);
+  if (codeEditor.value !== main) {
+    const { selectionStart, selectionEnd, scrollTop } = codeEditor;
+    codeEditor.value = main;
+    codeEditor.setSelectionRange(selectionStart, selectionEnd);
+    codeEditor.scrollTop = scrollTop;
+  }
+  if (codeReserveEditor.value !== reserve) setReserve(reserve);
+  if (wasClean) cleanCodeSnapshot = getCode();
+  updateDocTitle();
+}
+
 function updateDocTitle() {
   const displayName = activeDocName || t('draft');
-  const isDirty = cleanCodeSnapshot !== '' && codeEditor.value.trim() !== cleanCodeSnapshot.trim();
+  const isDirty = cleanCodeSnapshot !== '' && getCode().trim() !== cleanCodeSnapshot.trim();
   const label = isDirty ? `${displayName} •` : displayName;
   docTitleEl.textContent = label;
   docTitleEl.classList.toggle('is-dirty', isDirty);
@@ -220,7 +282,7 @@ viewer.onMeshClick = (ruleKey) => {
 const designSubViews = new DesignSubViewManager(document.querySelector('.viewport-wrap'), {
   onParamChange(updatedProgram, { commit }) {
     const dsl = serializeProgramToDSL(updatedProgram);
-    codeEditor.value = dsl;
+    setCode(dsl);
     saveDraft(dsl);
     updateDocTitle();
 
@@ -274,6 +336,7 @@ langSelect.addEventListener('change', () => setLang(langSelect.value));
 onLangChange(() => {
   applyStaticI18n();
   updateDocTitle();
+  setReserve(codeReserveEditor.value);
   if (lastPrintabilityResult) renderPrintabilityBadge(lastPrintabilityResult);
   refreshSavedSelect(activeSavedId);
   polyPicker.refreshI18n();
@@ -286,7 +349,7 @@ onLangChange(() => {
 const visualEditor = new VisualEditor(visualEditorLeftEl, visualEditorRightEl, {
   onProgramChange(updatedProgram, { structureChanged }) {
     const dsl = serializeProgramToDSL(updatedProgram);
-    codeEditor.value = dsl;
+    setCode(dsl);
     saveDraft(dsl);
     updateDocTitle();
 
@@ -363,7 +426,7 @@ function selectBasePolyhedron(id) {
   } else {
     codeEditor.value = `POLYHEDRA::base = ${id}\n\n${codeEditor.value}`;
   }
-  saveDraft(codeEditor.value);
+  saveDraft(getCode());
   updateDocTitle();
   rebuild();
 }
@@ -573,6 +636,7 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
 
     currentMeshData = meshData;
     currentProgram = program;
+    if (distributedFor !== polyhedronKey(program)) distributeRules();
 
     // Preserve calculated pose on color-only edits; mark stale (greyed out) on geometry changes
     if (poseMode !== 'free') {
@@ -617,7 +681,7 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
 async function rebuild() {
   try {
     showError(null);
-    const program = parseDSL(codeEditor.value);
+    const program = parseDSL(getCode());
     await applyProgramToScene(program, { syncVisual: true });
   } catch (err) {
     showError(err.message || String(err));
@@ -637,7 +701,7 @@ btnSave.addEventListener('click', () => {
   const saved = saveModel({
     id: updateSame ? currentSave.id : null,
     name: name.trim(),
-    code: codeEditor.value,
+    code: getCode(),
   });
   refreshSavedSelect(saved.id);
   activeDocName = saved.name;
@@ -654,10 +718,10 @@ savedSelect.addEventListener('change', () => {
   const found = listSavedModels().find((s) => s.id === id);
   if (found) {
     presetSelect.value = '';
-    codeEditor.value = found.code;
+    setCode(found.code);
     saveDraft(found.code);
     activeDocName = found.name;
-    cleanCodeSnapshot = found.code;
+    cleanCodeSnapshot = getCode();
     updateDocTitle();
     rebuild();
     setStatus(`Modèle « ${found.name} » chargé`);
@@ -684,13 +748,22 @@ presetSelect.addEventListener('change', () => {
     activeSavedId = null;
     savedSelect.value = '';
     btnDeleteSave.disabled = true;
-    codeEditor.value = preset.code;
-    saveDraft(preset.code);
+    const code =
+      presetKeepCheck.checked && currentProgram
+        ? withPolyhedron(preset.code, { base: currentProgram.base, dual: currentProgram.dual })
+        : preset.code;
+    setCode(code);
+    saveDraft(code);
     activeDocName = preset.label;
-    cleanCodeSnapshot = preset.code;
+    cleanCodeSnapshot = getCode();
     updateDocTitle();
     rebuild();
   }
+});
+
+presetKeepCheck.checked = localStorage.getItem(PRESET_KEEP_KEY) === '1';
+presetKeepCheck.addEventListener('change', () => {
+  localStorage.setItem(PRESET_KEEP_KEY, presetKeepCheck.checked ? '1' : '0');
 });
 
 mccooeyFile.addEventListener('change', async (e) => {
@@ -721,10 +794,10 @@ dslFile.addEventListener('change', async (e) => {
     savedSelect.value = '';
     presetSelect.value = '';
     btnDeleteSave.disabled = true;
-    codeEditor.value = text;
+    setCode(text);
     saveDraft(text);
     activeDocName = file.name.replace(/\.(hedra|plstd|dsl|txt)$/i, '');
-    cleanCodeSnapshot = text;
+    cleanCodeSnapshot = getCode();
     updateDocTitle();
     await rebuild();
     setStatus(`Script Hedra « ${file.name} » importé`);
@@ -735,18 +808,48 @@ dslFile.addEventListener('change', async (e) => {
   }
 });
 
-codeEditor.addEventListener('input', () => {
-  saveDraft(codeEditor.value);
-  updateDocTitle();
-  clearTimeout(debounceTimer);
-  debounceTimer = setTimeout(rebuild, 260);
+for (const editor of [codeEditor, codeReserveEditor]) {
+  editor.addEventListener('input', () => {
+    saveDraft(getCode());
+    updateDocTitle();
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(rebuild, 260);
+  });
+  editor.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      clearTimeout(debounceTimer);
+      rebuild();
+    }
+  });
+  // Editing finished (focus left the pane): sort the rules again.
+  editor.addEventListener('change', distributeRules);
+}
+
+// "Select all" in the main pane means the whole program, reserve included:
+// copying takes everything, replacing (typing, pasting, deleting) drops everything.
+function isWholeCodeSelected() {
+  return (
+    codeEditor.value.length > 0 &&
+    codeEditor.selectionStart === 0 &&
+    codeEditor.selectionEnd === codeEditor.value.length
+  );
+}
+
+codeEditor.addEventListener('copy', (e) => {
+  if (!codeReserveEditor.value || !isWholeCodeSelected()) return;
+  e.clipboardData.setData('text/plain', getCode());
+  e.preventDefault();
 });
 
-codeEditor.addEventListener('keydown', (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-    e.preventDefault();
-    clearTimeout(debounceTimer);
-    rebuild();
+let droppedReserve = '';
+codeEditor.addEventListener('beforeinput', (e) => {
+  if (e.inputType === 'historyUndo') {
+    if (droppedReserve && !codeReserveEditor.value) setReserve(droppedReserve);
+    droppedReserve = '';
+  } else if (codeReserveEditor.value && isWholeCodeSelected()) {
+    droppedReserve = codeReserveEditor.value;
+    setReserve('');
   }
 });
 
@@ -815,7 +918,7 @@ btnDSL.addEventListener('click', () => {
     .replace(/[^a-zA-Z0-9À-ÿ_-]+/g, '_')
     .replace(/^_+|_+$/g, '');
   const filename = `${safeBase || 'polyhedron'}.hedra`;
-  downloadBlob(new Blob([codeEditor.value], { type: 'text/plain;charset=utf-8' }), filename);
+  downloadBlob(new Blob([getCode()], { type: 'text/plain;charset=utf-8' }), filename);
   setStatus(`Script Hedra exporté : ${filename}`);
 });
 
@@ -922,11 +1025,11 @@ async function init() {
 
   const draft = loadDraft();
   if (draft) {
-    codeEditor.value = draft;
+    setCode(draft);
     activeDocName = null;
     cleanCodeSnapshot = '';
   } else {
-    codeEditor.value = PRESETS[0].code;
+    setCode(PRESETS[0].code);
     presetSelect.value = PRESETS[0].id;
     activeDocName = PRESETS[0].label;
     cleanCodeSnapshot = PRESETS[0].code;
@@ -945,7 +1048,7 @@ async function init() {
       poseMode,
       printability: lastPrintabilityResult,
       camera: viewer.getCameraState(),
-      code: codeEditor.value,
+      code: getCode(),
       summary: currentSummary
         ? {
             vertices: currentSummary.vertexCount,
@@ -966,14 +1069,14 @@ async function init() {
         if (!targetSaveName) targetSaveName = saveHeader[1].trim();
         cleanCode = cleanCode.slice(saveHeader[0].length);
       }
-      codeEditor.value = cleanCode;
+      setCode(cleanCode);
       saveDraft(cleanCode);
       let savedRecord = null;
       if (targetSaveName) {
         savedRecord = saveModel({ name: targetSaveName, code: cleanCode });
         refreshSavedSelect(savedRecord.id);
         activeDocName = savedRecord.name;
-        cleanCodeSnapshot = cleanCode;
+        cleanCodeSnapshot = getCode();
       }
       updateDocTitle();
       await rebuild();

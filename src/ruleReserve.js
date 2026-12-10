@@ -1,0 +1,115 @@
+/**
+ * Text-level helpers that keep the Hedra code pane focused on the current polyhedron:
+ * rules matching none of its faces / edges / vertices are moved to a "reserve".
+ * The full program is always joinRules(main, reserve).
+ */
+
+const RULE_HEAD =
+  /(?:face\s*\(\s*(\*|\d+)\s*\)|(edges)(?:\s*\([^)]*\))?|(vertices)(?:\s*\([^)]*\))?)\s*\{/iy;
+
+/** Blank out comments exactly where parseDSL() strips them, preserving offsets. */
+function maskComments(code) {
+  const blank = (s) => ' '.repeat(s.length);
+  return code
+    .split('\n')
+    .map((line) =>
+      line.replace(/(^|\s)#(?![0-9a-fA-F]{3,8}\b).*$/, blank).replace(/\/\/.*$/, blank)
+    )
+    .join('\n');
+}
+
+/**
+ * Locate every top-level rule block: [{ key, label, start, end }].
+ * `key` matches analyzeRuleActivity(): face:<sides>, edge:<index>, vertex:<index>.
+ */
+export function findRuleBlocks(code) {
+  const masked = maskComments(code);
+  const blocks = [];
+  let edgeIdx = 0;
+  let vertexIdx = 0;
+  let depth = 0;
+
+  for (let pos = 0; pos < masked.length; pos++) {
+    const ch = masked[pos];
+    if (ch === '{') {
+      depth++;
+      continue;
+    }
+    if (ch === '}') {
+      depth = Math.max(0, depth - 1);
+      continue;
+    }
+    if (depth > 0 || !/[fev]/i.test(ch) || (pos > 0 && /[\w:]/.test(masked[pos - 1]))) continue;
+
+    RULE_HEAD.lastIndex = pos;
+    const head = RULE_HEAD.exec(masked);
+    if (!head) continue;
+
+    let end = pos + head[0].length;
+    let inner = 1;
+    while (end < masked.length && inner > 0) {
+      if (masked[end] === '{') inner++;
+      else if (masked[end] === '}') inner--;
+      end++;
+    }
+    if (inner > 0) break; // unclosed block: leave the rest untouched
+
+    const key = head[2] ? `edge:${edgeIdx++}` : head[3] ? `vertex:${vertexIdx++}` : `face:${head[1]}`;
+    blocks.push({
+      key,
+      label: head[0].slice(0, -1).trim().replace(/\s+/g, ' '),
+      start: includeLeadingComments(code, masked, pos),
+      end,
+    });
+    pos = end - 1;
+  }
+  return blocks;
+}
+
+/** Extend a block upwards over the comment lines stuck right above it. */
+function includeLeadingComments(code, masked, pos) {
+  let start = pos;
+  let lineStart = code.lastIndexOf('\n', pos - 1) + 1;
+  if (code.slice(lineStart, pos).trim()) return start;
+  start = lineStart;
+  while (lineStart > 0) {
+    const prevStart = code.lastIndexOf('\n', lineStart - 2) + 1;
+    const isComment =
+      code.slice(prevStart, lineStart).trim() && !masked.slice(prevStart, lineStart).trim();
+    if (!isComment) break;
+    start = prevStart;
+    lineStart = prevStart;
+  }
+  return start;
+}
+
+/** Move the rules listed in `inactiveKeys` out of the main code. */
+export function splitRules(code, inactiveKeys) {
+  const moved = findRuleBlocks(code).filter((b) => inactiveKeys.has(b.key));
+  if (moved.length === 0) return { main: code, reserve: '' };
+
+  let main = '';
+  let last = 0;
+  for (const b of moved) {
+    main += code.slice(last, b.start);
+    last = b.end;
+  }
+  main += code.slice(last);
+  return {
+    main: `${main.replace(/[ \t]*\n(?:[ \t]*\n){2,}/g, '\n\n').trim()}\n`,
+    reserve: `${moved.map((b) => code.slice(b.start, b.end).trim()).join('\n\n')}\n`,
+  };
+}
+
+export function joinRules(main, reserve) {
+  if (!reserve.trim()) return main;
+  return `${main.trimEnd()}\n\n${reserve.trim()}\n`;
+}
+
+/** Same style, other polyhedron: override the base (and dual flag) of a Hedra source. */
+export function withPolyhedron(code, { base, dual = false }) {
+  const body = code.replace(/^[ \t]*POLYHEDRA::dual\s*=.*(?:\n|$)/gim, '');
+  const header = `POLYHEDRA::base = ${base}${dual ? '\nPOLYHEDRA::dual = true' : ''}`;
+  const baseLine = /^[ \t]*(?:POLYHEDRA::base\s*=|base\s*:)[ \t]*[^\s;]+/im;
+  return baseLine.test(body) ? body.replace(baseLine, () => header) : `${header}\n\n${body}`;
+}

@@ -315,7 +315,8 @@ input[type="search"]:focus, select:focus {
   color: var(--muted);
 }
 
-#code-editor {
+#code-editor,
+#code-reserve {
   flex: 1;
   width: 100%;
   min-height: 360px;
@@ -331,7 +332,42 @@ input[type="search"]:focus, select:focus {
   tab-size: 2;
 }
 
-#code-editor:focus {
+[data-theme="light"] .code-reserve {
+  color: #64748b;
+}
+
+/* Rules unused by the current polyhedron: folded and dimmed under the code editor */
+.code-reserve {
+  font-size: 0.74rem;
+  color: #94a3b8;
+}
+
+.code-reserve > summary {
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#code-reserve {
+  width: 100%;
+  margin-top: 6px;
+  flex: none;
+  min-height: 0;
+  opacity: 0.8;
+}
+
+.preset-keep {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.74rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#code-editor:focus,
+#code-reserve:focus {
   outline: none;
   border-color: var(--accent);
 }
@@ -1188,7 +1224,8 @@ input[type="search"]:focus, select:focus {
   color: #b45309;
 }
 
-[data-theme="light"] #code-editor {
+[data-theme="light"] #code-editor,
+[data-theme="light"] #code-reserve {
   background: #ffffff;
   color: #0f172a;
   border-color: #cbd5e1;

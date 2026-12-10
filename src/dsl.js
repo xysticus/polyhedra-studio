@@ -16,6 +16,36 @@ face(5) {
   frame(thickness: 0.08, outset: -0.07, ratio: 0.24, innerColor: #63452c)
 }
 
+face(3) {
+  color(#ffbe6f)
+  frame(thickness: 0.06, outset: -0.07, ratio: 0.28, innerColor: #63452c)
+}
+
+face(4) {
+  color(#ffa348)
+  frame(thickness: 0.08, outset: -0.07, ratio: 0.24, innerColor: #63452c)
+}
+
+face(6) {
+  color(#e66100)
+  frame(thickness: 0.08, outset: -0.07, ratio: 0.24, innerColor: #4a2f1b)
+}
+
+face(8) {
+  color(#c64600)
+  frame(thickness: 0.08, outset: -0.07, ratio: 0.22, innerColor: #4a2f1b)
+}
+
+face(10) {
+  color(#a51d2d)
+  frame(thickness: 0.08, outset: -0.07, ratio: 0.2, innerColor: #3d1f16)
+}
+
+face(*) {
+  color(#ff7800)
+  frame(thickness: 0.08, outset: -0.07, ratio: 0.24, innerColor: #63452c)
+}
+
 edges {
   prism(sides: 4, radius: 0.036, twist: 180, steps: 16, midScale: 0.65, arc: 0.07, extend: 0.02, color: #f59e0b)
 }
@@ -40,6 +70,36 @@ face(5) {
 face(6) {
   color(#0ea5e9)
   frame(thickness: 0.10, ratio: 0.32, outset: -0.085, innerColor: #0369a1)
+}
+
+face(3) {
+  color(#fde68a)
+  frame(thickness: 0.08, ratio: 0.32, outset: -0.07, innerColor: #b45309)
+}
+
+face(4) {
+  color(#fb923c)
+  frame(thickness: 0.1, ratio: 0.32, outset: -0.085, innerColor: #9a3412)
+}
+
+face(8) {
+  color(#0284c7)
+  frame(thickness: 0.1, ratio: 0.28, outset: -0.085, innerColor: #075985)
+}
+
+face(10) {
+  color(#4f46e5)
+  frame(thickness: 0.1, ratio: 0.26, outset: -0.085, innerColor: #312e81)
+}
+
+face(*) {
+  color(#0ea5e9)
+  frame(thickness: 0.1, ratio: 0.32, outset: -0.085, innerColor: #0369a1)
+}
+
+edges {
+  tube(radius: 0.012, segments: 8, extend: 0.015, color: #cbd5e1)
+  beads(count: 5, radius: 0.025, midScale: 1.4, stretch: 1.15, segments: 12, color: #fde68a)
 }
 
 edges(5, 6) {
@@ -72,6 +132,31 @@ face(6) {
   frame(thickness: 0.12, ratio: 0.30, outset: 0.02, anchor: in, innerColor: #0369a1)
 }
 
+face(3) {
+  color(#fde68a)
+  frame(thickness: 0.1, ratio: 0.36, outset: 0.02, anchor: in, holeTwist: 60, innerColor: #b45309)
+}
+
+face(4) {
+  color(#fb923c)
+  frame(thickness: 0.12, ratio: 0.32, outset: 0.02, anchor: in, holeTwist: 45, innerColor: #9a3412)
+}
+
+face(8) {
+  color(#0284c7)
+  frame(thickness: 0.12, ratio: 0.28, outset: 0.02, anchor: in, innerColor: #075985)
+}
+
+face(10) {
+  color(#4f46e5)
+  frame(thickness: 0.12, ratio: 0.26, outset: 0.02, anchor: in, innerColor: #312e81)
+}
+
+face(*) {
+  color(#38bdf8)
+  frame(thickness: 0.12, ratio: 0.32, outset: 0.02, anchor: in, innerColor: #0369a1)
+}
+
 vertices {
   sphere(radius: 0.036, segments: 12, color: #fde68a)
 }`,
@@ -94,6 +179,31 @@ face(4) {
   frame(thickness: 0.07, outset: 0.045, anchor: in, baseScale: 1.0, scale: 1.38, holeScale: 0.58, round: 3, bevel: 0.028, twist: 20, steps: 6, innerColor: #ea580c)
 }
 
+face(5) {
+  color(#c4b5fd)
+  frame(thickness: 0.07, outset: 0.045, anchor: in, baseScale: 1.0, scale: 1.36, holeScale: 0.58, round: 3, bevel: 0.028, twist: 18, steps: 6, innerColor: #7c3aed)
+}
+
+face(6) {
+  color(#93c5fd)
+  frame(thickness: 0.07, outset: 0.045, anchor: in, baseScale: 1.0, scale: 1.3, holeScale: 0.58, round: 3, bevel: 0.028, twist: 16, steps: 6, innerColor: #2563eb)
+}
+
+face(8) {
+  color(#86efac)
+  frame(thickness: 0.07, outset: 0.045, anchor: in, baseScale: 1.0, scale: 1.22, holeScale: 0.62, round: 3, bevel: 0.028, twist: 14, steps: 6, innerColor: #16a34a)
+}
+
+face(10) {
+  color(#5eead4)
+  frame(thickness: 0.07, outset: 0.045, anchor: in, baseScale: 1.0, scale: 1.18, holeScale: 0.64, round: 3, bevel: 0.028, twist: 12, steps: 6, innerColor: #0d9488)
+}
+
+face(*) {
+  color(#fda4af)
+  frame(thickness: 0.07, outset: 0.045, anchor: in, baseScale: 1.0, scale: 1.2, holeScale: 0.58, round: 3, bevel: 0.028, twist: 14, steps: 6, innerColor: #e11d48)
+}
+
 vertices {
   sphere(radius: 0.095, segments: 24, color: #fde047)
 }`,
@@ -114,6 +224,31 @@ face(5) {
   frame(thickness: 0.14, outset: 0.03, anchor: in, holeSides: 24, holeScale: 0.58, innerColor: #b45309)
 }
 
+face(3) {
+  color(#fde68a)
+  frame(thickness: 0.11, outset: 0.03, anchor: in, holeSides: 24, holeScale: 0.5, innerColor: #b45309)
+}
+
+face(4) {
+  color(#fb923c)
+  frame(thickness: 0.14, outset: 0.03, anchor: in, holeSides: 24, holeScale: 0.58, innerColor: #9a3412)
+}
+
+face(8) {
+  color(#0284c7)
+  frame(thickness: 0.14, outset: 0.03, anchor: in, holeSides: 4, holeScale: 0.64, innerColor: #075985)
+}
+
+face(10) {
+  color(#4f46e5)
+  frame(thickness: 0.14, outset: 0.03, anchor: in, holeSides: 5, holeScale: 0.66, innerColor: #312e81)
+}
+
+face(*) {
+  color(#38bdf8)
+  frame(thickness: 0.14, outset: 0.03, anchor: in, holeSides: 3, holeScale: 0.62, innerColor: #0369a1)
+}
+
 vertices {
   sphere(radius: 0.034, segments: 12, color: #fde68a)
 }`,
@@ -128,6 +263,36 @@ POLYHEDRA::base = Dodecahedron
 face(5) {
   color(#f97316)
   frame(thickness: 0.12, ratio: 0.30, outset: -0.04, scale: 1.32, holeScale: 0.72, innerColor: #9a3412)
+}
+
+face(3) {
+  color(#fdba74)
+  frame(thickness: 0.1, ratio: 0.3, outset: -0.04, scale: 1.36, holeScale: 0.66, innerColor: #9a3412)
+}
+
+face(4) {
+  color(#fb923c)
+  frame(thickness: 0.12, ratio: 0.3, outset: -0.04, scale: 1.32, holeScale: 0.72, innerColor: #9a3412)
+}
+
+face(6) {
+  color(#ea580c)
+  frame(thickness: 0.12, ratio: 0.3, outset: -0.04, scale: 1.26, holeScale: 0.72, innerColor: #7c2d12)
+}
+
+face(8) {
+  color(#dc2626)
+  frame(thickness: 0.12, ratio: 0.3, outset: -0.04, scale: 1.2, holeScale: 0.72, innerColor: #7f1d1d)
+}
+
+face(10) {
+  color(#be123c)
+  frame(thickness: 0.12, ratio: 0.3, outset: -0.04, scale: 1.16, holeScale: 0.72, innerColor: #881337)
+}
+
+face(*) {
+  color(#f97316)
+  frame(thickness: 0.12, ratio: 0.3, outset: -0.04, scale: 1.22, holeScale: 0.72, innerColor: #9a3412)
 }
 
 edges {
@@ -149,6 +314,33 @@ face(5) {
 face(6) {
   color(#3b82f6)
   hollow(ratio: 0.22, depth: 0.14, scale: 0.85)
+}
+
+face(3) {
+  color(#fbbf24)
+  inset(0.16)
+  extrude(height: 0.2, scale: 0.5, twist: 60, steps: 8)
+}
+
+face(4) {
+  color(#22c55e)
+  inset(0.18)
+  extrude(height: 0.26, scale: 0.52, twist: 45, steps: 8)
+}
+
+face(8) {
+  color(#6366f1)
+  hollow(ratio: 0.2, depth: 0.14, scale: 0.85)
+}
+
+face(10) {
+  color(#8b5cf6)
+  hollow(ratio: 0.18, depth: 0.16, scale: 0.85)
+}
+
+face(*) {
+  color(#0ea5e9)
+  hollow(ratio: 0.22, depth: 0.12, scale: 0.85)
 }
 
 edges {
@@ -183,6 +375,32 @@ face(5) {
   hollow(ratio: 0.25, depth: 0.1, scale: 0.9)
 }
 
+face(6) {
+  color(#99c1f1)
+  material(glass)
+  inset(ratio: 0.15)
+  extrude(height: 0.2, scale: 0.68, twist: 20, steps: 6)
+  hollow(ratio: 0.25, depth: 0.1, scale: 0.9)
+}
+
+face(8) {
+  color(#c01c28)
+  hollow(ratio: 0.24, depth: 0.14, scale: 0.8)
+}
+
+face(10) {
+  color(#dc8add)
+  material(glass)
+  inset(ratio: 0.14)
+  extrude(height: 0.18, scale: 0.72, twist: 12, steps: 6)
+  hollow(ratio: 0.22, depth: 0.1, scale: 0.9)
+}
+
+face(*) {
+  color(#e66100)
+  hollow(ratio: 0.26, depth: 0.12, scale: 0.8)
+}
+
 edges {
   material(yellow_gold)
   tube(radius: 0.016, segments: 8, color: #e2e8f0)
@@ -204,6 +422,48 @@ face(5) {
   inset(0.16)
   extrude(height: 0.45, scale: 0.35, twist: 72, steps: 14)
   pyramid(0.18)
+}
+
+face(3) {
+  color(#f97316)
+  inset(0.16)
+  extrude(height: 0.3, scale: 0.35, twist: 120, steps: 14)
+  pyramid(0.12)
+}
+
+face(4) {
+  color(#eab308)
+  inset(0.16)
+  extrude(height: 0.36, scale: 0.35, twist: 90, steps: 14)
+  pyramid(0.14)
+}
+
+face(6) {
+  color(#0284c7)
+  inset(0.18)
+  extrude(height: 0.45, scale: 0.35, twist: 60, steps: 14)
+  pyramid(0.18)
+}
+
+face(8) {
+  color(#4f46e5)
+  inset(0.2)
+  extrude(height: 0.48, scale: 0.35, twist: 45, steps: 14)
+  pyramid(0.2)
+}
+
+face(10) {
+  color(#7c3aed)
+  inset(0.2)
+  extrude(height: 0.5, scale: 0.35, twist: 36, steps: 14)
+  pyramid(0.22)
+}
+
+face(*) {
+  color(#14b8a6)
+  inset(0.18)
+  extrude(height: 0.4, scale: 0.35, twist: 60, steps: 14)
+  pyramid(0.16)
 }
 
 edges {
@@ -233,6 +493,39 @@ face(6) {
   open()
 }
 
+face(3) {
+  color(#94a3b8)
+  inset(0.3)
+  open()
+}
+
+face(5) {
+  color(#14b8a6)
+  inset(0.25)
+  extrude(height: 0.07, scale: 0.9)
+  open()
+}
+
+face(8) {
+  color(#6366f1)
+  inset(0.2)
+  extrude(height: 0.09, scale: 0.9)
+  open()
+}
+
+face(10) {
+  color(#8b5cf6)
+  inset(0.18)
+  extrude(height: 0.1, scale: 0.9)
+  open()
+}
+
+face(*) {
+  color(#64748b)
+  inset(0.22)
+  open()
+}
+
 edges {
   tube(radius: 0.032, segments: 12, color: #f59e0b)
 }
@@ -257,6 +550,31 @@ face(3) {
   extrude(height: 0.16, scale: 0.45, twist: 20, steps: 5)
 }
 
+face(4) {
+  color(#84cc16)
+  extrude(height: 0.16, scale: 0.5, twist: 24, steps: 6)
+}
+
+face(6) {
+  color(#a855f7)
+  hollow(ratio: 0.2, depth: 0.18, scale: 0.72, twist: 24, steps: 6)
+}
+
+face(8) {
+  color(#f97316)
+  hollow(ratio: 0.18, depth: 0.2, scale: 0.72, twist: 20, steps: 6)
+}
+
+face(10) {
+  color(#ef4444)
+  hollow(ratio: 0.16, depth: 0.22, scale: 0.72, twist: 16, steps: 6)
+}
+
+face(*) {
+  color(#f472b6)
+  hollow(ratio: 0.2, depth: 0.16, scale: 0.72, twist: 20, steps: 6)
+}
+
 vertices {
   sphere(radius: 0.025, segments: 10, color: #fef08a)
 }`,
@@ -271,6 +589,36 @@ STL::size = 80
 face(5) {
   color(#1e3a8a)
   engrave(motif: rosette, mode: relief, depth: 0.032, scale: 0.78, color: #f59e0b)
+}
+
+face(3) {
+  color(#312e81)
+  engrave(motif: rosette, mode: relief, depth: 0.032, scale: 0.7, color: #f59e0b)
+}
+
+face(4) {
+  color(#1e40af)
+  engrave(motif: rosette, mode: relief, depth: 0.032, scale: 0.76, color: #f59e0b)
+}
+
+face(6) {
+  color(#1e3a5f)
+  engrave(motif: rosette, mode: relief, depth: 0.032, scale: 0.8, color: #f59e0b)
+}
+
+face(8) {
+  color(#134e4a)
+  engrave(motif: rosette, mode: relief, depth: 0.032, scale: 0.8, color: #f59e0b)
+}
+
+face(10) {
+  color(#4c1d95)
+  engrave(motif: rosette, mode: relief, depth: 0.032, scale: 0.8, color: #f59e0b)
+}
+
+face(*) {
+  color(#1e293b)
+  engrave(motif: rosette, mode: relief, depth: 0.032, scale: 0.76, color: #f59e0b)
 }
 
 edges {
@@ -295,6 +643,70 @@ face(6) {
 face(*) {
   material(metal)
   color(pick(or))
+}`,
+  },
+  {
+    id: 'glass_beadwork',
+    label: 'Verroterie (verre coloré & or, ajourée)',
+    code: `# Verroterie : petites faces en verre sur monture dorée, grandes faces laissées ouvertes
+POLYHEDRA::base = GreatDitrigonalDodecicosidodecahedron
+POLYHEDRA::seed = 42
+BLENDER::smooth = true
+
+face(3) {
+  color(#f59e0b)
+  material(glass)
+  extrude(height: 0.12, scale: 1)
+  hollow(ratio: 0.29, depth: 0.04, scale: 0.85)
+}
+
+face(5) {
+  color(#38bdf8)
+  material(glass)
+  frame(thickness: 0.12, ratio: 0.32)
+}
+
+face(10) {
+  hide()
+  color(#99c1f1)
+  material(satin)
+  extrude(height: 0.01, scale: 1)
+}
+
+face(4) {
+  color(#f43f5e)
+  material(glass)
+  frame(thickness: 0.12, ratio: 0.32)
+}
+
+face(6) {
+  color(#a78bfa)
+  material(glass)
+  frame(thickness: 0.12, ratio: 0.26)
+}
+
+face(8) {
+  hide()
+  color(#99c1f1)
+  material(satin)
+  extrude(height: 0.01, scale: 1)
+}
+
+face(*) {
+  hide()
+  color(#99c1f1)
+  material(satin)
+  extrude(height: 0.01, scale: 1)
+}
+
+edges {
+  material(yellow_gold)
+  tube(radius: 0.016, segments: 10, color: #64748b)
+}
+
+vertices {
+  material(yellow_gold)
+  sphere(radius: 0.02, segments: 14, color: #fbbf24)
 }`,
   },
 ];

@@ -33,6 +33,10 @@
           <select id="preset-select" class="topbar-select" data-i18n-title="presetSelectTitle" title="Charger un exemple prédéfini">
             <option value="" data-i18n="presets">— Presets —</option>
           </select>
+          <label class="preset-keep" data-i18n-title="presetKeepTitle" title="Appliquer le style du preset sans changer de polyèdre">
+            <input type="checkbox" id="preset-keep" />
+            <span data-i18n="presetKeep">garder le polyèdre</span>
+          </label>
           <label class="btn small" data-i18n-title="importTitle" title="Importer un polyèdre McCooey (.txt / .html)">
             <span data-i18n="importBtn">⬆ Import</span>
             <input type="file" id="mccooey-file" accept=".txt,.html" hidden />
@@ -155,6 +159,10 @@
             </span>
           </div>
           <textarea id="code-editor" spellcheck="false"></textarea>
+          <details id="code-reserve-panel" class="code-reserve hidden">
+            <summary id="code-reserve-summary" data-i18n-title="codeReserveTitle"></summary>
+            <textarea id="code-reserve" spellcheck="false" rows="8"></textarea>
+          </details>
           <div class="code-drawer-actions">
             <label class="btn small" title="Importer un fichier source (.hedra)">
               <span data-i18n="importHedra">⬆ Importer .hedra</span>

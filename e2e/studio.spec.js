@@ -295,3 +295,43 @@ face(4) {
   const movedBox = await subWin.boundingBox();
   expect(movedBox.x).toBeLessThan(headerBox.x - 20);
 });
+
+test('E2E: rules unused by the polyhedron wait in the reserve; presets can keep the polyhedron', async ({ page }) => {
+  await waitForStudioReady(page);
+  await page.locator('#btn-toggle-code').click();
+  const main = page.locator('#code-editor');
+  const reserve = page.locator('#code-reserve');
+
+  // Jewel on its own polyhedron: 3, 4, 5 shown; 6, 8, 10 and * in reserve
+  await page.locator('#preset-select').selectOption('rhombicosi_jewel');
+  await expect(main).toHaveValue(/base = Rhombicosidodecahedron/);
+  await expect(main).toHaveValue(/face\(5\)/);
+  await expect(main).not.toHaveValue(/face\(8\)/);
+  await expect(page.locator('#code-reserve-summary')).toContainText('face(6), face(8), face(10), face(*)');
+  await expect(page.locator('#doc-title')).not.toContainText('•');
+
+  // "Keep polyhedron": only the style changes, and rules come back from the reserve
+  await page.locator('#preset-keep').check();
+  await page.locator('#preset-select').selectOption('soccer_twist');
+  await expect(main).toHaveValue(/base = Rhombicosidodecahedron/);
+  await expect(main).toHaveValue(/face\(3\)[\s\S]*twist: 60/);
+  await expect(page.locator('#doc-title')).not.toContainText('•');
+
+  // Editing a reserve rule keeps it there and marks the document as modified
+  await page.locator('#code-reserve-summary').click();
+  await reserve.fill((await reserve.inputValue()).replace('#6366f1', '#abcdef'));
+  await expect(page.locator('#doc-title')).toContainText('•');
+  await expect(reserve).toHaveValue(/#abcdef/);
+
+  // Typing a rule for an absent face type must not make it vanish while typing
+  await main.focus();
+  await page.keyboard.press('Control+End');
+  await page.keyboard.type('\nface(12) { color(#ffffff) }');
+  await page.waitForTimeout(600);
+  await expect(main).toHaveValue(/face\(12\)/);
+
+  // Replacing the whole main code replaces the whole program
+  await main.fill('POLYHEDRA::base = Cube\nface(4) { color(#ffffff) }');
+  await expect(page.locator('#code-reserve-panel')).toBeHidden();
+  await expect(page.locator('#error-box')).toBeHidden();
+});
