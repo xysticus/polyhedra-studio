@@ -1,0 +1,180 @@
+m1 User manual — Polyhedra Studio
+m2 1. Getting to know the interface
+m3 Polyhedra Studio is laid out in **3 main columns** (plus an optional Hedra Code drawer on the right):
+m4 2. Choosing or importing a base polyhedron
+m5 3. How rules, filtering and the “active face” chain work
+m6 Instead of sculpting faces one by one, Polyhedra Studio works with **declarative rules** that automatically target every geometric element of the same type:
+m7 How operations chain together: the “active face”
+m8 Inside a {1} rule, operations run **from top to bottom** and transform an outline called the **active face** (or *current ring*):
+m9 **How bevels ({1}), rounding ({2}) and offsets ({3}) affect the active face**:
+m10 4. Sculpting in the designer, and 3D tuning windows
+m11 **Magnifier mode (two-way highlighting)**:
+m12 5. Motifs, textures and colors
+m13 6. Up and down: snow, icicles…
+m14 7. View controls (MeshLab style) and physical poses
+m15 **`Free` / `Resting` / `Hanging` modes**:
+m16 8. Exports: 3D printing (STL), Blender (GLB / OBJ) and image (PNG)
+m17 For the full syntax and the complete list of parameters, see the [Hedra language reference](./hedra-reference.html). Polyhedra Studio can also be driven live by an AI agent through its **MCP** server ({1}).
+m18 **Top bar**: local saving in the browser (`Save` / `My models`), example `Presets`, custom polyhedron import ({3} McCooey files), exports ({4}), **language** menu (10 languages, detected from the browser) and **light / dark theme** switch (follows the OS by default).
+m19 **Left column**: hierarchical base polyhedron picker, global directives (`Dual`, `Blender: smooth`, `STL Ø mm`) and **face** rules.
+m20 **Center (3D view)**: interactive Three.js rendering, MeshLab-style view toolbar and physical pose modes.
+m21 **Right column**: **edge** and **vertex** rules.
+m22 **Hedra Code drawer** (`Code` button at the top right of the 3D view): real-time two-way sync between the visual designer and the {2} script, with inactive blocks folded automatically.
+m23 Click the **Polyhedron** button at the top left to open the **hierarchical Visual Polyhedra catalog** (792 polyhedra in the exact order of David I. McCooey's 43 categories, with precomputed SVG thumbnails and instant search by name or code {1}…).
+m24 **Custom polyhedron**: use `⬆ Import` to load any {2} or {3} file in McCooey format (even irregular or asymmetric).
+m25 **`Dual` button**: computes the topological dual on the fly from face centroids. For an exact Catalan solid with perfectly flat faces, pick it directly from the *Catalan Solids* category.
+m26 **Face filtering**: each {1} block targets all faces with {2} sides (e.g. {3} for pentagons, {4} for hexagons). The generic rule {5} is a safety net: it only applies to faces that have no specific {6} rule. A face with no active rule is left empty (open).
+m27 **Edge and vertex filtering**: you can target all base edges ({1}), those between two given face types ({2}), a length class ({3}), or every edge generated after sculpting ({4}). The same goes for vertices: by degree ({5}) or by the exact configuration of faces around the vertex ({6}). When several rules match, the most specific one wins.
+m28 **Chainable surface operations** ({1}): they build side walls from the active face, then **move the active face** to the resulting cap. The next operation in the stack starts from that new cap (for example: {2}).
+m29 **Final operations**: {1} closes the active face to a point (no flat polygon is left to continue from), and {2} removes the final cap to leave an opening.
+m30 **Operations that create separate solids** ({1}): instead of reshaping the polyhedron's skin, they generate **standalone closed solids** (thick pierced frame, corner beads or 3D vector engraving), merged — or subtracted, in {2} mode for {3} — by Manifold-3D booleans on STL export. With {4}, you can pick a standard motif or texture (see *Motifs, textures and colors*) or **import your own {5} file** ({6}). They do not use up the active face, so you can freely combine them with {7}, {8} or {9} on the same face! If a rule contains *only* {10} or {11} and no other surface operation, the base skin is not closed, so that the frame stays open.
+m31 On {1} and {2}, adding a **bevel** ({3}), **rounded corners** ({4}), {5}, {6}, {7} or {8} turns the operation into a **separate closed solid** (like {9}). In this mode the part is beveled at both ends, but **it does not move the active face**: an operation placed after it (e.g. {10} or {11}) therefore starts from the previous outline, not from the top of the extrusion.
+m32 To chain cleanly (e.g. {1} or {2}), keep the first {3} without {4} so that it moves the active face to its cap.
+m33 On {1}, the {2} parameter bevels the rim of the recess while still **moving the active face** to the bottom as usual.
+m34 **In the designer**: click a rule's **magnifier** button to lock its highlight in the 3D view (hovering the header no longer does anything); this also turns on magnifier mode in the 3D view.
+m35 **In the 3D view**: turn on the **magnifier** button (top right) to highlight the element under the pointer on the model (and its card in the designer); it has no effect outside the model. **Click and drag** still rotates the view; a **single click** locks the part, and another click unlocks it.
+m36 **Eye button**: temporarily hides a section, a rule or an operation (without losing its parameters).
+m37 **Inactive rules**: when you switch base polyhedra, rules not used by the new base are kept, grayed out and folded (`inactive` badge), and become active again when you return to a compatible polyhedron. In the Code drawer, they wait in the folded **In reserve** panel below the editor, where you can open and edit them. Saves and exports always contain the full code.
+m38 **Change style without changing polyhedron**: check **keep polyhedron** next to the presets menu. Every preset covers faces with 3, 4, 5, 6, 8 and 10 sides, plus {1} for the others.
+m39 **Seeded randomness, palettes and PBR materials ({1})**: set a global seed ({2}), reusable color palettes in **🎨 Palettes** and named physical materials ({3}) in **✨ Materials**. The {4} button next to each slider (including the PBR overrides of {5}) switches to a {6} range (`Per element` or `Global`), and the one next to colors draws from your named palettes ({9} so that two neighbors always differ).
+m40 **Isolated tuning windows ({1})**: click {2} (the button stays lit while the window is open) to show 1 isolated element at large scale with **3D handles you can drag** ({3} = snap, double-click = default value), **operation tabs** if the rule has several, and the other sliders below. You can open **several windows at once**.
+m41 **Choose a motif**: add `Vector engraving` to a face rule, then click {2} to open the gallery. It shows motifs fitted to the face, centered motifs (snowflakes, heart…), textures (matting, bricks, honeycomb…) and your imported SVGs.
+m42 **Cover the whole face**: set `Extent` to *Whole face (cut to fit)*. Textures do this by themselves; for them, `Scale` changes the size of the pattern.
+m43 **A texture in several colors**: stack engravings, one per color. Matting takes two (warp and weft), the brick wall up to four. The *Basketry (matting & bamboo)* preset shows how.
+m44 **Draw your own motif**: {1} downloads the current motif; edit it in a drawing program (Inkscape…), then bring it back with {2}. Only filled areas count: convert strokes to filled outlines.
+m45 **Colors that never touch**: click {1} next to a color, then {2}. Two neighboring faces then never share the same one, if the palette has enough colors.
+m46 **Share a model with its SVGs**: imported motifs stay in your browser. Give out the {1} file and its {2} files; in the Code drawer, `⬆ Import .hedra` lets you pick them all together.
+m47 **Stand the polyhedron**: at the top of the left panel, set the *Not standing* menu to *On a face*. Up and down are then where you expect them.
+m48 **Target the top or the bottom**: under each rule's title, a menu limits it to *Up*, *Down* or *Side*; the number next to it sets the angle. The add-rule menus also offer ready-made ones.
+m49 **An oriented rule replaces the general rule** on the elements it targets. Repeat in the new rule whatever you want to keep, such as the edge tube under the snow.
+m50 **Snow**: an upper-edge rule with a second, white `Round tube`, a positive `Outset` and `Direction` set upwards.
+m51 **Icicles**: a lower-edge rule with `Spikes / Icicles`. `Irregularity` changes their position, length and thickness.
+m52 **Render layers**: `Vertices` (on/off), `Wireframe` (on/off), `Faces` / `Smooth faces` (one or the other, or neither for a pure wireframe or point cloud), `XYZ Axes` (small axes in the lower left corner), automatic `Rotate`.
+m53 `Resting` computes the safest statically stable support (center of gravity + 3D convex hull, works even on spiky polyhedra), with an optional **+ Stand**.
+m54 `Hanging` aligns the center of gravity vertically below the most prominent vertex, with an optional **+ Ring**.
+m55 When the geometry changes, the pose is grayed out and the `↻ Recalculate` button updates it on demand. Color-only changes keep the active pose.
+m56 **{1}**: watertight boolean union computed in the browser with **Manifold-3D (WASM)**. If a `Resting` or `Hanging` pose is active, the orientation and the stand/ring are merged into the solid, **Z up** (ready to place on the slicer's build plate).
+m57 **{1}**: keeps materials, per-face colors and smooth normals ({2}) for Blender and MeshLab.
+m58 **{1}**: instant capture of the current WebGL 3D view as PNG ({2}), matching the camera angle, theme and visible layers.
+m59 **`STL Ø mm` size**: sets the diameter of the polyhedron's bounding sphere (80 mm by default if unchecked).
+m60 **{1}**: imports/exports your text scripts from the `Code` drawer.
+m61 Hedra language reference
+r1 Hedra language reference ({1})
+r2 1. General structure
+r3 **Hedra** is a declarative, dimensionless language (the base polyhedron is normalized to a sphere of radius {1}). Comments start with {2} (except before a hexadecimal color such as {3}) or with {4}.
+r4 Tip: a single {1} file can hold rules for several face/edge types (e.g. {2}). Rules that do not match the current base polyhedron are automatically folded and grayed out, then become active again when you change polyhedron.
+r5 **Deterministic seeded randomness**: any numeric or color parameter accepts {1} (per element), {2} (whole polyhedron), {3} or {4}, driven by {5}. See [Randomness and distribution](#hasard).
+r6 2. Global and export directives (syntax {1})
+r7 Directive
+r8 Description
+r9 Base polyhedron from the catalog (e.g. {1}).
+r10 Switches to the topological (centroid) dual before applying rules.
+r11 Stands the polyhedron on its most stable face (or {1}). See [Up, down and sides](#orientation).
+r12 Deterministic pseudo-random seed (integer or word) for {1} and {2} expressions.
+r13 Defines a named palette usable in any rule through {1} or {2}.
+r14 Defines a named PBR material ({1}), usable through {2} and listed in the visual editor.
+r15 Hides all faces (synced with the eye of the Faces section).
+r16 Hides all edges (synced with the eye of the Edges section).
+r17 Hides all vertices (synced with the eye of the Vertices section).
+r18 3D printing export directive: sets the target diameter (in mm) of the bounding sphere.
+r19 Blender export directive: enables smooth normals in GLB and OBJ exports (no effect on STL).
+r20 Default number of Cycles samples for Blender renders through {1}.
+r21 Frames the GLB and Blender export camera (angles in degrees, distance, vertical field of view in degrees).
+r22 Sets the key light in the 3D view, the GLB export and the {1} scene.
+r23 Sets the fill light in the 3D view, the GLB export and the {1} scene.
+r24 Customizes the stand of `Resting` `+ Stand` mode: hexadecimal color, PBR material (e.g. {2}), relative diameter (alias {3}) and relative thickness/height (alias {4}).
+r25 3. Face rules — {1}
+r26 Selects all faces with {1} sides ({2}…) or, with {3}, all faces not covered by a specific rule. Operations chain in block order on the *active face* (note: on {4} and {5}, using {6} or {7} creates a separate closed solid that does not move the active face). Adding {8} temporarily hides the whole rule, and {9} on a single operation disables it without losing its parameters.
+r27 Operation
+r28 Main parameters
+r29 Effect
+r30 Hexadecimal color code (or {1})
+r31 Sets the current color of the face.
+r32 {1} or {2} + optional PBR overrides ({3} — fixed, or {4} per element)
+r33 Sets the PBR finish (exported natively to glTF 2.0 / Blender Principled BSDF). E.g. {1}.
+r34 Creates a thick watertight frame pierced in the center (grows outwards from {1} by default; {2} to center it or sink it into the polyhedron).
+r35 Extrudes the face from {1} (according to {2}: {3}, outwards by default; {4}, straddling; {5}, inwards) with tapering and helical twist.
+r36 Raises a pyramid on the face (outwards by default, centered or inwards according to {1}).
+r37 Carves a rimmed recess into the polyhedron.
+r38 Creates a concentric inset in the plane of the face.
+r39 {1} ({2}|standard motif|{3}), {4} ({5}), {6}
+r40 Engraves a vector motif fitted to the face's symmetry (or imported from an {1}): {2} adds 3D volume, {3} carves the face by boolean subtraction on Manifold STL export. See [Motifs and textures](#motifs).
+r41 Places a bead/sphere at each corner of the face's current ring.
+r42 Removes the final cap of the face (leaves an opening).
+r43 Motifs and textures — {1}
+r44 Family
+r45 Names
+r46 Behavior
+r47 Fitted to the face
+r48 As many branches as the face has sides.
+r49 Centered
+r50 Fixed drawing, its top turned towards the first vertex of the face.
+r51 Textures
+r52 {1} and {2} (matting), {3} to {4} (a wall, four shades), {5}
+r53 Always cover the whole face and are cut at its outline ({1} keeps only whole studs). {2} sets the pattern size relative to the edge, so faces of different types share the same pattern size.
+r54 Imported
+r55 The file {1}. It is recentered and scaled to its drawing; with {2} on the {3} tag, to its {4} instead.
+r56 Parameter
+r57 {1} (0.1 to 3, default 0.72)
+r58 At {1}, the motif fills the inscribed circle. Beyond that it may extend past the face: nothing is cut.
+r59 At {1}, the motif covers the whole face and is cut at its outline. No effect on textures, which already do this.
+r60 Adds material, or carves the face.
+r61 Thickness, rotation in degrees, offset along the normal, color.
+r62 Matting on any polyhedron, in a single rule:
+r63 An unknown motif is reported: message in the studio, error on the command line and in the MCP server.
+r64 4. Edge rules — {1}
+r65 Available selectors: {1} (all base edges), {2} (between a 5-sided and a 6-sided face), {3} (length class), combined ({4}), or {5} (all edges after the faces are sculpted).
+r66 Smooth cylindrical tube along each edge (straight or arched).
+r67 Sculpted prismatic bar (polygonal, star or fluted section, twisted and tapered).
+r68 String of beads spread along the edge.
+r69 Series of torus rings or interlocking chain links.
+r70 Spikes along the edge: thorns, or icicles with {1}. {2} (0 to 1) makes them more or less irregular. With {3}, icicles stop before the ground.
+r71 Hexadecimal color code
+r72 Sets the default color of the edge operations that follow.
+r73 Disables all geometry on this type of edge (overrides a more general rule).
+r74 5. Vertex rules — {1}
+r75 Available selectors: {1} (all base vertices), {2} or {3} (vertices of degree 3), {4} (exact configuration of faces around the vertex), or {5}. Tangent operations ({6}) accept all the parameters of their face counterpart, plus {7} and {8}.
+r76 Sphere (or stretched drop) centered on the vertex.
+r77 Pierced frame in the plane tangent to the vertex.
+r78 Extruded prism (with optional twist) in the plane tangent to the vertex.
+r79 Pyramidal spike along the vertex normal.
+r80 Sets the default color of the vertex operations that follow.
+r81 Disables all geometry on this type of vertex (overrides a more general rule).
+r82 Up, down and sides
+r83 A rule can target only the elements facing up, down or sideways. The vertical is the Y axis. {1} first turns the polyhedron so that it stands flat ({2} or {3}: on an edge or a vertex).
+r84 Selector
+r85 Targeted elements
+r86 Upwards: normal less than 80° from the vertical. {1}: likewise, downwards.
+r87 On the sides: normal less than 10° from the horizontal.
+r88 With another angle, in degrees.
+r89 Combined with another criterion.
+r90 An oriented rule **replaces** the general rule on the elements it targets: repeat in it whatever you want to keep.
+r91 Direction of the operation: upwards, downwards, or outwards (default). For all edge and vertex operations.
+r92 Shifts the operation in that direction. For all edge operations, and the vertex operations that already had it.
+r93 Snow on the upper edges, icicles under the lower ones:
+r94 6. Randomness and distribution
+r95 Expression
+r96 Random number for each element.
+r97 Random number around a value, for each element.
+r98 Random value for each element. Two neighbors may get the same one.
+r99 A single draw for the whole polyhedron.
+r100 Distributed values: two neighbors differ, if the list is long enough. Neighbors are two faces sharing an edge, two edges sharing a vertex, or two vertices joined by an edge, among the elements of the same rule.
+r101 Two {1} expressions with lists of the same length get the same rank, so you can match two colors:
+r102 the lighter version of the face
+r103 All draws depend on {1}: the same seed gives the same result.
+r104 7. Complete example
+r105 8. Command line and MCP
+r106 checks the model
+r107 exports it
+r108 renders an image of it (Blender)
+r109 {1} motifs are read from the {2} folder next to the script or one level up, then from next to the script; {3} sets another one. The MCP server takes this folder in the {4} parameter.
+r110 User manual
+r111 General structure
+r112 Global and export directives
+r113 Face rules
+r114 Motifs and textures
+r115 Edge rules
+r116 Vertex rules
+r117 Randomness and distribution
+r118 Examples
+r119 Command line and MCP

@@ -15,7 +15,7 @@ import { faceRuleKey, formatFaceSelector, STANDS, ZONE_ANGLES, ZONE_SPECIFICITY,
 import { getMotifShapes2D, listCustomSvgMotifs, MOTIF_GROUPS, motifToSVG, registerCustomSvgMotif } from './engraveMotifs.js';
 import { formatRandomExpr, isRandomExpr } from './rng.js';
 import { PBR_PROP_DEFS, MATERIAL_PRESETS, resolveMaterialProps } from './materials.js';
-import { t, tExtra, tFaceLabel, tFieldLabel, tFieldTip, tOpLabel, tOpTip } from './i18n.js';
+import { t, tr, tExtra, tFaceLabel, tFieldLabel, tFieldTip, tOpLabel, tOpTip } from './i18n.js';
 
 const FACE_NAMES = {
   3: 'Triangles',
@@ -293,18 +293,18 @@ export class VisualEditor {
       if (!pill) return;
       pill.className = `ve-flow-pill is-${info.flow}`;
       if (info.flow === 'cap') {
-        pill.textContent = '↳ Cap';
-        pill.title = 'Met à jour la face active vers ce nouveau capuchon (l’opération suivante repart d’ici).';
+        pill.textContent = tr('↳ Cap');
+        pill.title = tr('Met à jour la face active vers ce nouveau capuchon (l’opération suivante repart d’ici).');
       } else if (info.flow === 'solid') {
-        pill.textContent = info.subKind === 'carve' ? '◆ Gravé' : '◆ Solide';
+        pill.textContent = info.subKind === 'carve' ? tr('◆ Gravé') : tr('◆ Solide');
         const reasonTxt = info.reasons?.length ? ` (${info.reasons.join(', ')})` : '';
-        pill.title = `Solide fermé indépendant${reasonTxt} — ne déplace pas la face active.`;
+        pill.title = tr(`Solide fermé indépendant${reasonTxt} — ne déplace pas la face active.`);
       } else if (info.flow === 'end') {
-        pill.textContent = '⏹ Fin';
-        pill.title = 'Termine et ferme/ouvre la face active (aucune opération de surface ne peut suivre).';
+        pill.textContent = tr('⏹ Fin');
+        pill.title = tr('Termine et ferme/ouvre la face active (aucune opération de surface ne peut suivre).');
       } else if (info.flow === 'ignored') {
-        pill.textContent = '∅ Ignoré';
-        pill.title = 'Ignoré : la face active a déjà été fermée par une opération précédente.';
+        pill.textContent = tr('∅ Ignoré');
+        pill.title = tr('Ignoré : la face active a déjà été fermée par une opération précédente.');
       } else {
         pill.textContent = '';
         pill.title = '';
@@ -370,8 +370,7 @@ export class VisualEditor {
     const hasStlSize = typeof this.program.stl?.size === 'number' && this.program.stl.size > 0;
     const sizeLbl = document.createElement('label');
     sizeLbl.className = `ve-pill-toggle ve-pill-size${hasStlSize ? '' : ' is-unset'}`;
-    sizeLbl.title =
-      'Directive optionnelle stl { size: … } — cocher ou modifier la valeur pour fixer le diamètre cible (mm) dans le fichier Hedra (80 mm par défaut)';
+    sizeLbl.title = t('stlSizeTitle');
 
     const sizeCb = document.createElement('input');
     sizeCb.type = 'checkbox';
@@ -414,7 +413,7 @@ export class VisualEditor {
     const hasSeed = this.program.seed !== null && this.program.seed !== undefined && this.program.seed !== '';
     const seedWrap = document.createElement('span');
     seedWrap.className = `ve-pill-toggle ve-pill-seed${hasSeed ? '' : ' is-unset'}`;
-    seedWrap.title = 'Graine aléatoire déterministe (POLYHEDRA::seed) — cliquer sur 🎲 pour générer une nouvelle variante';
+    seedWrap.title = tr('Graine aléatoire déterministe (POLYHEDRA::seed) — cliquer sur 🎲 pour générer une nouvelle variante');
 
     const seedInput = document.createElement('input');
     seedInput.type = 'text';
@@ -437,7 +436,7 @@ export class VisualEditor {
     rerollBtn.type = 'button';
     rerollBtn.className = 've-seed-btn';
     rerollBtn.textContent = '🎲';
-    rerollBtn.title = 'Tirer une nouvelle graine aléatoire';
+    rerollBtn.title = tr('Tirer une nouvelle graine aléatoire');
     rerollBtn.addEventListener('click', () => {
       const nextSeed = Math.floor(1 + Math.random() * 9999);
       this.program.seed = nextSeed;
@@ -482,7 +481,7 @@ export class VisualEditor {
       addColBtn.type = 'button';
       addColBtn.className = 've-icon-btn';
       addColBtn.textContent = '+';
-      addColBtn.title = 'Ajouter une couleur à cette palette';
+      addColBtn.title = tr('Ajouter une couleur à cette palette');
       addColBtn.addEventListener('click', () => {
         colors.push('#38bdf8');
         this._emit(true);
@@ -492,7 +491,7 @@ export class VisualEditor {
       delPalBtn.type = 'button';
       delPalBtn.className = 've-icon-btn danger';
       delPalBtn.textContent = '✕';
-      delPalBtn.title = `Supprimer la palette "${palName}"`;
+      delPalBtn.title = tr(`Supprimer la palette "${palName}"`);
       delPalBtn.addEventListener('click', () => {
         delete this.program.palettes[palName];
         this._emit(true);
@@ -522,7 +521,7 @@ export class VisualEditor {
           rm.type = 'button';
           rm.className = 've-swatch-rm';
           rm.textContent = '×';
-          rm.title = 'Retirer cette couleur';
+          rm.title = tr('Retirer cette couleur');
           rm.addEventListener('click', () => {
             colors.splice(idx, 1);
             this._emit(true);
@@ -543,18 +542,18 @@ export class VisualEditor {
     addSelect.className = 've-add-select';
     const defOpt = document.createElement('option');
     defOpt.value = '';
-    defOpt.textContent = '+ Ajouter une palette…';
+    defOpt.textContent = tr('+ Ajouter une palette…');
     addSelect.appendChild(defOpt);
 
     const customOpt = document.createElement('option');
     customOpt.value = '__custom__';
-    customOpt.textContent = '✨ Nouvelle palette personnalisée…';
+    customOpt.textContent = tr('✨ Nouvelle palette personnalisée…');
     addSelect.appendChild(customOpt);
 
     for (const p of PRESET_PALETTES) {
       const opt = document.createElement('option');
       opt.value = p.name;
-      opt.textContent = `🎨 Preset : ${p.label}`;
+      opt.textContent = `🎨 ${tr(`Preset : ${tr(p.label)}`)}`;
       addSelect.appendChild(opt);
     }
 
@@ -564,7 +563,7 @@ export class VisualEditor {
       if (!choice) return;
       if (!this.program.palettes) this.program.palettes = {};
       if (choice === '__custom__') {
-        const rawName = window.prompt('Nom de la palette (lettres, chiffres, _) :', `pal${entries.length + 1}`);
+        const rawName = window.prompt(tr('Nom de la palette (lettres, chiffres, _) :'), `pal${entries.length + 1}`);
         if (!rawName) return;
         const clean = rawName.trim().replace(/[^a-zA-Z0-9_]/g, '_');
         if (!clean) return;
@@ -636,7 +635,7 @@ export class VisualEditor {
       delBtn.type = 'button';
       delBtn.className = 've-icon-btn danger';
       delBtn.textContent = '✕';
-      delBtn.title = `Supprimer la matière "${matName}"`;
+      delBtn.title = tr(`Supprimer la matière "${matName}"`);
       delBtn.addEventListener('click', () => {
         delete this.program.materials[matName];
         this._emit(true);
@@ -653,7 +652,7 @@ export class VisualEditor {
 
         const lbl = document.createElement('label');
         lbl.className = 've-field-label';
-        lbl.textContent = propDef.label;
+        lbl.textContent = tr(propDef.label);
 
         const ctrl = document.createElement('div');
         ctrl.className = 've-field-ctrl';
@@ -720,18 +719,18 @@ export class VisualEditor {
     addSelect.className = 've-add-select';
     const defOpt = document.createElement('option');
     defOpt.value = '';
-    defOpt.textContent = '+ Ajouter une matière PBR…';
+    defOpt.textContent = tr('+ Ajouter une matière PBR…');
     addSelect.appendChild(defOpt);
 
     const customOpt = document.createElement('option');
     customOpt.value = '__custom__';
-    customOpt.textContent = '✨ Nouvelle matière personnalisée…';
+    customOpt.textContent = tr('✨ Nouvelle matière personnalisée…');
     addSelect.appendChild(customOpt);
 
     for (const p of PRESET_CUSTOM_MATS) {
       const opt = document.createElement('option');
       opt.value = p.name;
-      opt.textContent = `✨ Preset : ${p.label}`;
+      opt.textContent = `✨ ${tr(`Preset : ${tr(p.label)}`)}`;
       addSelect.appendChild(opt);
     }
 
@@ -742,7 +741,7 @@ export class VisualEditor {
       if (!this.program.materials) this.program.materials = {};
       if (choice === '__custom__') {
         const rawName = window.prompt(
-          'Nom de la matière (lettres, chiffres, _) :',
+          tr('Nom de la matière (lettres, chiffres, _) :'),
           `mat${entries.length + 1}`
         );
         if (!rawName) return;
@@ -793,8 +792,8 @@ export class VisualEditor {
       eyeBtn.className = `ve-eye-btn${isHidden ? ' is-off' : ''}`;
       eyeBtn.innerHTML = isHidden ? EYE_OFF_SVG : EYE_OPEN_SVG;
       eyeBtn.title = isHidden
-        ? `Afficher ${title.toLowerCase()} (vue & export)`
-        : `Masquer ${title.toLowerCase()} (vue & export)`;
+        ? tr(`Afficher ${title.toLowerCase()} (vue & export)`)
+        : tr(`Masquer ${title.toLowerCase()} (vue & export)`);
       eyeBtn.setAttribute('aria-pressed', String(!isHidden));
       eyeBtn.addEventListener('click', (e) => {
         e.preventDefault();
@@ -897,7 +896,7 @@ export class VisualEditor {
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
         delBtn.className = 've-icon-btn danger';
-        delBtn.title = `Supprimer la règle ${selector}`;
+        delBtn.title = tr(`Supprimer la règle ${selector}`);
         delBtn.textContent = '✕';
         delBtn.addEventListener('click', (e) => {
           e.preventDefault();
@@ -1093,7 +1092,7 @@ export class VisualEditor {
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
       delBtn.className = 've-icon-btn danger';
-      delBtn.title = 'Supprimer cette règle d\'arêtes';
+      delBtn.title = tr(`Supprimer la règle ${formatEdgeSelector(rule)}`);
       delBtn.textContent = '✕';
       delBtn.addEventListener('click', (e) => {
         e.preventDefault();
@@ -1151,11 +1150,11 @@ export class VisualEditor {
 
     const choices = [
       {
-        label: 'Toutes les arêtes de base — edges',
+        label: `${tr('Toutes les arêtes de base')} — edges`,
         rule: { scope: 'base', faceSides: null, lengthClass: null, specificity: 0 },
       },
       {
-        label: 'Toutes les arêtes (après extrusion) — edges(all)',
+        label: `${tr('Toutes les arêtes (après extrusion)')} — edges(all)`,
         rule: { scope: 'all', faceSides: null, lengthClass: null, specificity: 0 },
       },
     ];
@@ -1250,7 +1249,7 @@ export class VisualEditor {
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
       delBtn.className = 've-icon-btn danger';
-      delBtn.title = 'Supprimer cette règle de sommets';
+      delBtn.title = tr(`Supprimer la règle ${formatVertexSelector(rule)}`);
       delBtn.textContent = '✕';
       delBtn.addEventListener('click', (e) => {
         e.preventDefault();
@@ -1307,7 +1306,7 @@ export class VisualEditor {
 
     const choices = [
       {
-        label: 'Tous les sommets de base — vertices',
+        label: `${tr('Tous les sommets de base')} — vertices`,
         rule: { scope: 'base', degree: null, faceSides: null, specificity: 0 },
       },
     ];
@@ -1315,7 +1314,7 @@ export class VisualEditor {
     for (const vt of this.summary?.vertexTypes || []) {
       if (vt.needsFaceConfig) {
         choices.push({
-          label: `${vt.count}× vertices(${vt.faceSides.join(', ')}) [degré ${vt.degree}]`,
+          label: `${vt.count}× vertices(${vt.faceSides.join(', ')}) [${tr(`degré ${vt.degree}`)}]`,
           rule: {
             scope: 'base',
             degree: null,
@@ -1325,7 +1324,7 @@ export class VisualEditor {
         });
       } else {
         choices.push({
-          label: `${vt.count}× vertices(${vt.degree}) [faces ${vt.faceSides.join(',')}]`,
+          label: `${vt.count}× vertices(${vt.degree}) [${tr(`faces ${vt.faceSides.join(',')}`)}]`,
           rule: {
             scope: 'base',
             degree: vt.degree,
@@ -1372,8 +1371,8 @@ export class VisualEditor {
     eyeBtn.className = `ve-eye-btn${small ? ' small' : ''}${isHidden ? ' is-off' : ''}`;
     eyeBtn.innerHTML = isHidden ? EYE_OFF_SVG : EYE_OPEN_SVG;
     eyeBtn.title = isHidden
-      ? `Afficher ${label} (vue & export)`
-      : `Masquer ${label} (vue & export)`;
+      ? tr(`Afficher ${label} (vue & export)`)
+      : tr(`Masquer ${label} (vue & export)`);
     eyeBtn.setAttribute('aria-pressed', String(!isHidden));
     eyeBtn.addEventListener('click', (e) => {
       e.preventDefault();
@@ -1620,7 +1619,7 @@ export class VisualEditor {
       const optCb = document.createElement('input');
       optCb.type = 'checkbox';
       optCb.checked = isSet;
-      optCb.title = 'Activer / désactiver ce paramètre optionnel';
+      optCb.title = tr('Activer / désactiver ce paramètre optionnel');
       optCb.addEventListener('change', () => {
         if (optCb.checked) {
           if (field.type === 'color') {
@@ -1672,8 +1671,8 @@ export class VisualEditor {
       randBtn.className = `ve-rand-btn${isRandColor ? ' is-active' : ''}`;
       randBtn.textContent = isRandColor ? '🎲×' : '🎲';
       randBtn.title = isRandColor
-        ? 'Désactiver le hasard (revenir à une couleur fixe)'
-        : 'Basculer en couleur aléatoire (palette ou liste)';
+        ? tr('Désactiver le hasard (revenir à une couleur fixe)')
+        : tr('Basculer en couleur aléatoire (palette ou liste)');
 
       randBtn.addEventListener('click', () => {
         if (isRandColor) {
@@ -1710,7 +1709,7 @@ export class VisualEditor {
         }
         const inlineOpt = document.createElement('option');
         inlineOpt.value = 'inline';
-        inlineOpt.textContent = 'Liste…';
+        inlineOpt.textContent = tr('Liste…');
         modeSel.appendChild(inlineOpt);
         modeSel.value = val.palette && palNames.includes(val.palette) ? `pal:${val.palette}` : 'inline';
 
@@ -1730,10 +1729,10 @@ export class VisualEditor {
         scopeBtn.type = 'button';
         scopeBtn.className = 've-scope-btn';
         const isGlobal = val.scope === 'global';
-        scopeBtn.textContent = isGlobal ? 'All' : 'Elem';
+        scopeBtn.textContent = isGlobal ? tr('Global') : tr('Par élément');
         scopeBtn.title = isGlobal
-          ? 'Global : même tirage pour tout le polyèdre (cliquer pour Par élément)'
-          : 'Par élément : tirage différent sur chaque face/arête/sommet (cliquer pour Global)';
+          ? tr('Global : même tirage pour tout le polyèdre (cliquer pour Par élément)')
+          : tr('Par élément : tirage différent sur chaque face/arête/sommet (cliquer pour Global)');
         scopeBtn.addEventListener('click', () => {
           val.scope = val.scope === 'global' ? 'element' : 'global';
           this._emit(true);
@@ -1769,7 +1768,7 @@ export class VisualEditor {
           plusBtn.type = 'button';
           plusBtn.className = 've-scope-btn';
           plusBtn.textContent = '+';
-          plusBtn.title = 'Ajouter une couleur';
+          plusBtn.title = tr('Ajouter une couleur');
           plusBtn.addEventListener('click', () => {
             val.values.push('#38bdf8');
             this._emit(true);
@@ -1790,7 +1789,7 @@ export class VisualEditor {
         hexInput.className = 've-val-input ve-hex-input';
         hexInput.value = hex;
         hexInput.spellcheck = false;
-        hexInput.title = 'Cliquer pour éditer le code couleur (#rrggbb)';
+        hexInput.title = tr('Cliquer pour éditer le code couleur (#rrggbb)');
 
         const applyHex = (raw, revertIfInvalid = false) => {
           const parsed = parseHexColorInput(raw);
@@ -1839,13 +1838,13 @@ export class VisualEditor {
         exprBadge.className = 've-rand-badge';
         const vals = Array.isArray(val.values) ? val.values.join(', ') : '';
         exprBadge.textContent = `pick(${vals})`;
-        exprBadge.title = 'Matière tirée aléatoirement par élément (éditer dans le code ou cliquer 🎲 pour revenir à une matière fixe)';
+        exprBadge.title = tr('Matière tirée aléatoirement par élément (éditer dans le code ou cliquer 🎲 pour revenir à une matière fixe)');
 
         const randBtn = document.createElement('button');
         randBtn.type = 'button';
         randBtn.className = 've-rand-btn is-active';
         randBtn.textContent = '🎲';
-        randBtn.title = 'Revenir à une matière fixe';
+        randBtn.title = tr('Revenir à une matière fixe');
         randBtn.addEventListener('click', () => {
           targetObj[field.key] = (Array.isArray(val.values) && val.values[0]) || field.default || 'matte';
           this._emit(true);
@@ -1859,7 +1858,7 @@ export class VisualEditor {
         for (const optDef of field.options) {
           const opt = document.createElement('option');
           opt.value = optDef.value;
-          opt.textContent = optDef.label;
+          opt.textContent = tr(optDef.label);
           if (optDef.group && !groups.has(optDef.group)) {
             const grp = document.createElement('optgroup');
             grp.label = tExtra(`motif_${optDef.group}`);
@@ -1873,7 +1872,7 @@ export class VisualEditor {
           const customMatNames = Object.keys(this.program.materials || {});
           if (customMatNames.length > 0) {
             const grp = document.createElement('optgroup');
-            grp.label = '✨ Personnalisées';
+            grp.label = tr('✨ Personnalisées');
             for (const name of customMatNames) {
               const opt = document.createElement('option');
               opt.value = name;
@@ -1926,7 +1925,7 @@ export class VisualEditor {
           randBtn.type = 'button';
           randBtn.className = 've-rand-btn';
           randBtn.textContent = '🎲';
-          randBtn.title = 'Piocher aléatoirement entre deux matières (pick)';
+          randBtn.title = tr('Piocher aléatoirement entre deux matières (pick)');
           randBtn.addEventListener('click', () => {
             const cur = typeof val === 'string' && val ? val : 'matte';
             const alt = cur === 'emissive' ? 'glass' : cur === 'metal' ? 'matte' : 'metal';
@@ -1966,7 +1965,7 @@ export class VisualEditor {
             targetObj.motif = `svg:${safeName}`;
             this._emit(true);
           } catch (err) {
-            window.alert(err?.message || String(err));
+            window.alert(tr(err?.message || String(err)));
           }
         });
 
@@ -2009,8 +2008,8 @@ export class VisualEditor {
       randBtn.className = `ve-rand-btn${isRandNum ? ' is-active' : ''}`;
       randBtn.textContent = isRandNum ? '🎲×' : '🎲';
       randBtn.title = isRandNum
-        ? 'Désactiver le hasard (revenir à une valeur fixe)'
-        : 'Basculer en intervalle aléatoire min / max (rand)';
+        ? tr('Désactiver le hasard (revenir à une valeur fixe)')
+        : tr('Basculer en intervalle aléatoire min / max (rand)');
 
       randBtn.addEventListener('click', () => {
         if (isRandNum) {
@@ -2060,7 +2059,7 @@ export class VisualEditor {
         minIn.inputMode = 'decimal';
         minIn.className = 've-val-input ve-minmax-input';
         minIn.value = fmtDisplay(curMin, field.step);
-        minIn.title = 'Minimum aléatoire';
+        minIn.title = tr('Minimum aléatoire');
 
         const dash = document.createElement('span');
         dash.className = 've-minmax-sep';
@@ -2071,7 +2070,7 @@ export class VisualEditor {
         maxIn.inputMode = 'decimal';
         maxIn.className = 've-val-input ve-minmax-input';
         maxIn.value = fmtDisplay(curMax, field.step);
-        maxIn.title = 'Maximum aléatoire';
+        maxIn.title = tr('Maximum aléatoire');
 
         const commitRange = () => {
           const a = Number(String(minIn.value).trim().replace(',', '.'));
@@ -2094,10 +2093,10 @@ export class VisualEditor {
         scopeBtn.type = 'button';
         scopeBtn.className = 've-scope-btn';
         const isGlobal = val.scope === 'global';
-        scopeBtn.textContent = isGlobal ? 'All' : 'Elem';
+        scopeBtn.textContent = isGlobal ? tr('Global') : tr('Par élément');
         scopeBtn.title = isGlobal
-          ? 'Global : même tirage pour tout le polyèdre (cliquer pour Par élément)'
-          : 'Par élément : tirage différent sur chaque face/arête/sommet (cliquer pour Global)';
+          ? tr('Global : même tirage pour tout le polyèdre (cliquer pour Par élément)')
+          : tr('Par élément : tirage différent sur chaque face/arête/sommet (cliquer pour Global)');
         scopeBtn.addEventListener('click', () => {
           targetObj[field.key] = {
             expr: 'rand',
@@ -2127,7 +2126,7 @@ export class VisualEditor {
         numInput.inputMode = 'decimal';
         numInput.className = 've-val-input';
         numInput.value = fmtDisplay(currentNum, field.step);
-        numInput.title = 'Cliquer pour saisir une valeur précise';
+        numInput.title = tr('Cliquer pour saisir une valeur précise');
 
         const commitNumber = (raw) => {
           const normalized = String(raw).trim().replace(',', '.');

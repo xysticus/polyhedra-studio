@@ -10,7 +10,7 @@ import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildRepresentativeSample, triangulateFaces } from './polyEngine.js';
 import { faceRuleKey } from './orientation.js';
 import { EDGE_OP_SCHEMAS, FACE_OP_SCHEMAS, VERTEX_OP_SCHEMAS } from './visualSchema.js';
-import { t, tFieldLabel, tFieldTip } from './i18n.js';
+import { tr, t, tFieldLabel, tFieldTip } from './i18n.js';
 
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
@@ -284,7 +284,7 @@ export class DesignSubView {
     this.root.style.bottom = `${44 + cascade}px`;
 
     this.root.innerHTML = `
-      <div class="subview-header" title="Glisser pour déplacer la fenêtre">
+      <div class="subview-header" title="${tr('Glisser pour déplacer la fenêtre')}">
         <span class="subview-title">Sous-vue</span>
         <span class="subview-actions">
           <button type="button" class="ve-icon-btn subview-expand" title="${t('subviewExpandTitle')}">⤢</button>
@@ -551,7 +551,7 @@ export class DesignSubView {
       btn.type = 'button';
       btn.className = `subview-op-tab${idx === activeIdx ? ' is-active' : ''}`;
       btn.textContent = `${order + 1}. ${op.type}`;
-      btn.title = `Afficher les gizmos et réglages de ${op.type}`;
+      btn.title = tr(`Afficher les gizmos et réglages de ${op.type}`);
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         if (this.target.opIdx === idx) return;
@@ -816,7 +816,7 @@ export class DesignSubView {
         for (const optDef of field.options) {
           const opt = document.createElement('option');
           opt.value = typeof optDef === 'object' ? optDef.value : optDef;
-          opt.textContent = typeof optDef === 'object' ? optDef.label : String(optDef);
+          opt.textContent = typeof optDef === 'object' ? tr(optDef.label) : String(optDef);
           if (String(opt.value) === String(cur)) opt.selected = true;
           sel.appendChild(opt);
         }

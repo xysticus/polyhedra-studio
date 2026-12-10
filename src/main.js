@@ -8,7 +8,7 @@ import { findRuleBlocks, isProgramReplaced, isWholeProgram, joinRules, splitRule
 import { PolyViewer } from './viewer.js';
 import { DesignSubViewManager } from './designSubView.js';
 import { computeGeometrySignature, computePose } from './poseSolver.js';
-import { SUPPORTED_LANGS, applyStaticI18n, getLang, onLangChange, setLang, t, tExtra } from './i18n.js';
+import { SUPPORTED_LANGS, applyStaticI18n, getLang, onLangChange, setLang, t, tExtra, tr } from './i18n.js';
 import { analyzePrintabilityAsync, buildWatertightManifoldAsync } from './manifoldClient.js';
 import { downloadBlob, exportGroupToGLB, exportGroupToOBJ, exportManifoldToSTL } from './exporters.js';
 import { deleteSavedModel, listSavedModels, loadDraft, saveDraft, saveModel } from './storage.js';
@@ -120,7 +120,7 @@ function clearPoseToFree() {
 function runPoseCalculation(targetMode) {
   if (!currentMeshData || !currentProgram) return;
   poseMode = targetMode;
-  setStatus(targetMode === 'resting' ? 'Calcul de la pose stable en cours…' : 'Calcul de la suspension en cours…');
+  setStatus(t('statusComputingPose'));
 
   // Defer one frame so the status bar updates before convex hull computation
   requestAnimationFrame(() => {
@@ -136,10 +136,10 @@ function runPoseCalculation(targetMode) {
       const dt = pose.computeMs.toFixed(1);
       if (targetMode === 'resting') {
         setStatus(
-          `Vue posée calculée (${pose.supportVerticesCount} pts d'appui) · ${dt} ms — utilisée pour les exports`
+          t('statusPoseResting', { n: pose.supportVerticesCount, ms: dt })
         );
       } else {
-        setStatus(`Vue suspendue calculée · ${dt} ms — utilisée pour les exports`);
+        setStatus(t('statusPoseHanging', { ms: dt }));
       }
     } catch (err) {
       showError(`Calcul de pose : ${err.message}`);
@@ -352,6 +352,7 @@ langSelect.addEventListener('change', () => setLang(langSelect.value));
 
 onLangChange(() => {
   applyStaticI18n();
+  refreshPresetLabels();
   updateDocTitle();
   setReserve(codeReserveEditor.value);
   if (lastPrintabilityResult) renderPrintabilityBadge(lastPrintabilityResult);
@@ -360,6 +361,7 @@ onLangChange(() => {
   designSubViews.refreshI18n();
   if (currentProgram && currentSummary) {
     visualEditor.render(currentProgram, currentSummary);
+    rebuild(); // status bar and error message
   }
 });
 
@@ -397,9 +399,18 @@ const visualEditor = new VisualEditor(visualEditorLeftEl, visualEditorRightEl, {
 for (const p of PRESETS) {
   const opt = document.createElement('option');
   opt.value = p.id;
-  opt.textContent = p.label;
   presetSelect.appendChild(opt);
 }
+
+function refreshPresetLabels() {
+  for (const opt of presetSelect.options) {
+    const preset = PRESETS.find((p) => p.id === opt.value);
+    if (!preset) continue;
+    if (opt.textContent && activeDocName === opt.textContent) activeDocName = tr(preset.label);
+    opt.textContent = tr(preset.label);
+  }
+}
+refreshPresetLabels();
 
 function refreshSavedSelect(selectedId = activeSavedId) {
   const saves = listSavedModels();
@@ -460,12 +471,12 @@ function showError(msg) {
     errorBox.textContent = '';
   } else {
     errorBox.classList.remove('hidden');
-    errorBox.textContent = msg;
+    errorBox.textContent = tr(msg);
   }
 }
 
 function setStatus(msg) {
-  statusBar.textContent = msg;
+  statusBar.textContent = tr(msg);
 }
 
 // Live 3D printability diagnostic (Étanche / Connexe / Imprimable)
@@ -535,7 +546,7 @@ function renderPrintabilityBadge(state) {
 
   printabilityBadge.classList.add(state.printable ? 'is-ok' : state.watertight ? 'is-warn' : 'is-fail');
   printabilityBadge.innerHTML = `${wtChip}<span class="pb-sep"></span>${connChip}<span class="pb-sep"></span>${printChip}`;
-  printabilityBadge.title = `${state.reason || ''}\n(${t('pbClickRetry')})`.trim();
+  printabilityBadge.title = `${tr(state.reason || '')}\n(${t('pbClickRetry')})`.trim();
 }
 
 function schedulePrintabilityCheck({ delayMs = 900, force = false } = {}) {
@@ -680,11 +691,11 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
       (meshData.vertexSolids ? meshData.vertexSolids.reduce((acc, s) => acc + s.faces.length, 0) : 0);
     const dt = (performance.now() - t0).toFixed(1);
     const extraParts = [];
-    if (meshData.solids?.length) extraParts.push(`${meshData.solids.length} cadres`);
-    if (meshData.edgeSolids?.length) extraParts.push(`${meshData.edgeSolids.length} arêtes`);
-    if (meshData.vertexSolids?.length) extraParts.push(`${meshData.vertexSolids.length} sommets`);
+    if (meshData.solids?.length) extraParts.push(tr(`${meshData.solids.length} cadres`));
+    if (meshData.edgeSolids?.length) extraParts.push(tr(`${meshData.edgeSolids.length} arêtes`));
+    if (meshData.vertexSolids?.length) extraParts.push(tr(`${meshData.vertexSolids.length} sommets`));
     setStatus(
-      `${meshData.name} — ${totalFaces} faces` +
+      `${meshData.name} — ${tr(`${totalFaces} faces`)}` +
         (extraParts.length ? ` (${extraParts.join(', ')})` : '') +
         ` · ${dt} ms`
     );
@@ -693,7 +704,7 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
     schedulePrintabilityCheck();
   } catch (err) {
     showError(err.message || String(err));
-    setStatus('Erreur de construction');
+    setStatus(t('statusBuildError'));
   }
 }
 
@@ -704,7 +715,7 @@ async function rebuild() {
     await applyProgramToScene(program, { syncVisual: true });
   } catch (err) {
     showError(err.message || String(err));
-    setStatus('Erreur de syntaxe Hedra');
+    setStatus(t('statusSyntaxError'));
   }
 }
 
@@ -712,8 +723,8 @@ async function rebuild() {
 btnSave.addEventListener('click', () => {
   const saves = listSavedModels();
   const currentSave = activeSavedId ? saves.find((s) => s.id === activeSavedId) : null;
-  const defaultName = currentSave?.name || `${currentProgram?.base || 'Polyèdre'} perso`;
-  const name = window.prompt('Nom du modèle à sauvegarder :', defaultName);
+  const defaultName = currentSave?.name || tr(`${currentProgram?.base || tr('Polyèdre')} perso`);
+  const name = window.prompt(tr('Nom du modèle à sauvegarder :'), defaultName);
   if (!name || !name.trim()) return;
 
   const updateSame = currentSave && name.trim().toLowerCase() === currentSave.name.toLowerCase();
@@ -751,7 +762,7 @@ btnDeleteSave.addEventListener('click', () => {
   if (!activeSavedId) return;
   const found = listSavedModels().find((s) => s.id === activeSavedId);
   if (!found) return;
-  if (!window.confirm(`Supprimer la sauvegarde « ${found.name} » ?`)) return;
+  if (!window.confirm(tr(`Supprimer la sauvegarde « ${found.name} » ?`))) return;
   deleteSavedModel(activeSavedId);
   refreshSavedSelect(null);
   activeDocName = null;
@@ -773,7 +784,7 @@ presetSelect.addEventListener('change', () => {
         : preset.code;
     setCode(code);
     saveDraft(code);
-    activeDocName = preset.label;
+    activeDocName = tr(preset.label);
     cleanCodeSnapshot = getCode();
     updateDocTitle();
     rebuild();
@@ -973,7 +984,7 @@ btnSTL.addEventListener('click', async () => {
     const suffix = poseData ? (poseData.mode === 'resting' ? '_pose' : '_suspendu') : '';
     exportManifoldToSTL(res, `${currentProgram.base}${suffix}_manifold.stl`);
     setStatus(
-      `STL étanche exporté (Ø ${diameterMM} mm${poseData ? `, ${poseData.mode === 'resting' ? 'posé' : 'suspendu'}` : ''}) ! ${res.numTri.toLocaleString('fr-FR')} triangles · ${volCM3} cm³ · ${dt} ms`
+      `STL étanche exporté (Ø ${diameterMM} mm${poseData ? `, ${t(poseData.mode === 'resting' ? 'poseResting' : 'poseHanging').toLowerCase()}` : ''}) ! ${res.numTri.toLocaleString(getLang())} triangles · ${volCM3} cm³ · ${dt} ms`
     );
   } catch (err) {
     showError(`Export STL Manifold : ${err.message}`);
@@ -1063,7 +1074,7 @@ async function init() {
   } else {
     setCode(PRESETS[0].code);
     presetSelect.value = PRESETS[0].id;
-    activeDocName = PRESETS[0].label;
+    activeDocName = tr(PRESETS[0].label);
     cleanCodeSnapshot = PRESETS[0].code;
   }
   updateDocTitle();

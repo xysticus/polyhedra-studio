@@ -1,0 +1,180 @@
+m1 Manual del usuario — Polyhedra Studio
+m2 1. Primeros pasos con la interfaz
+m3 Polyhedra Studio se organiza en **3 columnas principales** (más un panel opcional de código Hedra a la derecha):
+m4 2. Elegir o importar un poliedro base
+m5 3. Reglas, filtrado y cadena de la «cara activa»
+m6 En lugar de esculpir las caras una a una, Polyhedra Studio usa **reglas declarativas** que se aplican automáticamente a todos los elementos geométricos del mismo tipo:
+m7 Cómo se encadenan las operaciones: la «cara activa»
+m8 Dentro de una regla {1}, las operaciones se ejecutan **de arriba abajo** y van transformando un contorno llamado **cara activa** (o *anillo actual*):
+m9 **Efecto de los biseles ({1}), redondeos ({2}) y desplazamientos ({3}) en la cara activa**:
+m10 4. Esculpir en el diseñador y ventanas de ajuste 3D
+m11 **Modo lupa (resaltado bidireccional)**:
+m12 5. Motivos, texturas y colores
+m13 6. Arriba y abajo: nieve, carámbanos…
+m14 7. Controles de vista (estilo MeshLab) y poses físicas
+m15 **Modos `Libre` / `Apoyado` / `Colgado`**:
+m16 8. Exportación: impresión 3D (STL), Blender (GLB / OBJ) e imagen (PNG)
+m17 Para toda la sintaxis y la lista completa de parámetros, consulta la [Referencia del lenguaje Hedra](./hedra-reference.html). Polyhedra Studio también puede ser controlado en directo por un agente de IA mediante su servidor **MCP** ({1}).
+m18 **Barra superior**: guardado local en el navegador (`Guardar` / `Mis modelos`), `Preajustes` de ejemplo, importación de poliedros propios ({3} de McCooey), exportaciones ({4}), selector de **idioma** (10 idiomas, detectado por el navegador) y cambio de **tema claro / oscuro** (por defecto, el del sistema).
+m19 **Columna izquierda**: selector jerárquico del poliedro base, directivas globales (`Dual`, `Blender: suave`, `STL Ø mm`) y reglas de **caras**.
+m20 **Centro (vista 3D)**: imagen interactiva con Three.js, barra de vista al estilo MeshLab y modos de pose física.
+m21 **Columna derecha**: reglas de **aristas** y de **vértices**.
+m22 **Panel de código Hedra** (botón `Código` arriba a la derecha de la vista 3D): sincronización bidireccional en tiempo real entre el diseñador visual y el script {2}, con plegado automático de los bloques inactivos.
+m23 Pulsa el botón **Poliedro** arriba a la izquierda para abrir el **catálogo jerárquico Visual Polyhedra** (792 poliedros en el orden exacto de las 43 categorías de David I. McCooey, con miniaturas SVG y búsqueda instantánea por nombre o código {1}…).
+m24 **Poliedro propio**: usa `⬆ Importar` para cargar cualquier archivo {2} o {3} en formato McCooey (incluso irregular o asimétrico).
+m25 **Botón `Dual`**: calcula al vuelo el dual topológico por centroides. Para un sólido de Catalan exacto con caras perfectamente planas, elígelo directamente en la categoría *Catalan Solids*.
+m26 **Filtrado de caras**: cada bloque {1} se aplica a todas las caras de {2} lados (p. ej. {3} para los pentágonos, {4} para los hexágonos). La regla genérica {5} sirve de red de seguridad: solo se aplica a las caras sin regla específica {6}. Una cara sin regla activa queda vacía (abierta).
+m27 **Filtrado de aristas y vértices**: puedes elegir todas las aristas base ({1}), las que separan dos tipos de caras ({2}), una clase de longitud ({3}) o todas las aristas generadas tras esculpir ({4}). Lo mismo para los vértices: por grado ({5}) o por la configuración exacta de caras a su alrededor ({6}). Si varias reglas son compatibles, gana la más específica.
+m28 **Operaciones de superficie encadenables** ({1}): construyen las paredes laterales a partir de la cara activa y luego **desplazan la cara activa** a la nueva tapa. La operación siguiente parte de esa nueva tapa (por ejemplo: {2}).
+m29 **Operaciones finales**: {1} cierra la cara activa en punta (ya no queda polígono plano para continuar) y {2} quita la tapa final para dejar una abertura.
+m30 **Operaciones con sólidos independientes** ({1}): en lugar de deformar la piel del poliedro, generan **sólidos cerrados autónomos** (marco grueso perforado, perlas en las esquinas o grabado vectorial 3D) que se fusionan —o se restan, en modo {2} para {3}— mediante booleanas Manifold-3D al exportar el STL. Con {4} puedes elegir un motivo o una textura estándar (ver *Motivos, texturas y colores*) o **importar tu propio archivo {5}** ({6}). No consumen la cara activa, así que puedes combinarlas libremente con {7}, {8} o {9} en la misma cara. Si una regla *solo* contiene {10} o {11}, sin otra operación de superficie, la piel base no se cierra, para que el marco quede calado.
+m31 En {1} y {2}, añadir un **bisel** ({3}), **esquinas redondeadas** ({4}), {5}, {6}, {7} o {8} convierte la operación en un **sólido cerrado independiente** (como {9}). En este modo la pieza se bisela en ambos extremos, pero **no desplaza la cara activa**: una operación posterior (p. ej. {10} o {11}) parte del contorno anterior y no de la cima de la extrusión.
+m32 Para encadenar bien (p. ej. {1} o {2}), deja el primer {3} sin {4} para que desplace la cara activa a su tapa.
+m33 En {1}, el parámetro {2} bisela el borde de entrada del hueco y **desplaza normalmente la cara activa** hacia el fondo.
+m34 **En el diseñador**: pulsa el botón **lupa** de una regla para fijar su resaltado en la vista 3D (pasar el ratón por la cabecera ya no hace nada); esto activa también el modo lupa de la vista 3D.
+m35 **En la vista 3D**: activa el botón **lupa** (arriba a la derecha) para resaltar el elemento bajo el cursor en el modelo (y su tarjeta en el diseñador), sin efecto fuera del modelo. **Arrastrar** sigue girando la vista; un **clic simple** fija la pieza y otro clic la libera.
+m36 **Botón ojo**: oculta temporalmente una sección, una regla o una operación (sin perder sus parámetros).
+m37 **Reglas inactivas**: al cambiar de poliedro base, las reglas que no se usan se conservan en gris y plegadas (etiqueta `inactivo`) y se reactivan al volver a un poliedro compatible. En el panel de código esperan en el panel plegado **En reserva**, bajo el editor, donde puedes abrirlas y modificarlas. Los guardados y exportaciones contienen siempre el código completo.
+m38 **Cambiar de estilo sin cambiar de poliedro**: marca **conservar el poliedro** junto al menú de preajustes. Cada preajuste prevé las caras de 3, 4, 5, 6, 8 y 10 lados, y {1} para las demás.
+m39 **Azar con semilla, paletas y materiales PBR ({1})**: define una semilla global ({2}), paletas de colores reutilizables en **🎨 Paletas** y materiales físicos con nombre ({3}) en **✨ Materiales**. El botón {4} junto a cada deslizador (incluidos los ajustes PBR de {5}) pasa a un intervalo {6} (`Por elemento` o `Global`), y el de los colores permite elegir en tus paletas ({9} para que dos vecinos siempre difieran).
+m40 **Ventanas de ajuste aisladas ({1})**: pulsa {2} (el botón queda encendido mientras la ventana está abierta) para ver 1 elemento aislado a gran escala con **tiradores 3D que se mueven con el ratón** ({3} = ajuste por pasos, doble clic = valor por defecto), **pestañas de operaciones** si la regla tiene varias, y los demás deslizadores debajo. Puedes abrir **varias ventanas a la vez**.
+m41 **Elegir un motivo**: añade `Grabado vectorial` a una regla de caras y pulsa {2} para abrir la galería. Muestra los motivos adaptados a la cara, los centrados (copos, corazón…), las texturas (estera, ladrillos, panal…) y tus SVG importados.
+m42 **Cubrir toda la cara**: pon `Extensión` en *Toda la cara (recortado)*. Las texturas lo hacen solas; en ellas, `Escala` cambia el tamaño de la malla.
+m43 **Una textura de varios colores**: apila grabados, uno por color. La estera necesita dos (urdimbre y trama), el muro de ladrillos hasta cuatro. El preajuste *Cestería (estera y bambú)* muestra cómo hacerlo.
+m44 **Dibujar tu motivo**: {1} descarga el motivo actual; modifícalo en un programa de dibujo (Inkscape…) y recupéralo con {2}. Solo cuentan las superficies: convierte los trazos en contornos rellenos.
+m45 **Colores que no se tocan**: pulsa {1} junto a un color y luego {2}. Dos caras vecinas nunca tendrán el mismo, si la paleta tiene bastantes colores.
+m46 **Compartir un modelo con sus SVG**: los motivos importados se quedan en tu navegador. Entrega el {1} y sus archivos {2}; en el panel de código, `⬆ Importar .hedra` permite elegirlos todos juntos.
+m47 **Apoyar el poliedro**: arriba del panel izquierdo, pon el menú *Sin apoyar* en *Sobre una cara*. Arriba y abajo serán entonces los esperados.
+m48 **Elegir arriba o abajo**: bajo el título de cada regla, un menú la limita a *Arriba*, *Abajo* o *Lados*; el número de al lado ajusta el ángulo. Los menús para añadir reglas también ofrecen algunas ya hechas.
+m49 **Una regla orientada sustituye a la regla general** en los elementos a los que se aplica. Repite en la nueva regla lo que quieras conservar, por ejemplo el tubo de la arista bajo la nieve.
+m50 **Nieve**: regla de aristas superiores, con un segundo `Tubo redondo` blanco, `Desfase` positivo y `Dirección` hacia arriba.
+m51 **Carámbanos**: regla de aristas inferiores, con `Puntas / Carámbanos`. `Irregularidad` varía su lugar, longitud y grosor.
+m52 **Capas de visualización**: `Vértices` (sí/no), `Alambre` (sí/no), `Caras` / `Caras suaves` (una u otra, o ninguna para ver solo alambre o puntos), `Ejes XYZ` (pequeños ejes en la esquina inferior izquierda), `Rotación` automática.
+m53 `Apoyado` calcula el apoyo estático más estable (centro de gravedad + envolvente convexa 3D, funciona incluso con puntas), con la opción **+ Base**.
+m54 `Colgado` alinea el centro de gravedad en la vertical del vértice más saliente, con la opción **+ Anillo**.
+m55 Si cambia la geometría, la pose queda en gris y el botón `↻ Recalcular` la actualiza cuando quieras. Los cambios que son solo de color conservan la pose.
+m56 **{1}**: unión booleana estanca calculada en el navegador con **Manifold-3D (WASM)**. Si hay una pose `Apoyado` o `Colgado` activa, la orientación y el soporte/anillo se fusionan en el sólido, con **Z hacia arriba** (listo para la placa del laminador).
+m57 **{1}**: conserva materiales, colores por cara y normales suavizadas ({2}) para Blender y MeshLab.
+m58 **{1}**: captura instantánea de la vista 3D actual en PNG ({2}), fiel al ángulo de cámara, al tema y a las capas visibles.
+m59 **Tamaño `STL Ø mm`**: fija el diámetro de la esfera envolvente del poliedro (80 mm por defecto si la casilla no está marcada).
+m60 **{1}**: importa/exporta tus scripts de texto desde el panel `Código`.
+m61 Referencia del lenguaje Hedra
+r1 Referencia del lenguaje Hedra ({1})
+r2 1. Estructura general
+r3 **Hedra** es un lenguaje declarativo sin dimensiones (el poliedro base se normaliza en una esfera de radio {1}). Los comentarios empiezan por {2} (salvo ante un color hexadecimal como {3}) o por {4}.
+r4 Consejo: un mismo archivo {1} puede contener reglas para varios tipos de caras/aristas (p. ej. {2}). Las reglas que no corresponden al poliedro base actual se pliegan y se muestran en gris, y se reactivan al cambiar de poliedro.
+r5 **Azar determinista con semilla**: cualquier parámetro numérico o color acepta {1} (por elemento), {2} (todo el poliedro), {3} o {4}, controlados por {5}. Ver [Azar y reparto](#hasard).
+r6 2. Directivas globales y de exportación (sintaxis {1})
+r7 Directiva
+r8 Descripción
+r9 Poliedro base del catálogo (p. ej. {1}).
+r10 Pasa al dual topológico por centroides antes de aplicar las reglas.
+r11 Apoya el poliedro en su cara más estable (o {1}). Ver [Arriba, abajo y lados](#orientation).
+r12 Semilla pseudoaleatoria determinista (entero o palabra) para las expresiones {1} y {2}.
+r13 Define una paleta con nombre, utilizable en todas las reglas con {1} o {2}.
+r14 Define un material PBR con nombre ({1}), utilizable con {2} y visible en el editor visual.
+r15 Oculta todas las caras (sincronizado con el ojo de la sección Caras).
+r16 Oculta todas las aristas (sincronizado con el ojo de la sección Aristas).
+r17 Oculta todos los vértices (sincronizado con el ojo de la sección Vértices).
+r18 Directiva de impresión 3D: fija el diámetro (en mm) de la esfera envolvente.
+r19 Directiva de Blender: activa las normales suavizadas en GLB y OBJ (sin efecto en STL).
+r20 Número de muestras Cycles por defecto para las imágenes de Blender con {1}.
+r21 Encuadra la cámara de exportación GLB y Blender (ángulos en grados, distancia, campo de visión vertical en grados).
+r22 Ajusta la luz principal (Key) en la vista 3D, la exportación GLB y la escena {1}.
+r23 Ajusta la luz de relleno (Fill) en la vista 3D, la exportación GLB y la escena {1}.
+r24 Personaliza el soporte del modo `Apoyado` `+ Base`: color hexadecimal, material PBR (p. ej. {2}), diámetro relativo (alias {3}) y grosor/altura relativos (alias {4}).
+r25 3. Reglas de caras — {1}
+r26 Selecciona todas las caras de {1} lados ({2}…) o, con {3}, todas las que no tienen regla específica. Las operaciones se encadenan en orden sobre la *cara activa* (nota: en {4} y {5}, usar {6} o {7} genera un sólido cerrado independiente que no desplaza la cara activa). Añadir {8} oculta temporalmente toda la regla, y {9} en una operación la desactiva sin perder sus parámetros.
+r27 Operación
+r28 Parámetros principales
+r29 Efecto
+r30 Código de color hexadecimal (o {1})
+r31 Define el color actual de la cara.
+r32 {1} o {2} + ajustes PBR opcionales ({3}: fijos o {4} por elemento)
+r33 Define el acabado físico PBR (exportado a glTF 2.0 / Blender Principled BSDF). Ej. {1}.
+r34 Genera un marco grueso estanco perforado en el centro (crece hacia fuera desde {1} por defecto; {2} para centrarlo o meterlo en el poliedro).
+r35 Extruye la cara desde {1} (según {2}: {3} hacia fuera, por defecto; {4} a caballo; {5} hacia dentro) con estrechamiento y torsión helicoidal.
+r36 Levanta una pirámide sobre la cara (hacia fuera por defecto, centrada o hacia dentro según {1}).
+r37 Excava un hueco con borde hacia el interior del poliedro.
+r38 Crea un retranqueo concéntrico en el plano de la cara.
+r39 {1} ({2}|motivo estándar|{3}), {4} ({5}), {6}
+r40 Graba un motivo vectorial adaptado a la simetría de la cara (o importado de un {1}): {2} añade volumen 3D, {3} vacía la cara por sustracción booleana al exportar el STL. Ver [Motivos y texturas](#motifs).
+r41 Pone una perla/esfera en cada esquina del anillo actual de la cara.
+r42 Quita la tapa final de la cara (deja una abertura).
+r43 Motivos y texturas — {1}
+r44 Familia
+r45 Nombres
+r46 Comportamiento
+r47 Adaptados a la cara
+r48 Tantas ramas como lados tiene la cara.
+r49 Centrados
+r50 Dibujo fijo, con la parte superior hacia el primer vértice de la cara.
+r51 Texturas
+r52 {1} y {2} (estera), {3} a {4} (un muro, cuatro tonos), {5}
+r53 Cubren siempre toda la cara y se cortan en su contorno ({1} solo conserva los tacos enteros). {2} ajusta la malla en proporción a la arista: dos caras de tipos distintos tienen la misma malla.
+r54 Importados
+r55 El archivo {1}. Se centra y escala según su dibujo; con {2} en la etiqueta {3}, según su {4}.
+r56 Parámetro
+r57 {1} (0.1 a 3, por defecto 0.72)
+r58 Con {1}, el motivo llena el círculo inscrito. Por encima puede salirse de la cara: no se recorta nada.
+r59 Con {1}, el motivo cubre toda la cara y se recorta en su contorno. Sin efecto en las texturas, que ya lo hacen.
+r60 Añade material o vacía la cara.
+r61 Grosor, giro en grados, desplazamiento a lo largo de la normal, color.
+r62 Una estera sobre cualquier poliedro, en una sola regla:
+r63 Un motivo desconocido se señala: mensaje en el estudio, error en la línea de comandos y en el servidor MCP.
+r64 4. Reglas de aristas — {1}
+r65 Selectores disponibles: {1} (todas las aristas base), {2} (entre una cara de 5 lados y otra de 6), {3} (clase de longitud), combinados ({4}) o {5} (todas las aristas tras esculpir las caras).
+r66 Tubo cilíndrico liso a lo largo de cada arista (recto o en arco).
+r67 Barra prismática esculpida (sección poligonal, estrellada o acanalada, torcida y ahusada).
+r68 Sarta de perlas repartidas a lo largo de la arista.
+r69 Serie de anillos o eslabones de cadena entrelazados.
+r70 Puntas a lo largo de la arista: púas, o carámbanos con {1}. {2} (0 a 1) las hace más o menos irregulares. Con {3}, los carámbanos se detienen antes del suelo.
+r71 Código de color hexadecimal
+r72 Define el color por defecto de las operaciones de arista siguientes.
+r73 Desactiva toda geometría en este tipo de arista (prevalece sobre una regla más general).
+r74 5. Reglas de vértices — {1}
+r75 Selectores disponibles: {1} (todos los vértices base), {2} o {3} (vértices de grado 3), {4} (configuración exacta de las caras alrededor del vértice) o {5}. Las operaciones tangentes ({6}) aceptan todos los parámetros de su equivalente de cara, además de {7} y {8}.
+r76 Esfera (o gota alargada) centrada en el vértice.
+r77 Marco perforado en el plano tangente al vértice.
+r78 Prisma extruido (con torsión opcional) en el plano tangente al vértice.
+r79 Punta piramidal según la normal del vértice.
+r80 Define el color por defecto de las operaciones de vértice siguientes.
+r81 Desactiva toda geometría en este tipo de vértice (prevalece sobre una regla más general).
+r82 Arriba, abajo y lados
+r83 Una regla puede aplicarse solo a los elementos orientados hacia arriba, hacia abajo o hacia los lados. La vertical es el eje Y. {1} gira primero el poliedro para que se apoye bien ({2} o {3}: sobre una arista o un vértice).
+r84 Selector
+r85 Elementos elegidos
+r86 Hacia arriba: normal a menos de 80° de la vertical. {1}: igual, hacia abajo.
+r87 A los lados: normal a menos de 10° de la horizontal.
+r88 Con otro ángulo, en grados.
+r89 Combinado con otro criterio.
+r90 Una regla orientada **sustituye** a la general en los elementos a los que se aplica: hay que repetir en ella lo que se quiera conservar.
+r91 Sentido de la operación: hacia arriba, hacia abajo o hacia fuera (por defecto). Para todas las operaciones de aristas y vértices.
+r92 Desplaza la operación en ese sentido. Para todas las operaciones de aristas, y las de vértices que ya lo tenían.
+r93 Nieve en las aristas superiores y carámbanos bajo las inferiores:
+r94 6. Azar y reparto
+r95 Expresión
+r96 Número al azar para cada elemento.
+r97 Número al azar en torno a un valor, para cada elemento.
+r98 Valor al azar para cada elemento. Dos vecinos pueden tener el mismo.
+r99 Un solo sorteo para todo el poliedro.
+r100 Valores repartidos: dos vecinos difieren, si la lista tiene bastantes. Son vecinas dos caras que comparten una arista, dos aristas que comparten un vértice y dos vértices unidos por una arista, entre los elementos de la misma regla.
+r101 Dos {1} con listas de la misma longitud caen en el mismo rango. Así se pueden combinar dos colores:
+r102 la versión clara de la cara
+r103 Todos los sorteos dependen de {1}: la misma semilla da el mismo resultado.
+r104 7. Ejemplo completo
+r105 8. Línea de comandos y MCP
+r106 comprueba el modelo
+r107 lo exporta
+r108 calcula una imagen (Blender)
+r109 Los motivos {1} se leen en la carpeta {2} situada junto al script o un nivel más arriba, y después junto al script; {3} indica otra. El servidor MCP recibe esa carpeta en el parámetro {4}.
+r110 Manual del usuario
+r111 Estructura general
+r112 Directivas globales y exportación
+r113 Reglas de caras
+r114 Motivos y texturas
+r115 Reglas de aristas
+r116 Reglas de vértices
+r117 Azar y reparto
+r118 Ejemplos
+r119 Línea de comandos y MCP

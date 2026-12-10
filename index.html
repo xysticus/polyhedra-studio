@@ -77,7 +77,7 @@
             <div id="poly-info" data-i18n="loading">Chargement…</div>
             <div class="poly-info-source">
               <span class="muted-inline" data-i18n="dataLabel" data-i18n-title="dataLabelTitle" title="Coordonnées et classement empruntées au site de McCooey">Données :</span>
-              <a id="mccooey-link" href="https://dmccooey.com/polyhedra/" target="_blank" rel="noreferrer" class="ext-link" title="Catalogue McCooey">
+              <a id="mccooey-link" href="https://dmccooey.com/polyhedra/" target="_blank" rel="noreferrer" class="ext-link" data-tr-title title="Catalogue McCooey">
                 McCooey ↗
               </a>
             </div>
@@ -94,31 +94,31 @@
 
           <div class="toolbar-top">
             <div class="tool-group">
-              <label class="toggle" title="Afficher les sommets (points)"><input type="checkbox" id="toggle-vertices" /> <span data-i18n="vertices">Sommets</span></label>
-              <label class="toggle" title="Afficher le maillage fil de fer"><input type="checkbox" id="toggle-wire" /> <span data-i18n="wireframe">Fil de fer</span></label>
-              <label class="toggle" title="Afficher les faces facettées"><input type="checkbox" id="toggle-faces" checked /> <span data-i18n="faces">Faces</span></label>
+              <label class="toggle" data-tr-title title="Afficher les sommets (points)"><input type="checkbox" id="toggle-vertices" /> <span data-i18n="vertices">Sommets</span></label>
+              <label class="toggle" data-tr-title title="Afficher le maillage fil de fer"><input type="checkbox" id="toggle-wire" /> <span data-i18n="wireframe">Fil de fer</span></label>
+              <label class="toggle" data-tr-title title="Afficher les faces facettées"><input type="checkbox" id="toggle-faces" checked /> <span data-i18n="faces">Faces</span></label>
               <label class="toggle" data-i18n-title="smoothFacesTitle" title="Afficher les faces lissées (vue seulement — pour l'export Blender, utiliser BLENDER::smooth = true)"><input type="checkbox" id="toggle-smooth" /> <span data-i18n="smoothFaces">Faces lissées</span></label>
               <span class="tool-sep" aria-hidden="true"></span>
-              <label class="toggle" title="Afficher le mini repère orthogonal X-Y-Z"><input type="checkbox" id="toggle-axes" /> <span data-i18n="axesXYZ">Repère XYZ</span></label>
-              <label class="toggle" title="Rotation automatique de la caméra"><input type="checkbox" id="toggle-rotate" /> <span data-i18n="rotate">Rotation</span></label>
+              <label class="toggle" data-tr-title title="Afficher le mini repère orthogonal X-Y-Z"><input type="checkbox" id="toggle-axes" /> <span data-i18n="axesXYZ">Repère XYZ</span></label>
+              <label class="toggle" data-tr-title title="Rotation automatique de la caméra"><input type="checkbox" id="toggle-rotate" /> <span data-i18n="rotate">Rotation</span></label>
               <span class="tool-sep" aria-hidden="true"></span>
               <span class="pose-group" id="pose-group">
-                <label class="toggle toggle-pose-free" title="Vue libre standard">
+                <label class="toggle toggle-pose-free" data-tr-title title="Vue libre standard">
                   <input type="radio" name="pose-mode" id="pose-free" value="free" checked /> <span data-i18n="poseFree">Libre</span>
                 </label>
-                <label class="toggle toggle-pose-temp" id="pose-resting-label" title="Vue temporaire calculée : posé à plat sur son appui le plus stable (utilisée pour l'export)">
+                <label class="toggle toggle-pose-temp" id="pose-resting-label" data-tr-title title="Vue temporaire calculée : posé à plat sur son appui le plus stable (utilisée pour l'export)">
                   <input type="radio" name="pose-mode" id="pose-resting" value="resting" /> <span data-i18n="poseResting">Posé</span>
                 </label>
-                <label class="toggle toggle-pose-temp" id="pose-hanging-label" title="Vue temporaire calculée : suspendu par un sommet (utilisée pour l'export)">
+                <label class="toggle toggle-pose-temp" id="pose-hanging-label" data-tr-title title="Vue temporaire calculée : suspendu par un sommet (utilisée pour l'export)">
                   <input type="radio" name="pose-mode" id="pose-hanging" value="hanging" /> <span data-i18n="poseHanging">Suspendu</span>
                 </label>
-                <label class="toggle toggle-pose-opt hidden" id="pose-socle-label" title="Ajouter un socle sous le polyèdre posé (fusionné dans les exports)">
+                <label class="toggle toggle-pose-opt hidden" id="pose-socle-label" data-tr-title title="Ajouter un socle sous le polyèdre posé (fusionné dans les exports)">
                   <input type="checkbox" id="pose-socle" /> <span data-i18n="addSocle">+ Socle</span>
                 </label>
-                <label class="toggle toggle-pose-opt hidden" id="pose-ring-label" title="Ajouter un anneau au point de suspension (fusionné dans les exports)">
+                <label class="toggle toggle-pose-opt hidden" id="pose-ring-label" data-tr-title title="Ajouter un anneau au point de suspension (fusionné dans les exports)">
                   <input type="checkbox" id="pose-ring" /> <span data-i18n="addRing">+ Anneau</span>
                 </label>
-                <button id="btn-pose-recalc" class="btn-pose-recalc hidden" type="button" data-i18n="recalc" title="Recalculer la pose suite à une modification géométrique">
+                <button id="btn-pose-recalc" class="btn-pose-recalc hidden" type="button" data-i18n="recalc" data-tr-title title="Recalculer la pose suite à une modification géométrique">
                   ↻ Recalculer
                 </button>
               </span>
@@ -164,11 +164,11 @@
             <textarea id="code-reserve" spellcheck="false" rows="8"></textarea>
           </details>
           <div class="code-drawer-actions">
-            <label class="btn small" title="Importer un fichier source (.hedra), avec ses motifs .svg s’il en a">
+            <label class="btn small" data-tr-title title="Importer un fichier source (.hedra), avec ses motifs .svg s’il en a">
               <span data-i18n="importHedra">⬆ Importer .hedra</span>
               <input type="file" id="dsl-file" accept=".hedra,.plstd,.dsl,.txt,.svg" multiple hidden />
             </label>
-            <button id="btn-dsl" class="btn small" type="button" data-i18n="exportHedra" title="Télécharger le fichier source (.hedra)">
+            <button id="btn-dsl" class="btn small" type="button" data-i18n="exportHedra" data-tr-title title="Télécharger le fichier source (.hedra)">
               ⬇ Exporter .hedra
             </button>
           </div>
@@ -179,7 +179,7 @@
                 Référence ↗
               </a>
             </summary>
-            <pre>POLYHEDRA::base = TruncatedIcosahedron
+            <pre data-tr-comments>POLYHEDRA::base = TruncatedIcosahedron
 POLYHEDRA::dual = true    # optionnel : passe au dual
 VIEW::hide_body = true    # masque les faces (vue & export)
 VIEW::hide_edges = true   # masque les arêtes (vue & export)
@@ -196,7 +196,7 @@ face(5) {         # face(3), face(4), face(*)
   extrude(height: 0.3, scale: 0.6, outset: 0, anchor: out|center|in, twist: 30, steps: 8)
   hollow(ratio: 0.2, depth: 0.15, scale: 0.85)
   pyramid(height: 0.25, outset: 0, anchor: out|center|in)
-  engrave(motif: rosette|star|snowflake_1|weave_warp|svg:nom…, fit: face, mode: relief|carve, depth: 0.03, scale: 0.72, rotate: 0, outset: 0, color: #f59e0b)
+  engrave(motif: rosette|star|snowflake_1|weave_warp|svg:…, fit: face, mode: relief|carve, depth: 0.03, scale: 0.72, rotate: 0, outset: 0, color: #f59e0b)
   corners(radius: 0.032, outset: 0, color: #fde047)
   open()          # supprime le capuchon
 }

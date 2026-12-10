@@ -4,7 +4,7 @@
  */
 
 import { FEATURED_IDS, renderPolyThumbDataURL } from './mccooey.js';
-import { t } from './i18n.js';
+import { tr, t } from './i18n.js';
 
 export class PolyPicker {
   constructor(triggerHost, { onSelect }) {
@@ -25,7 +25,7 @@ export class PolyPicker {
     this.triggerBtn = document.createElement('button');
     this.triggerBtn.type = 'button';
     this.triggerBtn.className = 'poly-picker-trigger';
-    this.triggerBtn.title = 'Ouvrir le catalogue hiérarchique des polyèdres';
+    this.triggerBtn.title = tr('Ouvrir le catalogue hiérarchique des polyèdres');
     this.triggerBtn.innerHTML = `
       <img class="poly-trigger-thumb" id="poly-trigger-thumb" alt="" />
       <span class="poly-trigger-meta">
@@ -46,14 +46,14 @@ export class PolyPicker {
     this.backdrop = document.createElement('div');
     this.backdrop.className = 'poly-modal-backdrop hidden';
     this.backdrop.innerHTML = `
-      <div class="poly-modal" role="dialog" aria-modal="true" aria-label="Catalogue des polyèdres">
+      <div class="poly-modal" role="dialog" aria-modal="true" aria-label="${tr('Catalogue des polyèdres')}">
         <div class="poly-modal-header">
           <span class="poly-modal-title"><span id="pm-title-text">${t('catalogTitle')}</span> <span class="muted-inline" id="pm-count"></span></span>
           <input type="search" id="pm-search" class="poly-modal-search" placeholder="${t('catalogSearchPlaceholder')}" autocomplete="off" />
           <button type="button" class="ve-icon-btn" id="pm-close" title="✕">✕</button>
         </div>
         <div class="poly-modal-body">
-          <nav class="poly-cat-tree" id="pm-cat-tree" aria-label="Catégories McCooey"></nav>
+          <nav class="poly-cat-tree" id="pm-cat-tree" aria-label="${tr('Catégories McCooey')}"></nav>
           <div class="poly-grid-pane">
             <div class="poly-grid-header" id="pm-grid-header"></div>
             <div class="poly-thumb-grid" id="pm-thumb-grid"></div>
@@ -111,8 +111,8 @@ export class PolyPicker {
     this.customEntries.set(id, {
       id,
       name: parsedPoly.name,
-      label: `${parsedPoly.name} (importé)`,
-      category: 'Importés',
+      label: tr(`${parsedPoly.name} (importé)`),
+      category: t('importedCat'),
       vertexCount: parsedPoly.vertices.length,
       faceCount: parsedPoly.faces.length,
       sides,
@@ -136,13 +136,13 @@ export class PolyPicker {
   _updateTrigger() {
     const entry = this._getEntry(this.currentId);
     if (!entry) {
-      this.triggerNameEl.textContent = this.currentId || 'Choisir un polyèdre…';
-      this.triggerSubEl.textContent = `${this.catalog.totalCount} disponibles`;
+      this.triggerNameEl.textContent = this.currentId || t('choosePoly');
+      this.triggerSubEl.textContent = tr(`${this.catalog.totalCount} disponibles`);
       this.triggerThumbEl.style.visibility = 'hidden';
       return;
     }
     this.triggerNameEl.textContent = entry.name;
-    const sidesTxt = entry.sides?.length ? `faces (${entry.sides.join(', ')})` : '';
+    const sidesTxt = entry.sides?.length ? tr(`faces (${entry.sides.join(', ')})`) : '';
     this.triggerSubEl.textContent = `${entry.category}${sidesTxt ? ` · ${sidesTxt}` : ''}`;
     if (entry.thumb) {
       this.triggerThumbEl.src = entry.thumb;
@@ -219,7 +219,7 @@ export class PolyPicker {
     const card = document.createElement('button');
     card.type = 'button';
     card.className = `poly-thumb-card${entry.id === this.currentId ? ' is-selected' : ''}`;
-    card.title = `${entry.label} — ${entry.faceCount || '?'} faces, ${entry.vertexCount || '?'} sommets`;
+    card.title = `${entry.label} — ${tr(`${entry.faceCount || '?'} faces, ${entry.vertexCount || '?'} sommets`)}`;
 
     const img = document.createElement('img');
     img.className = 'poly-thumb-img';
@@ -280,7 +280,7 @@ export class PolyPicker {
     const cats = this._getAllCategories();
     const cat = cats.find((c) => c.id === this.activeCategoryId) || cats[0];
     if (!cat) {
-      this.gridHeaderEl.textContent = 'Aucun polyèdre';
+      this.gridHeaderEl.textContent = t('noPolyhedra');
       return;
     }
 

@@ -1,0 +1,180 @@
+m1 Manuale utente — Polyhedra Studio
+m2 1. Primi passi con l'interfaccia
+m3 Polyhedra Studio è organizzato in **3 colonne principali** (più un pannello opzionale per il codice Hedra a destra):
+m4 2. Scegliere o importare un poliedro di base
+m5 3. Regole, filtri e catena della «faccia attiva»
+m6 Invece di scolpire le facce una per una, Polyhedra Studio usa **regole dichiarative** che si applicano automaticamente a tutti gli elementi geometrici dello stesso tipo:
+m7 Come si concatenano le operazioni: la «faccia attiva»
+m8 Dentro una regola {1}, le operazioni vengono eseguite **dall'alto in basso** e trasformano un contorno detto **faccia attiva** (o *anello corrente*):
+m9 **Effetto di smussi ({1}), arrotondamenti ({2}) e spostamenti ({3}) sulla faccia attiva**:
+m10 4. Scolpire nell'editor visuale e finestre di regolazione 3D
+m11 **Modalità lente (evidenziazione bidirezionale)**:
+m12 5. Motivi, trame e colori
+m13 6. Sopra e sotto: neve, ghiaccioli…
+m14 7. Comandi della vista (stile MeshLab) e pose fisiche
+m15 **Modalità `Libero` / `Appoggiato` / `Appeso`**:
+m16 8. Esportazione: stampa 3D (STL), Blender (GLB / OBJ) e immagine (PNG)
+m17 Per tutta la sintassi e l'elenco completo dei parametri, consulta il [Riferimento del linguaggio Hedra](./hedra-reference.html). Polyhedra Studio può anche essere guidato in diretta da un agente IA tramite il suo server **MCP** ({1}).
+m18 **Barra superiore**: salvataggio locale nel browser (`Salva` / `I miei modelli`), `Preset` di esempio, importazione di poliedri propri ({3} di McCooey), esportazioni ({4}), scelta della **lingua** (10 lingue, rilevata dal browser) e **tema chiaro / scuro** (di norma quello del sistema).
+m19 **Colonna sinistra**: scelta gerarchica del poliedro di base, direttive globali (`Duale`, `Blender: liscio`, `STL Ø mm`) e regole delle **facce**.
+m20 **Centro (vista 3D)**: immagine interattiva con Three.js, barra della vista in stile MeshLab e pose fisiche.
+m21 **Colonna destra**: regole di **spigoli** e **vertici**.
+m22 **Pannello del codice Hedra** (pulsante `Codice` in alto a destra nella vista 3D): sincronizzazione bidirezionale in tempo reale tra l'editor visuale e lo script {2}, con i blocchi inattivi ripiegati automaticamente.
+m23 Fai clic sul pulsante **Poliedro** in alto a sinistra per aprire il **catalogo gerarchico Visual Polyhedra** (792 poliedri nell'ordine esatto delle 43 categorie di David I. McCooey, con miniature SVG e ricerca immediata per nome o codice {1}…).
+m24 **Poliedro proprio**: usa `⬆ Importa` per caricare qualsiasi file {2} o {3} in formato McCooey (anche irregolare o asimmetrico).
+m25 **Pulsante `Duale`**: calcola al volo il duale topologico per centroidi. Per un solido di Catalan esatto, con facce perfettamente piane, sceglilo direttamente nella categoria *Catalan Solids*.
+m26 **Filtro delle facce**: ogni blocco {1} si applica a tutte le facce con {2} lati (es. {3} per i pentagoni, {4} per gli esagoni). La regola generica {5} fa da rete di sicurezza: vale solo per le facce senza regola specifica {6}. Una faccia senza regola attiva resta vuota (aperta).
+m27 **Filtro di spigoli e vertici**: puoi scegliere tutti gli spigoli di base ({1}), quelli fra due tipi di facce ({2}), una classe di lunghezza ({3}) o tutti gli spigoli generati dopo la scultura ({4}). Lo stesso per i vertici: per grado ({5}) o per la configurazione esatta delle facce attorno ({6}). Se più regole sono compatibili, vince la più specifica.
+m28 **Operazioni di superficie concatenabili** ({1}): costruiscono le pareti laterali a partire dalla faccia attiva, poi **spostano la faccia attiva** sul nuovo tappo. L'operazione successiva riparte da lì (per esempio: {2}).
+m29 **Operazioni finali**: {1} chiude la faccia attiva a punta (non resta alcun poligono piano per continuare) e {2} toglie il tappo finale lasciando un'apertura.
+m30 **Operazioni con solidi indipendenti** ({1}): invece di deformare la pelle del poliedro, generano **solidi chiusi autonomi** (cornice spessa forata, perle agli angoli o incisione vettoriale 3D), uniti — o sottratti, in modalità {2} per {3} — con booleane Manifold-3D nell'esportazione STL. Con {4} puoi scegliere un motivo o una trama standard (vedi *Motivi, trame e colori*) o **importare il tuo file {5}** ({6}). Non consumano la faccia attiva: puoi combinarle liberamente con {7}, {8} o {9} sulla stessa faccia! Se una regola contiene *solo* {10} o {11}, senza altre operazioni di superficie, la pelle di base non viene chiusa, così la cornice resta traforata.
+m31 Su {1} e {2}, aggiungere uno **smusso** ({3}), **angoli arrotondati** ({4}), {5}, {6}, {7} o {8} trasforma l'operazione in un **solido chiuso indipendente** (come {9}). In questa modalità il pezzo è smussato alle due estremità, ma **non sposta la faccia attiva**: un'operazione successiva (es. {10} o {11}) riparte dal contorno precedente e non dalla cima dell'estrusione.
+m32 Per concatenare bene (es. {1} o {2}), lascia il primo {3} senza {4}, così sposta la faccia attiva sul suo tappo.
+m33 Su {1}, il parametro {2} smussa il bordo d'ingresso dell'incavo e **sposta normalmente la faccia attiva** verso il fondo.
+m34 **Nell'editor visuale**: fai clic sul pulsante **lente** di una regola per bloccarne l'evidenziazione nella vista 3D (passare il mouse sull'intestazione non fa più nulla); si attiva anche la modalità lente della vista 3D.
+m35 **Nella vista 3D**: attiva il pulsante **lente** (in alto a destra) per evidenziare l'elemento sotto il puntatore sul modello (e la sua scheda nell'editor), senza effetto fuori dal modello. **Trascinare** continua a ruotare la vista; un **clic singolo** blocca il pezzo, un altro clic lo sblocca.
+m36 **Pulsante occhio**: nasconde temporaneamente una sezione, una regola o un'operazione (senza perderne i parametri).
+m37 **Regole inattive**: quando cambi poliedro di base, le regole non usate restano conservate, in grigio e ripiegate (etichetta `inattivo`), e tornano attive su un poliedro compatibile. Nel pannello del codice attendono nel riquadro ripiegato **In riserva**, sotto l'editor, dove puoi aprirle e modificarle. Salvataggi ed esportazioni contengono sempre il codice completo.
+m38 **Cambiare stile senza cambiare poliedro**: spunta **mantieni il poliedro** accanto al menu dei preset. Ogni preset prevede le facce con 3, 4, 5, 6, 8 e 10 lati, e {1} per le altre.
+m39 **Caso con seme, tavolozze e materiali PBR ({1})**: definisci un seme globale ({2}), tavolozze di colori riutilizzabili in **🎨 Tavolozze** e materiali fisici con nome ({3}) in **✨ Materiali**. Il pulsante {4} accanto a ogni cursore (comprese le modifiche PBR di {5}) passa a un intervallo {6} (`Per elemento` o `Globale`), e quello dei colori pesca nelle tue tavolozze ({9} perché due vicini siano sempre diversi).
+m40 **Finestre di regolazione isolate ({1})**: fai clic su {2} (il pulsante resta acceso finché la finestra è aperta) per vedere 1 elemento isolato in grande con **maniglie 3D da muovere col mouse** ({3} = a scatti, doppio clic = valore predefinito), **schede delle operazioni** se la regola ne ha più d'una, e gli altri cursori sotto. Puoi aprire **più finestre insieme**.
+m41 **Scegliere un motivo**: aggiungi `Incisione vettoriale` a una regola di facce, poi fai clic su {2} per aprire la galleria. Mostra i motivi adatti alla faccia, quelli centrati (fiocchi, cuore…), le trame (stuoia, mattoni, nido d'ape…) e i tuoi SVG importati.
+m42 **Coprire tutta la faccia**: imposta `Estensione` su *Tutta la faccia (ritagliato)*. Le trame lo fanno da sole; per loro, `Scala` cambia la dimensione della maglia.
+m43 **Una trama a più colori**: sovrapponi le incisioni, una per colore. La stuoia ne richiede due (ordito e trama), il muro di mattoni fino a quattro. Il preset *Cesteria (stuoia e bambù)* mostra come fare.
+m44 **Disegnare il tuo motivo**: {1} scarica il motivo corrente; modificalo in un programma di disegno (Inkscape…), poi riprendilo con {2}. Contano solo le superfici: converti i tratti in contorni pieni.
+m45 **Colori che non si toccano**: fai clic su {1} accanto a un colore, poi su {2}. Due facce vicine non avranno mai lo stesso, se la tavolozza ha abbastanza colori.
+m46 **Condividere un modello con i suoi SVG**: i motivi importati restano nel tuo browser. Consegna il {1} e i suoi file {2}; nel pannello del codice, `⬆ Importa .hedra` permette di sceglierli tutti insieme.
+m47 **Appoggiare il poliedro**: in alto nel pannello sinistro, imposta il menu *Non appoggiato* su *Su una faccia*. Sopra e sotto saranno allora quelli attesi.
+m48 **Scegliere sopra o sotto**: sotto il titolo di ogni regola, un menu la limita a *Sopra*, *Sotto* o *Lati*; il numero accanto regola l'angolo. I menu per aggiungere regole ne propongono anche di pronte.
+m49 **Una regola orientata sostituisce la regola generale** sugli elementi a cui si applica. Ripeti nella nuova regola ciò che vuoi conservare, per esempio il tubo dello spigolo sotto la neve.
+m50 **Neve**: regola degli spigoli superiori, con un secondo `Tubo tondo` bianco, `Spostamento` positivo e `Direzione` verso l'alto.
+m51 **Ghiaccioli**: regola degli spigoli inferiori, con `Punte / Ghiaccioli`. `Irregolarità` ne varia posizione, lunghezza e spessore.
+m52 **Livelli della vista**: `Vertici` (sì/no), `Filo di ferro` (sì/no), `Facce` / `Facce lisce` (l'una o l'altra, o nessuna per vedere solo fili o punti), `Assi XYZ` (piccoli assi nell'angolo in basso a sinistra), `Rotazione` automatica.
+m53 `Appoggiato` calcola l'appoggio statico più stabile (baricentro + inviluppo convesso 3D, funziona anche con le punte), con l'opzione **+ Base**.
+m54 `Appeso` allinea il baricentro sulla verticale del vertice più sporgente, con l'opzione **+ Anello**.
+m55 Se la geometria cambia, la posa diventa grigia e il pulsante `↻ Ricalcola` la aggiorna quando vuoi. Le modifiche di solo colore conservano la posa.
+m56 **{1}**: unione booleana stagna calcolata nel browser con **Manifold-3D (WASM)**. Se è attiva una posa `Appoggiato` o `Appeso`, l'orientamento e il supporto/anello sono fusi nel solido, con **Z verso l'alto** (pronto per il piatto dello slicer).
+m57 **{1}**: conserva materiali, colori per faccia e normali lisciate ({2}) per Blender e MeshLab.
+m58 **{1}**: cattura immediata della vista 3D corrente in PNG ({2}), fedele all'angolo della camera, al tema e ai livelli visibili.
+m59 **Dimensione `STL Ø mm`**: fissa il diametro della sfera che racchiude il poliedro (80 mm se la casella non è spuntata).
+m60 **{1}**: importa/esporta i tuoi script di testo dal pannello `Codice`.
+m61 Riferimento del linguaggio Hedra
+r1 Riferimento del linguaggio Hedra ({1})
+r2 1. Struttura generale
+r3 **Hedra** è un linguaggio dichiarativo senza dimensioni (il poliedro di base è normalizzato su una sfera di raggio {1}). I commenti iniziano con {2} (tranne davanti a un colore esadecimale come {3}) o con {4}.
+r4 Suggerimento: uno stesso file {1} può contenere regole per più tipi di facce/spigoli (es. {2}). Le regole che non corrispondono al poliedro attuale sono ripiegate e in grigio, e tornano attive quando cambi poliedro.
+r5 **Caso deterministico con seme**: ogni parametro numerico o colore accetta {1} (per elemento), {2} (tutto il poliedro), {3} o {4}, guidati da {5}. Vedi [Caso e distribuzione](#hasard).
+r6 2. Direttive globali e di esportazione (sintassi {1})
+r7 Direttiva
+r8 Descrizione
+r9 Poliedro di base del catalogo (es. {1}).
+r10 Passa al duale topologico per centroidi prima di applicare le regole.
+r11 Appoggia il poliedro sulla sua faccia più stabile (o {1}). Vedi [Sopra, sotto e lati](#orientation).
+r12 Seme pseudocasuale deterministico (intero o parola) per le espressioni {1} e {2}.
+r13 Definisce una tavolozza con nome, utilizzabile in tutte le regole con {1} o {2}.
+r14 Definisce un materiale PBR con nome ({1}), utilizzabile con {2} ed elencato nell'editor visuale.
+r15 Nasconde tutte le facce (sincronizzato con l'occhio della sezione Facce).
+r16 Nasconde tutti gli spigoli (sincronizzato con l'occhio della sezione Spigoli).
+r17 Nasconde tutti i vertici (sincronizzato con l'occhio della sezione Vertici).
+r18 Direttiva di stampa 3D: fissa il diametro (in mm) della sfera circoscritta.
+r19 Direttiva per Blender: attiva le normali lisciate in GLB e OBJ (nessun effetto su STL).
+r20 Numero predefinito di campioni Cycles per le immagini Blender con {1}.
+r21 Inquadra la camera di esportazione GLB e Blender (angoli in gradi, distanza, campo visivo verticale in gradi).
+r22 Regola la luce principale (Key) nella vista 3D, nell'esportazione GLB e nella scena {1}.
+r23 Regola la luce di riempimento (Fill) nella vista 3D, nell'esportazione GLB e nella scena {1}.
+r24 Personalizza il supporto della modalità `Appoggiato` `+ Base`: colore esadecimale, materiale PBR (es. {2}), diametro relativo (alias {3}) e spessore/altezza relativi (alias {4}).
+r25 3. Regole delle facce — {1}
+r26 Seleziona tutte le facce con {1} lati ({2}…) o, con {3}, tutte quelle senza regola specifica. Le operazioni si concatenano in ordine sulla *faccia attiva* (nota: su {4} e {5}, usare {6} o {7} genera un solido chiuso indipendente che non sposta la faccia attiva). Aggiungere {8} nasconde temporaneamente tutta la regola, e {9} su un'operazione la disattiva senza perderne i parametri.
+r27 Operazione
+r28 Parametri principali
+r29 Effetto
+r30 Codice colore esadecimale (o {1})
+r31 Definisce il colore corrente della faccia.
+r32 {1} o {2} + modifiche PBR opzionali ({3}: fisse o {4} per elemento)
+r33 Definisce la finitura fisica PBR (esportata in glTF 2.0 / Blender Principled BSDF). Es. {1}.
+r34 Genera una cornice spessa stagna forata al centro (cresce verso l'esterno da {1}; {2} per centrarla o farla rientrare nel poliedro).
+r35 Estrude la faccia da {1} (secondo {2}: {3} verso l'esterno, predefinito; {4} a cavallo; {5} verso l'interno) con restringimento e torsione elicoidale.
+r36 Innalza una piramide sulla faccia (verso l'esterno, centrata o verso l'interno secondo {1}).
+r37 Scava un incavo bordato verso l'interno del poliedro.
+r38 Crea una rientranza concentrica nel piano della faccia.
+r39 {1} ({2}|motivo standard|{3}), {4} ({5}), {6}
+r40 Incide un motivo vettoriale adatto alla simmetria della faccia (o importato da un {1}): {2} aggiunge volume 3D, {3} scava la faccia per sottrazione booleana nell'esportazione STL. Vedi [Motivi e trame](#motifs).
+r41 Pone una perla/sfera a ogni angolo dell'anello corrente della faccia.
+r42 Toglie il tappo finale della faccia (lascia un'apertura).
+r43 Motivi e trame — {1}
+r44 Famiglia
+r45 Nomi
+r46 Comportamento
+r47 Adatti alla faccia
+r48 Tanti rami quanti sono i lati della faccia.
+r49 Centrati
+r50 Disegno fisso, con la cima rivolta al primo vertice della faccia.
+r51 Trame
+r52 {1} e {2} (stuoia), da {3} a {4} (un muro, quattro tinte), {5}
+r53 Coprono sempre tutta la faccia e si tagliano sul suo contorno ({1} conserva solo i bottoni interi). {2} regola la maglia in proporzione allo spigolo: due facce di tipo diverso hanno la stessa maglia.
+r54 Importati
+r55 Il file {1}. È centrato e scalato sul suo disegno; con {2} sul tag {3}, sulla sua {4}.
+r56 Parametro
+r57 {1} (da 0.1 a 3, predefinito 0.72)
+r58 Con {1}, il motivo riempie il cerchio inscritto. Oltre può uscire dalla faccia: nulla viene tagliato.
+r59 Con {1}, il motivo copre tutta la faccia ed è tagliato sul contorno. Nessun effetto sulle trame, che lo fanno già.
+r60 Aggiunge materia o scava la faccia.
+r61 Spessore, rotazione in gradi, spostamento lungo la normale, colore.
+r62 Una stuoia su qualsiasi poliedro, in una sola regola:
+r63 Un motivo sconosciuto viene segnalato: messaggio nello studio, errore da riga di comando e nel server MCP.
+r64 4. Regole degli spigoli — {1}
+r65 Selettori disponibili: {1} (tutti gli spigoli di base), {2} (tra una faccia a 5 lati e una a 6), {3} (classe di lunghezza), combinati ({4}) o {5} (tutti gli spigoli dopo la scultura delle facce).
+r66 Tubo cilindrico liscio lungo ogni spigolo (dritto o ad arco).
+r67 Barra prismatica scolpita (sezione poligonale, a stella o scanalata, ritorta e affusolata).
+r68 Filo di perle distribuite lungo lo spigolo.
+r69 Serie di anelli o maglie di catena intrecciate.
+r70 Punte lungo lo spigolo: aculei, o ghiaccioli con {1}. {2} (da 0 a 1) le rende più o meno irregolari. Con {3}, i ghiaccioli si fermano prima del suolo.
+r71 Codice colore esadecimale
+r72 Definisce il colore predefinito delle operazioni di spigolo successive.
+r73 Disattiva ogni geometria su questo tipo di spigolo (prevale su una regola più generale).
+r74 5. Regole dei vertici — {1}
+r75 Selettori disponibili: {1} (tutti i vertici di base), {2} o {3} (vertici di grado 3), {4} (configurazione esatta delle facce attorno al vertice) o {5}. Le operazioni tangenti ({6}) accettano tutti i parametri dell'equivalente per le facce, oltre a {7} e {8}.
+r76 Sfera (o goccia allungata) centrata sul vertice.
+r77 Cornice forata nel piano tangente al vertice.
+r78 Prisma estruso (con torsione facoltativa) nel piano tangente al vertice.
+r79 Punta piramidale lungo la normale del vertice.
+r80 Definisce il colore predefinito delle operazioni di vertice successive.
+r81 Disattiva ogni geometria su questo tipo di vertice (prevale su una regola più generale).
+r82 Sopra, sotto e lati
+r83 Una regola può applicarsi solo agli elementi rivolti verso l'alto, verso il basso o verso i lati. La verticale è l'asse Y. {1} ruota prima il poliedro perché poggi bene ({2} o {3}: su uno spigolo o un vertice).
+r84 Selettore
+r85 Elementi scelti
+r86 Verso l'alto: normale a meno di 80° dalla verticale. {1}: lo stesso, verso il basso.
+r87 Sui lati: normale a meno di 10° dall'orizzontale.
+r88 Con un altro angolo, in gradi.
+r89 Combinato con un altro criterio.
+r90 Una regola orientata **sostituisce** quella generale sugli elementi a cui si applica: bisogna ripetervi ciò che si vuole conservare.
+r91 Verso dell'operazione: alto, basso o esterno (predefinito). Per tutte le operazioni di spigoli e vertici.
+r92 Sposta l'operazione in quel verso. Per tutte le operazioni di spigoli, e quelle di vertici che già lo avevano.
+r93 Neve sugli spigoli superiori e ghiaccioli sotto quelli inferiori:
+r94 6. Caso e distribuzione
+r95 Espressione
+r96 Numero casuale per ogni elemento.
+r97 Numero casuale attorno a un valore, per ogni elemento.
+r98 Valore casuale per ogni elemento. Due vicini possono avere lo stesso.
+r99 Un solo sorteggio per tutto il poliedro.
+r100 Valori distribuiti: due vicini differiscono, se l'elenco ne ha abbastanza. Sono vicini due facce con uno spigolo in comune, due spigoli con un vertice in comune e due vertici uniti da uno spigolo, tra gli elementi della stessa regola.
+r101 Due {1} con elenchi della stessa lunghezza cadono sullo stesso posto. Si possono così abbinare due colori:
+r102 la versione chiara della faccia
+r103 Tutti i sorteggi dipendono da {1}: lo stesso seme dà lo stesso risultato.
+r104 7. Esempio completo
+r105 8. Riga di comando e MCP
+r106 verifica il modello
+r107 lo esporta
+r108 ne calcola un'immagine (Blender)
+r109 I motivi {1} sono letti nella cartella {2} accanto allo script o un livello più su, poi accanto allo script; {3} ne indica un'altra. Il server MCP riceve questa cartella nel parametro {4}.
+r110 Manuale utente
+r111 Struttura generale
+r112 Direttive globali ed esportazione
+r113 Regole delle facce
+r114 Motivi e trame
+r115 Regole degli spigoli
+r116 Regole dei vertici
+r117 Caso e distribuzione
+r118 Esempi
+r119 Riga di comando e MCP

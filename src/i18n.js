@@ -5,6 +5,9 @@
  * Auto-detects browser language by default and persists user choice in localStorage.
  */
 
+import { translatedTip } from './i18n-tips.js';
+import { translateUI } from './i18n-ui.js';
+
 const STORAGE_KEY = 'polyhedra_studio_lang_v1';
 
 export const SUPPORTED_LANGS = [
@@ -373,17 +376,17 @@ const DICT = {
     saveTitle: 'Desar el model al navegador',
     deleteSaveTitle: 'Suprimir el model desat seleccionat',
     savedSelectTitle: 'Carregar un model desat',
-    presetKeep: 'conservar el poliedre',
-    presetKeepTitle: 'Aplicar l’estil del preajust sense canviar de poliedre',
+    presetKeep: 'conservar el políedre',
+    presetKeepTitle: 'Aplicar l’estil del preajust sense canviar de políedre',
     codeReserve: 'En reserva ({n}): {rules}',
-    codeReserveTitle: 'Regles sense efecte en aquest poliedre, conservades per a altres (editables)',
+    codeReserveTitle: 'Regles sense efecte en aquest políedre, conservades per a altres (editables)',
     presetSelectTitle: 'Carregar un preajust predefinit',
     myModels: '— Els meus models —',
     myModelsCount: '— Els meus models ({n}) —',
     noSaves: '— Sense models desats —',
     presets: '— Preajustos —',
     importBtn: '⬆ Importa',
-    importTitle: 'Importar un poliedre McCooey (.txt / .html)',
+    importTitle: 'Importar un políedre McCooey (.txt / .html)',
     dataLabel: 'Dades:',
     dataLabelTitle: 'Coordenades i classificació preses del lloc web de McCooey',
     exportLabel: 'Exporta:',
@@ -409,7 +412,7 @@ const DICT = {
     secPalettes: '🎨 Paletes',
     secMaterials: '✨ Materials',
     pbrOverridesTitle: '🎛 Ajustos PBR (personalitzat / atzar)',
-    polyhedron: 'Poliedre',
+    polyhedron: 'Políedre',
     loading: 'Carregant…',
     ready: 'Llest',
     vertices: 'Vèrtexs',
@@ -448,7 +451,7 @@ const DICT = {
     stlSizeTitle: 'Directiva opcional stl { size: … } — fixa el diàmetre objectiu (mm)',
     activate: '+ Activa',
     inactive: 'inactiu',
-    inactiveTitle: 'No s’usa en aquest poliedre (conservat per a altres bases)',
+    inactiveTitle: 'No s’usa en aquest políedre (conservat per a altres bases)',
     addFaceOp: '+ Afegeix operació de cara…',
     addEdgeOp: '+ Afegeix operació d’aresta…',
     addVertexOp: '+ Afegeix operació de vèrtex…',
@@ -458,13 +461,13 @@ const DICT = {
     focusRuleTitle: 'Enfocar / Aïllar aquesta regla a la vista 3D',
     subviewBtnTitle: 'Obre una finestra d’ajust (nanses 3D + lliscadors)',
     catalogTitle: 'Catàleg Visual Polyhedra',
-    catalogMeta: '({n} poliedres · {c} categories)',
+    catalogMeta: '({n} políedres · {c} categories)',
     catalogSearchPlaceholder: 'Filtra (ex. snub, catalan, J91, U25, geodesic…)',
     featuredCat: '★ Clàssics recomanats',
     importedCat: 'Importats',
     searchResults: 'Resultats per a «{q}» ({n})',
-    noPolyhedra: 'Cap poliedre',
-    choosePoly: 'Tria un poliedre…',
+    noPolyhedra: 'Cap políedre',
+    choosePoly: 'Tria un políedre…',
     subviewHintGizmos: 'Nanses 3D · Shift = pas · 2×clic = per defecte',
     subviewHintReadonly: 'Vista aïllada · ajusta els paràmetres a sota',
     subviewOtherParams: 'Altres paràmetres',
@@ -1196,6 +1199,11 @@ export function onLangChange(cb) {
   return () => listeners.delete(cb);
 }
 
+/** Translate a text written in French in the code (see i18n-ui.js). */
+export function tr(text) {
+  return translateUI(text, currentLang);
+}
+
 export function t(key, vars = null) {
   const str = DICT[currentLang]?.[key] ?? DICT.en[key] ?? DICT.fr[key] ?? key;
   if (!vars) return str;
@@ -1211,6 +1219,15 @@ export function applyStaticI18n(root = document) {
   });
   root.querySelectorAll('[data-i18n-title]').forEach((el) => {
     el.title = t(el.dataset.i18nTitle);
+  });
+  root.querySelectorAll('[data-tr-title]').forEach((el) => {
+    el.dataset.frTitle ??= el.title;
+    el.title = tr(el.dataset.frTitle);
+  });
+  // code samples: only their comments are translated
+  root.querySelectorAll('[data-tr-comments]').forEach((el) => {
+    el.dataset.fr ??= el.textContent;
+    el.textContent = el.dataset.fr.replace(/( # ?)(.+)$/gm, (_, hash, text) => hash + tr(text));
   });
   root.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
     el.placeholder = t(el.dataset.i18nPlaceholder);
@@ -1321,7 +1338,7 @@ const OP_LABELS_I18N = {
 };
 
 export function tOpLabel(opType, fallback) {
-  return OP_LABELS_I18N[currentLang]?.[opType] ?? OP_LABELS_I18N.en[opType] ?? fallback ?? opType;
+  return OP_LABELS_I18N[currentLang]?.[opType] ?? OP_LABELS_I18N.en[opType] ?? (fallback ? tr(fallback) : opType);
 }
 
 const FIELD_LABELS_I18N = {
@@ -1468,7 +1485,7 @@ const FIELD_LABELS_I18N = {
 };
 
 export function tFieldLabel(fieldKey, fallback) {
-  return FIELD_LABELS_I18N[currentLang]?.[fieldKey] ?? FIELD_LABELS_I18N.en[fieldKey] ?? fallback ?? fieldKey;
+  return FIELD_LABELS_I18N[currentLang]?.[fieldKey] ?? FIELD_LABELS_I18N.en[fieldKey] ?? (fallback && tr(fallback)) ?? fieldKey;
 }
 
 const EXTRA_UI_I18N = {
@@ -1479,7 +1496,7 @@ const EXTRA_UI_I18N = {
   pt: { zone_any: 'Tudo', zone_up: 'Cima', zone_down: 'Baixo', zone_side: 'Lados', addOrientedFace: '+ Regra de faces de cima ou de baixo…', zoneTitle: 'Limitar esta regra à parte de cima, de baixo ou aos lados', zoneAngleTitle: 'Ângulo em relação à vertical (cima, baixo) ou à horizontal (lados), em graus', stand_none: 'Sem apoio', stand_face: 'Sobre uma face', stand_edge: 'Sobre uma aresta', stand_vertex: 'Sobre um vértice', standTitle: 'Girar o poliedro para que se apoie em uma face, aresta ou vértice (POLYHEDRA::stand)', moveUp: 'Subir', moveDown: 'Descer', delete: 'Excluir', advancedTransform: 'Transformações e chanfros', edgesUnit: 'arestas', verticesUnit: 'vértices', refPrefix: 'Ref.', importSvgTitle: 'Importar um arquivo .svg como motivo de gravação', unknownMotif: 'Motivo desconhecido, substituído por uma roseta:', motifGalleryTitle: 'Escolher um motivo na galeria', exportSvgTitle: 'Baixar este motivo em SVG para editá-lo e reimportá-lo', spreadTitle: 'Cores repartidas: dois vizinhos nunca têm a mesma (spread)', motif_symmetric: 'Conforme a face', motif_center: 'Centrados', motif_fill: 'Texturas (face inteira)', motif_imported: 'SVG importados' },
   it: { zone_any: 'Ovunque', zone_up: 'Sopra', zone_down: 'Sotto', zone_side: 'Lati', addOrientedFace: '+ Regola per facce superiori o inferiori…', zoneTitle: 'Limita questa regola alla parte superiore, inferiore o ai lati', zoneAngleTitle: 'Angolo rispetto alla verticale (sopra, sotto) o all’orizzontale (lati), in gradi', stand_none: 'Non appoggiato', stand_face: 'Su una faccia', stand_edge: 'Su uno spigolo', stand_vertex: 'Su un vertice', standTitle: 'Ruota il poliedro perché poggi su una faccia, uno spigolo o un vertice (POLYHEDRA::stand)', moveUp: 'Sposta su', moveDown: 'Sposta giù', delete: 'Elimina', advancedTransform: 'Trasformazioni e smussi', edgesUnit: 'spigoli', verticesUnit: 'vertici', refPrefix: 'Rif.', importSvgTitle: 'Importa un file .svg come motivo di incisione', unknownMotif: 'Motivo sconosciuto, sostituito da una rosetta:', motifGalleryTitle: 'Scegli un motivo dalla galleria', exportSvgTitle: 'Scarica questo motivo in SVG per modificarlo e reimportarlo', spreadTitle: 'Colori distribuiti: due vicini non hanno mai lo stesso (spread)', motif_symmetric: 'Secondo la faccia', motif_center: 'Centrati', motif_fill: 'Trame (tutta la faccia)', motif_imported: 'SVG importati' },
   ru: { zone_any: 'Везде', zone_up: 'Верх', zone_down: 'Низ', zone_side: 'Бока', addOrientedFace: '+ Правило верхних или нижних граней…', zoneTitle: 'Ограничить правило верхом, низом или боками', zoneAngleTitle: 'Угол от вертикали (верх, низ) или горизонтали (бока), в градусах', stand_none: 'Без опоры', stand_face: 'На грани', stand_edge: 'На ребре', stand_vertex: 'На вершине', standTitle: 'Повернуть многогранник так, чтобы он стоял на грани, ребре или вершине (POLYHEDRA::stand)', moveUp: 'Вверх', moveDown: 'Вниз', delete: 'Удалить', advancedTransform: 'Трансформации и фаски', edgesUnit: 'рёбер', verticesUnit: 'вершин', refPrefix: 'Ист.', importSvgTitle: 'Импортировать .svg файл как узор для гравировки', unknownMotif: 'Неизвестный узор, заменён розеткой:', motifGalleryTitle: 'Выбрать узор из галереи', exportSvgTitle: 'Скачать узор в SVG, чтобы изменить и импортировать снова', spreadTitle: 'Распределённые цвета: у соседей они всегда разные (spread)', motif_symmetric: 'По форме грани', motif_center: 'По центру', motif_fill: 'Текстуры (вся грань)', motif_imported: 'Импортированные SVG' },
-  uk: { zone_any: 'Усюди', zone_up: 'Верх', zone_down: 'Низ', zone_side: 'Боки', addOrientedFace: '+ Правило верхніх або нижніх граней…', zoneTitle: 'Обмежити правило верхом, низом або боками', zoneAngleTitle: 'Кут від вертикалі (верх, низ) або горизонталі (боки), у градусах', stand_none: 'Без опори', stand_face: 'На грані', stand_edge: 'На ребрі', stand_vertex: 'На вершині', standTitle: 'Повернути многогранник так, щоб він стояв на грані, ребрі або вершині (POLYHEDRA::stand)', moveUp: 'Вгору', moveDown: 'Вниз', delete: 'Видалити', advancedTransform: 'Трансформації та фаски', edgesUnit: 'ребер', verticesUnit: 'вершин', refPrefix: 'Дж.', importSvgTitle: 'Імпортувати файл .svg як візерунок для гравіювання', unknownMotif: 'Невідомий візерунок, замінено розеткою:', motifGalleryTitle: 'Вибрати візерунок із галереї', exportSvgTitle: 'Завантажити візерунок у SVG, щоб змінити й імпортувати знову', spreadTitle: 'Розподілені кольори: у сусідів вони завжди різні (spread)', motif_symmetric: 'За формою грані', motif_center: 'По центру', motif_fill: 'Текстури (вся грань)', motif_imported: 'Імпортовані SVG' },
+  uk: { zone_any: 'Усюди', zone_up: 'Верх', zone_down: 'Низ', zone_side: 'Боки', addOrientedFace: '+ Правило верхніх або нижніх граней…', zoneTitle: 'Обмежити правило верхом, низом або боками', zoneAngleTitle: 'Кут від вертикалі (верх, низ) або горизонталі (боки), у градусах', stand_none: 'Без опори', stand_face: 'На грані', stand_edge: 'На ребрі', stand_vertex: 'На вершині', standTitle: 'Повернути багатогранник так, щоб він стояв на грані, ребрі або вершині (POLYHEDRA::stand)', moveUp: 'Вгору', moveDown: 'Вниз', delete: 'Видалити', advancedTransform: 'Трансформації та фаски', edgesUnit: 'ребер', verticesUnit: 'вершин', refPrefix: 'Дж.', importSvgTitle: 'Імпортувати файл .svg як візерунок для гравіювання', unknownMotif: 'Невідомий візерунок, замінено розеткою:', motifGalleryTitle: 'Вибрати візерунок із галереї', exportSvgTitle: 'Завантажити візерунок у SVG, щоб змінити й імпортувати знову', spreadTitle: 'Розподілені кольори: у сусідів вони завжди різні (spread)', motif_symmetric: 'За формою грані', motif_center: 'По центру', motif_fill: 'Текстури (вся грань)', motif_imported: 'Імпортовані SVG' },
   zh: { zone_any: '全部', zone_up: '上方', zone_down: '下方', zone_side: '侧面', addOrientedFace: '+ 上方或下方的面规则…', zoneTitle: '将此规则限于上方、下方或侧面', zoneAngleTitle: '与竖直方向（上、下）或水平方向（侧面）的夹角（度）', stand_none: '未放置', stand_face: '以面着地', stand_edge: '以棱着地', stand_vertex: '以顶点着地', standTitle: '旋转多面体，使其以面、棱或顶点着地 (POLYHEDRA::stand)', moveUp: '上移', moveDown: '下移', delete: '删除', advancedTransform: '变换与倒角', edgesUnit: '条边', verticesUnit: '个顶点', refPrefix: '参考', importSvgTitle: '导入 .svg 文件作为雕刻图案', unknownMotif: '未知图案，已替换为玫瑰花饰：', motifGalleryTitle: '从图库中选择图案', exportSvgTitle: '将此图案下载为 SVG，编辑后可重新导入', spreadTitle: '分散颜色：相邻元素颜色不同 (spread)', motif_symmetric: '随面对称', motif_center: '居中', motif_fill: '纹理（覆盖整个面）', motif_imported: '已导入的 SVG' },
   ja: { zone_any: 'すべて', zone_up: '上', zone_down: '下', zone_side: '側面', addOrientedFace: '+ 上または下の面のルール…', zoneTitle: 'このルールを上、下、側面に限定', zoneAngleTitle: '垂直（上・下）または水平（側面）からの角度（度）', stand_none: '置かない', stand_face: '面で置く', stand_edge: '辺で置く', stand_vertex: '頂点で置く', standTitle: '面・辺・頂点で立つように多面体を回転 (POLYHEDRA::stand)', moveUp: '上へ', moveDown: '下へ', delete: '削除', advancedTransform: '変形と面取り', edgesUnit: '辺', verticesUnit: '頂点', refPrefix: '出典', importSvgTitle: '.svg ファイルを彫刻模様としてインポート', unknownMotif: '不明な模様をロゼットに置き換えました：', motifGalleryTitle: 'ギャラリーから模様を選ぶ', exportSvgTitle: 'この模様を SVG でダウンロード（編集して再インポート可能）', spreadTitle: '色の分散：隣同士は必ず異なる色 (spread)', motif_symmetric: '面の対称', motif_center: '中央', motif_fill: 'テクスチャ（面全体）', motif_imported: 'インポートした SVG' },
 };
@@ -1535,7 +1552,7 @@ const OP_TIPS_I18N = {
 };
 
 export function tOpTip(opType) {
-  return OP_TIPS_I18N[currentLang]?.[opType] ?? OP_TIPS_I18N.en[opType] ?? '';
+  return OP_TIPS_I18N[currentLang]?.[opType] ?? translatedTip('op', opType, currentLang) ?? OP_TIPS_I18N.en[opType] ?? '';
 }
 
 const FIELD_TIPS_I18N = {
@@ -1654,5 +1671,5 @@ const FIELD_TIPS_I18N = {
 };
 
 export function tFieldTip(fieldKey) {
-  return FIELD_TIPS_I18N[currentLang]?.[fieldKey] ?? FIELD_TIPS_I18N.en[fieldKey] ?? '';
+  return FIELD_TIPS_I18N[currentLang]?.[fieldKey] ?? translatedTip('field', fieldKey, currentLang) ?? FIELD_TIPS_I18N.en[fieldKey] ?? '';
 }

@@ -1,0 +1,180 @@
+m1 Manual de l'usuari — Polyhedra Studio
+m2 1. Primers passos amb la interfície
+m3 Polyhedra Studio s'organitza en **3 columnes principals** (més un panell opcional de codi Hedra a la dreta):
+m4 2. Triar o importar un políedre base
+m5 3. Regles, filtratge i cadena de la «cara activa»
+m6 En lloc d'esculpir les cares una a una, Polyhedra Studio fa servir **regles declaratives** que s'apliquen automàticament a tots els elements geomètrics del mateix tipus:
+m7 Com s'encadenen les operacions: la «cara activa»
+m8 Dins d'una regla {1}, les operacions s'executen **de dalt a baix** i van transformant un contorn anomenat **cara activa** (o *anell actual*):
+m9 **Efecte dels bisells ({1}), arrodoniments ({2}) i desplaçaments ({3}) en la cara activa**:
+m10 4. Esculpir al dissenyador i finestres d'ajust 3D
+m11 **Mode lupa (ressaltat bidireccional)**:
+m12 5. Motius, textures i colors
+m13 6. Dalt i baix: neu, caramells…
+m14 7. Controls de vista (estil MeshLab) i posicions físiques
+m15 **Modes `Lliure` / `Recolzat` / `Penjat`**:
+m16 8. Exportació: impressió 3D (STL), Blender (GLB / OBJ) i imatge (PNG)
+m17 Per a tota la sintaxi i la llista completa de paràmetres, consulta la [Referència del llenguatge Hedra](./hedra-reference.html). Un agent d'IA també pot controlar Polyhedra Studio en directe mitjançant el seu servidor **MCP** ({1}).
+m18 **Barra superior**: desament local al navegador (`Desa` / `Els meus models`), `Preajustos` d'exemple, importació de políedres propis ({3} de McCooey), exportacions ({4}), selector de **llengua** (10 llengües, detectada pel navegador) i canvi de **tema clar / fosc** (per defecte, el del sistema).
+m19 **Columna esquerra**: selector jeràrquic del políedre base, directives globals (`Dual`, `Blender: suau`, `STL Ø mm`) i regles de **cares**.
+m20 **Centre (vista 3D)**: imatge interactiva amb Three.js, barra de vista a l'estil MeshLab i modes de posició física.
+m21 **Columna dreta**: regles d'**arestes** i de **vèrtexs**.
+m22 **Panell de codi Hedra** (botó `Codi` a dalt a la dreta de la vista 3D): sincronització bidireccional en temps real entre el dissenyador visual i l'script {2}, amb plegat automàtic dels blocs inactius.
+m23 Clica el botó **Políedre** a dalt a l'esquerra per obrir el **catàleg jeràrquic Visual Polyhedra** (792 políedres en l'ordre exacte de les 43 categories de David I. McCooey, amb miniatures SVG i cerca instantània per nom o codi {1}…).
+m24 **Políedre propi**: fes servir `⬆ Importa` per carregar qualsevol fitxer {2} o {3} en format McCooey (fins i tot irregular o asimètric).
+m25 **Botó `Dual`**: calcula al vol el dual topològic per centroides. Per a un sòlid de Catalan exacte amb cares perfectament planes, tria'l directament a la categoria *Catalan Solids*.
+m26 **Filtratge de cares**: cada bloc {1} s'aplica a totes les cares de {2} costats (p. ex. {3} per als pentàgons, {4} per als hexàgons). La regla genèrica {5} fa de xarxa de seguretat: només s'aplica a les cares sense regla específica {6}. Una cara sense regla activa queda buida (oberta).
+m27 **Filtratge d'arestes i vèrtexs**: pots triar totes les arestes base ({1}), les que separen dos tipus de cares ({2}), una classe de longitud ({3}) o totes les arestes generades després d'esculpir ({4}). El mateix per als vèrtexs: per grau ({5}) o per la configuració exacta de cares al seu voltant ({6}). Si hi ha diverses regles compatibles, guanya la més específica.
+m28 **Operacions de superfície encadenables** ({1}): construeixen les parets laterals a partir de la cara activa i després **desplacen la cara activa** a la nova tapa. L'operació següent parteix d'aquesta nova tapa (per exemple: {2}).
+m29 **Operacions finals**: {1} tanca la cara activa en punta (ja no queda polígon pla per continuar) i {2} treu la tapa final per deixar una obertura.
+m30 **Operacions amb sòlids independents** ({1}): en lloc de deformar la pell del políedre, generen **sòlids tancats autònoms** (marc gruixut foradat, perles a les cantonades o gravat vectorial 3D) que es fusionen —o es resten, en mode {2} per a {3}— amb booleanes Manifold-3D en exportar l'STL. Amb {4} pots triar un motiu o una textura estàndard (vegeu *Motius, textures i colors*) o **importar el teu fitxer {5}** ({6}). No consumeixen la cara activa, així que les pots combinar lliurement amb {7}, {8} o {9} a la mateixa cara. Si una regla *només* conté {10} o {11}, sense cap altra operació de superfície, la pell base no es tanca, perquè el marc quedi calat.
+m31 A {1} i {2}, afegir un **bisell** ({3}), **cantonades arrodonides** ({4}), {5}, {6}, {7} o {8} converteix l'operació en un **sòlid tancat independent** (com {9}). En aquest mode la peça es bisella als dos extrems, però **no desplaça la cara activa**: una operació posterior (p. ex. {10} o {11}) parteix del contorn anterior i no del cim de l'extrusió.
+m32 Per encadenar bé (p. ex. {1} o {2}), deixa el primer {3} sense {4} perquè desplaci la cara activa a la seva tapa.
+m33 A {1}, el paràmetre {2} bisella la vora d'entrada del clot i **desplaça normalment la cara activa** cap al fons.
+m34 **Al dissenyador**: clica el botó **lupa** d'una regla per fixar-ne el ressaltat a la vista 3D (passar el ratolí per la capçalera ja no fa res); això també activa el mode lupa de la vista 3D.
+m35 **A la vista 3D**: activa el botó **lupa** (a dalt a la dreta) per ressaltar l'element sota el cursor al model (i la seva targeta al dissenyador), sense efecte fora del model. **Arrossegar** continua girant la vista; un **clic simple** fixa la peça i un altre clic l'allibera.
+m36 **Botó ull**: amaga temporalment una secció, una regla o una operació (sense perdre'n els paràmetres).
+m37 **Regles inactives**: en canviar de políedre base, les regles que no s'usen es conserven en gris i plegades (etiqueta `inactiu`) i es reactiven en tornar a un políedre compatible. Al panell de codi esperen al panell plegat **En reserva**, sota l'editor, on les pots obrir i modificar. Els desaments i les exportacions contenen sempre el codi complet.
+m38 **Canviar d'estil sense canviar de políedre**: marca **conservar el políedre** al costat del menú de preajustos. Cada preajust preveu les cares de 3, 4, 5, 6, 8 i 10 costats, i {1} per a les altres.
+m39 **Atzar amb llavor, paletes i materials PBR ({1})**: defineix una llavor global ({2}), paletes de colors reutilitzables a **🎨 Paletes** i materials físics amb nom ({3}) a **✨ Materials**. El botó {4} al costat de cada control (inclosos els ajustos PBR de {5}) passa a un interval {6} (`Per element` o `Global`), i el dels colors permet triar de les teves paletes ({9} perquè dos veïns sempre difereixin).
+m40 **Finestres d'ajust aïllades ({1})**: clica {2} (el botó queda encès mentre la finestra és oberta) per veure 1 element aïllat a gran escala amb **nanses 3D que es mouen amb el ratolí** ({3} = per passos, doble clic = valor per defecte), **pestanyes d'operacions** si la regla en té diverses, i els altres controls a sota. Pots obrir **diverses finestres alhora**.
+m41 **Triar un motiu**: afegeix `Gravat vectorial` a una regla de cares i clica {2} per obrir la galeria. Mostra els motius adaptats a la cara, els centrats (flocs, cor…), les textures (estora, maons, bresca…) i els teus SVG importats.
+m42 **Cobrir tota la cara**: posa `Extensió` a *Tota la cara (retallat)*. Les textures ho fan soles; en elles, `Escala` canvia la mida de la malla.
+m43 **Una textura de diversos colors**: apila gravats, un per color. L'estora en necessita dos (ordit i trama), el mur de maons fins a quatre. El preajust *Cistelleria (estora i bambú)* mostra com fer-ho.
+m44 **Dibuixar el teu motiu**: {1} baixa el motiu actual; modifica'l en un programa de dibuix (Inkscape…) i recupera'l amb {2}. Només compten les superfícies: converteix els traços en contorns plens.
+m45 **Colors que no es toquen**: clica {1} al costat d'un color i després {2}. Dues cares veïnes no tindran mai el mateix, si la paleta té prou colors.
+m46 **Compartir un model amb els seus SVG**: els motius importats es queden al teu navegador. Dona el {1} i els seus fitxers {2}; al panell de codi, `⬆ Importa .hedra` permet triar-los tots junts.
+m47 **Recolzar el políedre**: a dalt del panell esquerre, posa el menú *Sense recolzar* a *Sobre una cara*. Dalt i baix seran llavors els esperats.
+m48 **Triar dalt o baix**: sota el títol de cada regla, un menú la limita a *Dalt*, *Baix* o *Costats*; el número del costat n'ajusta l'angle. Els menús per afegir regles també en proposen de fetes.
+m49 **Una regla orientada substitueix la regla general** en els elements als quals s'aplica. Repeteix a la nova regla el que vulguis conservar, per exemple el tub de l'aresta sota la neu.
+m50 **Neu**: regla d'arestes de dalt, amb un segon `Tub rodó` blanc, `Desplaçament` positiu i `Direcció` cap amunt.
+m51 **Caramells**: regla d'arestes de baix, amb `Puntes / Caramells`. `Irregularitat` en varia el lloc, la llargada i el gruix.
+m52 **Capes de visualització**: `Vèrtexs` (sí/no), `Filferro` (sí/no), `Cares` / `Cares suavitzades` (una o altra, o cap per veure només filferro o punts), `Eixos XYZ` (petits eixos a la cantonada inferior esquerra), `Rotació` automàtica.
+m53 `Recolzat` calcula el recolzament estàtic més estable (centre de gravetat + embolcall convex 3D, funciona fins i tot amb punxes), amb l'opció **+ Peanya**.
+m54 `Penjat` alinea el centre de gravetat a la vertical del vèrtex més sortint, amb l'opció **+ Anella**.
+m55 Si canvia la geometria, la posició queda en gris i el botó `↻ Recalcula` l'actualitza quan vulguis. Els canvis només de color conserven la posició.
+m56 **{1}**: unió booleana estanca calculada al navegador amb **Manifold-3D (WASM)**. Si hi ha una posició `Recolzat` o `Penjat` activa, l'orientació i el suport/anell es fusionen al sòlid, amb **Z cap amunt** (a punt per a la placa del laminador).
+m57 **{1}**: conserva materials, colors per cara i normals suavitzades ({2}) per a Blender i MeshLab.
+m58 **{1}**: captura instantània de la vista 3D actual en PNG ({2}), fidel a l'angle de càmera, al tema i a les capes visibles.
+m59 **Mida `STL Ø mm`**: fixa el diàmetre de l'esfera envolupant del políedre (80 mm per defecte si la casella no està marcada).
+m60 **{1}**: importa/exporta els teus scripts de text des del panell `Codi`.
+m61 Referència del llenguatge Hedra
+r1 Referència del llenguatge Hedra ({1})
+r2 1. Estructura general
+r3 **Hedra** és un llenguatge declaratiu sense dimensions (el políedre base es normalitza en una esfera de radi {1}). Els comentaris comencen per {2} (excepte davant d'un color hexadecimal com {3}) o per {4}.
+r4 Consell: un mateix fitxer {1} pot contenir regles per a diversos tipus de cares/arestes (p. ex. {2}). Les regles que no corresponen al políedre base actual es pleguen i es mostren en gris, i es reactiven en canviar de políedre.
+r5 **Atzar determinista amb llavor**: qualsevol paràmetre numèric o color accepta {1} (per element), {2} (tot el políedre), {3} o {4}, controlats per {5}. Vegeu [Atzar i repartiment](#hasard).
+r6 2. Directives globals i d'exportació (sintaxi {1})
+r7 Directiva
+r8 Descripció
+r9 Políedre base del catàleg (p. ex. {1}).
+r10 Passa al dual topològic per centroides abans d'aplicar les regles.
+r11 Recolza el políedre en la seva cara més estable (o {1}). Vegeu [Dalt, baix i costats](#orientation).
+r12 Llavor pseudoaleatòria determinista (enter o paraula) per a les expressions {1} i {2}.
+r13 Defineix una paleta amb nom, utilitzable a totes les regles amb {1} o {2}.
+r14 Defineix un material PBR amb nom ({1}), utilitzable amb {2} i visible a l'editor visual.
+r15 Amaga totes les cares (sincronitzat amb l'ull de la secció Cares).
+r16 Amaga totes les arestes (sincronitzat amb l'ull de la secció Arestes).
+r17 Amaga tots els vèrtexs (sincronitzat amb l'ull de la secció Vèrtexs).
+r18 Directiva d'impressió 3D: fixa el diàmetre (en mm) de l'esfera envolupant.
+r19 Directiva de Blender: activa les normals suavitzades a GLB i OBJ (sense efecte a STL).
+r20 Nombre de mostres Cycles per defecte per a les imatges de Blender amb {1}.
+r21 Enquadra la càmera d'exportació GLB i Blender (angles en graus, distància, camp de visió vertical en graus).
+r22 Ajusta la llum principal (Key) a la vista 3D, l'exportació GLB i l'escena {1}.
+r23 Ajusta la llum de farciment (Fill) a la vista 3D, l'exportació GLB i l'escena {1}.
+r24 Personalitza el suport del mode `Recolzat` `+ Peanya`: color hexadecimal, material PBR (p. ex. {2}), diàmetre relatiu (àlies {3}) i gruix/alçada relatius (àlies {4}).
+r25 3. Regles de cares — {1}
+r26 Selecciona totes les cares de {1} costats ({2}…) o, amb {3}, totes les que no tenen regla específica. Les operacions s'encadenen en ordre sobre la *cara activa* (nota: a {4} i {5}, usar {6} o {7} genera un sòlid tancat independent que no desplaça la cara activa). Afegir {8} amaga temporalment tota la regla, i {9} en una operació la desactiva sense perdre'n els paràmetres.
+r27 Operació
+r28 Paràmetres principals
+r29 Efecte
+r30 Codi de color hexadecimal (o {1})
+r31 Defineix el color actual de la cara.
+r32 {1} o {2} + ajustos PBR opcionals ({3}: fixos o {4} per element)
+r33 Defineix l'acabat físic PBR (exportat a glTF 2.0 / Blender Principled BSDF). Ex. {1}.
+r34 Genera un marc gruixut estanc foradat al centre (creix cap enfora des de {1} per defecte; {2} per centrar-lo o ficar-lo dins el políedre).
+r35 Extrudeix la cara des de {1} (segons {2}: {3} cap enfora, per defecte; {4} a cavall; {5} cap endins) amb estrenyiment i torsió helicoidal.
+r36 Aixeca una piràmide sobre la cara (cap enfora per defecte, centrada o cap endins segons {1}).
+r37 Excava un clot amb vora cap a l'interior del políedre.
+r38 Crea una reculada concèntrica en el pla de la cara.
+r39 {1} ({2}|motiu estàndard|{3}), {4} ({5}), {6}
+r40 Grava un motiu vectorial adaptat a la simetria de la cara (o importat d'un {1}): {2} afegeix volum 3D, {3} buida la cara per sostracció booleana en exportar l'STL. Vegeu [Motius i textures](#motifs).
+r41 Posa una perla/esfera a cada cantonada de l'anell actual de la cara.
+r42 Treu la tapa final de la cara (deixa una obertura).
+r43 Motius i textures — {1}
+r44 Família
+r45 Noms
+r46 Comportament
+r47 Adaptats a la cara
+r48 Tantes branques com costats té la cara.
+r49 Centrats
+r50 Dibuix fix, amb la part de dalt cap al primer vèrtex de la cara.
+r51 Textures
+r52 {1} i {2} (estora), {3} a {4} (un mur, quatre tons), {5}
+r53 Cobreixen sempre tota la cara i es tallen al seu contorn ({1} només conserva els tacs sencers). {2} ajusta la malla en proporció a l'aresta: dues cares de tipus diferents tenen la mateixa malla.
+r54 Importats
+r55 El fitxer {1}. Se centra i s'escala segons el seu dibuix; amb {2} a l'etiqueta {3}, segons la seva {4}.
+r56 Paràmetre
+r57 {1} (0.1 a 3, per defecte 0.72)
+r58 Amb {1}, el motiu omple el cercle inscrit. Per sobre pot sobresortir de la cara: no es retalla res.
+r59 Amb {1}, el motiu cobreix tota la cara i es retalla al seu contorn. Sense efecte en les textures, que ja ho fan.
+r60 Afegeix material o buida la cara.
+r61 Gruix, gir en graus, desplaçament al llarg de la normal, color.
+r62 Una estora sobre qualsevol políedre, en una sola regla:
+r63 Un motiu desconegut s'assenyala: missatge a l'estudi, error a la línia d'ordres i al servidor MCP.
+r64 4. Regles d'arestes — {1}
+r65 Selectors disponibles: {1} (totes les arestes base), {2} (entre una cara de 5 costats i una de 6), {3} (classe de longitud), combinats ({4}) o {5} (totes les arestes després d'esculpir les cares).
+r66 Tub cilíndric llis al llarg de cada aresta (recte o en arc).
+r67 Barra prismàtica esculpida (secció poligonal, estrellada o estriada, torçada i fusiforme).
+r68 Enfilall de perles repartides al llarg de l'aresta.
+r69 Sèrie d'anells o baules de cadena entrellaçades.
+r70 Puntes al llarg de l'aresta: punxes, o caramells amb {1}. {2} (0 a 1) les fa més o menys irregulars. Amb {3}, els caramells s'aturen abans del terra.
+r71 Codi de color hexadecimal
+r72 Defineix el color per defecte de les operacions d'aresta següents.
+r73 Desactiva tota geometria en aquest tipus d'aresta (preval sobre una regla més general).
+r74 5. Regles de vèrtexs — {1}
+r75 Selectors disponibles: {1} (tots els vèrtexs base), {2} o {3} (vèrtexs de grau 3), {4} (configuració exacta de les cares al voltant del vèrtex) o {5}. Les operacions tangents ({6}) accepten tots els paràmetres del seu equivalent de cara, a més de {7} i {8}.
+r76 Esfera (o gota allargada) centrada al vèrtex.
+r77 Marc foradat en el pla tangent al vèrtex.
+r78 Prisma extrudit (amb torsió opcional) en el pla tangent al vèrtex.
+r79 Punta piramidal segons la normal del vèrtex.
+r80 Defineix el color per defecte de les operacions de vèrtex següents.
+r81 Desactiva tota geometria en aquest tipus de vèrtex (preval sobre una regla més general).
+r82 Dalt, baix i costats
+r83 Una regla es pot aplicar només als elements orientats cap amunt, cap avall o cap als costats. La vertical és l'eix Y. {1} gira primer el políedre perquè es recolzi bé ({2} o {3}: sobre una aresta o un vèrtex).
+r84 Selector
+r85 Elements triats
+r86 Cap amunt: normal a menys de 80° de la vertical. {1}: igual, cap avall.
+r87 Als costats: normal a menys de 10° de l'horitzontal.
+r88 Amb un altre angle, en graus.
+r89 Combinat amb un altre criteri.
+r90 Una regla orientada **substitueix** la general en els elements als quals s'aplica: cal repetir-hi el que es vulgui conservar.
+r91 Sentit de l'operació: cap amunt, cap avall o cap enfora (per defecte). Per a totes les operacions d'arestes i vèrtexs.
+r92 Desplaça l'operació en aquest sentit. Per a totes les operacions d'arestes, i les de vèrtexs que ja el tenien.
+r93 Neu a les arestes de dalt i caramells sota les de baix:
+r94 6. Atzar i repartiment
+r95 Expressió
+r96 Nombre a l'atzar per a cada element.
+r97 Nombre a l'atzar al voltant d'un valor, per a cada element.
+r98 Valor a l'atzar per a cada element. Dos veïns poden tenir el mateix.
+r99 Un sol sorteig per a tot el políedre.
+r100 Valors repartits: dos veïns difereixen, si la llista en té prou. Són veïnes dues cares que comparteixen una aresta, dues arestes que comparteixen un vèrtex i dos vèrtexs units per una aresta, entre els elements de la mateixa regla.
+r101 Dos {1} amb llistes de la mateixa longitud cauen al mateix rang. Així es poden combinar dos colors:
+r102 la versió clara de la cara
+r103 Tots els sorteigs depenen de {1}: la mateixa llavor dona el mateix resultat.
+r104 7. Exemple complet
+r105 8. Línia d'ordres i MCP
+r106 comprova el model
+r107 l'exporta
+r108 en calcula una imatge (Blender)
+r109 Els motius {1} es llegeixen a la carpeta {2} situada al costat de l'script o un nivell més amunt, i després al costat de l'script; {3} n'indica una altra. El servidor MCP rep aquesta carpeta al paràmetre {4}.
+r110 Manual de l'usuari
+r111 Estructura general
+r112 Directives globals i exportació
+r113 Regles de cares
+r114 Motius i textures
+r115 Regles d'arestes
+r116 Regles de vèrtexs
+r117 Atzar i repartiment
+r118 Exemples
+r119 Línia d'ordres i MCP

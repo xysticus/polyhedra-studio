@@ -89,130 +89,131 @@
   </head>
   <body>
     <header>
-      <h1>Manuel de l'utilisateur — Polyhedra Studio</h1>
+      <h1 data-t="m1">Manuel de l'utilisateur — Polyhedra Studio</h1>
       <nav>
-        <a href="./hedra-reference.html">Référence Hedra</a>
+        <a href="./hedra-reference.html" data-t="m61">Référence Hedra</a>
       </nav>
     </header>
 
     <main>
       <section>
-        <h2>1. Prise en main de l'interface</h2>
-        <p>Polyhedra Studio s'organise en <strong>3 colonnes principales</strong> (plus un volet Code Hedra optionnel à droite) :</p>
+        <h2 data-t="m2">1. Prise en main de l'interface</h2>
+        <p data-t="m3">Polyhedra Studio s'organise en <strong>3 colonnes principales</strong> (plus un volet Code Hedra optionnel à droite) :</p>
         <ul>
-          <li><strong>Barre supérieure</strong> : sauvegarde locale dans le navigateur (<code>Sauver</code> / <code>Mes modèles</code>), <code>Presets</code> d'exemples, import de polyèdre custom (<code>.txt</code> / <code>.html</code> McCooey), exports (<code>STL</code>, <code>GLB</code>, <code>OBJ</code>, <code>PNG</code>), sélecteur de <strong>langue</strong> (10 langues, détectée automatiquement depuis le navigateur) et commutateur de <strong>thème clair / sombre</strong> (synchronisé avec l'OS par défaut).</li>
-          <li><strong>Colonne gauche</strong> : sélecteur hiérarchique du polyèdre de base, directives globales (<code>Dual</code>, <code>Blender : lissé</code>, <code>STL Ø mm</code>) et règles de <strong>Faces</strong>.</li>
-          <li><strong>Centre (Vue 3D)</strong> : rendu Three.js interactif, barre d'outils de vue façon MeshLab et modes de pose physique.</li>
-          <li><strong>Colonne droite</strong> : règles d'<strong>Arêtes</strong> et de <strong>Sommets</strong>.</li>
-          <li><strong>Volet Code Hedra</strong> (bouton <code>Code</code> en haut à droite de la vue 3D) : synchronisation bidirectionnelle en temps réel entre le concepteur visuel et le script <code>.hedra</code>, avec repliement automatique des blocs inactifs.</li>
+          <li data-t="m18"><strong>Barre supérieure</strong> : sauvegarde locale dans le navigateur (<code>Sauver</code> / <code>Mes modèles</code>), <code>Presets</code> d'exemples, import de polyèdre custom (<code>.txt</code> / <code>.html</code> McCooey), exports (<code>STL</code>, <code>GLB</code>, <code>OBJ</code>, <code>PNG</code>), sélecteur de <strong>langue</strong> (10 langues, détectée automatiquement depuis le navigateur) et commutateur de <strong>thème clair / sombre</strong> (synchronisé avec l'OS par défaut).</li>
+          <li data-t="m19"><strong>Colonne gauche</strong> : sélecteur hiérarchique du polyèdre de base, directives globales (<code>Dual</code>, <code>Blender : lissé</code>, <code>STL Ø mm</code>) et règles de <strong>Faces</strong>.</li>
+          <li data-t="m20"><strong>Centre (Vue 3D)</strong> : rendu Three.js interactif, barre d'outils de vue façon MeshLab et modes de pose physique.</li>
+          <li data-t="m21"><strong>Colonne droite</strong> : règles d'<strong>Arêtes</strong> et de <strong>Sommets</strong>.</li>
+          <li data-t="m22"><strong>Volet Code Hedra</strong> (bouton <code>Code</code> en haut à droite de la vue 3D) : synchronisation bidirectionnelle en temps réel entre le concepteur visuel et le script <code>.hedra</code>, avec repliement automatique des blocs inactifs.</li>
         </ul>
       </section>
 
       <section>
-        <h2>2. Choisir ou importer un polyèdre de base</h2>
+        <h2 data-t="m4">2. Choisir ou importer un polyèdre de base</h2>
         <ul>
-          <li>Clique sur le bouton <strong>Polyèdre</strong> en haut à gauche pour ouvrir le <strong>catalogue hiérarchique Visual Polyhedra</strong> (792 polyèdres organisés dans l'ordre exact des 43 catégories de David I. McCooey, avec vignettes SVG précalculées et recherche instantanée par nom ou code <code>U25</code>, <code>J91</code>…).</li>
-          <li><strong>Polyèdre custom</strong> : utilise <code>⬆ Import</code> pour charger n'importe quel fichier <code>.txt</code> ou <code>.html</code> au format McCooey (même irrégulier ou asymétrique).</li>
-          <li><strong>Bouton <code>Dual</code></strong> : calcule le dual topologique à la volée par centroïdes. Pour un solide de Catalan exact à faces rigoureusement planes, préfère le sélectionner directement dans la catégorie <em>Catalan Solids</em>.</li>
+          <li data-t="m23">Clique sur le bouton <strong>Polyèdre</strong> en haut à gauche pour ouvrir le <strong>catalogue hiérarchique Visual Polyhedra</strong> (792 polyèdres organisés dans l'ordre exact des 43 catégories de David I. McCooey, avec vignettes SVG précalculées et recherche instantanée par nom ou code <code>U25</code>, <code>J91</code>…).</li>
+          <li data-t="m24"><strong>Polyèdre custom</strong> : utilise <code>⬆ Import</code> pour charger n'importe quel fichier <code>.txt</code> ou <code>.html</code> au format McCooey (même irrégulier ou asymétrique).</li>
+          <li data-t="m25"><strong>Bouton <code>Dual</code></strong> : calcule le dual topologique à la volée par centroïdes. Pour un solide de Catalan exact à faces rigoureusement planes, préfère le sélectionner directement dans la catégorie <em>Catalan Solids</em>.</li>
         </ul>
       </section>
 
       <section>
-        <h2>3. Principe des règles, filtrage &amp; chaîne de la « face active »</h2>
-        <p>
+        <h2 data-t="m5">3. Principe des règles, filtrage &amp; chaîne de la « face active »</h2>
+        <p data-t="m6">
           Plutôt que de sculpter chaque face une par une, Polyhedra Studio fonctionne par <strong>règles déclaratives</strong> qui ciblent automatiquement tous les éléments géométriques d'un même type :
         </p>
         <ul>
-          <li><strong>Filtrage des faces</strong> : chaque bloc <code>face(N)</code> cible toutes les faces à <code>N</code> côtés (ex. <code>face(5)</code> pour les pentagones, <code>face(6)</code> pour les hexagones). La règle générique <code>face(*)</code> sert de filet de sécurité et ne s'applique qu'aux faces qui n'ont pas de règle spécifique <code>face(N)</code>. Une face sans règle active est laissée vide (ouverte).</li>
-          <li><strong>Filtrage des arêtes et sommets</strong> : tu peux cibler toutes les arêtes de base (<code>edges</code>), celles qui séparent deux types de faces précis (<code>edges(5, 6)</code>, <code>edges(5, *)</code>), une classe de longueur (<code>edges(len: 1)</code>), ou toutes les arêtes générées après sculpture (<code>edges(all)</code>). De même pour les sommets : par degré (<code>vertices(3)</code>) ou par configuration exacte des faces autour du sommet (<code>vertices(3, 4, 4, 5)</code>). En cas de plusieurs règles compatibles, la règle la plus spécifique l'emporte.</li>
+          <li data-t="m26"><strong>Filtrage des faces</strong> : chaque bloc <code>face(N)</code> cible toutes les faces à <code>N</code> côtés (ex. <code>face(5)</code> pour les pentagones, <code>face(6)</code> pour les hexagones). La règle générique <code>face(*)</code> sert de filet de sécurité et ne s'applique qu'aux faces qui n'ont pas de règle spécifique <code>face(N)</code>. Une face sans règle active est laissée vide (ouverte).</li>
+          <li data-t="m27"><strong>Filtrage des arêtes et sommets</strong> : tu peux cibler toutes les arêtes de base (<code>edges</code>), celles qui séparent deux types de faces précis (<code>edges(5, 6)</code>, <code>edges(5, *)</code>), une classe de longueur (<code>edges(len: 1)</code>), ou toutes les arêtes générées après sculpture (<code>edges(all)</code>). De même pour les sommets : par degré (<code>vertices(3)</code>) ou par configuration exacte des faces autour du sommet (<code>vertices(3, 4, 4, 5)</code>). En cas de plusieurs règles compatibles, la règle la plus spécifique l'emporte.</li>
         </ul>
 
-        <h3>Comment s'enchaînent les opérations : le principe de la « face active »</h3>
-        <p>
+        <h3 data-t="m7">Comment s'enchaînent les opérations : le principe de la « face active »</h3>
+        <p data-t="m8">
           À l'intérieur d'une règle <code>face(N) { … }</code>, les opérations s'exécutent <strong>de haut en bas</strong> en faisant évoluer un contour appelé <strong>face active</strong> (ou <em>anneau courant</em>) :
         </p>
         <ul>
-          <li><strong>Opérations de surface enchaînables</strong> (<code>inset</code>, <code>extrude</code>, <code>twist</code>, <code>hollow</code>) : elles construisent les parois latérales à partir de la face active, puis <strong>déplacent la face active</strong> vers le nouveau capuchon obtenu. L'opération suivante dans la pile repart donc directement de ce nouveau capuchon (par exemple : <code>inset</code> → <code>extrude</code> → <code>hollow</code> → <code>pyramid</code>).</li>
-          <li><strong>Opérations terminales</strong> : <code>pyramid</code> ferme la face active en une pointe (il n'y a plus de polygone plat pour continuer), et <code>open()</code> supprime le capuchon final pour laisser une ouverture.</li>
-          <li><strong>Opérations à solides indépendants</strong> (<code>frame()</code>, <code>corners()</code>, <code>engrave()</code>) : au lieu de déformer la peau du polyèdre, elles génèrent des <strong>solides fermés autonomes</strong> (cadre épais percé, perles aux coins ou gravure vectorielle 3D) qui seront fusionnés — ou soustraits en mode <code>carve</code> pour <code>engrave()</code> — en booléen Manifold-3D lors de l'export STL. Avec <code>engrave()</code>, tu peux choisir l'un des motifs et textures standard (voir <em>Motifs, textures et couleurs</em>) ou <strong>importer ton propre fichier <code>.svg</code></strong> (<code>svg:&lt;nom&gt;</code>). Elles ne consomment pas la face active : tu peux donc les combiner librement avec un <code>extrude</code>, un <code>hollow</code> ou une <code>pyramid</code> sur la même face ! Si une règle ne contient <em>que</em> <code>frame()</code> ou <code>corners()</code> sans autre opération de surface, la peau de base n'est pas refermée afin de laisser le cadre ajouré.</li>
-          <li><strong>Effet des chanfreins (<code>bevel</code>), arrondis (<code>round</code>) et décalages (<code>outset</code> / <code>anchor</code> / <code>baseScale</code> / <code>roll</code>) sur la face active</strong> :
+          <li data-t="m28"><strong>Opérations de surface enchaînables</strong> (<code>inset</code>, <code>extrude</code>, <code>twist</code>, <code>hollow</code>) : elles construisent les parois latérales à partir de la face active, puis <strong>déplacent la face active</strong> vers le nouveau capuchon obtenu. L'opération suivante dans la pile repart donc directement de ce nouveau capuchon (par exemple : <code>inset</code> → <code>extrude</code> → <code>hollow</code> → <code>pyramid</code>).</li>
+          <li data-t="m29"><strong>Opérations terminales</strong> : <code>pyramid</code> ferme la face active en une pointe (il n'y a plus de polygone plat pour continuer), et <code>open()</code> supprime le capuchon final pour laisser une ouverture.</li>
+          <li data-t="m30"><strong>Opérations à solides indépendants</strong> (<code>frame()</code>, <code>corners()</code>, <code>engrave()</code>) : au lieu de déformer la peau du polyèdre, elles génèrent des <strong>solides fermés autonomes</strong> (cadre épais percé, perles aux coins ou gravure vectorielle 3D) qui seront fusionnés — ou soustraits en mode <code>carve</code> pour <code>engrave()</code> — en booléen Manifold-3D lors de l'export STL. Avec <code>engrave()</code>, tu peux choisir l'un des motifs et textures standard (voir <em>Motifs, textures et couleurs</em>) ou <strong>importer ton propre fichier <code>.svg</code></strong> (<code>svg:&lt;nom&gt;</code>). Elles ne consomment pas la face active : tu peux donc les combiner librement avec un <code>extrude</code>, un <code>hollow</code> ou une <code>pyramid</code> sur la même face ! Si une règle ne contient <em>que</em> <code>frame()</code> ou <code>corners()</code> sans autre opération de surface, la peau de base n'est pas refermée afin de laisser le cadre ajouré.</li>
+          <li><span data-t="m9"><strong>Effet des chanfreins (<code>bevel</code>), arrondis (<code>round</code>) et décalages (<code>outset</code> / <code>anchor</code> / <code>baseScale</code> / <code>roll</code>) sur la face active</strong> :</span>
             <ul>
-              <li>Sur <code>extrude</code> et <code>pyramid</code>, l'ajout d'un <strong>chanfrein</strong> (<code>bevel &gt; 0</code>), d'un <strong>arrondi des coins</strong> (<code>round &gt; 0</code>), d'un <code>outset ≠ 0</code>, d'un <code>anchor: center|in</code>, d'un <code>baseScale ≠ 1</code> ou d'un <code>roll ≠ 0</code> bascule l'opération en <strong>solide fermé indépendant</strong> (comme <code>frame()</code>). Dans ce mode, la pièce générée est biseautée sur ses deux extrémités, mais <strong>elle ne déplace pas la face active</strong> : une opération placée ensuite (ex. <code>pyramid</code> ou <code>engrave</code>) repart donc du contour précédent et non du sommet de l'extrusion.</li>
-              <li>Pour enchaîner proprement (par ex. <code>extrude</code> → <code>engrave</code> ou <code>extrude</code> → <code>hollow</code>), garde le premier <code>extrude</code> sans <code>bevel</code>/<code>round</code>/<code>outset</code> afin qu'il déplace la face active vers son capuchon.</li>
-              <li>Sur <code>hollow</code>, le paramètre <code>bevel</code> biseaute la lèvre d'entrée du creusement tout en <strong>déplaçant normalement la face active</strong> vers le fond.</li>
+              <li data-t="m31">Sur <code>extrude</code> et <code>pyramid</code>, l'ajout d'un <strong>chanfrein</strong> (<code>bevel &gt; 0</code>), d'un <strong>arrondi des coins</strong> (<code>round &gt; 0</code>), d'un <code>outset ≠ 0</code>, d'un <code>anchor: center|in</code>, d'un <code>baseScale ≠ 1</code> ou d'un <code>roll ≠ 0</code> bascule l'opération en <strong>solide fermé indépendant</strong> (comme <code>frame()</code>). Dans ce mode, la pièce générée est biseautée sur ses deux extrémités, mais <strong>elle ne déplace pas la face active</strong> : une opération placée ensuite (ex. <code>pyramid</code> ou <code>engrave</code>) repart donc du contour précédent et non du sommet de l'extrusion.</li>
+              <li data-t="m32">Pour enchaîner proprement (par ex. <code>extrude</code> → <code>engrave</code> ou <code>extrude</code> → <code>hollow</code>), garde le premier <code>extrude</code> sans <code>bevel</code>/<code>round</code>/<code>outset</code> afin qu'il déplace la face active vers son capuchon.</li>
+              <li data-t="m33">Sur <code>hollow</code>, le paramètre <code>bevel</code> biseaute la lèvre d'entrée du creusement tout en <strong>déplaçant normalement la face active</strong> vers le fond.</li>
             </ul>
           </li>
         </ul>
       </section>
 
       <section>
-        <h2>4. Sculpter dans le concepteur &amp; fenêtres de réglage 3D</h2>
+        <h2 data-t="m10">4. Sculpter dans le concepteur &amp; fenêtres de réglage 3D</h2>
         <ul>
-          <li><strong>Mode Loupe (mise en évidence bidirectionnelle)</strong> :
+          <li><span data-t="m11"><strong>Mode Loupe (mise en évidence bidirectionnelle)</strong> :</span>
             <ul>
-              <li><strong>Dans le concepteur</strong> : clique sur le bouton <strong>loupe</strong> d'une règle pour verrouiller sa mise en évidence dans la vue 3D (le survol de l'en-tête ne déclenche plus rien) ; cela allume automatiquement le mode loupe de la vue 3D.</li>
-              <li><strong>Dans la vue 3D</strong> : active le bouton <strong>loupe</strong> (en haut à droite) pour mettre en évidence au survol l'élément pointé sur le modèle (et sa carte dans le concepteur), sans effet hors du modèle. Un <strong>clic-glisser</strong> continue de faire tourner la vue normalement ; un <strong>clic simple</strong> verrouille la pièce, et un nouveau clic déverrouille.</li>
+              <li data-t="m34"><strong>Dans le concepteur</strong> : clique sur le bouton <strong>loupe</strong> d'une règle pour verrouiller sa mise en évidence dans la vue 3D (le survol de l'en-tête ne déclenche plus rien) ; cela allume automatiquement le mode loupe de la vue 3D.</li>
+              <li data-t="m35"><strong>Dans la vue 3D</strong> : active le bouton <strong>loupe</strong> (en haut à droite) pour mettre en évidence au survol l'élément pointé sur le modèle (et sa carte dans le concepteur), sans effet hors du modèle. Un <strong>clic-glisser</strong> continue de faire tourner la vue normalement ; un <strong>clic simple</strong> verrouille la pièce, et un nouveau clic déverrouille.</li>
             </ul>
           </li>
-          <li><strong>Bouton œil</strong> : masque temporairement une section, une règle ou une opération (sans supprimer ses paramètres).</li>
-          <li><strong>Règles inactives</strong> : lorsque tu changes de polyèdre de base, les règles inutilisées sur la nouvelle base restent conservées en grisé/replié (badge <code>inactif</code>) et se réactivent dès que tu reviens sur un polyèdre compatible. Dans le volet Code, elles attendent dans le panneau replié <strong>En réserve</strong>, sous l'éditeur : tu peux l'ouvrir et les modifier. Sauvegardes et exports contiennent toujours le code complet.</li>
-          <li><strong>Changer de style sans changer de polyèdre</strong> : coche <strong>garder le polyèdre</strong> à côté du menu des presets. Chaque preset prévoit les faces à 3, 4, 5, 6, 8 et 10 côtés, et <code>face(*)</code> pour les autres.</li>
-          <li><strong>Hasard à graine, Palettes &amp; Matières PBR (<code>🎲</code>)</strong> : définis une graine globale (<code>POLYHEDRA::seed</code>), des palettes de couleurs réutilisables dans <strong>🎨 Palettes</strong> et des matières physiques nommées (<code>MATERIAL::*</code>) dans <strong>✨ Matières</strong>. Le bouton <code>🎲</code> à côté de chaque slider (y compris les surcharges PBR de <code>material(...)</code>) bascule en intervalle <code>min … max</code> (<code>Par élément</code> ou <code>Global</code>), et celui des couleurs permet de piocher dans tes palettes nommées (<code>≠</code> pour que deux voisins diffèrent toujours).</li>
-          <li><strong>Fenêtres de réglage isolées (<code>◫</code>)</strong> : clique sur <code>◫</code> (le bouton reste allumé tant que la fenêtre est ouverte) pour afficher 1 élément isolé à grande échelle avec ses <strong>poignées 3D manipulables à la souris</strong> (<code>Shift</code> = cran, double-clic = valeur par défaut), des <strong>onglets d'opérations</strong> si la règle en contient plusieurs, et les sliders complémentaires en dessous. Tu peux ouvrir <strong>plusieurs fenêtres en même temps</strong>.</li>
+          <li data-t="m36"><strong>Bouton œil</strong> : masque temporairement une section, une règle ou une opération (sans supprimer ses paramètres).</li>
+          <li data-t="m37"><strong>Règles inactives</strong> : lorsque tu changes de polyèdre de base, les règles inutilisées sur la nouvelle base restent conservées en grisé/replié (badge <code>inactif</code>) et se réactivent dès que tu reviens sur un polyèdre compatible. Dans le volet Code, elles attendent dans le panneau replié <strong>En réserve</strong>, sous l'éditeur : tu peux l'ouvrir et les modifier. Sauvegardes et exports contiennent toujours le code complet.</li>
+          <li data-t="m38"><strong>Changer de style sans changer de polyèdre</strong> : coche <strong>garder le polyèdre</strong> à côté du menu des presets. Chaque preset prévoit les faces à 3, 4, 5, 6, 8 et 10 côtés, et <code>face(*)</code> pour les autres.</li>
+          <li data-t="m39"><strong>Hasard à graine, Palettes &amp; Matières PBR (<code>🎲</code>)</strong> : définis une graine globale (<code>POLYHEDRA::seed</code>), des palettes de couleurs réutilisables dans <strong>🎨 Palettes</strong> et des matières physiques nommées (<code>MATERIAL::*</code>) dans <strong>✨ Matières</strong>. Le bouton <code>🎲</code> à côté de chaque slider (y compris les surcharges PBR de <code>material(...)</code>) bascule en intervalle <code>min … max</code> (<code>Par élément</code> ou <code>Global</code>), et celui des couleurs permet de piocher dans tes palettes nommées (<code>≠</code> pour que deux voisins diffèrent toujours).</li>
+          <li data-t="m40"><strong>Fenêtres de réglage isolées (<code>◫</code>)</strong> : clique sur <code>◫</code> (le bouton reste allumé tant que la fenêtre est ouverte) pour afficher 1 élément isolé à grande échelle avec ses <strong>poignées 3D manipulables à la souris</strong> (<code>Shift</code> = cran, double-clic = valeur par défaut), des <strong>onglets d'opérations</strong> si la règle en contient plusieurs, et les sliders complémentaires en dessous. Tu peux ouvrir <strong>plusieurs fenêtres en même temps</strong>.</li>
         </ul>
       </section>
 
       <section>
-        <h2>5. Motifs, textures et couleurs</h2>
+        <h2 data-t="m12">5. Motifs, textures et couleurs</h2>
         <ul>
-          <li><strong>Choisir un motif</strong> : ajoute une <code>Gravure vectorielle</code> à une règle de faces, puis clique sur <code>▦</code> pour ouvrir la galerie. Elle montre les motifs adaptés à la face, les motifs centrés (flocons, cœur…), les textures (natte, briques, nid d'abeilles…) et tes SVG importés.</li>
-          <li><strong>Couvrir toute la face</strong> : règle <code>Étendue</code> sur <em>Toute la face (découpé)</em>. Les textures le font d'elles-mêmes ; pour elles, <code>Échelle</code> change la taille de la maille.</li>
-          <li><strong>Une texture à plusieurs couleurs</strong> : empile les gravures, une par couleur. La natte en demande deux (chaîne et trame), le mur de briques jusqu'à quatre. Le preset <em>Vannerie</em> montre comment faire.</li>
-          <li><strong>Dessiner ton motif</strong> : <code>⬇ SVG</code> télécharge le motif courant ; modifie-le dans un logiciel de dessin (Inkscape…), puis reprends-le avec <code>⬆ SVG</code>. Seules les surfaces comptent : convertis les traits en contours pleins.</li>
-          <li><strong>Couleurs qui ne se touchent pas</strong> : clique sur <code>🎲</code> à côté d'une couleur, puis sur <code>≠</code>. Deux faces voisines n'ont alors jamais la même, si la palette compte assez de couleurs.</li>
-          <li><strong>Partager un modèle avec ses SVG</strong> : les motifs importés restent dans ton navigateur. Donne le <code>.hedra</code> et ses fichiers <code>.svg</code> ; dans le volet Code, <code>⬆ Importer .hedra</code> permet de les choisir tous ensemble.</li>
+          <li data-t="m41"><strong>Choisir un motif</strong> : ajoute une <code>Gravure vectorielle</code> à une règle de faces, puis clique sur <code>▦</code> pour ouvrir la galerie. Elle montre les motifs adaptés à la face, les motifs centrés (flocons, cœur…), les textures (natte, briques, nid d'abeilles…) et tes SVG importés.</li>
+          <li data-t="m42"><strong>Couvrir toute la face</strong> : règle <code>Étendue</code> sur <em>Toute la face (découpé)</em>. Les textures le font d'elles-mêmes ; pour elles, <code>Échelle</code> change la taille de la maille.</li>
+          <li data-t="m43"><strong>Une texture à plusieurs couleurs</strong> : empile les gravures, une par couleur. La natte en demande deux (chaîne et trame), le mur de briques jusqu'à quatre. Le preset <em>Vannerie</em> montre comment faire.</li>
+          <li data-t="m44"><strong>Dessiner ton motif</strong> : <code>⬇ SVG</code> télécharge le motif courant ; modifie-le dans un logiciel de dessin (Inkscape…), puis reprends-le avec <code>⬆ SVG</code>. Seules les surfaces comptent : convertis les traits en contours pleins.</li>
+          <li data-t="m45"><strong>Couleurs qui ne se touchent pas</strong> : clique sur <code>🎲</code> à côté d'une couleur, puis sur <code>≠</code>. Deux faces voisines n'ont alors jamais la même, si la palette compte assez de couleurs.</li>
+          <li data-t="m46"><strong>Partager un modèle avec ses SVG</strong> : les motifs importés restent dans ton navigateur. Donne le <code>.hedra</code> et ses fichiers <code>.svg</code> ; dans le volet Code, <code>⬆ Importer .hedra</code> permet de les choisir tous ensemble.</li>
         </ul>
       </section>
 
       <section>
-        <h2>6. Haut et bas : neige, stalactites…</h2>
+        <h2 data-t="m13">6. Haut et bas : neige, stalactites…</h2>
         <ul>
-          <li><strong>Poser le polyèdre</strong> : en haut du panneau de gauche, règle le menu <em>Non posé</em> sur <em>Posé : face</em>. Le haut et le bas sont alors ceux qu'on attend.</li>
-          <li><strong>Viser le haut ou le bas</strong> : sous le titre de chaque règle, un menu la limite au <em>Haut</em>, au <em>Bas</em> ou aux <em>Côtés</em> ; le nombre à côté règle l'angle. Les menus d'ajout de règles en proposent aussi de toutes faites.</li>
-          <li><strong>Une règle orientée remplace la règle générale</strong> sur les éléments qu'elle vise. Répète dans la nouvelle règle ce que tu veux garder, par exemple le tube de l'arête sous la neige.</li>
-          <li><strong>Neige</strong> : règle d'arêtes du haut, avec un second <code>Tube rond</code> blanc, <code>Décalage</code> positif et <code>Direction</code> vers le haut.</li>
-          <li><strong>Stalactites</strong> : règle d'arêtes du bas, avec <code>Pointes / Stalactites</code>. <code>Irrégularité</code> varie leur place, leur longueur et leur épaisseur.</li>
+          <li data-t="m47"><strong>Poser le polyèdre</strong> : en haut du panneau de gauche, règle le menu <em>Non posé</em> sur <em>Posé : face</em>. Le haut et le bas sont alors ceux qu'on attend.</li>
+          <li data-t="m48"><strong>Viser le haut ou le bas</strong> : sous le titre de chaque règle, un menu la limite au <em>Haut</em>, au <em>Bas</em> ou aux <em>Côtés</em> ; le nombre à côté règle l'angle. Les menus d'ajout de règles en proposent aussi de toutes faites.</li>
+          <li data-t="m49"><strong>Une règle orientée remplace la règle générale</strong> sur les éléments qu'elle vise. Répète dans la nouvelle règle ce que tu veux garder, par exemple le tube de l'arête sous la neige.</li>
+          <li data-t="m50"><strong>Neige</strong> : règle d'arêtes du haut, avec un second <code>Tube rond</code> blanc, <code>Décalage</code> positif et <code>Direction</code> vers le haut.</li>
+          <li data-t="m51"><strong>Stalactites</strong> : règle d'arêtes du bas, avec <code>Pointes / Stalactites</code>. <code>Irrégularité</code> varie leur place, leur longueur et leur épaisseur.</li>
         </ul>
       </section>
 
       <section>
-        <h2>7. Contrôles de vue (style MeshLab) &amp; poses physiques</h2>
+        <h2 data-t="m14">7. Contrôles de vue (style MeshLab) &amp; poses physiques</h2>
         <ul>
-          <li><strong>Couches de rendu</strong> : <code>Sommets</code> (on/off), <code>Fil de fer</code> (on/off), <code>Faces</code> / <code>Faces lissées</code> (exclusifs ou aucun des deux pour une vue filaire ou nuage de points pure), <code>Repère XYZ</code> (mini repère orthogonal dans le coin inférieur gauche), <code>Rotation</code> automatique.</li>
-          <li><strong>Modes <code>Libre</code> / <code>Posé</code> / <code>Suspendu</code></strong> :
+          <li data-t="m52"><strong>Couches de rendu</strong> : <code>Sommets</code> (on/off), <code>Fil de fer</code> (on/off), <code>Faces</code> / <code>Faces lissées</code> (exclusifs ou aucun des deux pour une vue filaire ou nuage de points pure), <code>Repère XYZ</code> (mini repère orthogonal dans le coin inférieur gauche), <code>Rotation</code> automatique.</li>
+          <li><span data-t="m15"><strong>Modes <code>Libre</code> / <code>Posé</code> / <code>Suspendu</code></strong> :</span>
             <ul>
-              <li><code>Posé</code> calcule l'appui statiquement stable le plus sûr (centre de gravité + enveloppe convexe 3D, fonctionne même sur les polyèdres à pointes), avec option <strong><code>+ Socle</code></strong>.</li>
-              <li><code>Suspendu</code> aligne le centre de gravité à la verticale sous le sommet le plus saillant, avec option <strong><code>+ Anneau</code></strong>.</li>
-              <li>En cas de modification géométrique, la pose se grise et le bouton <code>↻ Recalculer</code> permet de la mettre à jour à la demande. Les modifications de couleur seule conservent la pose active.</li>
+              <li data-t="m53"><code>Posé</code> calcule l'appui statiquement stable le plus sûr (centre de gravité + enveloppe convexe 3D, fonctionne même sur les polyèdres à pointes), avec option <strong><code>+ Socle</code></strong>.</li>
+              <li data-t="m54"><code>Suspendu</code> aligne le centre de gravité à la verticale sous le sommet le plus saillant, avec option <strong><code>+ Anneau</code></strong>.</li>
+              <li data-t="m55">En cas de modification géométrique, la pose se grise et le bouton <code>↻ Recalculer</code> permet de la mettre à jour à la demande. Les modifications de couleur seule conservent la pose active.</li>
             </ul>
           </li>
         </ul>
       </section>
 
       <section>
-        <h2>8. Exports : Impression 3D (STL), Blender (GLB / OBJ) &amp; Image (PNG)</h2>
+        <h2 data-t="m16">8. Exports : Impression 3D (STL), Blender (GLB / OBJ) &amp; Image (PNG)</h2>
         <ul>
-          <li><strong><code>⬇ STL</code></strong> : fusion booléenne étanche (<em>watertight</em>) calculée dans le navigateur via <strong>Manifold-3D (WASM)</strong>. Si une pose <code>Posé</code> ou <code>Suspendu</code> est active, l'orientation et le socle/anneau sont fusionnés dans le solide, orienté <strong>Z vers le haut</strong> (prêt à poser sur le plateau du slicer).</li>
-          <li><strong><code>⬇ GLB</code> / <code>⬇ OBJ</code></strong> : conserve les matériaux, couleurs par face et normales lissées (<code>BLENDER::smooth = true</code>) pour Blender et MeshLab.</li>
-          <li><strong><code>⬇ PNG</code></strong> : capture instantanée de la vue 3D WebGL actuelle au format PNG (<code>&lt;base&gt;[_pose|_suspendu].png</code>), fidèle à l'angle de caméra, au thème et aux couches affichées.</li>
-          <li><strong>Taille <code>STL Ø mm</code></strong> : fixe le diamètre de la sphère englobante du polyèdre (80 mm par défaut si la case n'est pas cochée).</li>
-          <li><strong><code>.hedra</code></strong> : importe/exporte tes scripts texte depuis le volet <code>Code</code>.</li>
+          <li data-t="m56"><strong><code>⬇ STL</code></strong> : fusion booléenne étanche (<em>watertight</em>) calculée dans le navigateur via <strong>Manifold-3D (WASM)</strong>. Si une pose <code>Posé</code> ou <code>Suspendu</code> est active, l'orientation et le socle/anneau sont fusionnés dans le solide, orienté <strong>Z vers le haut</strong> (prêt à poser sur le plateau du slicer).</li>
+          <li data-t="m57"><strong><code>⬇ GLB</code> / <code>⬇ OBJ</code></strong> : conserve les matériaux, couleurs par face et normales lissées (<code>BLENDER::smooth = true</code>) pour Blender et MeshLab.</li>
+          <li data-t="m58"><strong><code>⬇ PNG</code></strong> : capture instantanée de la vue 3D WebGL actuelle au format PNG (<code>&lt;base&gt;[_pose|_suspendu].png</code>), fidèle à l'angle de caméra, au thème et aux couches affichées.</li>
+          <li data-t="m59"><strong>Taille <code>STL Ø mm</code></strong> : fixe le diamètre de la sphère englobante du polyèdre (80 mm par défaut si la case n'est pas cochée).</li>
+          <li data-t="m60"><strong><code>.hedra</code></strong> : importe/exporte tes scripts texte depuis le volet <code>Code</code>.</li>
         </ul>
-        <div class="tip">
+        <div class="tip" data-t="m17">
           Pour toute la syntaxe et la liste exhaustive des paramètres, consulte la <a href="./hedra-reference.html" style="color:var(--accent)">Référence du langage Hedra</a>.
           Polyhedra Studio peut aussi être piloté en direct par un agent IA via son serveur <strong>MCP</strong> (<code>npm run mcp</code>).
         </div>
       </section>
     </main>
+    <script type="module" src="./docs-i18n.js"></script>
   </body>
 </html>

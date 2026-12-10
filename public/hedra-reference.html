@@ -104,182 +104,182 @@
   </head>
   <body>
     <header>
-      <h1>Référence du langage Hedra (<code>.hedra</code>)</h1>
+      <h1 data-t="r1">Référence du langage Hedra (<code>.hedra</code>)</h1>
       <nav>
-        <a href="./user-manual.html">Manuel de l'utilisateur</a>
+        <a href="./user-manual.html" data-t="r110">Manuel de l'utilisateur</a>
       </nav>
     </header>
 
     <main>
       <div class="toc">
-        <a href="#structure">Structure générale</a>
-        <a href="#directives">Directives globales &amp; Export</a>
-        <a href="#faces">Règles de faces</a>
-        <a href="#motifs">Motifs et textures</a>
-        <a href="#edges">Règles d'arêtes</a>
-        <a href="#vertices">Règles de sommets</a>
-        <a href="#orientation">Haut, bas et côtés</a>
-        <a href="#hasard">Hasard et répartition</a>
-        <a href="#exemple">Exemples</a>
-        <a href="#cli">Ligne de commande et MCP</a>
+        <a href="#structure" data-t="r111">Structure générale</a>
+        <a href="#directives" data-t="r112">Directives globales &amp; Export</a>
+        <a href="#faces" data-t="r113">Règles de faces</a>
+        <a href="#motifs" data-t="r114">Motifs et textures</a>
+        <a href="#edges" data-t="r115">Règles d'arêtes</a>
+        <a href="#vertices" data-t="r116">Règles de sommets</a>
+        <a href="#orientation" data-t="r82">Haut, bas et côtés</a>
+        <a href="#hasard" data-t="r117">Hasard et répartition</a>
+        <a href="#exemple" data-t="r118">Exemples</a>
+        <a href="#cli" data-t="r119">Ligne de commande et MCP</a>
       </div>
 
       <section id="structure">
-        <h2>1. Structure générale</h2>
-        <p>
+        <h2 data-t="r2">1. Structure générale</h2>
+        <p data-t="r3">
           <strong>Hedra</strong> est un langage déclaratif sans dimension (le polyèdre de base est normalisé sur une sphère de rayon <code>1.0</code>).
           Les commentaires commencent par <code>#</code> (sauf devant une couleur hexadécimale comme <code>#e05d44</code>) ou par <code>//</code>.
         </p>
-        <p class="muted">
+        <p class="muted" data-t="r4">
           Astuce : tu peux conserver dans un même fichier <code>.hedra</code> des règles pour plusieurs types de faces/arêtes (ex. <code>face(4)</code>, <code>face(5)</code>, <code>face(6)</code>).
           Les règles qui ne correspondent pas au polyèdre de base actif sont automatiquement repliées et grisées, puis réactivées dès que tu changes de polyèdre.
         </p>
-        <p>
+        <p data-t="r5">
           <strong>Hasard déterministe à graine</strong> : n'importe quel paramètre numérique ou couleur accepte <code>rand(min, max)</code> (par élément), <code>rand_all(min, max)</code> (global au polyèdre), <code>base +- delta</code>, <code>pick(nomPalette)</code>, <code>pick(a, b, c)</code>, <code>pick_all(…)</code> ou <code>spread(…)</code>, pilotés par <code>POLYHEDRA::seed</code>. Voir <a href="#hasard">Hasard et répartition</a>.
         </p>
       </section>
 
       <section id="directives">
-        <h2>2. Directives globales &amp; d'export (syntaxe <code>NAMESPACE::clé = valeur</code>)</h2>
+        <h2 data-t="r6">2. Directives globales &amp; d'export (syntaxe <code>NAMESPACE::clé = valeur</code>)</h2>
         <table>
-          <thead><tr><th>Directive</th><th>Description</th></tr></thead>
+          <thead><tr><th data-t="r7">Directive</th><th data-t="r8">Description</th></tr></thead>
           <tbody>
-            <tr><td><code>POLYHEDRA::base = &lt;Id&gt;</code></td><td>Polyèdre de base du catalogue (ex. <code>TruncatedIcosahedron</code>, <code>Dodecahedron</code>, <code>RhombicTriacontahedron</code>).</td></tr>
-            <tr><td><code>POLYHEDRA::dual = true</code></td><td>Passe au dual topologique par centroïdes avant d'appliquer les règles.</td></tr>
-            <tr><td><code>POLYHEDRA::stand = face</code></td><td>Pose le polyèdre sur sa face la plus stable (ou <code>edge</code>, <code>vertex</code>). Voir <a href="#orientation">Haut, bas et côtés</a>.</td></tr>
-            <tr><td><code>POLYHEDRA::seed = 42</code></td><td>Graine pseudo-aléatoire déterministe (entier ou mot) pour les expressions <code>rand()</code>, <code>pick()</code> et <code>+-</code>.</td></tr>
-            <tr><td><code>PALETTE::noel = #1e3a5f, #fbbf24, #f43f5e</code></td><td>Définit une palette nommée réutilisable sur toutes les règles via <code>pick(noel)</code>, <code>pick_all(noel)</code> ou <code>spread(noel)</code>.</td></tr>
-            <tr><td><code>MATERIAL::or_brosse = metalness: 0.95, roughness: 0.22</code></td><td>Définit une matière PBR nommée (<code>metalness</code>, <code>roughness</code>, <code>clearcoat</code>, <code>clearcoatRoughness</code>, <code>transmission</code>, <code>ior</code>, <code>emissive</code>) utilisable via <code>material(or_brosse)</code> et listée dans l'éditeur visuel.</td></tr>
-            <tr><td><code>VIEW::hide_body = true</code></td><td>Masque globalement les faces (synchronisé avec l'œil de la section Faces).</td></tr>
-            <tr><td><code>VIEW::hide_edges = true</code></td><td>Masque globalement les arêtes (synchronisé avec l'œil de la section Arêtes).</td></tr>
-            <tr><td><code>VIEW::hide_vertices = true</code></td><td>Masque globalement les sommets (synchronisé avec l'œil de la section Sommets).</td></tr>
-            <tr><td><code>STL::size = 80</code></td><td>Directive d'export impression 3D : fixe le diamètre cible (en mm) de la sphère englobante.</td></tr>
-            <tr><td><code>BLENDER::smooth = true</code></td><td>Directive d'export Blender : active les normales lissées sur les exports GLB et OBJ (sans effet sur le STL).</td></tr>
-            <tr><td><code>BLENDER::samples = 32</code></td><td>Nombre d'échantillons Cycles par défaut pour les rendus Blender via <code>hedra build --render</code>.</td></tr>
-            <tr><td><code>CAMERA::azimuth / elevation / distance / fov</code></td><td>Cadre la caméra d'export GLB et Blender (angles en degrés, distance, champ de vision vertical en degrés).</td></tr>
-            <tr><td><code>LIGHT::key_color / key_intensity / key_azimuth / key_elevation</code></td><td>Paramètre la lumière principale (Key) dans la vue 3D, l'export GLB et la scène <code>.blend</code>.</td></tr>
-            <tr><td><code>LIGHT::fill_color / fill_intensity / fill_azimuth / fill_elevation</code></td><td>Paramètre la lumière de débouchage (Fill) dans la vue 3D, l'export GLB et la scène <code>.blend</code>.</td></tr>
-            <tr><td><code>SOCLE::color / material / diameter / thickness</code></td><td>Personnalise le socle du mode <code>Posé + Socle</code> : couleur hexadécimale, matière PBR (ex. <code>matte</code>, <code>metal</code>, <code>ceramic</code>), diamètre relatif (alias <code>radius</code>) et épaisseur/hauteur relative (alias <code>height</code>).</td></tr>
+            <tr><td><code>POLYHEDRA::base = &lt;Id&gt;</code></td><td data-t="r9">Polyèdre de base du catalogue (ex. <code>TruncatedIcosahedron</code>, <code>Dodecahedron</code>, <code>RhombicTriacontahedron</code>).</td></tr>
+            <tr><td><code>POLYHEDRA::dual = true</code></td><td data-t="r10">Passe au dual topologique par centroïdes avant d'appliquer les règles.</td></tr>
+            <tr><td><code>POLYHEDRA::stand = face</code></td><td data-t="r11">Pose le polyèdre sur sa face la plus stable (ou <code>edge</code>, <code>vertex</code>). Voir <a href="#orientation">Haut, bas et côtés</a>.</td></tr>
+            <tr><td><code>POLYHEDRA::seed = 42</code></td><td data-t="r12">Graine pseudo-aléatoire déterministe (entier ou mot) pour les expressions <code>rand()</code>, <code>pick()</code> et <code>+-</code>.</td></tr>
+            <tr><td><code>PALETTE::noel = #1e3a5f, #fbbf24, #f43f5e</code></td><td data-t="r13">Définit une palette nommée réutilisable sur toutes les règles via <code>pick(noel)</code>, <code>pick_all(noel)</code> ou <code>spread(noel)</code>.</td></tr>
+            <tr><td><code>MATERIAL::or_brosse = metalness: 0.95, roughness: 0.22</code></td><td data-t="r14">Définit une matière PBR nommée (<code>metalness</code>, <code>roughness</code>, <code>clearcoat</code>, <code>clearcoatRoughness</code>, <code>transmission</code>, <code>ior</code>, <code>emissive</code>) utilisable via <code>material(or_brosse)</code> et listée dans l'éditeur visuel.</td></tr>
+            <tr><td><code>VIEW::hide_body = true</code></td><td data-t="r15">Masque globalement les faces (synchronisé avec l'œil de la section Faces).</td></tr>
+            <tr><td><code>VIEW::hide_edges = true</code></td><td data-t="r16">Masque globalement les arêtes (synchronisé avec l'œil de la section Arêtes).</td></tr>
+            <tr><td><code>VIEW::hide_vertices = true</code></td><td data-t="r17">Masque globalement les sommets (synchronisé avec l'œil de la section Sommets).</td></tr>
+            <tr><td><code>STL::size = 80</code></td><td data-t="r18">Directive d'export impression 3D : fixe le diamètre cible (en mm) de la sphère englobante.</td></tr>
+            <tr><td><code>BLENDER::smooth = true</code></td><td data-t="r19">Directive d'export Blender : active les normales lissées sur les exports GLB et OBJ (sans effet sur le STL).</td></tr>
+            <tr><td><code>BLENDER::samples = 32</code></td><td data-t="r20">Nombre d'échantillons Cycles par défaut pour les rendus Blender via <code>hedra build --render</code>.</td></tr>
+            <tr><td><code>CAMERA::azimuth / elevation / distance / fov</code></td><td data-t="r21">Cadre la caméra d'export GLB et Blender (angles en degrés, distance, champ de vision vertical en degrés).</td></tr>
+            <tr><td><code>LIGHT::key_color / key_intensity / key_azimuth / key_elevation</code></td><td data-t="r22">Paramètre la lumière principale (Key) dans la vue 3D, l'export GLB et la scène <code>.blend</code>.</td></tr>
+            <tr><td><code>LIGHT::fill_color / fill_intensity / fill_azimuth / fill_elevation</code></td><td data-t="r23">Paramètre la lumière de débouchage (Fill) dans la vue 3D, l'export GLB et la scène <code>.blend</code>.</td></tr>
+            <tr><td><code>SOCLE::color / material / diameter / thickness</code></td><td data-t="r24">Personnalise le socle du mode <code>Posé + Socle</code> : couleur hexadécimale, matière PBR (ex. <code>matte</code>, <code>metal</code>, <code>ceramic</code>), diamètre relatif (alias <code>radius</code>) et épaisseur/hauteur relative (alias <code>height</code>).</td></tr>
           </tbody>
         </table>
       </section>
 
       <section id="faces">
-        <h2>3. Règles de faces — <code>face(N) { … }</code></h2>
-        <p>
+        <h2 data-t="r25">3. Règles de faces — <code>face(N) { … }</code></h2>
+        <p data-t="r26">
           Sélectionne toutes les faces à <code>N</code> côtés (<code>face(3)</code>, <code>face(4)</code>, <code>face(5)</code>…) ou toutes les faces non couvertes par une règle spécifique via <code>face(*)</code>.
           Les opérations s'enchaînent dans l'ordre du bloc sur la <em>face active</em> (note : sur <code>extrude</code> et <code>pyramid</code>, utiliser <code>bevel</code>, <code>round</code>, <code>outset ≠ 0</code>, <code>anchor ≠ out</code>, <code>baseScale ≠ 1</code> ou <code>roll ≠ 0</code> génère un solide fermé indépendant qui ne déplace pas la face active). Ajouter <code>hide()</code> masque temporairement la règle entière, et passer <code>hidden: 1</code> sur une opération individuelle la désactive sans perdre ses paramètres.
         </p>
         <table>
-          <thead><tr><th>Opération</th><th>Paramètres principaux</th><th>Effet</th></tr></thead>
+          <thead><tr><th data-t="r27">Opération</th><th data-t="r28">Paramètres principaux</th><th data-t="r29">Effet</th></tr></thead>
           <tbody>
-            <tr><td><code>color(#hex)</code></td><td>Code couleur hexadécimal (ou <code>pick(palette)</code>, <code>spread(palette)</code>)</td><td>Définit la couleur courante de la face.</td></tr>
-            <tr><td><code>material(nom, …)</code></td><td><code>matte</code>, <code>satin</code>, <code>ceramic</code>, <code>metal</code>, <code>brushed</code>, <code>yellow_gold</code>, <code>white_gold</code>, <code>rose_gold</code>, <code>rhodium</code>, <code>glass</code>, <code>frosted</code>, <code>emissive</code>, <code>MATERIAL::*</code> ou <code>pick(...)</code> + surcharges PBR optionnelles (<code>metalness</code>, <code>roughness</code>, <code>clearcoat</code>, <code>clearcoatRoughness</code>, <code>transmission</code>, <code>ior</code>, <code>emissive</code> — fixes ou <code>rand()</code>/<code>jitter()</code> par élément)</td><td>Définit la finition physique PBR (exportée nativement en glTF 2.0 / Blender Principled BSDF). Ex. <code>material(emissive, emissive: rand(0.4, 3.5))</code>.</td></tr>
-            <tr><td><code>frame(...)</code></td><td><code>thickness</code> (ou <code>height</code>), <code>ratio</code>, <code>outset</code>, <code>anchor</code> (<code>out</code>|<code>center</code>|<code>in</code>), <code>scale</code>, <code>baseScale</code> (alias <code>backScale</code>), <code>holeScale</code>, <code>holeSides</code>, <code>holeTwist</code>, <code>roll</code>, <code>twist</code>, <code>steps</code>, <code>round</code>, <code>roundSize</code>, <code>bevel</code>, <code>bevelSteps</code>, <code>color</code>, <code>innerColor</code>, <code>innerMaterial</code>, <code>sideColor</code>, <code>sideMaterial</code></td><td>Génère un cadre épais étanche percé en son centre (pousse vers l'extérieur par défaut depuis <code>outset</code> ; <code>anchor: center|in</code> pour centrer ou rentrer dans le polyèdre).</td></tr>
-            <tr><td><code>extrude(...)</code> <em>(alias <code>twist(...)</code>)</em></td><td><code>height</code>, <code>scale</code>, <code>twist</code>, <code>steps</code>, <code>baseScale</code>, <code>outset</code>, <code>anchor</code> (<code>out</code>|<code>center</code>|<code>in</code>), <code>roll</code>, <code>round</code>, <code>roundSize</code>, <code>bevel</code>, <code>bevelSteps</code>, <code>color</code>, <code>sideColor</code>, <code>sideMaterial</code></td><td>Extrude la face depuis <code>outset</code> (selon <code>anchor</code> : <code>out</code> par défaut vers l'extérieur, <code>center</code> à cheval, <code>in</code> vers l'intérieur) avec rétrécissement et vrille hélicoïdale.</td></tr>
-            <tr><td><code>pyramid(...)</code> / <code>stellate(...)</code></td><td><code>height</code>, <code>baseScale</code>, <code>outset</code>, <code>anchor</code> (<code>out</code>|<code>center</code>|<code>in</code>), <code>roll</code>, <code>twist</code>, <code>steps</code>, <code>round</code>, <code>roundSize</code>, <code>color</code></td><td>Élève une pyramide (vers l'extérieur par défaut, centrée ou vers l'intérieur selon <code>anchor</code>) sur la face.</td></tr>
-            <tr><td><code>hollow(...)</code></td><td><code>ratio</code>, <code>depth</code>, <code>scale</code>, <code>outset</code>, <code>roll</code>, <code>twist</code>, <code>steps</code>, <code>bevel</code>, <code>color</code>, <code>innerColor</code></td><td>Creuse un renfoncement bordé vers l'intérieur du polyèdre.</td></tr>
-            <tr><td><code>inset(...)</code></td><td><code>ratio</code>, <code>outset</code>, <code>roll</code>, <code>color</code></td><td>Crée un retrait concentrique dans le plan de la face.</td></tr>
-            <tr><td><code>engrave(...)</code></td><td><code>motif</code> (<code>rosette</code>|<code>star</code>|<code>sun</code>|<code>rings</code>|<code>spiral</code>|<code>flower</code>|motif standard|<code>svg:&lt;nom&gt;</code>), <code>mode</code> (<code>relief</code>|<code>carve</code>), <code>depth</code>, <code>scale</code> (0,1 à 3), <code>fit: face</code>, <code>rotate</code>, <code>outset</code>, <code>color</code></td><td>Grave un motif vectoriel adapté à la symétrie de la face (ou importé depuis un <code>.svg</code>) : <code>relief</code> ajoute du volume 3D, <code>carve</code> creuse la face par soustraction booléenne lors de l'export STL Manifold. Voir <a href="#motifs">Motifs et textures</a>.</td></tr>
-            <tr><td><code>corners(...)</code></td><td><code>radius</code>, <code>outset</code>, <code>stretch</code>, <code>segments</code>, <code>color</code></td><td>Place une perle/sphère sur chaque coin de l'anneau courant de la face.</td></tr>
-            <tr><td><code>open()</code></td><td>—</td><td>Supprime le capuchon final de la face (laisse une ouverture).</td></tr>
+            <tr><td><code>color(#hex)</code></td><td data-t="r30">Code couleur hexadécimal (ou <code>pick(palette)</code>, <code>spread(palette)</code>)</td><td data-t="r31">Définit la couleur courante de la face.</td></tr>
+            <tr><td><code>material(nom, …)</code></td><td data-t="r32"><code>matte</code>, <code>satin</code>, <code>ceramic</code>, <code>metal</code>, <code>brushed</code>, <code>yellow_gold</code>, <code>white_gold</code>, <code>rose_gold</code>, <code>rhodium</code>, <code>glass</code>, <code>frosted</code>, <code>emissive</code>, <code>MATERIAL::*</code> ou <code>pick(...)</code> + surcharges PBR optionnelles (<code>metalness</code>, <code>roughness</code>, <code>clearcoat</code>, <code>clearcoatRoughness</code>, <code>transmission</code>, <code>ior</code>, <code>emissive</code> — fixes ou <code>rand()</code>/<code>jitter()</code> par élément)</td><td data-t="r33">Définit la finition physique PBR (exportée nativement en glTF 2.0 / Blender Principled BSDF). Ex. <code>material(emissive, emissive: rand(0.4, 3.5))</code>.</td></tr>
+            <tr><td><code>frame(...)</code></td><td><code>thickness</code> = <code>height</code>, <code>ratio</code>, <code>outset</code>, <code>anchor</code> (<code>out</code>|<code>center</code>|<code>in</code>), <code>scale</code>, <code>baseScale</code> = <code>backScale</code>, <code>holeScale</code>, <code>holeSides</code>, <code>holeTwist</code>, <code>roll</code>, <code>twist</code>, <code>steps</code>, <code>round</code>, <code>roundSize</code>, <code>bevel</code>, <code>bevelSteps</code>, <code>color</code>, <code>innerColor</code>, <code>innerMaterial</code>, <code>sideColor</code>, <code>sideMaterial</code></td><td data-t="r34">Génère un cadre épais étanche percé en son centre (pousse vers l'extérieur par défaut depuis <code>outset</code> ; <code>anchor: center|in</code> pour centrer ou rentrer dans le polyèdre).</td></tr>
+            <tr><td><code>extrude(...)</code> = <code>twist(...)</code></td><td><code>height</code>, <code>scale</code>, <code>twist</code>, <code>steps</code>, <code>baseScale</code>, <code>outset</code>, <code>anchor</code> (<code>out</code>|<code>center</code>|<code>in</code>), <code>roll</code>, <code>round</code>, <code>roundSize</code>, <code>bevel</code>, <code>bevelSteps</code>, <code>color</code>, <code>sideColor</code>, <code>sideMaterial</code></td><td data-t="r35">Extrude la face depuis <code>outset</code> (selon <code>anchor</code> : <code>out</code> par défaut vers l'extérieur, <code>center</code> à cheval, <code>in</code> vers l'intérieur) avec rétrécissement et vrille hélicoïdale.</td></tr>
+            <tr><td><code>pyramid(...)</code> / <code>stellate(...)</code></td><td><code>height</code>, <code>baseScale</code>, <code>outset</code>, <code>anchor</code> (<code>out</code>|<code>center</code>|<code>in</code>), <code>roll</code>, <code>twist</code>, <code>steps</code>, <code>round</code>, <code>roundSize</code>, <code>color</code></td><td data-t="r36">Élève une pyramide (vers l'extérieur par défaut, centrée ou vers l'intérieur selon <code>anchor</code>) sur la face.</td></tr>
+            <tr><td><code>hollow(...)</code></td><td><code>ratio</code>, <code>depth</code>, <code>scale</code>, <code>outset</code>, <code>roll</code>, <code>twist</code>, <code>steps</code>, <code>bevel</code>, <code>color</code>, <code>innerColor</code></td><td data-t="r37">Creuse un renfoncement bordé vers l'intérieur du polyèdre.</td></tr>
+            <tr><td><code>inset(...)</code></td><td><code>ratio</code>, <code>outset</code>, <code>roll</code>, <code>color</code></td><td data-t="r38">Crée un retrait concentrique dans le plan de la face.</td></tr>
+            <tr><td><code>engrave(...)</code></td><td data-t="r39"><code>motif</code> (<code>rosette</code>|<code>star</code>|<code>sun</code>|<code>rings</code>|<code>spiral</code>|<code>flower</code>|motif standard|<code>svg:&lt;nom&gt;</code>), <code>mode</code> (<code>relief</code>|<code>carve</code>), <code>depth</code>, <code>scale</code>, <code>fit: face</code>, <code>rotate</code>, <code>outset</code>, <code>color</code></td><td data-t="r40">Grave un motif vectoriel adapté à la symétrie de la face (ou importé depuis un <code>.svg</code>) : <code>relief</code> ajoute du volume 3D, <code>carve</code> creuse la face par soustraction booléenne lors de l'export STL Manifold. Voir <a href="#motifs">Motifs et textures</a>.</td></tr>
+            <tr><td><code>corners(...)</code></td><td><code>radius</code>, <code>outset</code>, <code>stretch</code>, <code>segments</code>, <code>color</code></td><td data-t="r41">Place une perle/sphère sur chaque coin de l'anneau courant de la face.</td></tr>
+            <tr><td><code>open()</code></td><td>—</td><td data-t="r42">Supprime le capuchon final de la face (laisse une ouverture).</td></tr>
           </tbody>
         </table>
       </section>
 
       <section id="motifs">
-        <h2>Motifs et textures — <code>engrave(motif: …)</code></h2>
+        <h2 data-t="r43">Motifs et textures — <code>engrave(motif: …)</code></h2>
         <table>
-          <thead><tr><th>Famille</th><th>Noms</th><th>Comportement</th></tr></thead>
+          <thead><tr><th data-t="r44">Famille</th><th data-t="r45">Noms</th><th data-t="r46">Comportement</th></tr></thead>
           <tbody>
-            <tr><td>Adaptés à la face</td><td><code>rosette</code>, <code>star</code>, <code>sun</code>, <code>rings</code>, <code>spiral</code>, <code>flower</code></td><td>Autant de branches que la face a de côtés.</td></tr>
-            <tr><td>Centrés</td><td><code>snowflake_1</code> à <code>snowflake_6</code>, <code>heart</code>, <code>gear</code>, <code>moon</code>, <code>clover</code></td><td>Dessin fixe, haut tourné vers le premier sommet de la face.</td></tr>
-            <tr><td>Textures</td><td><code>weave_warp</code> et <code>weave_weft</code> (natte), <code>bricks_a</code> à <code>bricks_d</code> (un mur, quatre teintes), <code>studs</code>, <code>checker</code>, <code>stripes</code>, <code>hexagons</code></td><td>Couvrent toujours toute la face et se coupent à son contour (<code>studs</code> ne garde que les tenons entiers). <code>scale</code> règle la maille, en proportion de l'arête : deux faces de types différents ont la même maille.</td></tr>
-            <tr><td>Importés</td><td><code>svg:&lt;nom&gt;</code></td><td>Le fichier <code>&lt;nom&gt;.svg</code>. Il est recentré et mis à l'échelle sur son dessin ; avec <code>data-hedra-frame="viewbox"</code> sur la balise <code>&lt;svg&gt;</code>, il l'est sur sa <code>viewBox</code>.</td></tr>
+            <tr><td data-t="r47">Adaptés à la face</td><td><code>rosette</code>, <code>star</code>, <code>sun</code>, <code>rings</code>, <code>spiral</code>, <code>flower</code></td><td data-t="r48">Autant de branches que la face a de côtés.</td></tr>
+            <tr><td data-t="r49">Centrés</td><td><code>snowflake_1</code> à <code>snowflake_6</code>, <code>heart</code>, <code>gear</code>, <code>moon</code>, <code>clover</code></td><td data-t="r50">Dessin fixe, haut tourné vers le premier sommet de la face.</td></tr>
+            <tr><td data-t="r51">Textures</td><td data-t="r52"><code>weave_warp</code> et <code>weave_weft</code> (natte), <code>bricks_a</code> à <code>bricks_d</code> (un mur, quatre teintes), <code>studs</code>, <code>checker</code>, <code>stripes</code>, <code>hexagons</code></td><td data-t="r53">Couvrent toujours toute la face et se coupent à son contour (<code>studs</code> ne garde que les tenons entiers). <code>scale</code> règle la maille, en proportion de l'arête : deux faces de types différents ont la même maille.</td></tr>
+            <tr><td data-t="r54">Importés</td><td><code>svg:&lt;nom&gt;</code></td><td data-t="r55">Le fichier <code>&lt;nom&gt;.svg</code>. Il est recentré et mis à l'échelle sur son dessin ; avec <code>data-hedra-frame="viewbox"</code> sur la balise <code>&lt;svg&gt;</code>, il l'est sur sa <code>viewBox</code>.</td></tr>
           </tbody>
         </table>
         <table>
-          <thead><tr><th>Paramètre</th><th>Effet</th></tr></thead>
+          <thead><tr><th data-t="r56">Paramètre</th><th data-t="r29">Effet</th></tr></thead>
           <tbody>
-            <tr><td><code>scale</code> (0.1 à 3, défaut 0.72)</td><td>À <code>1</code>, le motif remplit le cercle inscrit. Au-delà, il peut déborder de la face : rien n'est coupé.</td></tr>
-            <tr><td><code>fit: face</code></td><td>À <code>scale: 1</code>, le motif couvre toute la face, et il est coupé à son contour. Sans effet sur les textures, qui le font déjà.</td></tr>
-            <tr><td><code>mode: relief</code> | <code>carve</code></td><td>Ajoute de la matière, ou creuse la face.</td></tr>
-            <tr><td><code>depth</code>, <code>rotate</code>, <code>outset</code>, <code>color</code></td><td>Épaisseur, rotation en degrés, décalage le long de la normale, couleur.</td></tr>
+            <tr><td data-t="r57"><code>scale</code> (0.1 à 3, défaut 0.72)</td><td data-t="r58">À <code>1</code>, le motif remplit le cercle inscrit. Au-delà, il peut déborder de la face : rien n'est coupé.</td></tr>
+            <tr><td><code>fit: face</code></td><td data-t="r59">À <code>scale: 1</code>, le motif couvre toute la face, et il est coupé à son contour. Sans effet sur les textures, qui le font déjà.</td></tr>
+            <tr><td><code>mode: relief</code> | <code>carve</code></td><td data-t="r60">Ajoute de la matière, ou creuse la face.</td></tr>
+            <tr><td><code>depth</code>, <code>rotate</code>, <code>outset</code>, <code>color</code></td><td data-t="r61">Épaisseur, rotation en degrés, décalage le long de la normale, couleur.</td></tr>
           </tbody>
         </table>
-        <p>Une natte sur un polyèdre quelconque, en une seule règle :</p>
+        <p data-t="r62">Une natte sur un polyèdre quelconque, en une seule règle :</p>
         <pre>face(*) {
   color(#5a4526)
   engrave(motif: weave_warp, depth: 0.02, color: #d9b86c)
   engrave(motif: weave_weft, depth: 0.02, color: #e8d29a)
 }</pre>
-        <p class="muted">Un motif inconnu est signalé : message dans le studio, erreur en ligne de commande et dans le serveur MCP.</p>
+        <p class="muted" data-t="r63">Un motif inconnu est signalé : message dans le studio, erreur en ligne de commande et dans le serveur MCP.</p>
       </section>
 
       <section id="edges">
-        <h2>4. Règles d'arêtes — <code>edges(…) { … }</code></h2>
-        <p>
+        <h2 data-t="r64">4. Règles d'arêtes — <code>edges(…) { … }</code></h2>
+        <p data-t="r65">
           Sélecteurs disponibles : <code>edges { … }</code> (toutes les arêtes de base), <code>edges(5, 6)</code> (entre face à 5 côtés et face à 6 côtés), <code>edges(5, *)</code>, <code>edges(len: 1)</code> (classe de longueur), combinés (<code>edges(4, 4, len: 2)</code>), ou <code>edges(all)</code> (toutes les arêtes après sculpture des faces).
         </p>
         <table>
-          <thead><tr><th>Opération</th><th>Paramètres principaux</th><th>Effet</th></tr></thead>
+          <thead><tr><th data-t="r27">Opération</th><th data-t="r28">Paramètres principaux</th><th data-t="r29">Effet</th></tr></thead>
           <tbody>
-            <tr><td><code>tube(...)</code></td><td><code>radius</code>, <code>segments</code>, <code>arc</code>, <code>extend</code>, <code>steps</code>, <code>color</code></td><td>Tube cylindrique lisse le long de chaque arête (droit ou en arche).</td></tr>
-            <tr><td><code>prism(...)</code></td><td><code>sides</code>, <code>radius</code>, <code>aspect</code>, <code>star</code>, <code>flutes</code>, <code>round</code>, <code>roundSize</code>, <code>roll</code>, <code>twist</code>, <code>steps</code>, <code>midScale</code>, <code>arc</code>, <code>extend</code>, <code>color</code></td><td>Barreau prismatique sculpté (section polygonale, étoilée ou cannelée, torsadé et fuselé).</td></tr>
-            <tr><td><code>beads(...)</code></td><td><code>count</code>, <code>spacing</code>, <code>radius</code>, <code>midScale</code>, <code>stretch</code>, <code>margin</code>, <code>arc</code>, <code>segments</code>, <code>color</code></td><td>Chapelet de perles réparties le long de l'arête.</td></tr>
-            <tr><td><code>rings(...)</code> / <code>chain(...)</code></td><td><code>count</code>, <code>spacing</code>, <code>major</code>, <code>minor</code>, <code>align</code> (<code>radial</code>|<code>chain</code>|<code>flat</code>), <code>roll</code>, <code>altRoll</code>, <code>twist</code>, <code>arc</code>, <code>margin</code>, <code>segments</code>, <code>tubeSegments</code>, <code>color</code></td><td>Série d'anneaux toriques ou maillons de chaîne entrelacés.</td></tr>
-            <tr><td><code>spikes(...)</code></td><td><code>count</code>, <code>radius</code>, <code>height</code>, <code>vary</code>, <code>sides</code>, <code>margin</code>, <code>outset</code>, <code>direction</code>, <code>color</code></td><td>Pointes le long de l'arête : piquants, ou stalactites avec <code>direction: down</code>. <code>vary</code> (0 à 1) les rend plus ou moins irrégulières. Avec <code>POLYHEDRA::stand</code>, les stalactites s'arrêtent avant le sol.</td></tr>
-            <tr><td><code>color(#hex)</code></td><td>Code couleur hexadécimal</td><td>Définit la couleur par défaut des opérations d'arête suivantes.</td></tr>
-            <tr><td><code>none()</code></td><td>—</td><td>Désactive toute géométrie sur ce type d'arête (surcharge une règle plus générale).</td></tr>
+            <tr><td><code>tube(...)</code></td><td><code>radius</code>, <code>segments</code>, <code>arc</code>, <code>extend</code>, <code>steps</code>, <code>color</code></td><td data-t="r66">Tube cylindrique lisse le long de chaque arête (droit ou en arche).</td></tr>
+            <tr><td><code>prism(...)</code></td><td><code>sides</code>, <code>radius</code>, <code>aspect</code>, <code>star</code>, <code>flutes</code>, <code>round</code>, <code>roundSize</code>, <code>roll</code>, <code>twist</code>, <code>steps</code>, <code>midScale</code>, <code>arc</code>, <code>extend</code>, <code>color</code></td><td data-t="r67">Barreau prismatique sculpté (section polygonale, étoilée ou cannelée, torsadé et fuselé).</td></tr>
+            <tr><td><code>beads(...)</code></td><td><code>count</code>, <code>spacing</code>, <code>radius</code>, <code>midScale</code>, <code>stretch</code>, <code>margin</code>, <code>arc</code>, <code>segments</code>, <code>color</code></td><td data-t="r68">Chapelet de perles réparties le long de l'arête.</td></tr>
+            <tr><td><code>rings(...)</code> / <code>chain(...)</code></td><td><code>count</code>, <code>spacing</code>, <code>major</code>, <code>minor</code>, <code>align</code> (<code>radial</code>|<code>chain</code>|<code>flat</code>), <code>roll</code>, <code>altRoll</code>, <code>twist</code>, <code>arc</code>, <code>margin</code>, <code>segments</code>, <code>tubeSegments</code>, <code>color</code></td><td data-t="r69">Série d'anneaux toriques ou maillons de chaîne entrelacés.</td></tr>
+            <tr><td><code>spikes(...)</code></td><td><code>count</code>, <code>radius</code>, <code>height</code>, <code>vary</code>, <code>sides</code>, <code>margin</code>, <code>outset</code>, <code>direction</code>, <code>color</code></td><td data-t="r70">Pointes le long de l'arête : piquants, ou stalactites avec <code>direction: down</code>. <code>vary</code> (0 à 1) les rend plus ou moins irrégulières. Avec <code>POLYHEDRA::stand</code>, les stalactites s'arrêtent avant le sol.</td></tr>
+            <tr><td><code>color(#hex)</code></td><td data-t="r71">Code couleur hexadécimal</td><td data-t="r72">Définit la couleur par défaut des opérations d'arête suivantes.</td></tr>
+            <tr><td><code>none()</code></td><td>—</td><td data-t="r73">Désactive toute géométrie sur ce type d'arête (surcharge une règle plus générale).</td></tr>
           </tbody>
         </table>
       </section>
 
       <section id="vertices">
-        <h2>5. Règles de sommets — <code>vertices(…) { … }</code></h2>
-        <p>
+        <h2 data-t="r74">5. Règles de sommets — <code>vertices(…) { … }</code></h2>
+        <p data-t="r75">
           Sélecteurs disponibles : <code>vertices { … }</code> (tous les sommets de base), <code>vertices(3)</code> ou <code>vertices(deg: 3)</code> (sommets de degré 3), <code>vertices(3, 4, 4, 5)</code> (configuration exacte des faces autour du sommet), ou <code>vertices(all)</code>.
           Les opérations tangentes (<code>frame</code>, <code>extrude</code>, <code>pyramid</code>, <code>twist</code>) acceptent tous les paramètres de leur équivalent de face en plus de <code>radius</code> et <code>sides</code>.
         </p>
         <table>
-          <thead><tr><th>Opération</th><th>Paramètres principaux</th><th>Effet</th></tr></thead>
+          <thead><tr><th data-t="r27">Opération</th><th data-t="r28">Paramètres principaux</th><th data-t="r29">Effet</th></tr></thead>
           <tbody>
-            <tr><td><code>sphere(...)</code></td><td><code>radius</code>, <code>segments</code>, <code>stretch</code>, <code>outset</code>, <code>color</code></td><td>Sphère (ou goutte étirée) centrée sur le sommet.</td></tr>
-            <tr><td><code>frame(...)</code></td><td><code>sides</code>, <code>radius</code>, <code>thickness</code>, <code>ratio</code>, <code>outset</code>, <code>anchor</code>, <code>baseScale</code>, <code>round</code>, <code>bevel</code>, <code>twist</code>, <code>color</code>, <code>innerColor</code></td><td>Cadre percé posé dans le plan tangent au sommet.</td></tr>
-            <tr><td><code>extrude(...)</code></td><td><code>sides</code>, <code>radius</code>, <code>height</code>, <code>scale</code>, <code>twist</code>, <code>outset</code>, <code>anchor</code>, <code>bevel</code>, <code>color</code></td><td>Prisme extrudé (avec vrille optionnelle) dans le plan tangent au sommet.</td></tr>
-            <tr><td><code>pyramid(...)</code></td><td><code>sides</code>, <code>radius</code>, <code>height</code>, <code>twist</code>, <code>outset</code>, <code>anchor</code>, <code>color</code></td><td>Pointe pyramidale orientée selon la normale du sommet.</td></tr>
-            <tr><td><code>color(#hex)</code></td><td>Code couleur hexadécimal</td><td>Définit la couleur par défaut des opérations de sommet suivantes.</td></tr>
-            <tr><td><code>none()</code></td><td>—</td><td>Désactive toute géométrie sur ce type de sommet (surcharge une règle plus générale).</td></tr>
+            <tr><td><code>sphere(...)</code></td><td><code>radius</code>, <code>segments</code>, <code>stretch</code>, <code>outset</code>, <code>color</code></td><td data-t="r76">Sphère (ou goutte étirée) centrée sur le sommet.</td></tr>
+            <tr><td><code>frame(...)</code></td><td><code>sides</code>, <code>radius</code>, <code>thickness</code>, <code>ratio</code>, <code>outset</code>, <code>anchor</code>, <code>baseScale</code>, <code>round</code>, <code>bevel</code>, <code>twist</code>, <code>color</code>, <code>innerColor</code></td><td data-t="r77">Cadre percé posé dans le plan tangent au sommet.</td></tr>
+            <tr><td><code>extrude(...)</code></td><td><code>sides</code>, <code>radius</code>, <code>height</code>, <code>scale</code>, <code>twist</code>, <code>outset</code>, <code>anchor</code>, <code>bevel</code>, <code>color</code></td><td data-t="r78">Prisme extrudé (avec vrille optionnelle) dans le plan tangent au sommet.</td></tr>
+            <tr><td><code>pyramid(...)</code></td><td><code>sides</code>, <code>radius</code>, <code>height</code>, <code>twist</code>, <code>outset</code>, <code>anchor</code>, <code>color</code></td><td data-t="r79">Pointe pyramidale orientée selon la normale du sommet.</td></tr>
+            <tr><td><code>color(#hex)</code></td><td data-t="r71">Code couleur hexadécimal</td><td data-t="r80">Définit la couleur par défaut des opérations de sommet suivantes.</td></tr>
+            <tr><td><code>none()</code></td><td>—</td><td data-t="r81">Désactive toute géométrie sur ce type de sommet (surcharge une règle plus générale).</td></tr>
           </tbody>
         </table>
       </section>
 
       <section id="orientation">
-        <h2>Haut, bas et côtés</h2>
-        <p>
+        <h2 data-t="r82">Haut, bas et côtés</h2>
+        <p data-t="r83">
           Une règle peut ne viser que les éléments tournés vers le haut, vers le bas ou vers les côtés. La verticale est l'axe Y.
           <code>POLYHEDRA::stand = face</code> tourne d'abord le polyèdre pour qu'il repose bien à plat (<code>edge</code> ou <code>vertex</code> : sur une arête ou sur un sommet).
         </p>
         <table>
-          <thead><tr><th>Sélecteur</th><th>Éléments visés</th></tr></thead>
+          <thead><tr><th data-t="r84">Sélecteur</th><th data-t="r85">Éléments visés</th></tr></thead>
           <tbody>
-            <tr><td><code>face(up)</code>, <code>edges(up)</code>, <code>vertices(up)</code></td><td>Vers le haut : normale à moins de 80° de la verticale. <code>down</code> : de même, vers le bas.</td></tr>
-            <tr><td><code>face(side)</code>, <code>edges(side)</code>, <code>vertices(side)</code></td><td>Sur les côtés : normale à moins de 10° de l'horizontale.</td></tr>
-            <tr><td><code>edges(up: 45)</code>, <code>face(side: 30)</code></td><td>Avec un autre angle, en degrés.</td></tr>
-            <tr><td><code>face(4, down)</code>, <code>edges(3, 4, up)</code>, <code>vertices(3, side)</code></td><td>Combiné avec un autre critère.</td></tr>
+            <tr><td><code>face(up)</code>, <code>edges(up)</code>, <code>vertices(up)</code></td><td data-t="r86">Vers le haut : normale à moins de 80° de la verticale. <code>down</code> : de même, vers le bas.</td></tr>
+            <tr><td><code>face(side)</code>, <code>edges(side)</code>, <code>vertices(side)</code></td><td data-t="r87">Sur les côtés : normale à moins de 10° de l'horizontale.</td></tr>
+            <tr><td><code>edges(up: 45)</code>, <code>face(side: 30)</code></td><td data-t="r88">Avec un autre angle, en degrés.</td></tr>
+            <tr><td><code>face(4, down)</code>, <code>edges(3, 4, up)</code>, <code>vertices(3, side)</code></td><td data-t="r89">Combiné avec un autre critère.</td></tr>
           </tbody>
         </table>
-        <p>
+        <p data-t="r90">
           Une règle orientée <strong>remplace</strong> la règle générale sur les éléments qu'elle vise : il faut y répéter ce qu'on veut garder.
         </p>
         <table>
-          <thead><tr><th>Paramètre</th><th>Effet</th></tr></thead>
+          <thead><tr><th data-t="r56">Paramètre</th><th data-t="r29">Effet</th></tr></thead>
           <tbody>
-            <tr><td><code>direction: up</code> | <code>down</code> | <code>out</code></td><td>Sens de l'opération : vers le haut, vers le bas, ou vers l'extérieur (par défaut). Pour toutes les opérations d'arêtes et de sommets.</td></tr>
-            <tr><td><code>outset</code></td><td>Décale l'opération dans ce sens. Pour toutes les opérations d'arêtes, et celles de sommets qui l'avaient déjà.</td></tr>
+            <tr><td><code>direction: up</code> | <code>down</code> | <code>out</code></td><td data-t="r91">Sens de l'opération : vers le haut, vers le bas, ou vers l'extérieur (par défaut). Pour toutes les opérations d'arêtes et de sommets.</td></tr>
+            <tr><td><code>outset</code></td><td data-t="r92">Décale l'opération dans ce sens. Pour toutes les opérations d'arêtes, et celles de sommets qui l'avaient déjà.</td></tr>
           </tbody>
         </table>
-        <p>De la neige sur les arêtes du haut, des stalactites sous celles du bas :</p>
+        <p data-t="r93">De la neige sur les arêtes du haut, des stalactites sous celles du bas :</p>
         <pre>POLYHEDRA::stand = face
 
 edges {
@@ -298,29 +298,29 @@ edges(down) {
       </section>
 
       <section id="hasard">
-        <h2>6. Hasard et répartition</h2>
+        <h2 data-t="r94">6. Hasard et répartition</h2>
         <table>
-          <thead><tr><th>Expression</th><th>Effet</th></tr></thead>
+          <thead><tr><th data-t="r95">Expression</th><th data-t="r29">Effet</th></tr></thead>
           <tbody>
-            <tr><td><code>rand(min, max)</code></td><td>Nombre tiré au hasard pour chaque élément.</td></tr>
-            <tr><td><code>base +- écart</code></td><td>Nombre tiré autour d'une valeur, pour chaque élément.</td></tr>
-            <tr><td><code>pick(palette)</code>, <code>pick(a, b, c)</code></td><td>Valeur tirée au hasard pour chaque élément. Deux voisins peuvent tomber sur la même.</td></tr>
-            <tr><td><code>rand_all(…)</code>, <code>pick_all(…)</code></td><td>Un seul tirage pour tout le polyèdre.</td></tr>
-            <tr><td><code>spread(palette)</code>, <code>spread(a, b, c)</code></td><td>Valeurs réparties : deux voisins diffèrent, si la liste en compte assez. Sont voisines deux faces qui partagent une arête, deux arêtes qui partagent un sommet, deux sommets reliés par une arête, parmi les éléments de la même règle.</td></tr>
+            <tr><td><code>rand(min, max)</code></td><td data-t="r96">Nombre tiré au hasard pour chaque élément.</td></tr>
+            <tr><td><code>base +- écart</code></td><td data-t="r97">Nombre tiré autour d'une valeur, pour chaque élément.</td></tr>
+            <tr><td><code>pick(palette)</code>, <code>pick(a, b, c)</code></td><td data-t="r98">Valeur tirée au hasard pour chaque élément. Deux voisins peuvent tomber sur la même.</td></tr>
+            <tr><td><code>rand_all(…)</code>, <code>pick_all(…)</code></td><td data-t="r99">Un seul tirage pour tout le polyèdre.</td></tr>
+            <tr><td><code>spread(palette)</code>, <code>spread(a, b, c)</code></td><td data-t="r100">Valeurs réparties : deux voisins diffèrent, si la liste en compte assez. Sont voisines deux faces qui partagent une arête, deux arêtes qui partagent un sommet, deux sommets reliés par une arête, parmi les éléments de la même règle.</td></tr>
           </tbody>
         </table>
-        <p>
+        <p data-t="r101">
           Deux <code>spread</code> dont les listes ont la même longueur tombent sur le même rang. On peut donc assortir deux couleurs :
         </p>
         <pre>face(*) {
   color(spread(#9c3b2e, #2f3e66, #5e7a3e))
-  engrave(motif: heart, color: spread(#e7a99f, #a3b1d8, #b9cf9f))   # la version claire de la face
+  engrave(motif: heart, color: spread(#e7a99f, #a3b1d8, #b9cf9f))   # <span data-t="r102">la version claire de la face</span>
 }</pre>
-        <p class="muted">Tous les tirages dépendent de <code>POLYHEDRA::seed</code> : une même graine redonne le même résultat.</p>
+        <p class="muted" data-t="r103">Tous les tirages dépendent de <code>POLYHEDRA::seed</code> : une même graine redonne le même résultat.</p>
       </section>
 
       <section id="exemple">
-        <h2>7. Exemple complet</h2>
+        <h2 data-t="r104">7. Exemple complet</h2>
         <pre>POLYHEDRA::base = TruncatedIcosahedron
 STL::size = 90
 BLENDER::smooth = true
@@ -345,15 +345,16 @@ vertices(3) {
       </section>
 
       <section id="cli">
-        <h2>8. Ligne de commande et MCP</h2>
-        <pre>hedra check modele.hedra                    # vérifie le modèle
-hedra build modele.hedra -o modele.stl      # l'exporte
-hedra build modele.hedra --render vue.png   # en calcule une image (Blender)</pre>
-        <p>
+        <h2 data-t="r105">8. Ligne de commande et MCP</h2>
+        <pre>hedra check modele.hedra                    # <span data-t="r106">vérifie le modèle</span>
+hedra build modele.hedra -o modele.stl      # <span data-t="r107">l'exporte</span>
+hedra build modele.hedra --render vue.png   # <span data-t="r108">en calcule une image (Blender)</span></pre>
+        <p data-t="r109">
           Les motifs <code>svg:&lt;nom&gt;</code> sont lus dans le dossier <code>svg/</code> placé à côté du script ou un cran au-dessus, puis à côté du script ;
           <code>--svg &lt;dossier&gt;</code> en désigne un autre. Le serveur MCP prend ce dossier dans le paramètre <code>svgDir</code>.
         </p>
       </section>
     </main>
+    <script type="module" src="./docs-i18n.js"></script>
   </body>
 </html>

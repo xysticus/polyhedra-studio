@@ -10,6 +10,7 @@ Studio web en JavaScript (`Three.js` + `manifold-3d` WASM) pour concevoir et scu
 
 - **Manuel de l'utilisateur** : [public/user-manual.html](public/user-manual.html) (accessible directement depuis l'interface via `📖 Manuel ↗` et sur GitHub Pages : `user-manual.html`)
 - **Référence du langage Hedra** : [public/hedra-reference.html](public/hedra-reference.html) (accessible dans le volet Code à côté de l'Aide-mémoire via `Référence ↗` et sur GitHub Pages : `hedra-reference.html`)
+- **Règles de conception** (pour faire évoluer le studio) : [docs/regles-de-conception.md](docs/regles-de-conception.md)
 
 ---
 
@@ -30,7 +31,7 @@ Studio web en JavaScript (`Three.js` + `manifold-3d` WASM) pour concevoir et scu
   - Modes **`Posé`** (calcul d'appui stable par enveloppe convexe 3D + centre de gravité, avec option **`+ Socle`**) et **`Suspendu`** (avec option **`+ Anneau`**), intégrés aux exports STL / GLB / OBJ / PNG.
   - **Export image `⬇ PNG`** : capture instantanée en PNG haute résolution du rendu WebGL courant (respecte l'angle de caméra, le thème, les couches actives et la pose).
 - **Multilingue & Thèmes** :
-  - Interface traduite en **7 langues** (Français, Anglais, Espagnol, Italien, Russe, Chinois, Japonais) avec détection automatique du navigateur.
+  - Interface, manuel et référence traduits en **10 langues** (français, anglais, espagnol, catalan, portugais, italien, russe, ukrainien, chinois, japonais) avec détection automatique du navigateur.
   - **Thème Sombre / Clair** avec respect du thème système/OS par défaut et commutateur manuel.
 
 ---

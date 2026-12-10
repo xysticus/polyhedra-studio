@@ -468,3 +468,29 @@ test('E2E 12: snow and icicles from the designer (up / down rules, spikes, stand
   await expect(code).toHaveValue(/spikes\(.*direction: down\)/);
   await expect(page.locator('#error-box')).toBeHidden();
 });
+
+test('E2E 13: the language change reaches presets, tooltips, errors, the manual and the Hedra reference', async ({ page }) => {
+  await waitForStudioReady(page);
+  const presets = page.locator('#preset-select');
+  await page.locator('#lang-select').selectOption('en');
+  await expect(presets).toContainText('Basketry');
+  await page.locator('#lang-select').selectOption('ja');
+  await expect(presets).toContainText('かご細工');
+  await expect(presets).not.toContainText('Vannerie');
+
+  await page.locator('#lang-select').selectOption('es');
+  await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  engrave(motif: svg:absent)\n}', 'Cube');
+  await expect(page.locator('#error-box')).toContainText('Motivo desconocido');
+
+  for (const [file, title] of [['user-manual', 'Manual del usuario'], ['hedra-reference', 'Referencia del lenguaje Hedra']]) {
+    await page.goto(`/${file}.html`);
+    await expect(page.locator('h1')).toContainText(title);
+    await expect(page).toHaveTitle(new RegExp(title));
+    await expect(page.locator('main')).not.toContainText(/\{\d|undefined|[«»]?Règle/);
+  }
+  await page.locator('header select').selectOption('zh');
+  await expect(page.locator('h1')).toContainText('Hedra 语言参考');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'zh');
+  await page.locator('header select').selectOption('fr');
+  await expect(page.locator('h1')).toContainText('Référence du langage');
+});
