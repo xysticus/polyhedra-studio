@@ -14,6 +14,8 @@ message, preset…), se poser ces questions avant de dire que c'est terminé :
 3. **Infobulles** : tout bouton sans texte, toute opération et tout paramètre en a une.
 4. **Traductions** : tout texte affiché existe dans les 10 langues (fr, en, es, ca, pt, it, ru, uk, zh, ja), y compris les
    messages d'erreur, les états, les infobulles, les noms de presets, le manuel et la référence.
+5. **Présentation du dépôt** : [README.md](../README.md) (anglais) et [LISEZMOI.md](../LISEZMOI.md) (français) disent la même
+   chose. Toute modification de l'un se fait aussi dans l'autre, dans le même commit.
 
 ## Où mettre les textes
 
@@ -32,4 +34,5 @@ ou un paramètre absent de la référence. Il ne voit pas :
 
 - un texte français **modifié** dans le manuel ou la référence : reprendre la ligne de son identifiant dans les neuf autres langues ;
 - une page du manuel devenue **fausse** : la relire ;
+- un README et un LISEZMOI qui **divergent** ;
 - un texte français écrit dans le code **sans** `tr(…)` ni `t(…)`.

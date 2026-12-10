@@ -1,0 +1,111 @@
+# Polyhedra Studio
+
+[English version](README.md)
+
+Studio web en JavaScript (`Three.js` + `manifold-3d` WASM) pour concevoir et sculpter des polyèdres artistiques à partir des coordonnées géométriques de [David I. McCooey](https://dmccooey.com/polyhedra/), avec le langage déclaratif **Hedra** (`.hedra`), un éditeur visuel interactif et des exports prêts pour **Blender** (`.glb`, `.obj`), l'**impression 3D** (`.stl` étanche garanti par Manifold-3D) et la **capture d'image** (`.png`).
+
+> **Note** : Ce logiciel est **vibe-codé avec Google Gemini, puis Claude**.
+
+---
+
+## Documentation
+
+- **Manuel de l'utilisateur** : [public/user-manual.html](public/user-manual.html) (accessible directement depuis l'interface via `📖 Manuel ↗` et sur GitHub Pages : `user-manual.html`)
+- **Référence du langage Hedra** : [public/hedra-reference.html](public/hedra-reference.html) (accessible dans le volet Code à côté de l'Aide-mémoire via `Référence ↗` et sur GitHub Pages : `hedra-reference.html`)
+- **Règles de conception** (pour faire évoluer le studio) : [docs/regles-de-conception.md](docs/regles-de-conception.md)
+
+---
+
+## Fonctionnalités principales
+
+- **Catalogue hiérarchique Visual Polyhedra (792 polyèdres)** : respecte la hiérarchie et l'ordre exact des 43 catégories de `dmccooey.com/polyhedra/`, avec **792 vignettes SVG précalculées**, recherche instantanée et conservation des attributions/références d'auteurs. Import de polyèdres custom `.txt` / `.html` (y compris irréguliers).
+- **Éditeur visuel bidirectionnel ↔ Langage Hedra (`.hedra`)** :
+  - **Faces** (`face(n)`, `face(*)`, `dual`) : `frame`, `extrude`, `twist`, `pyramid`, `hollow`, `inset`, `engrave` (gravure vectorielle relief / creux 3D, galerie de motifs et textures standard, import / export `.svg`), `corners`, `open`, arrondis et chanfreins.
+  - **Arêtes** (`edges`, `edges(a, b)`, `edges(len: k)`, `edges(all)`) : `prism`, `tube`, `beads`, `rings`, `chain`, `spikes` (piquants ou stalactites), `none`.
+  - **Sommets** (`vertices`, `vertices(d)`, `vertices(a, b, c…)`) : `sphere`, `frame`, `extrude`, `pyramid`.
+  - **Haut, bas et côtés** (`face(up)`, `edges(down)`, `vertices(side)`…) : règles limitées aux éléments tournés dans un sens, par exemple pour la neige ou les stalactites. `POLYHEDRA::stand` pose le polyèdre sur une face, une arête ou un sommet.
+  - **Hasard à graine** : `rand`, `pick`, et `spread`, qui répartit les couleurs pour que deux voisins diffèrent toujours, si la liste en compte assez.
+  - **Directives globales & d'export** (syntaxe CFDG3 `NAMESPACE::clé = valeur`) : `POLYHEDRA::base`, `POLYHEDRA::dual`, `VIEW::hide_body/hide_edges/hide_vertices`, `STL::size = 80` (diamètre cible en mm) et `BLENDER::smooth = true` (normales lissées).
+  - **Règles inactives** : repliées automatiquement en style léger quand on change de polyèdre de base, puis réactivées dès qu'elles redeviennent pertinentes. Dans le volet Code, elles attendent dans un panneau « En réserve ». Les presets couvrent toutes les faces et s'appliquent, au choix, en gardant le polyèdre courant.
+- **Surlignage bidirectionnel & multi-fenêtres de réglage 3D** :
+  - **Mode Loupe bidirectionnel** (Concepteur ↔ Vue 3D) : clic sur la loupe d'une règle ou activation de la loupe dans la vue 3D (survol du modèle, clic simple pour verrouiller/déverrouiller, clic-glisser pour tourner).
+  - Ouverture de **plusieurs fenêtres de réglage isolées et déplaçables** (`◫`) avec **poignées 3D manipulables à la souris** (gizmos) + sliders complémentaires.
+- **Vue 3D façon MeshLab & poses physiques** :
+  - Couches `Sommets`, `Fil de fer`, `Faces` / `Faces lissées` (ou rien), `Repère XYZ` orthogonal, `Rotation`.
+  - Modes **`Posé`** (calcul d'appui stable par enveloppe convexe 3D + centre de gravité, avec option **`+ Socle`**) et **`Suspendu`** (avec option **`+ Anneau`**), intégrés aux exports STL / GLB / OBJ / PNG.
+  - **Export image `⬇ PNG`** : capture instantanée en PNG haute résolution du rendu WebGL courant (respecte l'angle de caméra, le thème, les couches actives et la pose).
+- **Multilingue & Thèmes** :
+  - Interface, manuel et référence traduits en **10 langues** (français, anglais, espagnol, catalan, portugais, italien, russe, ukrainien, chinois, japonais) avec détection automatique du navigateur.
+  - **Thème Sombre / Clair** avec respect du thème système/OS par défaut et commutateur manuel.
+
+---
+
+## Démarrage
+
+```bash
+npm install
+npm run dev
+```
+
+Build de production :
+
+```bash
+npm run build
+```
+
+### Compilateur CLI (`hedra`)
+
+Un compilateur autonome en Node.js ([bin/hedra.js](bin/hedra.js)) permet de valider un fichier `.hedra` (étanchéité Manifold-3D) et de générer les exports `.stl`, `.glb`, `.obj` ou `.hedra` en ligne de commande (sans navigateur) :
+
+```bash
+# Vérifier un script (syntaxe + Manifold-3D, code retour 0/1)
+npx hedra check modele.hedra --pose resting --socle --json
+
+# Compiler vers un ou plusieurs formats (dont .blend + rendu Cycles GPU AMD HIP)
+npx hedra build modele.hedra -o sortie.stl
+npx hedra build modele.hedra -o scene.blend --render apercu.png --samples 32
+npx hedra build modele.hedra --out-dir ./build --stl --glb --obj --blend --pose resting --socle --smooth
+
+# Reformater un .hedra ou chercher dans les 792 polyèdres
+npx hedra fmt modele.hedra -w
+npx hedra list snub
+```
+
+### Tests & couverture
+
+```bash
+npm test                   # Tests Node (parser, règles, sliders, 792 polyèdres, exports, MCP, CLI, traductions)
+npm run test:e2e           # Tests E2E Playwright (DOM, WebGL, drag 3D des poignées, téléchargements réels)
+npm run test:coverage:all  # Couverture V8 combinée Node + Playwright (~90 % sur src/*.js)
+```
+
+### Serveur MCP (pilotage par un agent IA)
+
+Polyhedra Studio inclut un serveur **MCP** (`stdio` + pont WebSocket live sur `ws://127.0.0.1:5180`) dans [mcp/server.js](mcp/server.js) permettant à un agent IA (Antigravity, Claude Desktop, Cursor…) d'explorer les 792 polyèdres, valider l'étanchéité Manifold, exporter des STL, **envoyer du code Hedra en direct dans l'onglet navigateur** et **capturer des rendus PNG 3D** pour itérer visuellement.
+
+```json
+{
+  "mcpServers": {
+    "polyhedra-studio": {
+      "command": "node",
+      "args": ["/chemin/vers/polyhedra-studio/mcp/server.js"]
+    }
+  }
+}
+```
+
+Lancement manuel : `npm run mcp`.
+
+### Regénération du dataset JSON & vignettes (optionnel)
+
+Si tu possèdes un miroir local de `dmccooey.com/polyhedra/` dans `public/dmccooey/polyhedra/` (gardé hors Git), tu peux regénérer `public/polyhedra-data/` avec :
+
+```bash
+node scripts/build-catalog.mjs
+```
+
+---
+
+## Crédits & données géométriques
+
+Les coordonnées géométriques des 792 polyèdres inclus dans `public/polyhedra-data/` proviennent du site [Visual Polyhedra](https://dmccooey.com/polyhedra/) de **David I. McCooey**, utilisées avec son aimable autorisation. Les références aux auteurs tiers sont extraites et affichées dans l'interface pour chaque polyèdre concerné.
