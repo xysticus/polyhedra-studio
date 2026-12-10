@@ -1,20 +1,31 @@
-# Fleurs : LsnubCube vu par son dual, dont chaque face porte la fleur d'un sommet.
-# Un motif par cran de la vrille, empilés du polyèdre vers l'extérieur.
-POLYHEDRA::base = RpentagonalIcositetrahedron
-PALETTE::fleurs = #2FBF9B, #8CBF5A, #35C3D6, #E3A84F, #EEF3F6, #22A884
-PALETTE::claires = #78d5be, #b4d594, #7cd8e4, #edc68d, #f4f7f9, #6fc6af
+# Fleurs : chaque face porte un anneau vrillé qui déborde sur ses voisines.
+# Autour d'un sommet, les vrilles qui s'entrecroisent font les pétales d'une fleur.
+POLYHEDRA::base = LsnubCube
 MATERIAL::petale = metalness: 0, roughness: 0.45, clearcoat: 1
 
-face(*) {
+face(3) {
   material(petale)
-  color(spread(fleurs))
-  engrave(motif: svg:fleur_epaisse_1, mode: relief, depth: 0.0321, scale: 1.6)
-  engrave(motif: svg:fleur_epaisse_2, mode: relief, depth: 0.0321, scale: 1.6, outset: 0.0321, color: spread(claires))
-  engrave(motif: svg:fleur_epaisse_3, mode: relief, depth: 0.0321, scale: 1.6, outset: 0.0643)
-  engrave(motif: svg:fleur_epaisse_4, mode: relief, depth: 0.0321, scale: 1.6, outset: 0.0964, color: spread(claires))
-  engrave(motif: svg:fleur_epaisse_5, mode: relief, depth: 0.0321, scale: 1.6, outset: 0.1285)
-  engrave(motif: svg:fleur_epaisse_6, mode: relief, depth: 0.0321, scale: 1.6, outset: 0.1607, color: spread(claires))
-  engrave(motif: svg:coeur, mode: relief, depth: 0.1028, scale: 0.1944, color: #3F7FE0)
-  # la face elle-même disparaît : la boule est ajourée
-  open()
+  color(#1F9E7A)
+  frame(thickness: 0.0332, scale: 1.2944, holeSides: 32, holeScale: 0.4172, round: 2, roundSize: 0.2, roll: 14.0625)
+  frame(thickness: 0.0332, outset: 0.0326, scale: 1.2598, holeSides: 32, holeScale: 0.4286, round: 2, roundSize: 0.2, roll: 19.6875, color: #A9DB8C)
+  frame(thickness: 0.0332, outset: 0.0651, scale: 1.2252, holeSides: 32, holeScale: 0.4408, round: 2, roundSize: 0.2, roll: 25.3125)
+  frame(thickness: 0.0332, outset: 0.0977, scale: 1.1905, holeSides: 32, holeScale: 0.4536, round: 2, roundSize: 0.2, roll: 30.9375, color: #A9DB8C)
+  frame(thickness: 0.0332, outset: 0.1302, scale: 1.1559, holeSides: 32, holeScale: 0.4672, round: 2, roundSize: 0.2, roll: 36.5625)
+  frame(thickness: 0.0332, outset: 0.1628, scale: 1.1212, holeSides: 32, holeScale: 0.4777, round: 2, roundSize: 0.2, roll: 42.1875, sideColor: #A9DB8C)
+}
+
+face(4) {
+  material(petale)
+  color(#1F9E7A)
+  frame(thickness: 0.0332, scale: 1.17, holeSides: 32, holeScale: 0.6527, round: 2, roundSize: 0.2, roll: 10.9375)
+  frame(thickness: 0.0332, outset: 0.0326, scale: 1.15, holeSides: 32, holeScale: 0.6641, round: 2, roundSize: 0.2, roll: 15.3125, color: #A9DB8C)
+  frame(thickness: 0.0332, outset: 0.0651, scale: 1.13, holeSides: 32, holeScale: 0.6758, round: 2, roundSize: 0.2, roll: 19.6875)
+  frame(thickness: 0.0332, outset: 0.0977, scale: 1.11, holeSides: 32, holeScale: 0.6753, round: 2, roundSize: 0.2, roll: 24.0625, color: #A9DB8C)
+  frame(thickness: 0.0332, outset: 0.1302, scale: 1.09, holeSides: 32, holeScale: 0.6747, round: 2, roundSize: 0.2, roll: 28.4375)
+  frame(thickness: 0.0332, outset: 0.1628, scale: 1.07, holeSides: 32, holeScale: 0.6741, round: 2, roundSize: 0.2, roll: 32.8125, sideColor: #A9DB8C)
+}
+
+# le cœur de chaque fleur
+vertices {
+  extrude(sides: 24, radius: 0.0558, height: 0.1563, color: #3F7FE0)
 }

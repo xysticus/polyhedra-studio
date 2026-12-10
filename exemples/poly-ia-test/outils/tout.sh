@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Régénère tout : .hedra et SVG, compilation, rendus dans les scènes de poly-ia-test, planches.
+# Régénère tout : .hedra, compilation, rendus dans les scènes de poly-ia-test, planches.
 # Usage : PYTHON=<python avec bpy> outils/tout.sh [famille…]
 set -euo pipefail
 cd "$(dirname "$0")"

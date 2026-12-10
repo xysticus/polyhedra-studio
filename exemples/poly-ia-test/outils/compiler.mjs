@@ -6,7 +6,6 @@ import path from 'node:path';
 import { parseDSL } from '../../../src/dsl.js';
 import { buildPolyhedronMesh, triangulateFaces } from '../../../src/polyEngine.js';
 import { resolveMaterialProps } from '../../../src/materials.js';
-import { loadProgramMotifs } from '../../../bin/svg-motifs.js';
 import { charger } from './geometrie.mjs';
 
 const ici = path.resolve(import.meta.dirname, '..');
@@ -17,7 +16,6 @@ for (const [famille, boules] of Object.entries(manifeste)) {
   if (familles.length && !familles.includes(famille)) continue;
   for (const { fichier } of boules) {
     const programme = parseDSL(fs.readFileSync(path.join(ici, fichier), 'utf8'));
-    loadProgramMotifs(programme, [path.join(import.meta.dirname, '../svg')]);
     const m = buildPolyhedronMesh(charger(programme.base), programme);
     const groupes = new Map();
     const ajouter = (sommets, faces) => {

@@ -1,18 +1,14 @@
 #!/usr/bin/env node
-// Écrit les .hedra et les .svg de exemples/poly-ia-test, d'après les cotes et les scènes de poly-ia-test.
+// Écrit les .hedra de exemples/poly-ia-test, d'après les cotes et les scènes de poly-ia-test.
 // Les .hedra sont autonomes : ce script n'a fait que convertir les cotes (unité : arête moyenne = 2).
 import fs from 'node:fs';
 import path from 'node:path';
 import * as G from './geometrie.mjs';
-import { CrossSection, section, svg, coeur, disque } from './motifs.mjs';
 import { seededUnitFloat } from '../../../src/rng.js';
 
 const ICI = path.resolve(import.meta.dirname, '..');
 const manifeste = {};
-const svgs = new Map();
 const r4 = (x) => String(Math.round(x * 1e4) / 1e4);
-
-function motif(nom, texte) { svgs.set(nom, texte); return `svg:${nom}`; }
 
 function ecrire(scene, i, nom, base, texte, { s, pose, options = {} } = {}) {
   const p = G.charger(pose || base);
@@ -235,86 +231,51 @@ edges {
 
 // ---------- Fleurs (images 7 et 10) ----------
 
-const eclaircir = (hex) => `#${[1, 3, 5].map((k) => { const v = parseInt(hex.slice(k, k + 2), 16); return Math.round(v + (255 - v) * 0.35).toString(16).padStart(2, '0'); }).join('')}`;
-
 function fleurs() {
-  const printemps = { teintes: '#E76C99, #A77BD1, #F08A5D, #5DA9E9, #F4F1EA, #C2327A', coeur: '#F9C450' };
-  const vif = { teintes: '#D7263D, #F46036, #F9C80E, #662E9B, #1B98E0, #E4418C', coeur: '#2E1B10' };
-  const pastel = { teintes: '#F7C6D9, #C9E4F5, #FFF1B5, #D8C8F0, #C8EBD0, #FFD8BE', coeur: '#D88A33' };
-  const vertes = { teintes: '#2FBF9B, #8CBF5A, #35C3D6, #E3A84F, #EEF3F6, #22A884', coeur: '#3F7FE0' };
-  const violettes = { teintes: '#E7926C, #C77BD1, #F0D05D, #7A5DE9, #F4F1EA, #D98A5A', coeur: '#B6E03A' };
-  const lilas = { teintes: '#C9C0F2, #F2C6E4, #C6E8D2, #F3EDC0, #BFD9F5, #D9B8F0', coeur: '#4A3FD0' };
-  const outremer = { teintes: '#2FB7AE, #3F8FD8, #E0A23C, #7C9A3C, #36C2C9', coeur: '#22343C' };
-  // [nom, polyèdre, son dual au catalogue, couleurs, réglages]
+  // [nom, polyèdre, les deux couleurs des tranches, couleur du cœur, réglages]
   const liste = [
-    ['printemps', 'LsnubCube', 'RpentagonalIcositetrahedron', printemps],
-    ['cuboctaedre', 'Cuboctahedron', 'RhombicDodecahedron', vif],
-    ['vrille_lisse', 'LsnubCube', 'RpentagonalIcositetrahedron', pastel, { crans: 8 }],
-    ['icosidodecaedre', 'Icosidodecahedron', 'RhombicTriacontahedron', outremer],
-    ['snub_dodecaedre', 'LsnubDodecahedron', 'RpentagonalHexecontahedron', violettes],
-    ['rhombicuboctaedre', 'Rhombicuboctahedron', 'DeltoidalIcositetrahedron', pastel, { marge: 0.14 }],
-    ['tres_vrillee', 'LsnubCube', 'RpentagonalIcositetrahedron', vif, { angles: { 3: 60, 4: 50 } }],
-    ['epaisse', 'LsnubCube', 'RpentagonalIcositetrahedron', vertes, { epaisseur: 0.7 }],
-    ['rhombicosidodecaedre', 'Rhombicosidodecahedron', 'DeltoidalHexecontahedron', lilas, { base: 0.22 }],
+    ['printemps', 'LsnubCube', '#C2327A', '#F7BDD3', '#F9C450'],
+    ['cuboctaedre', 'Cuboctahedron', '#E8452C', '#F9B233', '#2E1B10', { crans: 4 }],
+    ['vrille_lisse', 'LsnubCube', '#BFA3E6', '#F7C6D9', '#D88A33', { crans: 0 }],
+    ['icosidodecaedre', 'Icosidodecahedron', '#1F7FB8', '#7FE0D0', '#22343C'],
+    ['snub_dodecaedre', 'LsnubDodecahedron', '#6F52D9', '#D08BE0', '#F0D05D'],
+    ['rhombicuboctaedre', 'Rhombicuboctahedron', '#F08A5D', '#FFE0B8', '#C2327A'],
+    ['tres_vrillee', 'LsnubCube', '#662E9B', '#E4418C', '#F9C80E', { angles: { 3: 60, 4: 50 } }],
+    ['epaisse', 'LsnubCube', '#1F9E7A', '#A9DB8C', '#3F7FE0', { epaisseur: 0.7 }],
+    ['rhombicosidodecaedre', 'Rhombicosidodecahedron', '#6E7FD8', '#E4DCFA', '#4A3FD0', { base: 0.22 }],
   ];
-  const mCoeur = motif('coeur', coeur());
-  liste.forEach(([nom, primal, dual, pal, o = {}], i) => {
-    const { crans = 6, marge = 0.2, angles = { 4: 35, 3: 45 }, epaisseur = 0.48, base: lb = 0.17 } = o;
-    const P = G.charger(primal), D = G.charger(dual);
-    const milieu = (q) => { const e = G.aretes(q)[0]; const a = q.vertices[e.a], d = G.norm(G.sub(q.vertices[e.b], a)); return G.len(G.sub(a, G.mul(d, G.dot(a, d)))); };
-    const k = milieu(D) / milieu(P); // arêtes des deux solides tangentes à la même sphère
-    P.vertices = P.vertices.map((v) => G.mul(v, k));
-    const s = G.unite(P);
-    const t = G.repere(D, D.faces[0]);
-    const sommet = P.vertices.map((v, vi) => [G.dot(G.norm(v), t.n), vi]).sort((a, b) => b[0] - a[0])[0];
-    if (sommet[0] < 0.999) console.warn(`  ${nom} : le dual du catalogue n'a pas la même orientation (${sommet[0].toFixed(4)})`);
-    const vi = sommet[1];
-    const etendue = 1.6, limite = etendue * 0.92 * t.rayonMotif; // les pointes des pétales dépassent la face
-    const rc = lb * s * 1.0;
-    const couches = Array.from({ length: crans }, () => []);
-    for (const f of P.faces.filter((x) => x.includes(vi))) {
-      const r = G.repere(P, f), n = f.length, kv = f.indexOf(vi), q = r.plan;
-      const angle = (angles[n] ?? 30), depart = angle * 0.25, reste = angle - depart;
-      const contour = section([q]);
-      const trou = contour.offset(-(marge - lb) * s, 'Miter', 2);
-      const coin = q[kv], avant = q.at(kv - 1), apres = q[(kv + 1) % n];
-      const loin = (a, b) => [(a[0] + b[0]) * 1.5, (a[1] + b[1]) * 1.5];
-      const secteur = section([[[0, 0], loin(avant, coin), [coin[0] * 3, coin[1] * 3], loin(coin, apres)]]);
-      for (let c = 0; c < crans; c++) {
-        const ro = depart + (reste * (c + 0.5)) / crans, retrait = (0.5 * marge * c) / Math.max(crans - 1, 1);
-        const anneau = contour.offset((lb - retrait) * s, 'Round', 2, 24).rotate(ro).subtract(trou);
-        const m = anneau.intersect(secteur.rotate(ro));
-        const h = ((epaisseur * 0.75 * c) / crans) * s;
-        for (const poly of m.toPolygons()) {
-          couches[c].push(poly.map(([x, y]) => {
-            const d3 = G.sub(G.add(G.add(r.c, G.mul(r.n, h)), G.add(G.mul(r.u, x), G.mul(r.w, y))), t.c);
-            return [G.dot(d3, t.u), G.dot(d3, t.w)];
-          }));
-        }
-      }
-    }
-    const rond = section([disque(limite * 0.998, 72)]), puits = section([disque(rc * 0.75, 40)]);
-    const h = ((epaisseur * 0.75) / crans) * s;
-    const ops = couches.map((polys, c) => {
-      const m = motif(`fleur_${nom}_${c + 1}`, svg([CrossSection.union(polys.map((x) => section([x]))).intersect(rond).subtract(puits)], limite));
-      return `  engrave(motif: ${m}, mode: relief, depth: ${r4(Math.max(0.005, h))}, scale: ${etendue}${c ? `, outset: ${r4(c * h)}` : ''}${c % 2 ? ', color: spread(claires)' : ''})`;
+  liste.forEach(([nom, base, une, deux, jaune, o = {}], i) => {
+    const { crans = 6, angles = { 4: 35, 3: 45 }, epaisseur = 0.48, base: lb = 0.17 } = o;
+    const P = G.charger(base), s = G.unite(P);
+    // un quart de la vrille est déjà fait au départ, comme dans poly-ia-test
+    const hauteur = 0.75 * epaisseur * s;
+    const regles = G.typesDeFaces(P).map((t) => {
+      const angle = angles[t.cotes] ?? 30, depart = angle / 4, reste = angle - depart;
+      const cadre = (retrait) => {
+        const ext = (t.inscrit + (lb - retrait) * s) / t.inscrit;
+        const trou = Math.min(1.08, ext - 0.05);
+        // trou rond : il ne tourne pas avec la vrille
+        return `scale: ${r4(ext)}, holeSides: 32, holeScale: ${r4((trou * t.inscrit) / (ext * t.circonscrit))}, round: 2, roundSize: 0.2`;
+      };
+      const ops = crans === 0
+        ? [`  frame(thickness: ${r4(hauteur)}, ${cadre(0)}, roll: ${r4(depart)}, twist: ${r4(reste)}, steps: 8, sideColor: ${deux})`]
+        : Array.from({ length: crans }, (_, c) => {
+          const h = hauteur / crans;
+          return `  frame(thickness: ${r4(h * 1.02)}${c ? `, outset: ${r4(c * h)}` : ''}, ${cadre((0.1 * c) / (crans - 1))}, roll: ${r4(depart + (reste * (c + 0.5)) / crans)}${c === crans - 1 ? `, sideColor: ${deux}` : c % 2 ? `, color: ${deux}` : ''})`;
+        });
+      return `face(${t.cotes}) {\n  material(petale)\n  color(${une})\n${ops.join('\n')}\n}`;
     });
-    const eCoeur = (x) => r4(Math.max(0.1, x / (0.92 * t.rayonMotif)));
-    ecrire('fleurs', i, nom, dual, `# Fleurs : ${primal} vu par son dual, dont chaque face porte la fleur d'un sommet.
-# Un motif par cran de la vrille, empilés du polyèdre vers l'extérieur.
-POLYHEDRA::base = ${dual}
-PALETTE::fleurs = ${pal.teintes}
-PALETTE::claires = ${pal.teintes.split(', ').map(eclaircir).join(', ')}
+    ecrire('fleurs', i, nom, base, `# Fleurs : chaque face porte un anneau vrillé qui déborde sur ses voisines.
+# Autour d'un sommet, les vrilles qui s'entrecroisent font les pétales d'une fleur.
+POLYHEDRA::base = ${base}
 MATERIAL::petale = metalness: 0, roughness: 0.45, clearcoat: 1
 
-face(*) {
-  material(petale)
-  color(spread(fleurs))
-${ops.join('\n')}
-  engrave(motif: ${mCoeur}, mode: relief, depth: ${r4(0.28 * s)}, scale: ${eCoeur(rc * 0.95)}, color: ${pal.coeur})
-  # la face elle-même disparaît : la boule est ajourée
-  open()
-}`, { s, pose: primal });
+${regles.join('\n\n')}
+
+# le cœur de chaque fleur
+vertices {
+  extrude(sides: 24, radius: ${r4(0.15 * s)}, height: ${r4((epaisseur * 0.6) * s)}, color: ${jaune})
+}`, { s });
   });
 }
 
@@ -366,6 +327,4 @@ for (const [nom, f] of Object.entries(familles)) {
   f();
 }
 fs.writeFileSync(fManifeste, JSON.stringify({ ...ancien, ...manifeste }));
-fs.mkdirSync(path.join(ICI, 'svg'), { recursive: true });
-for (const [nom, texte] of svgs) fs.writeFileSync(path.join(ICI, 'svg', `${nom}.svg`), texte);
-console.log(`${Object.values(manifeste).flat().length} modèles, ${svgs.size} motifs`);
+console.log(`${Object.values(manifeste).flat().length} modèles`);
