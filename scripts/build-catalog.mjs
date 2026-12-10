@@ -167,6 +167,16 @@ for (const m of indexHtml.matchAll(/<\/?TABLE\b[^>]*>|<A\s+href="([^"]+)"[^>]*>(
   }
 }
 
+// "(Page 2)" categories only exist because of the pagination of McCooey's site:
+// merge them into their first page.
+for (const def of [...categoryDefs]) {
+  const base = def.id.replace(/Page2$/, '');
+  if (base !== def.id && categoryDefs.some((c) => c.id === base)) {
+    SUBPAGES[base] = [...(SUBPAGES[base] || [base]), def.id];
+    categoryDefs.splice(categoryDefs.indexOf(def), 1);
+  }
+}
+
 // Pages that are not polyhedra: categories, their sub-pages and the excluded ones.
 const nonPolyhedronPages = new Set([
   'index',

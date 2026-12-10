@@ -13,8 +13,8 @@ import { DATA_DIR, loadPoly, assertMeshDataValid } from './helpers.js';
 const catalog = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'catalog.json'), 'utf8'));
 const allIds = Object.keys(catalog.entries);
 
-test('6.1 Catalog metadata: 47 categories, 792 polyhedra, every entry has geom .json & thumb .svg', () => {
-  assert.equal(catalog.categories.length, 47, `Expected 47 categories, got ${catalog.categories.length}`);
+test('6.1 Catalog metadata: 43 categories, 792 polyhedra, every entry has geom .json & thumb .svg', () => {
+  assert.equal(catalog.categories.length, 43, `Expected 43 categories, got ${catalog.categories.length}`);
   assert.equal(allIds.length, 792, `Expected 792 entries, got ${allIds.length}`);
 
   let missingGeom = 0;
@@ -52,6 +52,7 @@ test('6.1b Catalog hygiene: one category per polyhedron (shared variants aside),
   for (const excluded of ['Simplest', 'SymmetricCanonicals', 'SymmetricSelfDuals', 'ImproperSelfDuals']) {
     assert.ok(!categoryIds.has(excluded), `${excluded} (symmetry tables) must stay out of the catalog`);
   }
+  assert.ok(!catalog.categories.some((c) => /Page2$/.test(c.id)), 'Page 2 categories must be merged into their first page');
   const johnson = catalog.categories.find((c) => c.id === 'Johnson');
   const johnsonSolids = johnson?.items.filter((id) => !catalog.entries[id].variantOf) || [];
   assert.equal(johnsonSolids.length, 92, 'Johnson category must list the 92 Johnson solids (variants aside)');
