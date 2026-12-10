@@ -1,11 +1,12 @@
 # Pistes à suivre — Feuille de route Polyhedra Studio
 
-Ce document synthétise et ordonne les **3 grandes pistes d'évolution** étudiées pour Polyhedra Studio :
+Ce document synthétise et ordonne les **5 grandes pistes d'évolution** étudiées pour Polyhedra Studio :
 
 1. **Programmation / édition graphique** → [etude-edition-graphique.md](etude-edition-graphique.md)
 2. **Sculpture avancée des arêtes** (sections, twist, fuseaux, arches) → [etude-aretes.md](etude-aretes.md)
 3. **Gravure de motifs sur les faces** (SVG vectoriel & cartes de gris) → [etude-gravure-faces.md](etude-gravure-faces.md)
 4. **Focus des règles & sous-vue de manipulation directe (gizmos)** → [etude-focus-et-manipulation-directe.md](etude-focus-et-manipulation-directe.md)
+5. **Règles tirées au hasard & petits programmes récursifs par face**, à la manière de CFDG 3 → [etude-hasard-et-recursion.md](etude-hasard-et-recursion.md)
 
 ---
 

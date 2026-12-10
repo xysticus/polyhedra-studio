@@ -732,6 +732,70 @@ vertices {
   sphere(radius: 0.02, segments: 14, color: #fbbf24)
 }`,
   },
+  {
+    id: 'spring_flowers',
+    label: 'Printemps (fleurs aux sommets, trous droits)',
+    code: `# Fleurs : chaque face porte une extrusion vrillée qui déborde sur ses voisines, percée d'un trou droit.
+# Il n'en reste que les coins : autour d'un sommet, ils font les pétales d'une fleur, d'une seule couleur.
+POLYHEDRA::base = LsnubCube
+PALETTE::vives = #C9427F, #8A68C8, #4A86C8, #DD7A58, #DCD3DC
+PALETTE::claires = #dc84ac, #b39ddb, #89b0db, #e9a992, #e8e2e8
+MATERIAL::petale = metalness: 0, roughness: 0.45, clearcoat: 1
+
+face(3) {
+  material(petale)
+  extrude(height: 0.134, scale: 1.1212, baseScale: 1.2944, roll: 11.25, twist: 33.75, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
+  begin(subtract)
+  extrude(outset: -0.134, height: 0.4019, scale: 0.948, baseScale: 0.948, cornerColor: spread(vives))
+}
+
+face(4) {
+  material(petale)
+  extrude(height: 0.134, scale: 1.07, baseScale: 1.17, roll: 8.75, twist: 26.25, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
+  begin(subtract)
+  extrude(outset: -0.134, height: 0.4019, scale: 0.97, baseScale: 0.97, cornerColor: spread(vives))
+}
+
+face(5) {
+  material(petale)
+  extrude(height: 0.134, scale: 1.0509, baseScale: 1.1235, roll: 7.5, twist: 22.5, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
+  begin(subtract)
+  extrude(outset: -0.134, height: 0.4019, scale: 0.9782, baseScale: 0.9782, cornerColor: spread(vives))
+}
+
+face(6) {
+  material(petale)
+  extrude(height: 0.134, scale: 1.0404, baseScale: 1.0981, roll: 7.5, twist: 22.5, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
+  begin(subtract)
+  extrude(outset: -0.134, height: 0.4019, scale: 0.9827, baseScale: 0.9827, cornerColor: spread(vives))
+}
+
+face(8) {
+  material(petale)
+  extrude(height: 0.134, scale: 1.029, baseScale: 1.0704, roll: 7.5, twist: 22.5, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
+  begin(subtract)
+  extrude(outset: -0.134, height: 0.4019, scale: 0.9876, baseScale: 0.9876, cornerColor: spread(vives))
+}
+
+face(10) {
+  material(petale)
+  extrude(height: 0.134, scale: 1.0227, baseScale: 1.0552, roll: 7.5, twist: 22.5, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
+  begin(subtract)
+  extrude(outset: -0.134, height: 0.4019, scale: 0.9903, baseScale: 0.9903, cornerColor: spread(vives))
+}
+
+face(*) {
+  material(petale)
+  extrude(height: 0.134, scale: 1.0337, baseScale: 1.0819, roll: 7.5, twist: 22.5, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
+  begin(subtract)
+  extrude(outset: -0.134, height: 0.4019, scale: 0.9856, baseScale: 0.9856, cornerColor: spread(vives))
+}
+
+# le cœur de chaque fleur
+vertices {
+  extrude(sides: 24, radius: 0.0558, height: 0.0893, color: #F9C450)
+}`,
+  },
 ];
 
 export function parseDSL(source) {

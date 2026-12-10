@@ -236,7 +236,7 @@ test('2.8 Directives: POLYHEDRA::dual, VIEW::hide_*, rule hide(), op hidden: 1',
   assert.equal(hiddenOpMesh.faces.length, 6, 'Hidden pyramid op should leave 6 original Cube faces');
 });
 
-test('2.9 All 13 built-in PRESETS build valid non-empty 3D geometry', () => {
+test('2.9 All 14 built-in PRESETS build valid non-empty 3D geometry', () => {
   for (const preset of PRESETS) {
     const { mesh } = buildFromCode(preset.code);
     const total = assertMeshDataValid(mesh, { label: `preset:${preset.id}` });

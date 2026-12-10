@@ -231,8 +231,8 @@ test('1.10 Syntax errors throw descriptive errors', () => {
   assert.throws(() => parseDSL('vertices(bar) { sphere(0.03) }'), /Sélecteur vertices\(\) invalide/);
 });
 
-test('1.11 All 13 built-in PRESETS parse & survive lossless DSL round-trip', () => {
-  assert.ok(PRESETS.length >= 13, `Expected at least 13 presets, got ${PRESETS.length}`);
+test('1.11 All 14 built-in PRESETS parse & survive lossless DSL round-trip', () => {
+  assert.ok(PRESETS.length >= 14, `Expected at least 14 presets, got ${PRESETS.length}`);
   for (const preset of PRESETS) {
     const ast1 = parseDSL(preset.code);
     const serialized = serializeProgramToDSL(ast1);
