@@ -540,3 +540,23 @@ test('E2E 15: colours per step and per corner from the designer', async ({ page 
   await expect(code).toHaveValue(/cornerColor: spread\(p\)/);
   await expect(page.locator('#error-box')).toBeHidden();
 });
+
+test('E2E 16: begin(subtract) from the designer shows the real hole', async ({ page }) => {
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  extrude(outset: 0.01, height: 0.2)\n}', 'Cube');
+  const code = page.locator('#code-editor');
+  const status = page.locator('#status-bar');
+  await expect(status).toContainText('Cube — 72 faces');
+
+  const add = page.locator('#visual-editor-left select:has(option[value="begin"])').first();
+  await add.selectOption('begin');
+  await expect(code).toHaveValue(/begin\(subtract\)/);
+  await add.selectOption('extrude');
+  await expect(page.locator('#visual-editor-left .ve-flow-pill', { hasText: /Retranché|Subtracted/ })).toHaveCount(1);
+
+  await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  extrude(outset: 0.01, height: 0.2)\n  begin(subtract)\n  extrude(outset: -0.1, height: 0.5, scale: 0.5, baseScale: 0.5)\n}', 'Cube');
+  // six pierced slabs, made of triangles
+  await expect(status).toContainText('Cube — 192 faces');
+  await expect(page.locator('#error-box')).toBeHidden();
+  await expect(page.locator('#printability-badge')).not.toHaveClass(/is-fail/);
+});

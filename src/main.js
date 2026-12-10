@@ -1,6 +1,7 @@
 import './style.css';
 import { loadCatalog, loadLocalPolyhedron, parseMcCooey } from './mccooey.js';
 import { PolyPicker } from './polyPicker.js';
+import { resolveCuts, resolveCutsNow } from './manifoldBuilder.js';
 import { analyzeRuleActivity, buildPolyhedronMesh, computeDual, summarizePolyhedron } from './polyEngine.js';
 import { PRESETS, parseDSL } from './dsl.js';
 import { findUnknownMotifs, registerCustomSvgMotif, registerMotifShapes } from './engraveMotifs.js';
@@ -79,6 +80,7 @@ let activeDocName = null;
 let cleanCodeSnapshot = '';
 let debounceTimer = null;
 let rafBuildId = null;
+let buildSeq = 0;
 let codeDrawerOpen = localStorage.getItem('polyhedra_studio_code_drawer_v1') === '1';
 
 // Temporary calculated pose state ('free' | 'resting' | 'hanging')
@@ -609,7 +611,6 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
       currentBasePoly && currentProgram?.base === program.base
         ? currentBasePoly
         : await resolvePolyhedron(program.base);
-    currentBasePoly = basePoly;
 
     const workingForSummary = program.dual ? computeDual(basePoly) : basePoly;
     const summary = summarizePolyhedron(workingForSummary);
@@ -649,7 +650,10 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
 
     polyPicker.setSelected(program.base);
 
-    const meshData = buildPolyhedronMesh(basePoly, program);
+    const seq = ++buildSeq;
+    const uncut = buildPolyhedronMesh(basePoly, program);
+    const meshData = resolveCutsNow(uncut) ?? (await resolveCuts(uncut));
+    if (seq !== buildSeq) return; // a newer build started while Manifold was loading
     if (viewer.faceMode !== 'none') {
       const isSmooth =
         viewer.smoothOverride !== null
@@ -663,6 +667,7 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
     viewer.applyStudioDirectives(program);
 
     currentMeshData = meshData;
+    currentBasePoly = basePoly;
     currentProgram = program;
     if (distributedFor !== polyhedronKey(program)) distributeRules();
 
@@ -700,6 +705,7 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
         ` · ${dt} ms`
     );
     const unknown = findUnknownMotifs(program);
+    if (meshData.cutFailed) showError(tr('Découpe impossible : begin(subtract) demande une forme fermée.'));
     if (unknown.length) showError(`${tExtra('unknownMotif')} ${unknown.join(', ')}`);
     schedulePrintabilityCheck();
   } catch (err) {

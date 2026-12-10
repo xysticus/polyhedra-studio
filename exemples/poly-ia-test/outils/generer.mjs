@@ -257,15 +257,17 @@ function fleurs() {
     const regles = G.typesDeFaces(P).map((t) => {
       const angle = angles[t.cotes] ?? 30;
       const ext = (l) => r4((t.inscrit + l * s) / t.inscrit);
-      const trou = Math.min(1.08, ext(lb - 0.1) - 0.05);
-      // trou rond : il ne tourne pas avec la vrille
+      // le trou, droit : le contour de la face, rentré de 0,03 ; il coupe la vrille et n'en laisse que les coins
+      const trou = ext(-0.03);
       return `face(${t.cotes}) {
   material(petale)
-  frame(thickness: ${r4(hauteur)}, scale: ${ext(lb - 0.1)}, baseScale: ${ext(lb)}, holeSides: 32, holeScale: ${r4((trou * t.inscrit) / (ext(lb - 0.1) * t.circonscrit))}, round: 2, roundSize: 0.2, roll: ${r4(angle / 4)}, twist: ${r4(0.75 * angle)}, steps: ${mode ? 12 : crans}, cornerColor: ${couleurs})
+  extrude(height: ${r4(hauteur)}, scale: ${ext(lb - 0.1)}, baseScale: ${ext(lb)}, roll: ${r4(angle / 4)}, twist: ${r4(0.75 * angle)}, steps: ${mode ? 12 : crans}, cornerColor: ${couleurs})
+  begin(subtract)
+  extrude(outset: ${r4(-hauteur)}, height: ${r4(3 * hauteur)}, scale: ${trou}, baseScale: ${trou}, cornerColor: spread(vives))
 }`;
     });
-    ecrire('fleurs', i, nom, base, `# Fleurs : chaque face porte un anneau vrillé qui déborde sur ses voisines.
-# Autour d'un sommet, les vrilles qui s'entrecroisent font les pétales d'une fleur, d'une seule couleur.
+    ecrire('fleurs', i, nom, base, `# Fleurs : chaque face porte une extrusion vrillée qui déborde sur ses voisines, percée d'un trou droit.
+# Il n'en reste que les coins : autour d'un sommet, ils font les pétales d'une fleur, d'une seule couleur.
 POLYHEDRA::base = ${base}
 PALETTE::vives = ${teintes.join(', ')}
 PALETTE::claires = ${teintes.map(clair).join(', ')}

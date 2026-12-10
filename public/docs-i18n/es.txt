@@ -61,6 +61,7 @@ m60 **{1}**: importa/exporta tus scripts de texto desde el panel `Código`.
 m61 Referencia del lenguaje Hedra
 m62 **Rayas y degradados**: en una extrusión, un marco, una pirámide o un barrote, marca *Color por paso* y elige *Alternancia*, *Degradado*, *Azar* o *Siempre distintos*. Cuantos más pasos, más fino.
 m63 **Flores en los vértices**: en todas las caras, pon un marco torsionado que desborde (*Escala* por encima de 1) y marca *Color por esquina*. Las caras se entrecruzan en torno a cada vértice, que les da su color.
+m64 **Perforar una cara**: en una regla de caras, añade *Volver a la cara*, en *Restar (−)*, y luego una forma, por ejemplo una extrusión. Se quita de las formas colocadas antes. En la ventana de ajuste ({1}), aparece en rosa transparente.
 r1 Referencia del lenguaje Hedra ({1})
 r2 1. Estructura general
 r3 **Hedra** es un lenguaje declarativo sin dimensiones (el poliedro base se normaliza en una esfera de radio {1}). Los comentarios empiezan por {2} (salvo ante un color hexadecimal como {3}) o por {4}.
@@ -190,3 +191,12 @@ r126 Un color al azar por paso o por vértice.
 r127 Igual, pero nunca el mismo dos veces seguidas ni, si la lista tiene bastantes, en dos vértices vecinos.
 r128 {1} y {2} también aceptan una paleta, o {3} y {4} en lugar de colores. En los lados, {5} prevalece sobre {6}, y {7} sobre {8}.
 r129 Flores: un color por vértice, rayado con su versión clara.
+r130 Las operaciones siguientes vuelven a partir de la cara base. {1} las resta de las anteriores. Ver [Perforar y combinar formas](#begin).
+r131 Perforar y combinar formas
+r132 Las operaciones de una cara se encadenan. {1} vuelve a partir de la cara base, para poner otra forma. {2} también, pero para restar las formas que siguen de las que preceden.
+r133 Un agujero recto en una extrusión torsionada, de la que solo quedan las esquinas:
+r134 Solo se vacían las formas de la misma cara, no las de las vecinas. Si están unidas al cuerpo del poliedro, se perfora el cuerpo.
+r135 Para atravesar, la forma restada debe sobresalir por ambos lados: para eso están {1} y {2}.
+r136 Las paredes del agujero toman el color y el material de la forma restada.
+r137 Después de un {1}, cada operación da un sólido aparte, y {2} no tiene efecto.
+r138 Ocultar un {1} desactiva todas las operaciones hasta el siguiente.

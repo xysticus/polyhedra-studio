@@ -120,6 +120,7 @@
         <a href="#vertices" data-t="r116">Règles de sommets</a>
         <a href="#orientation" data-t="r82">Haut, bas et côtés</a>
         <a href="#hasard" data-t="r117">Hasard et répartition</a>
+        <a href="#begin" data-t="r131">Percer et combiner des formes</a>
         <a href="#couleurs" data-t="r120">Plusieurs couleurs sur une opération</a>
         <a href="#exemple" data-t="r118">Exemples</a>
         <a href="#cli" data-t="r119">Ligne de commande et MCP</a>
@@ -183,6 +184,7 @@
             <tr><td><code>inset(...)</code></td><td><code>ratio</code>, <code>outset</code>, <code>roll</code>, <code>color</code></td><td data-t="r38">Crée un retrait concentrique dans le plan de la face.</td></tr>
             <tr><td><code>engrave(...)</code></td><td data-t="r39"><code>motif</code> (<code>rosette</code>|<code>star</code>|<code>sun</code>|<code>rings</code>|<code>spiral</code>|<code>flower</code>|motif standard|<code>svg:&lt;nom&gt;</code>), <code>mode</code> (<code>relief</code>|<code>carve</code>), <code>depth</code>, <code>scale</code>, <code>fit: face</code>, <code>rotate</code>, <code>outset</code>, <code>color</code></td><td data-t="r40">Grave un motif vectoriel adapté à la symétrie de la face (ou importé depuis un <code>.svg</code>) : <code>relief</code> ajoute du volume 3D, <code>carve</code> creuse la face par soustraction booléenne lors de l'export STL Manifold. Voir <a href="#motifs">Motifs et textures</a>.</td></tr>
             <tr><td><code>corners(...)</code></td><td><code>radius</code>, <code>outset</code>, <code>stretch</code>, <code>segments</code>, <code>color</code></td><td data-t="r41">Place une perle/sphère sur chaque coin de l'anneau courant de la face.</td></tr>
+            <tr><td><code>begin()</code>, <code>begin(subtract)</code></td><td><code>mode</code> (<code>union</code>|<code>subtract</code>)</td><td data-t="r130">Les opérations suivantes repartent de la face de base. <code>begin(subtract)</code> les retranche aux précédentes. Voir <a href="#begin">Percer et combiner des formes</a>.</td></tr>
             <tr><td><code>open()</code></td><td>—</td><td data-t="r42">Supprime le capuchon final de la face (laisse une ouverture).</td></tr>
           </tbody>
         </table>
@@ -318,6 +320,26 @@ edges(down) {
   engrave(motif: heart, color: spread(#e7a99f, #a3b1d8, #b9cf9f))   # <span data-t="r102">la version claire de la face</span>
 }</pre>
         <p class="muted" data-t="r103">Tous les tirages dépendent de <code>POLYHEDRA::seed</code> : une même graine redonne le même résultat.</p>
+      </section>
+
+      <section id="begin">
+        <h2 data-t="r131">Percer et combiner des formes</h2>
+        <p data-t="r132">
+          Les opérations d'une face s'enchaînent. <code>begin()</code> repart de la face de base, pour y poser une autre forme. <code>begin(subtract)</code> aussi, mais pour retrancher les formes qui suivent à celles qui précèdent.
+        </p>
+        <p data-t="r133">Un trou droit dans une extrusion vrillée, dont il ne reste que les coins :</p>
+        <pre>face(*) {
+  extrude(height: 0.12, scale: 1.1, baseScale: 1.2, twist: 30, steps: 6)
+  begin(subtract)
+  extrude(outset: -0.1, height: 0.4, scale: 0.95, baseScale: 0.95)
+}</pre>
+        <ul>
+          <li data-t="r134">Seules les formes de la même face sont entamées, pas celles des voisines. Si elles sont soudées au corps du polyèdre, c'est lui qui est percé.</li>
+          <li data-t="r135">Pour traverser, la forme retranchée doit dépasser des deux côtés : c'est le rôle de <code>outset</code> et <code>height</code>.</li>
+          <li data-t="r136">Les parois du trou prennent la couleur et la matière de la forme retranchée.</li>
+          <li data-t="r137">Après un <code>begin</code>, chaque opération donne un solide à part, et <code>open()</code> est sans effet.</li>
+          <li data-t="r138">Masquer un <code>begin</code> désactive toutes les opérations jusqu'au suivant.</li>
+        </ul>
       </section>
 
       <section id="couleurs">

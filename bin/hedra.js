@@ -21,7 +21,7 @@ import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { parseDSL } from '../src/dsl.js';
 import { serializeProgramToDSL } from '../src/visualSchema.js';
 import { buildPolyhedronMesh, triangulateFaces } from '../src/polyEngine.js';
-import { buildWatertightManifold } from '../src/manifoldBuilder.js';
+import { buildWatertightManifold, resolveCuts } from '../src/manifoldBuilder.js';
 import { computePose, buildPoseAccessory } from '../src/poseSolver.js';
 import { parseMcCooey } from '../src/mccooey.js';
 import { buildGLBExportScene } from '../src/exporters.js';
@@ -655,7 +655,7 @@ async function main() {
     }
     loadProgramMotifs(program, svgSearchDirs(fileArg, values.svg || null));
     const poly = loadPolyhedron(program.base, values.base || null);
-    const meshData = buildPolyhedronMesh(poly, program);
+    const meshData = await resolveCuts(buildPolyhedronMesh(poly, program));
 
     const diameterMM = values.size ? Number(values.size) : Number(program.stl?.size || 80);
     if (!Number.isFinite(diameterMM) || diameterMM <= 0) {

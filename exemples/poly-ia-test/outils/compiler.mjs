@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseDSL } from '../../../src/dsl.js';
 import { buildPolyhedronMesh, triangulateFaces } from '../../../src/polyEngine.js';
+import { resolveCuts } from '../../../src/manifoldBuilder.js';
 import { resolveMaterialProps } from '../../../src/materials.js';
 import { charger } from './geometrie.mjs';
 
@@ -16,7 +17,7 @@ for (const [famille, boules] of Object.entries(manifeste)) {
   if (familles.length && !familles.includes(famille)) continue;
   for (const { fichier } of boules) {
     const programme = parseDSL(fs.readFileSync(path.join(ici, fichier), 'utf8'));
-    const m = buildPolyhedronMesh(charger(programme.base), programme);
+    const m = await resolveCuts(buildPolyhedronMesh(charger(programme.base), programme));
     const groupes = new Map();
     const ajouter = (sommets, faces) => {
       for (const t of triangulateFaces(sommets, faces || [])) {

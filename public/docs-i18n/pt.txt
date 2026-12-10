@@ -61,6 +61,7 @@ m60 **{1}**: importa/exporta seus scripts de texto pelo painel `Código`.
 m61 Referência da linguagem Hedra
 m62 **Listras e degradês**: em uma extrusão, moldura, pirâmide ou barra, marque *Cor por passo* e escolha *Alternância*, *Degradê*, *Aleatório* ou *Sempre diferentes*. Quanto mais passos, mais fino.
 m63 **Flores nos vértices**: em todas as faces, ponha uma moldura torcida que transborde (*Escala* acima de 1) e marque *Cor por canto*. As faces se entrecruzam em torno de cada vértice, que lhes dá sua cor.
+m64 **Furar uma face**: em uma regra de faces, adicione *Voltar à face*, em *Subtrair (−)*, e depois uma forma, por exemplo uma extrusão. Ela é retirada das formas colocadas antes. Na janela de ajuste ({1}), aparece em rosa transparente.
 r1 Referência da linguagem Hedra ({1})
 r2 1. Estrutura geral
 r3 **Hedra** é uma linguagem declarativa sem dimensões (o poliedro de base é normalizado em uma esfera de raio {1}). Os comentários começam com {2} (exceto antes de uma cor hexadecimal como {3}) ou com {4}.
@@ -190,3 +191,12 @@ r126 Uma cor aleatória por passo ou por vértice.
 r127 Igual, mas nunca a mesma duas vezes seguidas nem, se a lista tiver bastantes, em dois vértices vizinhos.
 r128 {1} e {2} também aceitam uma paleta, ou {3} e {4} no lugar das cores. Nas laterais, {5} prevalece sobre {6}, e {7} sobre {8}.
 r129 Flores: uma cor por vértice, listrada com sua versão clara.
+r130 As operações seguintes recomeçam da face de base. {1} as subtrai das anteriores. Ver [Furar e combinar formas](#begin).
+r131 Furar e combinar formas
+r132 As operações de uma face se encadeiam. {1} recomeça da face de base, para pôr outra forma. {2} também, mas para subtrair as formas seguintes das anteriores.
+r133 Um furo reto em uma extrusão torcida, da qual só restam os cantos:
+r134 Só são escavadas as formas da mesma face, não as das vizinhas. Se estiverem unidas ao corpo do poliedro, é ele que é furado.
+r135 Para atravessar, a forma subtraída deve ultrapassar os dois lados: é para isso que servem {1} e {2}.
+r136 As paredes do furo assumem a cor e o material da forma subtraída.
+r137 Depois de um {1}, cada operação dá um sólido à parte, e {2} não tem efeito.
+r138 Ocultar um {1} desativa todas as operações até o próximo.

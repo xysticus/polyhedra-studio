@@ -1651,6 +1651,7 @@ input[type="search"]:focus, select:focus {
   display: none;
 }
 
+.ve-flow-pill.is-base,
 .ve-flow-pill.is-cap {
   background: rgba(56, 189, 248, 0.16);
   color: #7dd3fc;
@@ -1675,6 +1676,7 @@ input[type="search"]:focus, select:focus {
   border: 1px solid rgba(100, 116, 139, 0.35);
 }
 
+[data-theme="light"] .ve-flow-pill.is-base,
 [data-theme="light"] .ve-flow-pill.is-cap {
   background: rgba(2, 132, 199, 0.1);
   color: #0369a1;

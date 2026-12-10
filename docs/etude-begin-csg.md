@@ -1,8 +1,12 @@
 # Étude : Règle `begin(...)` — Réinitialisation de branche et opérations CSG par face
 
-> **Révision (décembre 2026).** Un essai sur les fleurs ([étude poly-ia-test](etude-poly-ia-test.md#les-trous-droits--comment-faire)) corrige
-> deux points : `begin(subtract)` ne doit retrancher qu'aux formes de **la même face** (et non à tout le modèle, § 4.1), et l'aperçu doit
-> montrer **le vrai trou** (et non un volume fantôme, § 4.2).
+> **Fait (décembre 2026).** `begin()` et `begin(subtract)` existent dans Hedra : voir la [référence](../public/hedra-reference.html#begin).
+> Cette étude est gardée pour mémoire. Le résultat s'en écarte sur trois points :
+>
+> - **Portée (§ 4.1)** : on ne retranche qu'aux formes de la même face, ou au corps du polyèdre si elles y sont soudées.
+> - **Aperçu (§ 4.2)** : l'écran montre le vrai trou, calculé par Manifold. Le volume fantôme ne sert que dans la fenêtre de réglage.
+> - **Exemple (§ 2)** : `extrude(-0.30)` y creuse sous la face de base, donc sans percer ce qui est au-dessus. Pour traverser,
+>   `extrude(outset: -0.1, height: 0.5)`.
 
 ## 1. Objectif
 

@@ -1,5 +1,5 @@
-# Fleurs : chaque face porte un anneau vrillé qui déborde sur ses voisines.
-# Autour d'un sommet, les vrilles qui s'entrecroisent font les pétales d'une fleur, d'une seule couleur.
+# Fleurs : chaque face porte une extrusion vrillée qui déborde sur ses voisines, percée d'un trou droit.
+# Il n'en reste que les coins : autour d'un sommet, ils font les pétales d'une fleur, d'une seule couleur.
 POLYHEDRA::base = Rhombicosidodecahedron
 PALETTE::vives = #A9A0E0, #A8D0E8, #BFE3D0, #D3B8E0
 PALETTE::claires = #c7c1eb, #c6e0f0, #d5ede0, #e2d1eb
@@ -7,17 +7,23 @@ MATERIAL::petale = metalness: 0, roughness: 0.45, clearcoat: 1
 
 face(3) {
   material(petale)
-  frame(thickness: 0.0806, scale: 1.2078, baseScale: 1.3811, holeSides: 32, holeScale: 0.4471, round: 2, roundSize: 0.2, roll: 11.25, twist: 33.75, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
+  extrude(height: 0.0806, scale: 1.2078, baseScale: 1.3811, roll: 11.25, twist: 33.75, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
+  begin(subtract)
+  extrude(outset: -0.0806, height: 0.2418, scale: 0.948, baseScale: 0.948, cornerColor: spread(vives))
 }
 
 face(4) {
   material(petale)
-  frame(thickness: 0.0806, scale: 1.12, baseScale: 1.22, holeSides: 32, holeScale: 0.6755, round: 2, roundSize: 0.2, roll: 8.75, twist: 26.25, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
+  extrude(height: 0.0806, scale: 1.12, baseScale: 1.22, roll: 8.75, twist: 26.25, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
+  begin(subtract)
+  extrude(outset: -0.0806, height: 0.2418, scale: 0.97, baseScale: 0.97, cornerColor: spread(vives))
 }
 
 face(5) {
   material(petale)
-  frame(thickness: 0.0806, scale: 1.0872, baseScale: 1.1598, holeSides: 32, holeScale: 0.7718, round: 2, roundSize: 0.2, roll: 7.5, twist: 22.5, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
+  extrude(height: 0.0806, scale: 1.0872, baseScale: 1.1598, roll: 7.5, twist: 22.5, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
+  begin(subtract)
+  extrude(outset: -0.0806, height: 0.2418, scale: 0.9782, baseScale: 0.9782, cornerColor: spread(vives))
 }
 
 # le cœur de chaque fleur

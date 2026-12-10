@@ -61,6 +61,7 @@ m60 **{1}**: importa/esporta i tuoi script di testo dal pannello `Codice`.
 m61 Riferimento del linguaggio Hedra
 m62 **Righe e sfumature**: in un’estrusione, una cornice, una piramide o una barra, spunta *Colore per passo* e scegli *Alternanza*, *Sfumatura*, *Casuale* o *Sempre diversi*. Più passi ci sono, più è fine.
 m63 **Fiori sui vertici**: su tutte le facce, metti una cornice ritorta che sporge (*Scala* oltre 1) e spunta *Colore per angolo*. Le facce si intrecciano attorno a ogni vertice, che dà loro il suo colore.
+m64 **Forare una faccia**: in una regola di facce, aggiungi *Ripartire dalla faccia*, su *Sottrarre (−)*, poi una forma, per esempio un’estrusione. Viene tolta dalle forme messe prima. Nella finestra di regolazione ({1}) appare in rosa trasparente.
 r1 Riferimento del linguaggio Hedra ({1})
 r2 1. Struttura generale
 r3 **Hedra** è un linguaggio dichiarativo senza dimensioni (il poliedro di base è normalizzato su una sfera di raggio {1}). I commenti iniziano con {2} (tranne davanti a un colore esadecimale come {3}) o con {4}.
@@ -190,3 +191,12 @@ r126 Un colore a caso per passo o per vertice.
 r127 Lo stesso, ma mai uguale due volte di seguito né, se l’elenco ne ha abbastanza, su due vertici vicini.
 r128 {1} e {2} accettano anche una tavolozza, o {3} e {4} al posto dei colori. Sui fianchi, {5} prevale su {6}, e {7} su {8}.
 r129 Fiori: un colore per vertice, a righe con la sua versione chiara.
+r130 Le operazioni successive ripartono dalla faccia di base. {1} le sottrae alle precedenti. Vedi [Forare e combinare forme](#begin).
+r131 Forare e combinare forme
+r132 Le operazioni di una faccia si concatenano. {1} riparte dalla faccia di base, per posarvi un’altra forma. Anche {2}, ma per sottrarre le forme che seguono a quelle che precedono.
+r133 Un foro dritto in un’estrusione ritorta, di cui restano solo gli angoli:
+r134 Vengono scavate solo le forme della stessa faccia, non quelle vicine. Se sono unite al corpo del poliedro, è il corpo a essere forato.
+r135 Per attraversare, la forma sottratta deve sporgere da entrambi i lati: a questo servono {1} e {2}.
+r136 Le pareti del foro prendono il colore e il materiale della forma sottratta.
+r137 Dopo un {1}, ogni operazione dà un solido a sé, e {2} non ha effetto.
+r138 Nascondere un {1} disattiva tutte le operazioni fino al successivo.

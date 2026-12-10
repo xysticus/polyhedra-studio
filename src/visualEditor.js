@@ -51,15 +51,31 @@ export function computeFaceOpFlow(ops = []) {
   const isNotOne = (v) => (isRandomExpr(v) ? true : Math.abs((Number(v) ?? 1) - 1) > 1e-4);
 
   let closed = false;
+  let branch = null;
 
   return ops.map((op) => {
-    if (!op || op.hidden) {
+    if (op?.type === 'begin') {
+      branch = op;
+      closed = false;
+      return { flow: op.hidden ? 'hidden' : 'base', subKind: op.mode, closedAfter: closed, reasons: [] };
+    }
+    if (!op || op.hidden || branch?.hidden) {
       return { flow: 'hidden', closedAfter: closed, reasons: [] };
     }
 
     const t = op.type;
     if (t === 'color' || t === 'material') {
       return { flow: 'state', closedAfter: closed, reasons: [] };
+    }
+
+    if (branch && t === 'open') return { flow: 'ignored', closedAfter: closed, reasons: [] };
+    if (branch && t !== 'inset') {
+      return {
+        flow: 'solid',
+        subKind: branch.mode === 'subtract' ? 'subtract' : t === 'engrave' && op.mode === 'carve' ? 'carve' : null,
+        closedAfter: closed,
+        reasons: [],
+      };
     }
 
     if (t === 'frame' || t === 'corners') {
@@ -299,9 +315,14 @@ export class VisualEditor {
         pill.textContent = tr('↳ Cap');
         pill.title = tr('Met à jour la face active vers ce nouveau capuchon (l’opération suivante repart d’ici).');
       } else if (info.flow === 'solid') {
-        pill.textContent = info.subKind === 'carve' ? tr('◆ Gravé') : tr('◆ Solide');
+        pill.textContent = info.subKind === 'subtract' ? tr('◇ Retranché') : info.subKind === 'carve' ? tr('◆ Gravé') : tr('◆ Solide');
         const reasonTxt = info.reasons?.length ? ` (${info.reasons.join(', ')})` : '';
-        pill.title = tr(`Solide fermé indépendant${reasonTxt} — ne déplace pas la face active.`);
+        pill.title = info.subKind === 'subtract'
+          ? tr('Retranché aux formes précédentes de la même face.')
+          : tr(`Solide fermé indépendant${reasonTxt} — ne déplace pas la face active.`);
+      } else if (info.flow === 'base') {
+        pill.textContent = info.subKind === 'subtract' ? tr('↺ Base (−)') : tr('↺ Base (+)');
+        pill.title = tr('Les opérations suivantes repartent de la face de base.');
       } else if (info.flow === 'end') {
         pill.textContent = tr('⏹ Fin');
         pill.title = tr('Termine et ferme/ouvre la face active (aucune opération de surface ne peut suivre).');
@@ -1728,7 +1749,7 @@ export class VisualEditor {
 
     const nameSpan = document.createElement('span');
     nameSpan.textContent = tFieldLabel(field.key, field.label);
-    const tip = tFieldTip(field.key);
+    const tip = tFieldTip(field.tip || field.key);
     if (tip) nameSpan.title = tip;
     labelWrap.appendChild(nameSpan);
     row.appendChild(labelWrap);

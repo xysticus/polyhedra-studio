@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildRepresentativeSample, triangulateFaces } from './polyEngine.js';
+import { getManifoldModule, resolveCutsNow } from './manifoldBuilder.js';
 import { faceRuleKey } from './orientation.js';
 import { EDGE_OP_SCHEMAS, FACE_OP_SCHEMAS, VERTEX_OP_SCHEMAS } from './visualSchema.js';
 import { tr, t, tFieldLabel, tFieldTip } from './i18n.js';
@@ -621,7 +622,10 @@ export class DesignSubView {
     }
 
     // 2. Render isolated sample geometry
-    const { meshData, program } = sample;
+    const { program } = sample;
+    const cut = resolveCutsNow(sample.meshData);
+    if (!cut) getManifoldModule().then(() => this._rebuildScene());
+    const meshData = cut || sample.meshData;
     const addSolids = (verts, faces, smoothHint = false) => {
       if (!faces?.length) return;
       const tris = triangulateFaces(verts, faces);
@@ -660,6 +664,16 @@ export class DesignSubView {
     for (const s of meshData.solids || []) addSolids(s.vertices, s.faces, Boolean(s.smoothHint));
     for (const s of meshData.edgeSolids || []) addSolids(s.vertices, s.faces, Boolean(s.smoothHint));
     for (const s of meshData.vertexSolids || []) addSolids(s.vertices, s.faces, Boolean(s.smoothHint));
+
+    // The shapes removed by begin(subtract), as ghosts
+    const cutters = new Set([...(sample.meshData.bodyCuts || []), ...sample.meshData.solids.flatMap((s) => s.cuts || [])]);
+    for (const c of cutters) {
+      const pos = triangulateFaces(c.vertices, c.faces).flatMap((t) => [...c.vertices[t.a], ...c.vertices[t.b], ...c.vertices[t.c]]);
+      const geom = new THREE.BufferGeometry();
+      geom.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      const mat = new THREE.MeshBasicMaterial({ color: '#f43f5e', transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide });
+      this.sampleGroup.add(new THREE.Mesh(geom, mat));
+    }
 
     // 3. Build interactive 3D gizmos for activeOp
     const specs = buildGizmoSpecs(sample.kind, activeOp, sample);
@@ -764,7 +778,7 @@ export class DesignSubView {
     }
 
     const gizmoKeys = new Set(specs.map((s) => s.key));
-    const fallbackFields = schema.fields.filter((f) => !gizmoKeys.has(f.key));
+    const fallbackFields = schema.fields.filter((f) => !gizmoKeys.has(f.key) && f.type !== 'multicolor');
     if (fallbackFields.length === 0) {
       this.fallbackEl.classList.add('hidden');
       this.fallbackEl.innerHTML = '';
@@ -789,7 +803,7 @@ export class DesignSubView {
       const nameEl = document.createElement('span');
       nameEl.className = 'subview-fb-label';
       nameEl.textContent = tFieldLabel(field.key, field.label || field.key);
-      const fbTip = tFieldTip(field.key);
+      const fbTip = tFieldTip(field.tip || field.key);
       if (fbTip) nameEl.title = fbTip;
       row.appendChild(nameEl);
 

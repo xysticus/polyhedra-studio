@@ -1,5 +1,5 @@
-# Fleurs : chaque face porte un anneau vrillé qui déborde sur ses voisines.
-# Autour d'un sommet, les vrilles qui s'entrecroisent font les pétales d'une fleur, d'une seule couleur.
+# Fleurs : chaque face porte une extrusion vrillée qui déborde sur ses voisines, percée d'un trou droit.
+# Il n'en reste que les coins : autour d'un sommet, ils font les pétales d'une fleur, d'une seule couleur.
 POLYHEDRA::base = LsnubDodecahedron
 PALETTE::vives = #6A4FC8, #B8805A, #E0D050, #B58AD0, #E8E2EA
 PALETTE::claires = #9e8ddb, #d1ac94, #ebe08d, #cfb3e0, #f0ecf1
@@ -7,12 +7,16 @@ MATERIAL::petale = metalness: 0, roughness: 0.45, clearcoat: 1
 
 face(3) {
   material(petale)
-  frame(thickness: 0.0835, scale: 1.1212, baseScale: 1.2944, holeSides: 32, holeScale: 0.4777, round: 2, roundSize: 0.2, roll: 11.25, twist: 33.75, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
+  extrude(height: 0.0835, scale: 1.1212, baseScale: 1.2944, roll: 11.25, twist: 33.75, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
+  begin(subtract)
+  extrude(outset: -0.0835, height: 0.2505, scale: 0.948, baseScale: 0.948, cornerColor: spread(vives))
 }
 
 face(5) {
   material(petale)
-  frame(thickness: 0.0835, scale: 1.0509, baseScale: 1.1235, holeSides: 32, holeScale: 0.7705, round: 2, roundSize: 0.2, roll: 7.5, twist: 22.5, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
+  extrude(height: 0.0835, scale: 1.0509, baseScale: 1.1235, roll: 7.5, twist: 22.5, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
+  begin(subtract)
+  extrude(outset: -0.0835, height: 0.2505, scale: 0.9782, baseScale: 0.9782, cornerColor: spread(vives))
 }
 
 # le cœur de chaque fleur

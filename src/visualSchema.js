@@ -346,6 +346,24 @@ export const FACE_OP_SCHEMAS = {
       { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#fde047' },
     ],
   },
+  begin: {
+    label: 'Repartir de la face (begin)',
+    badge: '↺',
+    defaults: () => ({ type: 'begin', mode: 'subtract' }),
+    fields: [
+      {
+        key: 'mode',
+        label: 'Mode',
+        type: 'select',
+        options: [
+          { value: 'subtract', label: 'Retrancher (−)' },
+          { value: 'union', label: 'Ajouter (+)' },
+        ],
+        default: 'subtract',
+        tip: 'beginMode',
+      },
+    ],
+  },
   open: {
     label: 'Ouvrir / Supprimer (open)',
     badge: '✂️',
@@ -711,6 +729,9 @@ function serializeFaceOp(op) {
     return serializeMaterialOp(op);
   }
   if (op.type === 'open') return op.hidden ? `open(hidden: 1)` : `open()`;
+  if (op.type === 'begin') {
+    return `begin(${[op.mode === 'subtract' ? 'subtract' : '', op.hidden ? 'hidden: 1' : ''].filter(Boolean).join(', ')})`;
+  }
   if (op.type === 'inset') {
     const args = [['ratio', op.ratio]];
     if (op.outset) args.push(['outset', op.outset]);

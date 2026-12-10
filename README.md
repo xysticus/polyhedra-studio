@@ -25,6 +25,7 @@ A JavaScript web studio (`Three.js` + `manifold-3d` WASM) for designing and scul
   - **Vertices** (`vertices`, `vertices(d)`, `vertices(a, b, c…)`): `sphere`, `frame`, `extrude`, `pyramid`.
   - **Up, down and sides** (`face(up)`, `edges(down)`, `vertices(side)`…): rules limited to elements facing a given way, for snow or icicles for instance. `POLYHEDRA::stand` stands the polyhedron on a face, an edge or a vertex.
   - **Seeded randomness**: `rand`, `pick`, and `spread`, which distributes colors so that two neighbors always differ if the list is long enough.
+  - **Cutting and combining shapes**: `begin(subtract)` starts again from the face and removes the next shapes from the previous ones, on screen as well as in exports.
   - **Several colors on one operation**: stripes, gradients or random layers along the steps (`stepColor`), or one color per vertex, shared by all faces around it (`cornerColor`).
   - **Global and export directives** (CFDG3 syntax `NAMESPACE::key = value`): `POLYHEDRA::base`, `POLYHEDRA::dual`, `VIEW::hide_body/hide_edges/hide_vertices`, `STL::size = 80` (target diameter in mm) and `BLENDER::smooth = true` (smooth normals).
   - **Inactive rules**: automatically folded and dimmed when the base polyhedron changes, then reactivated as soon as they apply again. In the Code drawer, they wait in an “In reserve” panel. Presets cover all faces and can optionally be applied while keeping the current polyhedron.

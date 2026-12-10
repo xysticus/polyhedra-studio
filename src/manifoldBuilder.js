@@ -6,19 +6,33 @@
 
 import Module from 'manifold-3d';
 import { triangulateFaces } from './polyEngine.js';
+import { applyCuts, hasCuts } from './cuts.js';
 import { buildPoseAccessory, getPoseMatrix4 } from './poseSolver.js';
 
 let wasmPromise = null;
+let wasmLoaded = null;
 
 export async function getManifoldModule() {
   if (!wasmPromise) {
     wasmPromise = (async () => {
       const wasm = await Module();
       wasm.setup();
+      wasmLoaded = wasm;
       return wasm;
     })();
   }
   return wasmPromise;
+}
+
+/** Make the cuts of begin(subtract), if any (see cuts.js). */
+export async function resolveCuts(meshData) {
+  return hasCuts(meshData) ? applyCuts(meshData, await getManifoldModule()) : meshData;
+}
+
+/** The same at once, or null while Manifold is still loading. */
+export function resolveCutsNow(meshData) {
+  if (!hasCuts(meshData)) return meshData;
+  return wasmLoaded ? applyCuts(meshData, wasmLoaded) : null;
 }
 
 /**
@@ -32,6 +46,7 @@ export async function buildWatertightManifold(
 ) {
   const wasm = await getManifoldModule();
   const { Manifold, Mesh } = wasm;
+  meshData = applyCuts(meshData, wasm);
   const parts = [];
   const subtractParts = [];
 

@@ -1,9 +1,9 @@
 # Étude : refaire les modèles de poly-ia-test en Hedra
 
 **Conclusion.** 6 des 8 familles sont refaites presque à l'identique, 1 est très proche (fleurs) et 1 n'est qu'une évocation
-(briques). Douze manques ont été relevés en chemin. Six (1, 3, 4, 8, 11 et 12) ont depuis été ajoutés à Hedra et les modèles refaits
-avec : **les 72 sont maintenant imprimables** (45 avant), en 1 089 lignes au lieu de 1 198. Prochaine étape conseillée :
-[les trous droits](#les-trous-droits--comment-faire), par `begin(subtract)`.
+(briques). Quinze manques ont été relevés en chemin. Sept (1, 3, 4, 8, 11, 12 et 13) ont depuis été ajoutés à Hedra et les modèles refaits
+avec : **les 72 sont maintenant imprimables** (45 avant), en 1 127 lignes au lieu de 1 198. Prochaine étape conseillée : les cotes
+relatives (5).
 
 Les 72 modèles (9 par famille) sont dans [exemples/poly-ia-test](../exemples/poly-ia-test/).
 
@@ -17,13 +17,14 @@ Les 72 modèles (9 par famille) sont dans [exemples/poly-ia-test](../exemples/po
 | **8. SVG hors du navigateur** | la ligne de commande et le MCP lisent `svg/` à côté du script, et refusent un motif inconnu |
 | **11. `stepColor`** : une couleur par étape | stries et dégradés en une opération : un `frame` par type de face au lieu de six |
 | **12. `cornerColor`** : une couleur par sommet | une couleur par fleur, sur toutes les faces qui l'entourent |
+| **13. `begin(subtract)`** : retrancher une forme aux précédentes | le trou droit des fleurs, qui en détache les pétales |
 | **Motifs standard** : 26, dans une galerie du concepteur | plus aucun fichier SVG, au lieu de 147 (les fleurs s'en passent depuis qu'elles sont vrillées) |
 
 | Famille | Lignes Hedra | SVG | Imprimables | À l'œil |
 |---|---|---|---|---|
 | Vannerie | 198 → 126 | 26 → 0 | 0 → 9 | identique, sans voile dans le studio |
 | Briques | 174 → 90 | 56 → 0 | 0 → 9 | équivalent, toujours loin de l'original |
-| Fleurs | 182 → 139 | 57 → 0 | 0 → 9 | vraies vrilles entrecroisées, une couleur par fleur, striée ; plus de SVG ni de dual |
+| Fleurs | 182 → 177 | 57 → 0 | 0 → 9 | vraies vrilles entrecroisées, une couleur par fleur, striée, pétales détachés ; plus de SVG ni de dual |
 | Hiver | 223 → 317 | 8 → 0 | 9 → 9 | neige et stalactites comme l'original, flocons mieux variés |
 | Les quatre autres | 421 → 417 | 0 | 36 → 36 | inchangé, teintes mieux réparties |
 
@@ -43,7 +44,7 @@ caméra viennent de poly-ia-test ; formes, couleurs et matières des boules vien
 | Meccano | [voir](../exemples/poly-ia-test/rendus/meccano.jpg) | formes identiques | la peinture écaillée | 9/9 |
 | Vannerie | [voir](../exemples/poly-ia-test/rendus/vannerie.jpg) | presque identique | rien de visible | 9/9 |
 | Hiver | [voir](../exemples/poly-ia-test/rendus/hiver.jpg) | presque identique | la taille des flocons et leur transparence | 9/9 |
-| Fleurs | [voir](../exemples/poly-ia-test/rendus/fleurs.jpg) | très proche | le trou droit, qui détache les pétales ; les crans en relief | 9/9 |
+| Fleurs | [voir](../exemples/poly-ia-test/rendus/fleurs.jpg) | très proche | les crans en relief | 9/9 |
 | Briques | [voir](../exemples/poly-ia-test/rendus/briques.jpg) | faible | l'empilement horizontal en gradins et les tenons | 9/9 |
 
 « Imprimable » est le verdict du studio : étanche et d'un seul bloc.
@@ -51,19 +52,17 @@ caméra viennent de poly-ia-test ; formes, couleurs et matières des boules vien
 ## Les fleurs, refaites comme l'original
 
 La première version partait du dual et gravait des motifs SVG. C'était une erreur : l'original ne travaille que sur les faces, et Hedra sait
-le faire. Chaque face porte un anneau vrillé (`frame`) qui déborde sur ses voisines. Autour d'un sommet, les vrilles s'entrecroisent et leurs
-flancs font les pétales : **la fleur naît au sommet sans qu'on y ait touché**.
+le faire. Chaque face porte une extrusion vrillée qui déborde sur ses voisines, percée d'un trou droit. Il n'en reste que les coins, qui
+s'entrecroisent autour des sommets et font les pétales : **la fleur naît au sommet sans qu'on y ait touché**.
 
 | Réglage | Rôle |
 |---|---|
 | `scale` (1,07 à 1,29) | le débordement, donc la largeur des pétales |
 | `twist` | la vrille : 26 à 34° en général, plus un premier quart déjà fait par `roll` |
-| `holeSides: 32` | un trou rond, qui ne tourne pas avec la vrille : les ouvertures restent nettes |
-| `round: 2` | des pétales arrondis |
+| `begin(subtract)` | le trou droit, à peine plus petit que la face : il détache les pétales |
 | `cornerColor: cycle(spread(vives), spread(claires))` | une couleur par fleur, striée de sa version claire à chaque étape (`steps: 6`) |
 
-Une seule opération par type de face suffit donc. Restent deux différences : l'original creuse un **trou droit**, plus large, qui ne laisse
-que les pétales (voir [plus bas](#les-trous-droits--comment-faire)) ; et ses six crans sont en relief, là où les nôtres ne sont que peints.
+Reste une différence : les six crans de l'original sont en relief, les nôtres ne sont que peints.
 
 ## Les contournements qui restent
 
@@ -85,55 +84,30 @@ Les syntaxes sont des propositions. L'effort est une estimation, pas un chiffrag
 | 7 | Textures de surface | `MATERIAL::x = …, grain: 0.3, stripes: 8, chips: 0.2` | polystyrène, peinture écaillée | moyen |
 | 9 | Motif posé sur un sommet | `vertices(*) { engrave(…) }` dans le plan du sommet | rien ici : les fleurs s'en passent | moyen |
 | 10 | Découpage du volume | `voxelize(cell: 0.1, stud: true)` | briques | élevé |
-| **13** | **Trous droits, et découpes en général** | `begin(subtract)` : repartir de la face de base et retrancher aux formes précédentes (voir ci-dessous) | pétales détachés des fleurs, ouvertures de toute forme | moyen |
 | 14 | Crans en relief | `repeat` (manque 6), ou `stepped: 1` : des étapes en marches d'escalier au lieu d'une rampe | stries des fleurs, gradins | faible |
-| 15 | Découpe d'un élément par un autre | `vertices { begin(subtract, from: all) … }` | un puits autour du cœur des fleurs, des perçages aux sommets | faible, une fois le 13 fait |
+| 15 | Découpe d'un élément par un autre | `vertices { begin(subtract, from: all) … }` | un puits autour du cœur des fleurs, des perçages aux sommets | faible |
 
-Ordre conseillé : le 13, qui achève les fleurs et sert bien au-delà, puis le 5, qui rendrait les modèles indépendants de leur polyèdre. Le 10
-ne sert qu'à une famille.
+Le prochain à faire est le 5 : il rendrait tous les modèles indépendants de leur polyèdre. Le 10 ne sert qu'à une famille.
 
-### Les trous droits : comment faire
+### Le manque 13 : les trous droits
 
 **Le besoin.** Le trou d'un `frame` tourne avec sa vrille, et doit rester dans l'anneau. Celui de l'original est droit et presque aussi large
-que la face : il coupe le bord de l'anneau vrillé et n'en laisse que les coins, qui sont les pétales.
+que la face : il coupe le bord de la vrille et n'en laisse que les coins, qui sont les pétales.
 
-| | Trou droit propre à `frame` | `begin(subtract)`, pour toutes les formes |
-|---|---|---|
-| Syntaxe | `frame(…, holeStraight: 1)` | voir l'exemple ci-dessous |
-| Principe | l'anneau intérieur ne tourne plus : quelques lignes | les formes suivantes repartent de la face de base et sont retranchées aux précédentes |
-| Trou contenu dans l'anneau | oui (un trou rond le fait déjà : `holeSides: 32`) | oui |
-| **Trou qui coupe le bord (les fleurs)** | **non** : il faudrait un vrai calcul de découpe | **oui** |
-| Autres usages | aucun | percer une pyramide, entailler une extrusion, trou conique, trou en étoile… |
-| Effort | faible | moyen |
-
-**Conseil : `begin(subtract)`.** Le petit chantier ne ferait pas les pétales : dès que le trou coupe le bord, il faut la découpe générale.
+**Le choix.** Un trou droit propre à `frame` n'aurait pas suffi : dès que le trou coupe le bord, il faut une vraie découpe. D'où
+`begin(subtract)`, qui sert pour toutes les formes : les opérations qui le suivent repartent de la face de base et sont retranchées à celles
+qui le précèdent, sur la même face seulement (sinon, les trous des voisines enlèveraient 28 à 70 % de la matière des pétales).
 
 ```hedra
 face(4) {
-  extrude(height: 0.134, scale: 1.07, baseScale: 1.17, twist: 26, steps: 6, cornerColor: …)   # le pétale, plein
-  begin(subtract)                                                                            # on repart de la face de base
-  extrude(outset: -0.4, height: 1, scale: 0.92, baseScale: 0.92)                             # le trou, droit
+  extrude(height: 0.134, scale: 1.07, baseScale: 1.17, roll: 8.75, twist: 26.25, steps: 6, cornerColor: …)   # le pétale, plein
+  begin(subtract)
+  extrude(outset: -0.134, height: 0.4, scale: 0.97, baseScale: 0.97)                                        # le trou, droit
 }
 ```
 
-**Essai.** Les neuf boules ont été découpées ainsi, hors du studio, avec Manifold (déjà utilisé pour l'export STL) :
-[le résultat](../exemples/poly-ia-test/rendus/fleurs_trou_droit.jpg) est bien plus proche de l'original.
-
-- **C'est rapide** : 11 à 81 ms par boule, pour 14 à 92 faces. On peut donc découper aussi à l'écran.
-- **Les couleurs sont conservées**, stries comprises. Les parois du trou prennent la couleur de la forme retranchée.
-
-L'essai corrige sur deux points l'[étude de `begin`](etude-begin-csg.md) :
-
-1. **Ne retrancher qu'aux formes de la même face.** Cette étude retranche à tout le modèle. Le trou d'une face rognerait alors les pétales de
-   ses voisines : sur les fleurs, il enlèverait 28 à 70 % de la matière qui doit rester.
-2. **Montrer le vrai trou à l'écran**, pas un volume fantôme, qui cacherait justement ce qu'on cherche à voir.
-
-**Étapes proposées** :
-
-1. `begin()` seul (union) : repartir de la face de base. Il ne manque qu'après `inset`, `hollow` ou une extrusion simple : les solides à part
-   (`frame`, `extrude` arrondi ou décalé…) s'empilent déjà sur la face de départ.
-2. `begin(subtract)` sur les solides à part, résolu en un seul endroit, avant l'écran, l'impression, les exports et la ligne de commande.
-3. Étendre aux faces soudées au corps, puis aux arêtes et aux sommets (manque 15).
+Le vrai trou se voit à l'écran : Manifold le calcule avant l'affichage. Dans le navigateur, reconstruire un modèle prend 70 à 85 ms pour
+38 faces découpées, 180 ms pour 92.
 
 ## Défauts rencontrés en chemin
 

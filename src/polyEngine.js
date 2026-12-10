@@ -408,6 +408,7 @@ export function buildPolyhedronMesh(basePoly, program) {
   const vertices = workingPoly.vertices.map((v) => [...v]);
   const outFaces = [];
   const solids = [];
+  const bodyCuts = []; // solids to remove from the closed body (see cuts.js)
   let isOpen = false;
 
   const defaultColor = '#5b8def';
@@ -445,7 +446,13 @@ export function buildPolyhedronMesh(basePoly, program) {
     return false;
   };
 
-  let shellWillBeOpen = false;
+  // Operations that build the shell of the polyhedron: those that follow a begin(...) only add or remove solids
+  const mainBranch = (ops) => {
+    const i = ops.findIndex((op) => op.type === 'begin');
+    return i < 0 ? ops : ops.slice(0, i);
+  };
+
+  let shellWillBeOpen = Boolean(program.isolated);
   const faceRulesOf = workingPoly.faces.map((f) => selectMatchingFaceRules(f.length, computePolygonNormal(workingPoly.vertices, f), program.faceRules));
   const distinctRuleSets = new Map(faceRulesOf.map((rules) => [rules.map((r) => program.faceRules.indexOf(r)).join(), rules]));
   for (const matched of distinctRuleSets.values()) {
@@ -456,28 +463,25 @@ export function buildPolyhedronMesh(basePoly, program) {
     }
     let typeDetached = false;
     let typeSurface = false;
-    for (const r of activeRules) {
-      for (const rawOp of r.ops) {
-        if (rawOp.hidden) continue;
-        if (rawOp.type === 'open' || rawOp.type === 'delete' || rawOp.type === 'hide') {
-          shellWillBeOpen = true;
-          break;
-        }
-        if (opIsInherentlyDetached(rawOp)) {
-          typeDetached = true;
-        } else if (
-          rawOp.type === 'inset' ||
-          rawOp.type === 'hollow' ||
-          rawOp.type === 'extrude' ||
-          rawOp.type === 'twist' ||
-          rawOp.type === 'pyramid' ||
-          rawOp.type === 'stellate' ||
-          (rawOp.type === 'engrave' && rawOp.mode === 'carve')
-        ) {
-          typeSurface = true;
-        }
+    for (const rawOp of mainBranch(activeRules.flatMap((r) => r.ops))) {
+      if (rawOp.hidden) continue;
+      if (rawOp.type === 'open' || rawOp.type === 'delete' || rawOp.type === 'hide') {
+        shellWillBeOpen = true;
+        break;
       }
-      if (shellWillBeOpen) break;
+      if (opIsInherentlyDetached(rawOp)) {
+        typeDetached = true;
+      } else if (
+        rawOp.type === 'inset' ||
+        rawOp.type === 'hollow' ||
+        rawOp.type === 'extrude' ||
+        rawOp.type === 'twist' ||
+        rawOp.type === 'pyramid' ||
+        rawOp.type === 'stellate' ||
+        (rawOp.type === 'engrave' && rawOp.mode === 'carve')
+      ) {
+        typeSurface = true;
+      }
     }
     if (shellWillBeOpen || (typeDetached && !typeSurface)) {
       shellWillBeOpen = true;
@@ -556,10 +560,36 @@ export function buildPolyhedronMesh(basePoly, program) {
     let currentMat = `face_${sides}`;
 
     const ops = activeRules.flatMap((r) => r.ops);
+    const mainOps = mainBranch(ops);
+
+    // begin(...): the next operations start again from the base face, and leave the shell alone
+    let branch = null; // { mode, hidden, start: index of its first solid }
+    let mainState = null; // state of the first branch, found again at the end
+    const faceCuts = [];
+    const endBranch = () => {
+      if (branch?.mode !== 'subtract') return;
+      const made = solids.splice(branch.start);
+      const cutters = made.filter((s) => s.booleanOp !== 'subtract');
+      solids.push(...made.filter((s) => s.booleanOp === 'subtract'));
+      for (const c of cutters) stretchCutter(c, computePolygonNormal(vertices, origFace));
+      if (!cutters.length) return;
+      for (let k = solidStartIdx; k < branch.start; k++) {
+        if (solids[k].booleanOp !== 'subtract') solids[k].cuts = [...(solids[k].cuts || []), ...cutters];
+      }
+      faceCuts.push(...cutters);
+    };
 
     for (let opIdx = 0; opIdx < ops.length; opIdx++) {
       const rawOp = ops[opIdx];
-      if (rawOp.hidden) continue;
+      if (rawOp.type === 'begin') {
+        endBranch();
+        mainState ||= { currentRing, closed, hasDetachedSolid, hasSurfaceOp, currentColor, currentMat, vertexCount: vertices.length };
+        branch = { mode: rawOp.mode, hidden: Boolean(rawOp.hidden), start: solids.length };
+        currentRing = [...origFace];
+        closed = false;
+        continue;
+      }
+      if (rawOp.hidden || branch?.hidden) continue;
       const op = resolveOpParams(rawOp, {
         seed: progSeed,
         palettes: progPalettes,
@@ -587,7 +617,7 @@ export function buildPolyhedronMesh(basePoly, program) {
         continue;
       }
       if (op.type === 'engrave') {
-        if (op.mode === 'carve' && !closed) {
+        if (op.mode === 'carve' && !closed && !branch) {
           const carvedDirectly = tryCarveMotifIntoFaceCap(
             vertices,
             outFaces,
@@ -693,6 +723,7 @@ export function buildPolyhedronMesh(basePoly, program) {
         const steps = Math.max(1, Math.min(64, Math.round(op.steps ?? (Math.abs(twist) > 0 ? 6 : stepPaint ? DEFAULT_STRIPES : 1))));
 
         const isDetached =
+          Boolean(branch) ||
           Math.abs(outset) > 1e-6 ||
           anchor !== 'out' ||
           Math.abs(baseScale - 1) > 1e-4 ||
@@ -700,7 +731,7 @@ export function buildPolyhedronMesh(basePoly, program) {
           Boolean(cornerPaint) ||
           round > 0 ||
           bevel > 1e-6 ||
-          (shellWillBeOpen && !hasSurfaceOp && !hasLaterSurfaceOp(ops, opIdx));
+          (shellWillBeOpen && !hasSurfaceOp && !hasLaterSurfaceOp(mainOps, opIdx));
 
         if (isDetached) {
           const solid = buildDetachedExtrude(vertices, currentRing, {
@@ -757,6 +788,7 @@ export function buildPolyhedronMesh(basePoly, program) {
         const bevelSteps = 4;
 
         const isDetached =
+          Boolean(branch) ||
           Math.abs(outset) > 1e-6 ||
           anchor !== 'out' ||
           Math.abs(baseScale - 1) > 1e-4 ||
@@ -765,7 +797,7 @@ export function buildPolyhedronMesh(basePoly, program) {
           Boolean(cornerPaint) ||
           round > 0 ||
           bevel > 1e-6 ||
-          (shellWillBeOpen && !hasSurfaceOp && !hasLaterSurfaceOp(ops, opIdx));
+          (shellWillBeOpen && !hasSurfaceOp && !hasLaterSurfaceOp(mainOps, opIdx));
 
         if (isDetached) {
           const solid = buildDetachedPyramid(vertices, currentRing, {
@@ -833,7 +865,7 @@ export function buildPolyhedronMesh(basePoly, program) {
       if (op.type === 'inset') {
         const ratio = clamp(op.ratio ?? 0.25, 0.01, 0.98);
         const scale = 1 - ratio;
-        currentRing = extrudeRing(vertices, outFaces, currentRing, {
+        currentRing = extrudeRing(vertices, branch ? [] : outFaces, currentRing, {
           height: op.outset ?? 0,
           scale,
           twist: op.roll ?? 0,
@@ -851,7 +883,7 @@ export function buildPolyhedronMesh(basePoly, program) {
         const bevel = Math.max(0, op.bevel ?? 0);
         const steps = Math.max(1, Math.min(32, Math.round(op.steps ?? (Math.abs(twist) > 0 ? 4 : 1))));
         // Step 1: inset rim (with optional outset & roll)
-        currentRing = extrudeRing(vertices, outFaces, currentRing, {
+        currentRing = extrudeRing(vertices, branch ? [] : outFaces, currentRing, {
           height: outset,
           scale: 1 - ratio,
           twist: roll,
@@ -860,6 +892,19 @@ export function buildPolyhedronMesh(basePoly, program) {
           color: op.color || currentColor,
         });
         const hollowInnerMat = op.innerMaterial || `${currentMat}_inner`;
+        if (branch) {
+          // the recess alone, as a closed solid
+          const solid = buildDetachedExtrude(vertices, currentRing, {
+            height: -depth,
+            scale: op.scale ?? 0.92,
+            twistRad: (twist * Math.PI) / 180,
+            steps,
+            material: hollowInnerMat,
+            color: op.innerColor || op.color || currentColor,
+          });
+          if (solid) solids.push(solid);
+          continue;
+        }
         // Optional chamfered lip into the recess
         const lipBevel = bevel > 0 ? Math.min(bevel, depth * 0.4) : 0;
         if (lipBevel > 1e-5) {
@@ -882,11 +927,17 @@ export function buildPolyhedronMesh(basePoly, program) {
           color: op.innerColor || op.color || currentColor,
         });
         hasSurfaceOp = true;
-      } else if (op.type === 'open' || op.type === 'delete') {
+      } else if (!branch && (op.type === 'open' || op.type === 'delete')) {
         closed = true;
         explicitlyOpened = true;
         isOpen = true;
       }
+    }
+
+    endBranch();
+    if (mainState) {
+      ({ currentRing, closed, hasDetachedSolid, hasSurfaceOp, currentColor, currentMat } = mainState);
+      vertices.length = mainState.vertexCount;
     }
 
     if (hasDetachedSolid && !hasSurfaceOp) {
@@ -923,8 +974,11 @@ export function buildPolyhedronMesh(basePoly, program) {
           return ni;
         }),
       }));
-      solids.push({ vertices: solidVerts, faces: solidFaces, ruleKey: ruleKey });
+      solids.push({ vertices: solidVerts, faces: solidFaces, ruleKey: ruleKey, ...(faceCuts.length ? { cuts: faceCuts } : {}) });
+    } else if (!hasDetachedSolid || hasSurfaceOp) {
+      bodyCuts.push(...faceCuts);
     }
+    for (const c of faceCuts) c.ruleKey = ruleKey;
 
     for (let k = faceStartIdx; k < outFaces.length; k++) {
       outFaces[k].ruleKey = ruleKey;
@@ -955,6 +1009,7 @@ export function buildPolyhedronMesh(basePoly, program) {
     vertices,
     faces: outFaces,
     solids,
+    bodyCuts,
     edgeSolids,
     vertexSolids,
     baseVertices,
@@ -962,6 +1017,19 @@ export function buildPolyhedronMesh(basePoly, program) {
     allEdges,
     isOpen,
   };
+}
+
+/**
+ * Make a cutting solid a hair longer at both ends, along the normal of its face: when it stops exactly level with the
+ * shape it cuts, no film of matter must remain.
+ */
+function stretchCutter(solid, normal) {
+  const EPS = 1e-4;
+  const z = solid.vertices.map((v) => dot(v, normal));
+  const lo = Math.min(...z);
+  const hi = Math.max(...z);
+  if (hi - lo < 1e-9) return;
+  solid.vertices = solid.vertices.map((v, i) => add(v, scaleVec(normal, EPS * ((2 * (z[i] - lo)) / (hi - lo) - 1))));
 }
 
 /**
@@ -2979,6 +3047,8 @@ export function buildRepresentativeSample(basePoly, program, target) {
       edgeRules: [],
       vertexRules: [],
     };
+    // a lone face has no body to cut: its shapes become closed solids
+    miniProgram.isolated = miniProgram.faceRules.some((r) => r.ops.some((op) => op.type === 'begin'));
     const meshData = buildPolyhedronMesh(miniPoly, miniProgram);
 
     const faceSet = new Set(face);

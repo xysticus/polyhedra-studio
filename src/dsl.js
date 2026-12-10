@@ -1012,7 +1012,7 @@ export function parseDSL(source) {
       pos += edgeMatch[0].length;
       const body = readBlock();
       const selector = parseEdgeSelector(edgeMatch[1] || '');
-      const rawOps = parseOps(body);
+      const rawOps = withoutBegin(parseOps(body));
       const hidden = rawOps.some((o) => o.type === 'hide');
       program.edgeRules.push({
         ...selector,
@@ -1028,7 +1028,7 @@ export function parseDSL(source) {
       pos += vertMatch[0].length;
       const body = readBlock();
       const selector = parseVertexSelector(vertMatch[1] || '');
-      const rawOps = parseOps(body);
+      const rawOps = withoutBegin(parseOps(body));
       const hidden = rawOps.some((o) => o.type === 'hide');
       program.vertexRules.push({
         ...selector,
@@ -1044,6 +1044,11 @@ export function parseDSL(source) {
   }
 
   return program;
+}
+
+function withoutBegin(ops) {
+  if (ops.some((o) => o.type === 'begin')) throw new Error('begin(…) ne s’emploie que dans les règles de faces');
+  return ops;
 }
 
 function scanOpCalls(block) {
@@ -1120,6 +1125,10 @@ function parseOps(block) {
       if (named.ior !== undefined) matOp.ior = clampVal(toNum(named.ior, 1.5), 1.0, 2.5);
       if (named.emissive !== undefined) matOp.emissive = clampVal(toNum(named.emissive, 0), 0, 20);
       pushOp(matOp);
+    } else if (name === 'begin') {
+      const mode = String(named.mode ?? positional[0] ?? 'union').toLowerCase();
+      if (!['union', 'subtract', 'carve'].includes(mode)) throw new Error(`begin(…) : mode inconnu "${mode}" (union ou subtract)`);
+      pushOp({ type: 'begin', mode: mode === 'union' ? 'union' : 'subtract' });
     } else if (name === 'inset') {
       pushOp({
         type: 'inset',

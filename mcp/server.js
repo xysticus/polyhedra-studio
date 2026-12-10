@@ -29,7 +29,7 @@ import {
 
 import { parseDSL } from '../src/dsl.js';
 import { buildPolyhedronMesh, computeDual, summarizePolyhedron } from '../src/polyEngine.js';
-import { buildWatertightManifold } from '../src/manifoldBuilder.js';
+import { buildWatertightManifold, resolveCuts } from '../src/manifoldBuilder.js';
 import { listProgramMotifs, parseSVGToNormalizedShapes } from '../src/engraveMotifs.js';
 import { loadProgramMotifs, svgSearchDirs } from '../bin/svg-motifs.js';
 import { computePose } from '../src/poseSolver.js';
@@ -209,6 +209,11 @@ BLENDER::smooth = true                   # Smooth normals for GLB/OBJ export
   pick(a, b, c)        # Per-element random pick from inline list (numbers or #hex colors)
   pick_all(...)        # Global random pick (same value for all elements of the polyhedron)
   spread(palette) or spread(a, b, c)  # Like pick, but neighbouring elements get different values. Two spreads with lists of equal length agree on the index (e.g. dark face + matching light engraving)
+
+## Cutting and combining (face rules only)
+  begin()           # the next operations start again from the base face and add separate solids
+  begin(subtract)   # same, but the shapes that follow are removed (real boolean cut) from the shapes before it on the same face; if those are joined to the body, the body is cut
+    # To cut right through, the cutter must stick out on both sides, e.g. extrude(outset: -0.1, height: 0.4, scale: 0.7, baseScale: 0.7). The walls of the hole take the colour of the cutter
 
 ## Several colors on one operation
   stepColor: cycle(#a, #b) | gradient(#a, #b, ...) | pick(palette) | spread(palette)
@@ -450,7 +455,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
       const program = parseDSL(args.code);
       loadProgramMotifs(program, svgSearchDirs(null, args.svgDir));
       const basePoly = loadPolyhedronById(program.base);
-      const meshData = buildPolyhedronMesh(basePoly, program);
+      const meshData = await resolveCuts(buildPolyhedronMesh(basePoly, program));
       const diameterMM = Number(args.diameterMM || program.stl?.size || 80);
 
       let poseData = null;
@@ -497,7 +502,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
       const program = parseDSL(args.code);
       loadProgramMotifs(program, svgSearchDirs(null, args.svgDir));
       const basePoly = loadPolyhedronById(program.base);
-      const meshData = buildPolyhedronMesh(basePoly, program);
+      const meshData = await resolveCuts(buildPolyhedronMesh(basePoly, program));
       const diameterMM = Number(args.diameterMM || program.stl?.size || 80);
 
       let poseData = null;

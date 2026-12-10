@@ -61,6 +61,7 @@ m60 **{1}**: importa/exporta els teus scripts de text des del panell `Codi`.
 m61 Referència del llenguatge Hedra
 m62 **Ratlles i degradats**: en una extrusió, un marc, una piràmide o un barrot, marca *Color per pas* i tria *Alternança*, *Degradat*, *Atzar* o *Sempre diferents*. Com més passos, més fi.
 m63 **Flors als vèrtexs**: a totes les cares, posa un marc torçat que sobresurti (*Escala* per sobre d’1) i marca *Color per cantonada*. Les cares s’entrecreuen al voltant de cada vèrtex, que els dona el seu color.
+m64 **Foradar una cara**: en una regla de cares, afegeix *Tornar a la cara*, en *Restar (−)*, i després una forma, per exemple una extrusió. Es treu de les formes posades abans. A la finestra d’ajust ({1}), apareix en rosa transparent.
 r1 Referència del llenguatge Hedra ({1})
 r2 1. Estructura general
 r3 **Hedra** és un llenguatge declaratiu sense dimensions (el políedre base es normalitza en una esfera de radi {1}). Els comentaris comencen per {2} (excepte davant d'un color hexadecimal com {3}) o per {4}.
@@ -190,3 +191,12 @@ r126 Un color a l’atzar per pas o per vèrtex.
 r127 Igual, però mai el mateix dos cops seguits ni, si la llista en té prou, en dos vèrtexs veïns.
 r128 {1} i {2} també accepten una paleta, o {3} i {4} en lloc de colors. Als costats, {5} preval sobre {6}, i {7} sobre {8}.
 r129 Flors: un color per vèrtex, ratllat amb la seva versió clara.
+r130 Les operacions següents tornen a partir de la cara base. {1} les resta de les anteriors. Vegeu [Foradar i combinar formes](#begin).
+r131 Foradar i combinar formes
+r132 Les operacions d’una cara s’encadenen. {1} torna a partir de la cara base, per posar-hi una altra forma. {2} també, però per restar les formes que segueixen de les que precedeixen.
+r133 Un forat recte en una extrusió torçada, de la qual només queden les cantonades:
+r134 Només es buiden les formes de la mateixa cara, no les de les veïnes. Si estan unides al cos del políedre, es forada el cos.
+r135 Per travessar, la forma restada ha de sobresortir pels dos costats: per això hi ha {1} i {2}.
+r136 Les parets del forat prenen el color i el material de la forma restada.
+r137 Després d’un {1}, cada operació dona un sòlid a part, i {2} no té efecte.
+r138 Amagar un {1} desactiva totes les operacions fins al següent.

@@ -1262,6 +1262,7 @@ const OP_LABELS_I18N = {
     open: 'Ouvrir / Supprimer (open)', prism: 'Barreau sculpté (prism)', tube: 'Tube rond (tube)',
     beads: 'Chapelet de perles (beads)', rings: 'Anneaux (rings)', chain: 'Chaîne (chain)',
     none: 'Masquer (none)', sphere: 'Sphère (sphere)',
+    begin: 'Repartir de la face (begin)',
   },
   en: {
     spikes: 'Spikes / Icicles',
@@ -1270,6 +1271,7 @@ const OP_LABELS_I18N = {
     open: 'Open / Remove (open)', prism: 'Sculpted prism (prism)', tube: 'Round tube (tube)',
     beads: 'Beads (beads)', rings: 'Rings (rings)', chain: 'Chain (chain)',
     none: 'Hide (none)', sphere: 'Sphere (sphere)',
+    begin: 'Restart from the face (begin)',
   },
   es: {
     spikes: 'Puntas / Carámbanos',
@@ -1278,6 +1280,7 @@ const OP_LABELS_I18N = {
     open: 'Abrir / Quitar (open)', prism: 'Prisma esculpido (prism)', tube: 'Tubo redondo (tube)',
     beads: 'Cuentas (beads)', rings: 'Anillos (rings)', chain: 'Cadena (chain)',
     none: 'Ocultar (none)', sphere: 'Esfera (sphere)',
+    begin: 'Volver a la cara (begin)',
   },
   ca: {
     spikes: 'Puntes / Caramells',
@@ -1286,6 +1289,7 @@ const OP_LABELS_I18N = {
     open: 'Obrir / Treure (open)', prism: 'Prisma esculpit (prism)', tube: 'Tub rodó (tube)',
     beads: 'Perles (beads)', rings: 'Anells (rings)', chain: 'Cadena (chain)',
     none: 'Amagar (none)', sphere: 'Esfera (sphere)',
+    begin: 'Tornar a la cara (begin)',
   },
   pt: {
     spikes: 'Pontas / Estalactites',
@@ -1294,6 +1298,7 @@ const OP_LABELS_I18N = {
     open: 'Abrir / Remover (open)', prism: 'Prisma esculpido (prism)', tube: 'Tubo redondo (tube)',
     beads: 'Contas (beads)', rings: 'Anéis (rings)', chain: 'Corrente (chain)',
     none: 'Ocultar (none)', sphere: 'Esfera (sphere)',
+    begin: 'Voltar à face (begin)',
   },
   it: {
     spikes: 'Punte / Ghiaccioli',
@@ -1302,6 +1307,7 @@ const OP_LABELS_I18N = {
     open: 'Apri / Rimuovi (open)', prism: 'Prisma scolpito (prism)', tube: 'Tubo tondo (tube)',
     beads: 'Perline (beads)', rings: 'Anelli (rings)', chain: 'Catena (chain)',
     none: 'Nascondi (none)', sphere: 'Sfera (sphere)',
+    begin: 'Ripartire dalla faccia (begin)',
   },
   ru: {
     spikes: 'Шипы / Сосульки',
@@ -1310,6 +1316,7 @@ const OP_LABELS_I18N = {
     open: 'Открыть / Удалить (open)', prism: 'Резная призма (prism)', tube: 'Круглая трубка (tube)',
     beads: 'Бусины (beads)', rings: 'Кольца (rings)', chain: 'Цепь (chain)',
     none: 'Скрыть (none)', sphere: 'Сфера (sphere)',
+    begin: 'С исходной грани (begin)',
   },
   uk: {
     spikes: 'Шипи / Бурульки',
@@ -1318,6 +1325,7 @@ const OP_LABELS_I18N = {
     open: 'Відкрити / Видалити (open)', prism: 'Різьблена призма (prism)', tube: 'Кругла трубка (tube)',
     beads: 'Намистини (beads)', rings: 'Кільця (rings)', chain: 'Ланцюг (chain)',
     none: 'Сховати (none)', sphere: 'Сфера (sphere)',
+    begin: 'Від початкової грані (begin)',
   },
   zh: {
     spikes: '尖刺 / 冰柱',
@@ -1326,6 +1334,7 @@ const OP_LABELS_I18N = {
     open: '开口 / 移除 (open)', prism: '雕刻棱柱 (prism)', tube: '圆管 (tube)',
     beads: '串珠 (beads)', rings: '圆环 (rings)', chain: '链条 (chain)',
     none: '隐藏 (none)', sphere: '球体 (sphere)',
+    begin: '回到原面 (begin)',
   },
   ja: {
     spikes: 'トゲ / つらら',
@@ -1334,6 +1343,7 @@ const OP_LABELS_I18N = {
     open: '開く / 削除 (open)', prism: '彫刻プリズム (prism)', tube: '円管 (tube)',
     beads: 'ビーズ (beads)', rings: 'リング (rings)', chain: 'チェーン (chain)',
     none: '非表示 (none)', sphere: '球 (sphere)',
+    begin: '元の面から再開 (begin)',
   },
 };
 
@@ -1521,6 +1531,7 @@ const OP_TIPS_I18N = {
     spikes: 'Pointes plantées le long de l’arête : stalactites vers le bas, piquants vers l’extérieur.',
     color: 'Définit la couleur de la face active pour les opérations suivantes.',
     frame: 'Crée un cadre épais percé autonome (solide étanche fusionné au STL, ne ferme pas la face active).',
+    begin: 'Les opérations suivantes repartent de la face de base, pour ajouter une forme ou la retrancher aux précédentes.',
     inset: 'Crée un retrait concentrique dans le plan de la face et avance la face active.',
     extrude: 'Extrude la face active vers l’extérieur (ou l’intérieur si hauteur < 0) avec échelle et vrille.',
     twist: 'Extrusion vrillée hélicoïdale qui fait tourner la face active au fil des étapes.',
@@ -1542,6 +1553,7 @@ const OP_TIPS_I18N = {
     spikes: 'Spikes along the edge: icicles downwards, thorns outwards.',
     color: 'Sets the active face color for subsequent operations.',
     frame: 'Builds an independent pierced thick frame solid (boolean-unioned in STL; keeps active face open).',
+    begin: 'The next operations start again from the base face, to add a shape or subtract it from the previous ones.',
     inset: 'Creates a concentric inset in the face plane and advances the active face.',
     extrude: 'Extrudes the active face outward (or inward if height < 0) with scale and twist.',
     twist: 'Helical twisted extrusion rotating the active face across steps.',
@@ -1612,6 +1624,7 @@ const FIELD_TIPS_I18N = {
     rotate: 'Rotation angulaire (°) du motif dans le plan de la face.',
     value: 'Finition PBR appliquée aux opérations suivantes (ex. matte, metal, ceramic, glass).',
     innerMaterial: 'Finition PBR spécifique pour les tranches / parois intérieures du cadre ou du creusement (ex. metal pour des tranches cuivre).',
+    beginMode: 'Retrancher : les formes suivantes creusent les précédentes, sur la même face. Ajouter : elles s’y ajoutent.',
     sideColor: 'Couleur spécifique pour la tranche extérieure du cadre.',
     stepColor: 'Une couleur par étape le long de l’extrusion : alternance, dégradé ou hasard.',
     cornerColor: 'Chaque coin de la face prend la couleur de son sommet, la même sur toutes les faces qui l’entourent.',
@@ -1670,6 +1683,7 @@ const FIELD_TIPS_I18N = {
     rotate: 'Angular rotation (°) of the motif in the face plane.',
     value: 'PBR material finish applied to subsequent operations (e.g. matte, metal, ceramic, glass).',
     innerMaterial: 'Dedicated PBR surface finish for inner hole/recess walls (e.g. metal for copper edges on a glass frame).',
+    beginMode: 'Subtract: the next shapes carve the previous ones, on the same face. Add: they are added to them.',
     sideColor: 'Dedicated color for the outer rim / edge of the frame.',
     stepColor: 'One color per step along the extrusion: alternating, gradient or random.',
     cornerColor: 'Each corner of the face takes the color of its vertex, the same on every face around it.',
