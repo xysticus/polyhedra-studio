@@ -6,7 +6,8 @@
 
 import { computePolygonCentroid, computePolygonNormal } from './mccooey.js';
 import { buildEngraveSolidsOnFace, tryCarveMotifIntoFaceCap } from './engraveMotifs.js';
-import { resolveOpParams, spreadIndices } from './rng.js';
+import { directionVector, faceRuleKey, perpendicular, selectMatchingFaceRules, standPolyhedron, zoneMatches } from './orientation.js';
+import { resolveOpParams, seededUnitFloat, spreadIndices } from './rng.js';
 import { encodeInlineMaterial } from './materials.js';
 
 function cross(a, b) {
@@ -396,6 +397,7 @@ export function buildPolyhedronMesh(basePoly, program) {
   if (program.dual) {
     workingPoly = computeDual(workingPoly);
   }
+  workingPoly = standPolyhedron(workingPoly, program.stand);
 
   const baseVertices = workingPoly.vertices.map((v) => [...v]);
   const baseEdgeTopo = extractEdgeTopology(workingPoly.vertices, workingPoly.faces);
@@ -441,11 +443,10 @@ export function buildPolyhedronMesh(basePoly, program) {
   };
 
   let shellWillBeOpen = false;
-  const uniqueSides = new Set(workingPoly.faces.map((f) => f.length));
-  for (const sides of uniqueSides) {
-    const specificRules = program.faceRules.filter((r) => r.sides === sides);
-    const wildcardRules = program.faceRules.filter((r) => r.sides === '*');
-    const activeRules = (specificRules.length > 0 ? specificRules : wildcardRules).filter((r) => !r.hidden);
+  const faceRulesOf = workingPoly.faces.map((f) => selectMatchingFaceRules(f.length, computePolygonNormal(workingPoly.vertices, f), program.faceRules));
+  const distinctRuleSets = new Map(faceRulesOf.map((rules) => [rules.map((r) => program.faceRules.indexOf(r)).join(), rules]));
+  for (const matched of distinctRuleSets.values()) {
+    const activeRules = matched.filter((r) => !r.hidden);
     if (activeRules.length === 0) {
       shellWillBeOpen = true;
       break;
@@ -505,8 +506,7 @@ export function buildPolyhedronMesh(basePoly, program) {
   };
 
   // spread(): neighbours are looked up among the faces sharing the same rules
-  const faceKeyOf = (sides) => (program.faceRules.some((r) => r.sides === sides) ? `face:${sides}` : 'face:*');
-  const spreadFace = makeSpreader('face', progSeed, workingPoly.faces, (f) => faceKeyOf(f.length), (f) => {
+  const spreadFace = makeSpreader('face', progSeed, workingPoly.faces, (f, i) => program.faceRules.indexOf(faceRulesOf[i][0]), (f) => {
     const edges = f.map((a, i) => {
       const b = f[(i + 1) % f.length];
       return a < b ? `${a}_${b}` : `${b}_${a}`;
@@ -518,9 +518,7 @@ export function buildPolyhedronMesh(basePoly, program) {
     const origFace = workingPoly.faces[faceIdx];
     const sides = origFace.length;
     // Find all matching face rules (specific face(N) overrides or combines with face(*))
-    const specificRules = program.faceRules.filter((r) => r.sides === sides);
-    const wildcardRules = program.faceRules.filter((r) => r.sides === '*');
-    const matchingRules = specificRules.length > 0 ? specificRules : wildcardRules;
+    const matchingRules = faceRulesOf[faceIdx];
     const activeRules = matchingRules.filter((r) => !r.hidden);
 
     if (activeRules.length === 0) {
@@ -529,7 +527,7 @@ export function buildPolyhedronMesh(basePoly, program) {
     }
 
     // Chain all ops from matching rules on this face
-    const faceRuleKey = specificRules.length > 0 ? `face:${sides}` : 'face:*';
+    const ruleKey = faceRuleKey(activeRules[0]);
     const faceStartIdx = outFaces.length;
     const solidStartIdx = solids.length;
     let currentRing = [...origFace];
@@ -874,14 +872,14 @@ export function buildPolyhedronMesh(basePoly, program) {
           return ni;
         }),
       }));
-      solids.push({ vertices: solidVerts, faces: solidFaces, ruleKey: faceRuleKey });
+      solids.push({ vertices: solidVerts, faces: solidFaces, ruleKey: ruleKey });
     }
 
     for (let k = faceStartIdx; k < outFaces.length; k++) {
-      outFaces[k].ruleKey = faceRuleKey;
+      outFaces[k].ruleKey = ruleKey;
     }
     for (let k = solidStartIdx; k < solids.length; k++) {
-      solids[k].ruleKey = faceRuleKey;
+      solids[k].ruleKey = ruleKey;
     }
   }
 
@@ -1767,7 +1765,7 @@ function makeSpreader(kind, seed, items, groupOf, keysOf) {
     const soft = items.map(() => new Set());
     const byKey = new Map();
     items.forEach((it, i) => {
-      const group = groupOf(it);
+      const group = groupOf(it, i);
       const keys = keysOf(it);
       for (const type of ['hard', 'soft']) for (const k of keys[type]) {
         const id = `${type}|${group}|${k}`;
@@ -1801,6 +1799,8 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
   const baseRules = rules.filter((r) => r.scope !== 'all');
   const allRules = rules.filter((r) => r.scope === 'all');
   const edgeSolids = [];
+  // spikes hanging from a polyhedron that stands never reach the ground
+  const groundLevel = baseVertices.reduce((m, v) => Math.min(m, v[1]), Infinity);
 
   const applyRulesToEdgeList = (edgeList, verts, ruleList) => {
     if (ruleList.length === 0) return;
@@ -1825,8 +1825,8 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
       const visibleOps = ops.filter((o) => !o.hidden);
       if (visibleOps.some((o) => o.type === 'open')) continue;
 
-      const a = verts[edge.a];
-      const b = verts[edge.b];
+      const vertA = verts[edge.a];
+      const vertB = verts[edge.b];
       let currentColor = '#f59e0b';
       let currentMat = `edge_${edge.faceSides[0]}_${edge.faceSides[1]}`;
       let generatedAny = false;
@@ -1853,7 +1853,17 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
         const color = op.color || currentColor;
         const material = currentMat;
 
-        if (op.type === 'tube') {
+        const dir = directionVector(op.direction, edge.normal, program.vertical);
+        const shift = scaleVec(dir, op.outset ?? 0);
+        const a = add(vertA, shift);
+        const b = add(vertB, shift);
+
+        if (op.type === 'spikes') {
+          const ground = program.stand && op.direction === 'down' ? groundLevel : -Infinity;
+          const rnd = (k, what) => seededUnitFloat({ seed: progSeed, kind: 'edge', elemIdx: edgeIdx, opIdx, key: `spike${k}${what}` });
+          edgeSolids.push(...buildEdgeSpikes(a, b, dir, op, { rnd, ground, material, color }));
+          generatedAny = true;
+        } else if (op.type === 'tube') {
           const solid = buildEdgeSolid(a, b, edge.normal, {
             sides: op.segments ?? 10,
             radius: op.radius ?? 0.025,
@@ -1931,7 +1941,7 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
 
       // If a rule only specified color/material without an explicit geometry op, default to tube
       if (!generatedAny && !hadGeomOp && visibleOps.length > 0) {
-        const solid = buildEdgeSolid(a, b, edge.normal, {
+        const solid = buildEdgeSolid(vertA, vertB, edge.normal, {
           sides: 10,
           radius: 0.025,
           material: currentMat,
@@ -1962,6 +1972,7 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
 }
 
 function edgeMatchesRule(edge, rule) {
+  if (!zoneMatches(edge.normal, rule)) return false;
   if (rule.lengthClass !== null && edge.lengthClass !== rule.lengthClass) {
     return false;
   }
@@ -2265,6 +2276,32 @@ export function buildEdgeBeads(
   return solids;
 }
 
+/** Pointed spikes at random places along an edge, e.g. icicles with dir = down. `vary` sets how irregular they are. */
+function buildEdgeSpikes(a, b, dir, op, { rnd, ground, material, color }) {
+  const solids = [];
+  const count = Math.max(1, Math.round(op.count ?? 3));
+  const margin = op.margin ?? 0.14;
+  const vary = op.vary ?? 0.5;
+  const radius = op.radius ?? 0.03;
+  for (let k = 0; k < count; k++) {
+    const place = k + 0.5 + (rnd(k, 'place') - 0.5) * 0.8 * vary;
+    const t = margin + ((1 - 2 * margin) * place) / count;
+    const pos = add(scaleVec(a, 1 - t), scaleVec(b, t));
+    let height = (op.height ?? 0.2) * (1 - vary * rnd(k, 'height'));
+    if (dir[1] < 0) height = Math.min(height, pos[1] - ground - radius * 0.5);
+    if (height < radius) continue;
+    const { verts, ring } = buildVertexTangentRing(pos, dir, perpendicular(dir, sub(b, a)), {
+      sides: op.sides ?? 6,
+      radius: radius * (1 - 0.5 * vary * rnd(k, 'radius')),
+    });
+    const solid = buildDetachedPyramid(verts, ring, { height, material, color });
+    if (!solid) continue;
+    solid.smoothHint = (op.sides ?? 6) >= 12;
+    solids.push(solid);
+  }
+  return solids;
+}
+
 /**
  * Build a string of closed watertight tori (`rings` / `chain`) along edge A -> B.
  */
@@ -2469,6 +2506,7 @@ function buildVertexTangentRing(vPos, normal, refDir, { sides = 5, radius = 0.12
 }
 
 function vertexMatchesRule(vm, rule) {
+  if (!zoneMatches(vm.normal, rule)) return false;
   if (rule.faceSides !== null) {
     if (vm.faceSides.length !== rule.faceSides.length) return false;
     for (let i = 0; i < rule.faceSides.length; i++) {
@@ -2559,9 +2597,11 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
 
         const color = op.color || currentColor;
         const material = currentMat;
+        const dir = directionVector(op.direction, vm.normal, program.vertical);
+        const refDir = op.direction ? perpendicular(dir, vm.refDir) : vm.refDir;
 
         if (op.type === 'sphere') {
-          const solid = buildSphereSolid(vm.pos, vm.normal, {
+          const solid = buildSphereSolid(vm.pos, dir, {
             radius: op.radius ?? 0.045,
             segments: op.segments ?? 14,
             stretch: op.stretch ?? 1.0,
@@ -2572,7 +2612,7 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
           if (solid) vertexSolids.push(solid);
           generatedAny = true;
         } else if (op.type === 'frame') {
-          const { verts, ring } = buildVertexTangentRing(vm.pos, vm.normal, vm.refDir, {
+          const { verts, ring } = buildVertexTangentRing(vm.pos, dir, refDir, {
             sides: op.sides ?? Math.max(3, vm.degree || 5),
             radius: op.radius ?? 0.12,
           });
@@ -2613,7 +2653,7 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
           }
           generatedAny = true;
         } else if (op.type === 'extrude' || op.type === 'twist') {
-          const { verts, ring } = buildVertexTangentRing(vm.pos, vm.normal, vm.refDir, {
+          const { verts, ring } = buildVertexTangentRing(vm.pos, dir, refDir, {
             sides: op.sides ?? Math.max(3, vm.degree || 5),
             radius: op.radius ?? 0.1,
           });
@@ -2640,7 +2680,7 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
           }
           generatedAny = true;
         } else if (op.type === 'pyramid' || op.type === 'stellate') {
-          const { verts, ring } = buildVertexTangentRing(vm.pos, vm.normal, vm.refDir, {
+          const { verts, ring } = buildVertexTangentRing(vm.pos, dir, refDir, {
             sides: op.sides ?? Math.max(3, vm.degree || 5),
             radius: op.radius ?? 0.09,
           });
@@ -2710,18 +2750,19 @@ export function analyzeRuleActivity(program, summary) {
   const edgeTypes = summary.edgeTypes || [];
   const vertexTypes = summary.vertexTypes || [];
 
+  // rules are judged on the types of elements only, not on their orientation
   const specificSides = new Set(
-    (program.faceRules || []).filter((r) => r.sides !== '*').map((r) => r.sides)
+    (program.faceRules || []).filter((r) => r.sides !== '*' && !r.zone).map((r) => r.sides)
   );
 
   for (const r of program.faceRules || []) {
     let active;
     if (r.sides === '*') {
-      active = faceTypes.some((ft) => !specificSides.has(ft.sides));
+      active = faceTypes.some((ft) => r.zone || !specificSides.has(ft.sides));
     } else {
       active = faceTypes.some((ft) => ft.sides === r.sides);
     }
-    if (!active) inactiveKeys.add(`face:${r.sides}`);
+    if (!active) inactiveKeys.add(faceRuleKey(r));
   }
 
   (program.edgeRules || []).forEach((r, idx) => {
@@ -2750,7 +2791,7 @@ export function analyzeRuleActivity(program, summary) {
  */
 export function buildRepresentativeSample(basePoly, program, target) {
   if (!basePoly || !program || !target) return null;
-  const working = program.dual ? computeDual(basePoly) : basePoly;
+  const working = standPolyhedron(program.dual ? computeDual(basePoly) : basePoly, program.stand);
   const verts = working.vertices;
   const faces = working.faces;
   if (!verts?.length || !faces?.length) return null;
@@ -2774,7 +2815,8 @@ export function buildRepresentativeSample(basePoly, program, target) {
 
   if (target.kind === 'face') {
     const wantSides = target.sides;
-    let fIdx = wantSides === '*' ? 0 : faces.findIndex((f) => f.length === wantSides);
+    const rule = (program.faceRules || []).find((r) => faceRuleKey(r) === target.ruleKey) || { sides: wantSides };
+    let fIdx = faces.findIndex((f) => (wantSides === '*' || f.length === wantSides) && zoneMatches(computePolygonNormal(verts, f), rule));
     if (fIdx < 0) fIdx = 0;
     const face = faces[fIdx];
     const center = computePolygonCentroid(verts, face);
@@ -2800,6 +2842,10 @@ export function buildRepresentativeSample(basePoly, program, target) {
     const miniProgram = {
       ...program,
       dual: false,
+      stand: null,
+      faceRules: rule.zone
+        ? program.faceRules.filter((r) => faceRuleKey(r) === target.ruleKey).map(({ sides, hidden, ops }) => ({ sides, hidden, ops }))
+        : (program.faceRules || []).filter((r) => !r.zone),
       hideBody: false,
       hideEdges: true,
       hideVertices: true,
@@ -2857,10 +2903,12 @@ export function buildRepresentativeSample(basePoly, program, target) {
       b: 1,
       normal: [0, 1, 0],
     };
-    const singleRule = { ...rule, hidden: false, scope: rule.scope === 'all' ? 'base' : rule.scope };
+    const singleRule = { ...rule, zone: undefined, hidden: false, scope: rule.scope === 'all' ? 'base' : rule.scope };
     const miniProgram = {
       ...program,
       dual: false,
+      stand: null,
+      vertical: [axisX[1], axisY[1], axisZ[1]],
       hideBody: true,
       hideEdges: false,
       hideVertices: true,
@@ -2914,10 +2962,12 @@ export function buildRepresentativeSample(basePoly, program, target) {
       normal: [0, 1, 0],
       refDir: [1, 0, 0],
     };
-    const singleRule = { ...rule, hidden: false, scope: rule.scope === 'all' ? 'base' : rule.scope };
+    const singleRule = { ...rule, zone: undefined, hidden: false, scope: rule.scope === 'all' ? 'base' : rule.scope };
     const miniProgram = {
       ...program,
       dual: false,
+      stand: null,
+      vertical: [axisX[1], axisY[1], axisZ[1]],
       hideBody: true,
       hideEdges: true,
       hideVertices: false,

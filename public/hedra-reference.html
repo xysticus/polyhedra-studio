@@ -118,6 +118,7 @@
         <a href="#motifs">Motifs et textures</a>
         <a href="#edges">Règles d'arêtes</a>
         <a href="#vertices">Règles de sommets</a>
+        <a href="#orientation">Haut, bas et côtés</a>
         <a href="#hasard">Hasard et répartition</a>
         <a href="#exemple">Exemples</a>
         <a href="#cli">Ligne de commande et MCP</a>
@@ -145,6 +146,7 @@
           <tbody>
             <tr><td><code>POLYHEDRA::base = &lt;Id&gt;</code></td><td>Polyèdre de base du catalogue (ex. <code>TruncatedIcosahedron</code>, <code>Dodecahedron</code>, <code>RhombicTriacontahedron</code>).</td></tr>
             <tr><td><code>POLYHEDRA::dual = true</code></td><td>Passe au dual topologique par centroïdes avant d'appliquer les règles.</td></tr>
+            <tr><td><code>POLYHEDRA::stand = face</code></td><td>Pose le polyèdre sur sa face la plus stable (ou <code>edge</code>, <code>vertex</code>). Voir <a href="#orientation">Haut, bas et côtés</a>.</td></tr>
             <tr><td><code>POLYHEDRA::seed = 42</code></td><td>Graine pseudo-aléatoire déterministe (entier ou mot) pour les expressions <code>rand()</code>, <code>pick()</code> et <code>+-</code>.</td></tr>
             <tr><td><code>PALETTE::noel = #1e3a5f, #fbbf24, #f43f5e</code></td><td>Définit une palette nommée réutilisable sur toutes les règles via <code>pick(noel)</code>, <code>pick_all(noel)</code> ou <code>spread(noel)</code>.</td></tr>
             <tr><td><code>MATERIAL::or_brosse = metalness: 0.95, roughness: 0.22</code></td><td>Définit une matière PBR nommée (<code>metalness</code>, <code>roughness</code>, <code>clearcoat</code>, <code>clearcoatRoughness</code>, <code>transmission</code>, <code>ior</code>, <code>emissive</code>) utilisable via <code>material(or_brosse)</code> et listée dans l'éditeur visuel.</td></tr>
@@ -226,6 +228,7 @@
             <tr><td><code>prism(...)</code></td><td><code>sides</code>, <code>radius</code>, <code>aspect</code>, <code>star</code>, <code>flutes</code>, <code>round</code>, <code>roundSize</code>, <code>roll</code>, <code>twist</code>, <code>steps</code>, <code>midScale</code>, <code>arc</code>, <code>extend</code>, <code>color</code></td><td>Barreau prismatique sculpté (section polygonale, étoilée ou cannelée, torsadé et fuselé).</td></tr>
             <tr><td><code>beads(...)</code></td><td><code>count</code>, <code>spacing</code>, <code>radius</code>, <code>midScale</code>, <code>stretch</code>, <code>margin</code>, <code>arc</code>, <code>segments</code>, <code>color</code></td><td>Chapelet de perles réparties le long de l'arête.</td></tr>
             <tr><td><code>rings(...)</code> / <code>chain(...)</code></td><td><code>count</code>, <code>spacing</code>, <code>major</code>, <code>minor</code>, <code>align</code> (<code>radial</code>|<code>chain</code>|<code>flat</code>), <code>roll</code>, <code>altRoll</code>, <code>twist</code>, <code>arc</code>, <code>margin</code>, <code>segments</code>, <code>tubeSegments</code>, <code>color</code></td><td>Série d'anneaux toriques ou maillons de chaîne entrelacés.</td></tr>
+            <tr><td><code>spikes(...)</code></td><td><code>count</code>, <code>radius</code>, <code>height</code>, <code>vary</code>, <code>sides</code>, <code>margin</code>, <code>outset</code>, <code>direction</code>, <code>color</code></td><td>Pointes le long de l'arête : piquants, ou stalactites avec <code>direction: down</code>. <code>vary</code> (0 à 1) les rend plus ou moins irrégulières. Avec <code>POLYHEDRA::stand</code>, les stalactites s'arrêtent avant le sol.</td></tr>
             <tr><td><code>color(#hex)</code></td><td>Code couleur hexadécimal</td><td>Définit la couleur par défaut des opérations d'arête suivantes.</td></tr>
             <tr><td><code>none()</code></td><td>—</td><td>Désactive toute géométrie sur ce type d'arête (surcharge une règle plus générale).</td></tr>
           </tbody>
@@ -249,6 +252,49 @@
             <tr><td><code>none()</code></td><td>—</td><td>Désactive toute géométrie sur ce type de sommet (surcharge une règle plus générale).</td></tr>
           </tbody>
         </table>
+      </section>
+
+      <section id="orientation">
+        <h2>Haut, bas et côtés</h2>
+        <p>
+          Une règle peut ne viser que les éléments tournés vers le haut, vers le bas ou vers les côtés. La verticale est l'axe Y.
+          <code>POLYHEDRA::stand = face</code> tourne d'abord le polyèdre pour qu'il repose bien à plat (<code>edge</code> ou <code>vertex</code> : sur une arête ou sur un sommet).
+        </p>
+        <table>
+          <thead><tr><th>Sélecteur</th><th>Éléments visés</th></tr></thead>
+          <tbody>
+            <tr><td><code>face(up)</code>, <code>edges(up)</code>, <code>vertices(up)</code></td><td>Vers le haut : normale à moins de 80° de la verticale. <code>down</code> : de même, vers le bas.</td></tr>
+            <tr><td><code>face(side)</code>, <code>edges(side)</code>, <code>vertices(side)</code></td><td>Sur les côtés : normale à moins de 10° de l'horizontale.</td></tr>
+            <tr><td><code>edges(up: 45)</code>, <code>face(side: 30)</code></td><td>Avec un autre angle, en degrés.</td></tr>
+            <tr><td><code>face(4, down)</code>, <code>edges(3, 4, up)</code>, <code>vertices(3, side)</code></td><td>Combiné avec un autre critère.</td></tr>
+          </tbody>
+        </table>
+        <p>
+          Une règle orientée <strong>remplace</strong> la règle générale sur les éléments qu'elle vise : il faut y répéter ce qu'on veut garder.
+        </p>
+        <table>
+          <thead><tr><th>Paramètre</th><th>Effet</th></tr></thead>
+          <tbody>
+            <tr><td><code>direction: up</code> | <code>down</code> | <code>out</code></td><td>Sens de l'opération : vers le haut, vers le bas, ou vers l'extérieur (par défaut). Pour toutes les opérations d'arêtes et de sommets.</td></tr>
+            <tr><td><code>outset</code></td><td>Décale l'opération dans ce sens. Pour toutes les opérations d'arêtes, et celles de sommets qui l'avaient déjà.</td></tr>
+          </tbody>
+        </table>
+        <p>De la neige sur les arêtes du haut, des stalactites sous celles du bas :</p>
+        <pre>POLYHEDRA::stand = face
+
+edges {
+  tube(radius: 0.03, color: #9ccbe8)
+}
+
+edges(up) {
+  tube(radius: 0.03, color: #9ccbe8)
+  tube(radius: 0.045, outset: 0.04, direction: up, color: #ffffff)
+}
+
+edges(down) {
+  tube(radius: 0.03, color: #9ccbe8)
+  spikes(count: rand(1, 3), radius: 0.05, height: 0.4, vary: 0.6, direction: down, color: #9ccbe8)
+}</pre>
       </section>
 
       <section id="hasard">

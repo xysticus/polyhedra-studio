@@ -4,6 +4,7 @@
  */
 
 import { isRandomExpr, formatRandomExpr } from './rng.js';
+import { formatFaceSelector, formatZone } from './orientation.js';
 import { MATERIAL_OPTIONS, PBR_PROP_DEFS } from './materials.js';
 
 const OPTIONAL_MATERIAL_OPTIONS = [
@@ -334,6 +335,22 @@ export const FACE_OP_SCHEMAS = {
   },
 };
 
+const DIRECTION_FIELD = {
+  key: 'direction',
+  label: 'Direction',
+  type: 'select',
+  options: [
+    { value: 'out', label: 'Vers l’extérieur' },
+    { value: 'up', label: 'Vers le haut' },
+    { value: 'down', label: 'Vers le bas' },
+  ],
+  default: 'out',
+};
+const EDGE_SHIFT_FIELDS = [
+  { key: 'outset', label: 'Décalage', type: 'range', min: -0.1, max: 0.25, step: 0.005, default: 0 },
+  DIRECTION_FIELD,
+];
+
 export const EDGE_OP_SCHEMAS = {
   prism: {
     label: 'Barreau sculpté (prism)',
@@ -368,6 +385,7 @@ export const EDGE_OP_SCHEMAS = {
       { key: 'midScale', label: 'Profil milieu', type: 'range', min: 0.25, max: 2.2, step: 0.05, default: 1.0 },
       { key: 'arc', label: 'Courbure (arc)', type: 'range', min: -0.2, max: 0.25, step: 0.005, default: 0 },
       { key: 'extend', label: 'Dépassement', type: 'range', min: -0.05, max: 0.15, step: 0.005, default: 0 },
+      ...EDGE_SHIFT_FIELDS,
       { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#f59e0b' },
     ],
   },
@@ -387,6 +405,7 @@ export const EDGE_OP_SCHEMAS = {
       { key: 'segments', label: 'Segments', type: 'range', min: 4, max: 32, step: 1, default: 10 },
       { key: 'arc', label: 'Courbure (arc)', type: 'range', min: -0.2, max: 0.25, step: 0.005, default: 0 },
       { key: 'extend', label: 'Dépassement', type: 'range', min: -0.05, max: 0.15, step: 0.005, default: 0 },
+      ...EDGE_SHIFT_FIELDS,
       { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#f59e0b' },
     ],
   },
@@ -414,6 +433,7 @@ export const EDGE_OP_SCHEMAS = {
       { key: 'margin', label: 'Marge bouts', type: 'range', min: 0.0, max: 0.4, step: 0.02, default: 0.14 },
       { key: 'arc', label: 'Courbure (arc)', type: 'range', min: -0.2, max: 0.25, step: 0.005, default: 0 },
       { key: 'segments', label: 'Finesse', type: 'range', min: 6, max: 24, step: 1, default: 12 },
+      ...EDGE_SHIFT_FIELDS,
       { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#fbbf24' },
     ],
   },
@@ -459,7 +479,35 @@ export const EDGE_OP_SCHEMAS = {
       { key: 'arc', label: 'Courbure (arc)', type: 'range', min: -0.2, max: 0.25, step: 0.005, default: 0 },
       { key: 'segments', label: 'Segments tore', type: 'range', min: 6, max: 24, step: 1, default: 12 },
       { key: 'tubeSegments', label: 'Segments tube', type: 'range', min: 5, max: 16, step: 1, default: 8 },
+      ...EDGE_SHIFT_FIELDS,
       { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#38bdf8' },
+    ],
+  },
+  spikes: {
+    label: 'Pointes / Stalactites (spikes)',
+    badge: '🧊',
+    defaults: () => ({
+      type: 'spikes',
+      count: 3,
+      radius: 0.03,
+      height: 0.2,
+      vary: 0.5,
+      sides: 6,
+      margin: 0.14,
+      outset: 0,
+      direction: 'down',
+      color: '#bfe3f5',
+    }),
+    fields: [
+      DIRECTION_FIELD,
+      { key: 'count', label: 'Nombre', type: 'range', min: 1, max: 12, step: 1, default: 3 },
+      { key: 'height', label: 'Hauteur', type: 'range', min: 0.02, max: 0.8, step: 0.01, default: 0.2 },
+      { key: 'radius', label: 'Rayon', type: 'range', min: 0.005, max: 0.12, step: 0.002, default: 0.03 },
+      { key: 'vary', label: 'Irrégularité', type: 'range', min: 0, max: 1, step: 0.05, default: 0.5 },
+      { key: 'sides', label: 'Côtés', type: 'range', min: 3, max: 24, step: 1, default: 6 },
+      { key: 'margin', label: 'Marge bouts', type: 'range', min: 0.0, max: 0.4, step: 0.02, default: 0.14 },
+      { key: 'outset', label: 'Décalage', type: 'range', min: -0.1, max: 0.25, step: 0.005, default: 0 },
+      { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#bfe3f5' },
     ],
   },
   color: {
@@ -518,6 +566,7 @@ export const VERTEX_OP_SCHEMAS = {
       { key: 'segments', label: 'Finesse', type: 'range', min: 6, max: 32, step: 1, default: 14 },
       { key: 'stretch', label: 'Allongement radial', type: 'range', min: 0.3, max: 2.5, step: 0.05, default: 1.0 },
       { key: 'outset', label: 'Décalage radial', type: 'range', min: -0.1, max: 0.25, step: 0.005, default: 0 },
+      DIRECTION_FIELD,
       { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#fbbf24' },
     ],
   },
@@ -532,7 +581,7 @@ export const VERTEX_OP_SCHEMAS = {
       outset: 0.03,
       color: '#f59e0b',
     }),
-    fields: [...VERTEX_TANGENT_PREFIX_FIELDS, ...FACE_OP_SCHEMAS.frame.fields],
+    fields: [DIRECTION_FIELD, ...VERTEX_TANGENT_PREFIX_FIELDS, ...FACE_OP_SCHEMAS.frame.fields],
   },
   extrude: {
     label: 'Plot / Bouton (extrude)',
@@ -547,7 +596,7 @@ export const VERTEX_OP_SCHEMAS = {
       bevel: 0.012,
       color: '#38bdf8',
     }),
-    fields: [...VERTEX_TANGENT_PREFIX_FIELDS, ...FACE_OP_SCHEMAS.extrude.fields],
+    fields: [DIRECTION_FIELD, ...VERTEX_TANGENT_PREFIX_FIELDS, ...FACE_OP_SCHEMAS.extrude.fields],
   },
   pyramid: {
     label: 'Pointe / Clou (pyramid)',
@@ -560,7 +609,7 @@ export const VERTEX_OP_SCHEMAS = {
       outset: 0.01,
       color: '#fde047',
     }),
-    fields: [...VERTEX_TANGENT_PREFIX_FIELDS, ...FACE_OP_SCHEMAS.pyramid.fields],
+    fields: [DIRECTION_FIELD, ...VERTEX_TANGENT_PREFIX_FIELDS, ...FACE_OP_SCHEMAS.pyramid.fields],
   },
   twist: {
     label: 'Vrille (twist)',
@@ -574,7 +623,7 @@ export const VERTEX_OP_SCHEMAS = {
       scale: 0.65,
       color: '#a78bfa',
     }),
-    fields: [...VERTEX_TANGENT_PREFIX_FIELDS, ...FACE_OP_SCHEMAS.twist.fields],
+    fields: [DIRECTION_FIELD, ...VERTEX_TANGENT_PREFIX_FIELDS, ...FACE_OP_SCHEMAS.twist.fields],
   },
   color: {
     label: 'Couleur',
@@ -770,7 +819,23 @@ function serializeFaceOp(op) {
   return '';
 }
 
+/** Add the parameters shared by several edge or vertex operations. */
+function withShift(text, op, { outset = false } = {}) {
+  const args = [];
+  if (outset && op.outset) args.push(['outset', op.outset]);
+  if (op.direction === 'up' || op.direction === 'down') args.push(['direction', op.direction]);
+  return text && args.length ? text.replace(/\)$/, `, ${formatArgs(args)})`) : text;
+}
+
 function serializeEdgeOp(op) {
+  return withShift(serializeEdgeOpArgs(op), op, { outset: true });
+}
+
+function serializeVertexOp(op) {
+  return withShift(serializeVertexOpArgs(op), op);
+}
+
+function serializeEdgeOpArgs(op) {
   const h = op.hidden ? [['hidden', 1]] : [];
   if (op.type === 'color') {
     const v = fmtVal(op.value);
@@ -814,6 +879,19 @@ function serializeEdgeOp(op) {
     args.push(...h);
     return `prism(${formatArgs(args)})`;
   }
+  if (op.type === 'spikes') {
+    const args = [
+      ['count', op.count],
+      ['radius', op.radius],
+      ['height', op.height],
+    ];
+    if (op.vary !== undefined && op.vary !== 0.5) args.push(['vary', op.vary]);
+    if (op.sides !== undefined && op.sides !== 6) args.push(['sides', op.sides]);
+    if (op.margin !== undefined && op.margin !== 0.14) args.push(['margin', op.margin]);
+    if (op.color) args.push(['color', op.color]);
+    args.push(...h);
+    return `spikes(${formatArgs(args)})`;
+  }
   if (op.type === 'beads') {
     const args = [];
     if (op.spacing !== undefined) args.push(['spacing', op.spacing]);
@@ -847,7 +925,7 @@ function serializeEdgeOp(op) {
   return '';
 }
 
-function serializeVertexOp(op) {
+function serializeVertexOpArgs(op) {
   const h = op.hidden ? [['hidden', 1]] : [];
   if (op.type === 'sphere') {
     const args = [
@@ -873,24 +951,24 @@ export function formatEdgeSelector(rule) {
   if (rule.lengthClass !== null && rule.lengthClass !== undefined) {
     parts.push(`len: ${rule.lengthClass}`);
   }
+  if (rule.zone) parts.push(formatZone(rule));
   return parts.length > 0 ? `edges(${parts.join(', ')})` : 'edges';
 }
 
 export function formatVertexSelector(rule) {
-  if (rule.scope === 'all') return 'vertices(all)';
-  if (rule.faceSides && rule.faceSides.length > 0) {
-    return `vertices(${rule.faceSides.join(', ')})`;
-  }
-  if (rule.degree !== null && rule.degree !== undefined) {
-    return `vertices(${rule.degree})`;
-  }
-  return 'vertices';
+  const parts = [];
+  if (rule.scope === 'all') parts.push('all');
+  if (rule.faceSides?.length) parts.push(...rule.faceSides);
+  else if (rule.degree !== null && rule.degree !== undefined) parts.push(rule.degree);
+  if (rule.zone) parts.push(formatZone(rule));
+  return parts.length > 0 ? `vertices(${parts.join(', ')})` : 'vertices';
 }
 
 export function serializeProgramToDSL(program) {
   const lines = [];
   lines.push(`POLYHEDRA::base = ${program.base}`);
   if (program.dual) lines.push('POLYHEDRA::dual = true');
+  if (program.stand) lines.push(`POLYHEDRA::stand = ${program.stand}`);
   if (program.seed !== null && program.seed !== undefined && program.seed !== '') {
     lines.push(`POLYHEDRA::seed = ${program.seed}`);
   }
@@ -947,7 +1025,7 @@ export function serializeProgramToDSL(program) {
 
   for (const fr of program.faceRules || []) {
     lines.push('');
-    lines.push(`face(${fr.sides}) {`);
+    lines.push(`${formatFaceSelector(fr)} {`);
     if (fr.hidden) lines.push('  hide()');
     for (const op of fr.ops || []) {
       const s = serializeFaceOp(op);

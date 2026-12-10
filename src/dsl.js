@@ -3,6 +3,7 @@
  */
 
 import { isRandomExpr } from './rng.js';
+import { STANDS, takeZone, ZONE_SPECIFICITY } from './orientation.js';
 
 export const PRESETS = [
   {
@@ -736,6 +737,7 @@ export function parseDSL(source) {
   const program = {
     base: 'TruncatedIcosahedron',
     dual: false,
+    stand: null,
     seed: null,
     palettes: {},
     materials: {},
@@ -846,6 +848,11 @@ export function parseDSL(source) {
       if (ns === 'POLYHEDRA') {
         if (key === 'base') program.base = rawVal;
         else if (key === 'dual') program.dual = boolVal;
+        else if (key === 'stand') {
+          const stand = rawVal.toLowerCase();
+          if (!STANDS.includes(stand)) throw new Error(`POLYHEDRA::stand invalide : "${rawVal}" (attendu : ${STANDS.join(', ')})`);
+          program.stand = stand;
+        }
         else if (key === 'seed') {
           const cleanSeed = rawVal.replace(/^['"]|['"]$/g, '');
           program.seed = /^-?\d+$/.test(cleanSeed) ? parseInt(cleanSeed, 10) : cleanSeed;
@@ -982,16 +989,16 @@ export function parseDSL(source) {
       continue;
     }
 
-    // face(N) { ... } or face(*) { ... }
-    const faceMatch = rest.match(/^face\s*\(\s*(\*|\d+)\s*\)/i);
+    // face(N), face(*), face(up), face(4, down), face(up: 45)
+    const faceMatch = rest.match(/^face\s*\(([^)]*)\)/i);
     if (faceMatch) {
       pos += faceMatch[0].length;
       const body = readBlock();
-      const sides = faceMatch[1] === '*' ? '*' : parseInt(faceMatch[1], 10);
+      const selector = parseFaceSelector(faceMatch[1]);
       const rawOps = parseOps(body);
       const hidden = rawOps.some((o) => o.type === 'hide');
       program.faceRules.push({
-        sides,
+        ...selector,
         hidden,
         ops: rawOps.filter((o) => o.type !== 'hide'),
       });
@@ -1081,6 +1088,11 @@ function parseOps(block) {
       named.hidden === 1 || named.hidden === true || String(named.hidden).toLowerCase() === 'true';
     const pushOp = (obj) => {
       if (isHiddenOp) obj.hidden = true;
+      const dir = String(named.direction ?? '').toLowerCase();
+      if (dir === 'up' || dir === 'down') obj.direction = dir;
+      if (['tube', 'prism', 'beads', 'rings'].includes(obj.type) && named.outset !== undefined) {
+        obj.outset = toNum(named.outset, 0);
+      }
       ops.push(obj);
     };
 
@@ -1288,6 +1300,18 @@ function parseOps(block) {
         tubeSegments: toIntClamped(named.tubeSegments ?? named.tube_segments, 8, 5, 24),
         color: named.color,
       });
+    } else if (name === 'spikes') {
+      pushOp({
+        type: 'spikes',
+        count: toIntClamped(named.count ?? positional[0], 3, 1, 40),
+        radius: toNum(named.radius ?? positional[1], 0.03),
+        height: toNum(named.height ?? positional[2], 0.2),
+        vary: clampVal(toNum(named.vary, 0.5), 0, 1),
+        sides: toIntClamped(named.sides, 6, 3, 32),
+        margin: clampVal(toNum(named.margin, 0.14), 0.0, 0.45),
+        outset: toNum(named.outset, 0),
+        color: named.color,
+      });
     } else if (name === 'sphere') {
       pushOp({
         type: 'sphere',
@@ -1411,6 +1435,16 @@ function parseVal(raw) {
   return unquoted;
 }
 
+export function parseFaceSelector(raw) {
+  const { positional, named } = parseArgs(raw.trim());
+  const zone = takeZone(positional, named);
+  const s = String(positional[0] ?? '').trim();
+  if (positional.length > 1 || !/^(\*|\d+)$/.test(s || (zone.zone ? '*' : ''))) {
+    throw new Error(`Sélecteur face() invalide : "${raw}"`);
+  }
+  return { sides: !s || s === '*' ? '*' : parseInt(s, 10), ...zone };
+}
+
 function parseEdgeSelector(raw) {
   const trimmed = (raw || '').trim();
   if (!trimmed || trimmed === '*' || /^base$/i.test(trimmed)) {
@@ -1421,6 +1455,7 @@ function parseEdgeSelector(raw) {
   }
 
   const { positional, named } = parseArgs(trimmed);
+  const zone = takeZone(positional, named);
   let scope = 'base';
   let lengthClass = null;
 
@@ -1471,7 +1506,9 @@ function parseEdgeSelector(raw) {
     specificity += 3;
   }
 
-  return { scope, faceSides, lengthClass, specificity };
+  if (zone.zone) specificity += ZONE_SPECIFICITY;
+
+  return { scope, faceSides, lengthClass, specificity, ...zone };
 }
 
 function parseVertexSelector(raw) {
@@ -1484,6 +1521,7 @@ function parseVertexSelector(raw) {
   }
 
   const { positional, named } = parseArgs(trimmed);
+  const zone = takeZone(positional, named);
   let scope = 'base';
   let degree = null;
 
@@ -1514,7 +1552,9 @@ function parseVertexSelector(raw) {
     specificity = 1;
   }
 
-  return { scope, degree, faceSides, specificity };
+  if (zone.zone) specificity += ZONE_SPECIFICITY;
+
+  return { scope, degree, faceSides, specificity, ...zone };
 }
 
 function parseAnchor(raw) {

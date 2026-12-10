@@ -155,14 +155,7 @@ function hiver() {
   liste.forEach(([nom, base, [glace, vitre], o = {}], i) => {
     const { vitres = true, plein = 0.9, rayon = 0.06, glace: part = 0.5, neige = true } = o;
     const p = G.charger(base), s = G.unite(p);
-    // Neige sur les arêtes du haut : Hedra n'a pas de sélecteur d'orientation. Sur les petits polyèdres,
-    // une graine peut tirer pile les bonnes arêtes ; au-delà de 24, la recherche n'aboutit plus.
-    const { tourner } = G.rotationPose(p);
-    const vus = new Map();
-    p.faces.forEach((f) => f.forEach((a, k) => { const b = f[(k + 1) % f.length]; vus.set([a, b].sort((x, y) => x - y).join('_'), [a, b]); }));
-    const haut = [...vus.values()].map(([a, b]) => tourner(G.norm(G.mul(G.add(p.vertices[a], p.vertices[b]), 0.5)))[2] > 0.15);
-    const g = neige && haut.length <= 24 ? graineExacte('edge', haut, 3, 'radius', 3e7) : null;
-    console.log(`  hiver ${base} : ${haut.length} arêtes, graine ${g}`);
+    const barreau = `material(glace)\n  tube(radius: ${r4(rayon * s)}, segments: 12, color: ${glace})`;
     const couleurs = part > 0.8 ? 'spread(#D6ECF7, #D6ECF7, #D6ECF7, #FFFFFF)' : part < 0.2 ? '#FFFFFF' : 'spread(#FFFFFF, #D6ECF7)';
     const faces = G.typesDeFaces(p).map((t) => {
       const ech = Math.min(1.1, (plein * (t.inscrit - rayon * s)) / t.rayonMotif / 0.92);
@@ -173,9 +166,10 @@ function hiver() {
   ${vitres ? `material(vitre)\n  color(${vitre})\n  extrude(height: ${r4(0.02 * s)}, anchor: center)` : 'open()'}
 }`;
     }).join('\n\n');
-    ecrire('hiver', i, nom, base, `# Hiver : vitres et barreaux de glace, un flocon par face${g ? ', neige sur les arêtes du haut' : ''}
+    ecrire('hiver', i, nom, base, `# Hiver : vitres et barreaux de glace, un flocon par face, stalactites${neige ? ', neige' : ''}
 POLYHEDRA::base = ${base}
-POLYHEDRA::seed = ${g ?? i + 2}
+POLYHEDRA::stand = face
+POLYHEDRA::seed = ${i + 2}
 MATERIAL::vitre = metalness: 0, roughness: 0.03, transmission: 1, ior: 1.31
 MATERIAL::glace = metalness: 0, roughness: 0.05, transmission: 1, ior: 1.31
 MATERIAL::neige = metalness: 0, roughness: 0.9
@@ -184,14 +178,24 @@ LIGHT::key_color = #ffffff
 ${faces}
 
 edges {
-  material(glace)
-  tube(radius: ${r4(rayon * s)}, segments: 12, color: ${glace})
-${g ? `  # bourrelet de neige, ou fil caché dans la glace : la graine est choisie pour n'enneiger que le haut\n  material(neige)\n  tube(radius: pick(${r4(0.095 * s)}, ${r4(0.02 * s)}), segments: 16, color: #F4F7FA)\n` : ''}}
+  ${barreau}
+}
+
+${neige ? `edges(up) {
+  ${barreau}
+  material(neige)
+  tube(radius: ${r4(0.09 * s)}, segments: 16, outset: ${r4((rayon + 0.3 * 0.09) * s)}, direction: up, color: #F4F7FA)
+}
+
+` : ''}edges(down) {
+  ${barreau}
+  spikes(count: rand(1, 3), radius: ${r4(0.12 * s)}, height: ${r4(s)}, vary: 0.6, direction: down, color: ${glace})
+}
 
 vertices {
   material(glace)
   sphere(radius: ${r4(rayon * s)}, segments: 12, color: ${glace})
-}`);
+}`, { options: { rotation: [[1, 0, 0], [0, 0, -1], [0, 1, 0]] } }); // déjà posé : il ne reste qu'à passer de Y en haut à Z en haut
   });
 }
 

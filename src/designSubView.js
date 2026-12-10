@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildRepresentativeSample, triangulateFaces } from './polyEngine.js';
+import { faceRuleKey } from './orientation.js';
 import { EDGE_OP_SCHEMAS, FACE_OP_SCHEMAS, VERTEX_OP_SCHEMAS } from './visualSchema.js';
 import { t, tFieldLabel, tFieldTip } from './i18n.js';
 
@@ -498,7 +499,7 @@ export class DesignSubView {
   _getActiveRule() {
     if (!this.program || !this.target) return null;
     if (this.target.kind === 'face') {
-      return (this.program.faceRules || []).find((r) => r.sides === this.target.sides) || null;
+      return (this.program.faceRules || []).find((r) => faceRuleKey(r) === this.target.ruleKey) || null;
     }
     if (this.target.kind === 'edge') {
       return (this.program.edgeRules || [])[this.target.ruleIdx] || null;

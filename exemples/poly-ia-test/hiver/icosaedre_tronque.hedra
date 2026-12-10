@@ -1,5 +1,6 @@
-# Hiver : vitres et barreaux de glace, un flocon par face
+# Hiver : vitres et barreaux de glace, un flocon par face, stalactites, neige
 POLYHEDRA::base = TruncatedIcosahedron
+POLYHEDRA::stand = face
 POLYHEDRA::seed = 6
 MATERIAL::vitre = metalness: 0, roughness: 0.03, transmission: 1, ior: 1.31
 MATERIAL::glace = metalness: 0, roughness: 0.05, transmission: 1, ior: 1.31
@@ -27,6 +28,19 @@ face(6) {
 edges {
   material(glace)
   tube(radius: 0.0121, segments: 12, color: #D6ECF7)
+}
+
+edges(up) {
+  material(glace)
+  tube(radius: 0.0121, segments: 12, color: #D6ECF7)
+  material(neige)
+  tube(radius: 0.0182, segments: 16, outset: 0.0176, direction: up, color: #F4F7FA)
+}
+
+edges(down) {
+  material(glace)
+  tube(radius: 0.0121, segments: 12, color: #D6ECF7)
+  spikes(count: rand(1, 3), radius: 0.0242, height: 0.2018, vary: 0.6, direction: down, color: #D6ECF7)
 }
 
 vertices {

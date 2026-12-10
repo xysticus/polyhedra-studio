@@ -400,3 +400,28 @@ test('E2E 11: an unknown motif is announced, then found once its SVG is imported
   await expect(page.locator('#doc-title')).toContainText('bande');
   await expect(page.locator('#error-box')).toBeHidden();
 });
+
+test('E2E 12: snow and icicles from the designer (up / down rules, spikes, stand)', async ({ page }) => {
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  color(#aaccee)\n}\nedges {\n  tube(radius: 0.03)\n}', 'Cube');
+  const code = page.locator('#code-editor');
+  const left = page.locator('#visual-editor-left');
+  const right = page.locator('#visual-editor-right');
+
+  await left.locator('.ve-stand-select').selectOption('face');
+  await expect(code).toHaveValue(/POLYHEDRA::stand = face/);
+
+  await left.locator('.ve-add-oriented-face').selectOption({ label: await left.locator('.ve-add-oriented-face option', { hasText: 'face(4, up)' }).innerText() });
+  await expect(code).toHaveValue(/face\(4, up\) \{\s+color\(#aaccee\)/);
+
+  const card = right.locator('[data-rule-key="edge:0"]');
+  await card.locator('.ve-zone-select').selectOption('down');
+  await expect(code).toHaveValue(/edges\(down\) \{/);
+  await card.locator('.ve-zone-angle').fill('60');
+  await card.locator('.ve-zone-angle').press('Tab');
+  await expect(code).toHaveValue(/edges\(down: 60\) \{/);
+
+  await card.locator('select.ve-add-select').selectOption('spikes');
+  await expect(code).toHaveValue(/spikes\(.*direction: down\)/);
+  await expect(page.locator('#error-box')).toBeHidden();
+});

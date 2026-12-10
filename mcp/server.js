@@ -190,6 +190,7 @@ const HEDRA_GUIDE = `# Hedra DSL — Quick Reference (Polyhedra Studio)
 ## Directives (CFDG3 style)
 POLYHEDRA::base = TruncatedIcosahedron   # Any ID from search_polyhedra (792 solids)
 POLYHEDRA::dual = true                   # Optional: compute exact dual polyhedron
+POLYHEDRA::stand = face                  # Optional: rotate so that it stands on its most stable face (or: edge, vertex)
 POLYHEDRA::seed = 42                     # Optional: deterministic PRNG seed (int or word)
 PALETTE::noel = #1e3a5f, #fbbf24, #f43f5e # Optional: named reusable color palette
 MATERIAL::or = metalness: 0.96, roughness: 0.12 # Optional: custom PBR material (also built-ins: matte|satin|ceramic|metal|brushed|glass|frosted|emissive)
@@ -208,6 +209,11 @@ BLENDER::smooth = true                   # Smooth normals for GLB/OBJ export
   pick(a, b, c)        # Per-element random pick from inline list (numbers or #hex colors)
   pick_all(...)        # Global random pick (same value for all elements of the polyhedron)
   spread(palette) or spread(a, b, c)  # Like pick, but neighbouring elements get different values. Two spreads with lists of equal length agree on the index (e.g. dark face + matching light engraving)
+
+## Oriented rules (vertical = +Y; add POLYHEDRA::stand = face so that the model stands upright)
+  face(up) | face(4, down) | edges(up) | edges(3, 4, side) | vertices(down)
+    # up / down: outward normal within 80 degrees of the vertical. side: within 10 degrees of the horizontal. Custom angle: edges(up: 45)
+    # An oriented rule REPLACES the general rule on its elements: repeat the general operations in it
 
 ## Face rules: face(N) { ... } or face(*) { ... }
   color(#38bdf8)
@@ -228,6 +234,8 @@ BLENDER::smooth = true                   # Smooth normals for GLB/OBJ export
   prism(sides: 4, radius: 0.03, star: 0.65, aspect: 1.0, round: 0, roll: 0, twist: 180, steps: 14, midScale: 0.7, arc: 0.04, extend: 0.01, color: #f59e0b)
   beads(count: 5, spacing: 0.055, radius: 0.024, midScale: 1.35, stretch: 1.1, margin: 0.14, arc: 0, segments: 12, color: #fbbf24)
   rings(count: 5, major: 0.032, minor: 0.01, align: radial|chain|flat, roll: 0, altRoll: 90, arc: 0, color: #38bdf8)
+  spikes(count: rand(1, 3), radius: 0.03, height: 0.2, vary: 0.5, sides: 6, margin: 0.14, direction: down, color: #bfe3f5)   # icicles; with stand, they stop above the ground
+  # Every edge operation accepts outset: 0.05, direction: out|up|down to shift the whole piece (snow: outset + direction: up)
   chain(count: 5, major: 0.032, minor: 0.01, arc: 0.03, color: #38bdf8)
   none()
 
@@ -235,7 +243,7 @@ BLENDER::smooth = true                   # Smooth normals for GLB/OBJ export
   sphere(radius: 0.04, segments: 14, stretch: 1.0, outset: 0, color: #fbbf24)
   frame(sides: 5, radius: 0.12, thickness: 0.05, ratio: 0.35, outset: 0, round: 2, bevel: 0.01, color: #f59e0b)
   extrude(sides: 5, radius: 0.1, height: 0.07, scale: 0.85, outset: 0, bevel: 0.01, color: #38bdf8)
-  pyramid(sides: 5, radius: 0.09, height: 0.15, twist: 20, outset: 0, color: #fde047)
+  pyramid(sides: 5, radius: 0.09, height: 0.15, twist: 20, outset: 0, direction: out|up|down, color: #fde047)   # direction: also on sphere, frame, extrude, twist
 `;
 
 function readSvgMotifs(program, dir) {

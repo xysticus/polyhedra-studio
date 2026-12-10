@@ -2387,3 +2387,29 @@ input[type="search"]:focus, select:focus {
 [data-theme="light"] .ve-motif-thumb.is-active, [data-theme="light"] .ve-motif-thumb:hover { border-color: #0284c7; }
 .ve-motif-row .ve-field-ctrl { flex-wrap: wrap; }
 .ve-motif-gallery { grid-column: 1 / -1; }
+
+/* ---------- Orientation (up / down / side rules, stand) ---------- */
+.ve-zone-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 2px 0 4px;
+  font-size: 0.75rem;
+}
+.ve-zone-row > .ve-zone-select,
+.ve-zone-row > .ve-zone-angle,
+.ve-stand-select {
+  width: auto;
+  min-height: 0;
+  height: auto;
+  font: inherit;
+  font-size: 0.75rem;
+  color: inherit;
+  background: transparent;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 5px;
+  padding: 1px 4px;
+}
+.ve-zone-row > .ve-zone-angle { width: 4em; }
+.ve-zone-select option,
+.ve-stand-select option { color: #0f172a; background: #fff; }

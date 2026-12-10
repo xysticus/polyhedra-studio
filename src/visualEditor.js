@@ -11,6 +11,7 @@ import {
   formatVertexSelector,
 } from './visualSchema.js';
 import { analyzeRuleActivity } from './polyEngine.js';
+import { faceRuleKey, formatFaceSelector, STANDS, ZONE_ANGLES, ZONE_SPECIFICITY, ZONES } from './orientation.js';
 import { getMotifShapes2D, listCustomSvgMotifs, MOTIF_GROUPS, motifToSVG, registerCustomSvgMotif } from './engraveMotifs.js';
 import { formatRandomExpr, isRandomExpr } from './rng.js';
 import { PBR_PROP_DEFS, MATERIAL_PRESETS, resolveMaterialProps } from './materials.js';
@@ -349,6 +350,21 @@ export class VisualEditor {
       lbl.append(cb, document.createTextNode(item.label));
       bar.appendChild(lbl);
     }
+
+    // POLYHEDRA::stand — orientation of the polyhedron
+    const standWrap = document.createElement('label');
+    standWrap.className = `ve-pill-toggle ve-pill-stand${this.program.stand ? '' : ' is-unset'}`;
+    standWrap.title = tExtra('standTitle');
+    const standSel = document.createElement('select');
+    standSel.className = 've-stand-select';
+    for (const s of ['none', ...STANDS]) standSel.add(new Option(tExtra(`stand_${s}`), s === 'none' ? '' : s));
+    standSel.value = this.program.stand || '';
+    standSel.addEventListener('change', () => {
+      this.program.stand = standSel.value || null;
+      this._emit(true);
+    });
+    standWrap.append(standSel);
+    bar.appendChild(standWrap);
 
     // STL target diameter (mm) — optional directive stl { size: N }
     const hasStlSize = typeof this.program.stl?.size === 'number' && this.program.stl.size > 0;
@@ -811,17 +827,21 @@ export class VisualEditor {
       entries.push({ sides: ft.sides, count: ft.count });
     }
     for (const fr of this.program.faceRules || []) {
-      if (!listedSides.has(fr.sides)) {
+      if (fr.zone) {
+        const count = faceTypes.find((ft) => ft.sides === fr.sides)?.count;
+        if (!entries.some((e) => e.key === faceRuleKey(fr))) entries.push({ sides: fr.sides, count, key: faceRuleKey(fr) });
+      } else if (!listedSides.has(fr.sides)) {
         listedSides.add(fr.sides);
         entries.push({ sides: fr.sides, count: undefined });
       }
     }
 
     entries.forEach((entry, idx) => {
-      const ruleIdx = this.program.faceRules.findIndex((r) => r.sides === entry.sides);
+      const ruleKey = entry.key || `face:${entry.sides}`;
+      const ruleIdx = this.program.faceRules.findIndex((r) => faceRuleKey(r) === ruleKey);
       const rule = ruleIdx >= 0 ? this.program.faceRules[ruleIdx] : null;
       const isHidden = Boolean(rule?.hidden);
-      const ruleKey = `face:${entry.sides}`;
+      const selector = rule ? formatFaceSelector(rule) : `face(${entry.sides})`;
       const isUnused = Boolean(rule && this.inactiveKeys?.has(ruleKey));
 
       const card = document.createElement(isUnused ? 'details' : 'div');
@@ -841,7 +861,7 @@ export class VisualEditor {
 
       const titleSpan = document.createElement('span');
       titleSpan.className = 've-rule-title';
-      titleSpan.textContent = faceLabel(entry.sides, entry.count);
+      titleSpan.textContent = rule?.zone ? selector : faceLabel(entry.sides, entry.count);
       if (isUnused) {
         const badge = document.createElement('span');
         badge.className = 've-unused-badge';
@@ -869,7 +889,7 @@ export class VisualEditor {
         });
         actions.appendChild(addBtn);
       } else {
-        const eyeBtn = this._makeEyeButton(isHidden, `face(${entry.sides})`, () => {
+        const eyeBtn = this._makeEyeButton(isHidden, selector, () => {
           rule.hidden = !rule.hidden;
           if (rule.hidden) this._clearHighlightIfMatches(ruleKey);
           this._emit(true);
@@ -877,13 +897,13 @@ export class VisualEditor {
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
         delBtn.className = 've-icon-btn danger';
-        delBtn.title = `Supprimer la règle face(${entry.sides})`;
+        delBtn.title = `Supprimer la règle ${selector}`;
         delBtn.textContent = '✕';
         delBtn.addEventListener('click', (e) => {
           e.preventDefault();
           e.stopPropagation();
           this._clearHighlightIfMatches(ruleKey);
-          this.program.faceRules = this.program.faceRules.filter((r) => r.sides !== entry.sides);
+          this.program.faceRules = this.program.faceRules.filter((r) => faceRuleKey(r) !== ruleKey);
           this._emit(true);
         });
         actions.append(eyeBtn, delBtn);
@@ -892,7 +912,7 @@ export class VisualEditor {
             kind: 'face',
             ruleKey,
             sides: entry.sides,
-            label: `face(${entry.sides})`,
+            label: selector,
           });
         }
       }
@@ -901,6 +921,9 @@ export class VisualEditor {
       card.appendChild(header);
 
       if (rule) {
+        // two rules must not end up with the same selector
+        const isUnique = () => !this.program.faceRules.some((r) => r !== rule && faceRuleKey(r) === faceRuleKey(rule));
+        card.appendChild(this._zoneRow(rule, isUnique));
         const stack = document.createElement('div');
         stack.className = 've-op-stack';
 
@@ -911,13 +934,13 @@ export class VisualEditor {
               opIdx,
               opsArray: rule.ops,
               schemas: FACE_OP_SCHEMAS,
-              cardKey: `face:${entry.sides}:${opIdx}:${op.type}`,
+              cardKey: `${ruleKey}:${opIdx}:${op.type}`,
               hasFlowPill: true,
               ruleTarget: {
                 kind: 'face',
-                ruleKey: `face:${entry.sides}`,
+                ruleKey,
                 sides: entry.sides,
-                label: `face(${entry.sides})`,
+                label: selector,
               },
             })
           );
@@ -949,7 +972,78 @@ export class VisualEditor {
       body.appendChild(addWild);
     }
 
+    const oriented = ['*', ...faceTypes.map((ft) => ft.sides)]
+      .flatMap((sides) => ZONES.map((zone) => ({ sides, zone })))
+      .filter((rule) => !this.program.faceRules.some((r) => faceRuleKey(r) === faceRuleKey(rule)));
+    const addRow = document.createElement('div');
+    addRow.className = 've-add-row';
+    const sel = document.createElement('select');
+    sel.className = 've-add-select ve-add-oriented-face';
+    sel.add(new Option(tExtra('addOrientedFace'), ''));
+    oriented.forEach((rule, idx) => sel.add(new Option(`${tExtra(`zone_${rule.zone}`)} — ${formatFaceSelector(rule)}`, String(idx))));
+    sel.addEventListener('change', () => {
+      if (sel.value === '') return;
+      const rule = oriented[Number(sel.value)];
+      const same = this.program.faceRules.find((r) => r.sides === rule.sides && !r.zone);
+      this.program.faceRules.push({
+        ...rule,
+        hidden: false,
+        // the new rule replaces the general one on these faces: start from it
+        ops: same ? structuredClone(same.ops) : [{ type: 'color', value: DEFAULT_FACE_COLORS[0] }],
+      });
+      this._emit(true);
+    });
+    addRow.appendChild(sel);
+    body.appendChild(addRow);
+
     return details;
+  }
+
+  /** Orientation menu of a rule (everywhere, up, down, side) and its optional angle. */
+  _zoneRow(rule, isAllowed) {
+    const row = document.createElement('div');
+    row.className = 've-zone-row';
+    row.append(...this._zoneControls(rule, isAllowed));
+    return row;
+  }
+
+  _zoneControls(rule, isAllowed = () => true) {
+    const sel = document.createElement('select');
+    sel.className = 've-zone-select';
+    sel.title = tExtra('zoneTitle');
+    for (const z of ['any', ...ZONES]) sel.add(new Option(tExtra(`zone_${z}`), z === 'any' ? '' : z));
+    sel.value = rule.zone || '';
+    const apply = (zone, angle) => {
+      const before = { ...rule };
+      delete rule.zone;
+      delete rule.zoneAngle;
+      if (zone) rule.zone = zone;
+      if (zone && angle !== undefined && angle !== ZONE_ANGLES[zone]) rule.zoneAngle = angle;
+      if (!isAllowed()) {
+        rule.zone = before.zone;
+        rule.zoneAngle = before.zoneAngle;
+        sel.value = rule.zone || '';
+        return;
+      }
+      if (rule.specificity !== undefined) {
+        rule.specificity += (zone ? ZONE_SPECIFICITY : 0) - (before.zone ? ZONE_SPECIFICITY : 0);
+      }
+      this._emit(true);
+    };
+    sel.addEventListener('change', () => apply(sel.value || null));
+    if (!rule.zone) return [sel];
+
+    const angle = document.createElement('input');
+    angle.type = 'number';
+    angle.className = 've-zone-angle';
+    angle.min = '1';
+    angle.max = '90';
+    angle.title = tExtra('zoneAngleTitle');
+    angle.value = String(rule.zoneAngle ?? ZONE_ANGLES[rule.zone]);
+    angle.addEventListener('change', () => {
+      apply(rule.zone, Math.max(1, Math.min(90, Number(angle.value) || ZONE_ANGLES[rule.zone])));
+    });
+    return [sel, angle, document.createTextNode('°')];
   }
 
   _buildEdgesSection() {
@@ -1021,6 +1115,7 @@ export class VisualEditor {
       }
       header.append(title, actions);
       card.appendChild(header);
+      card.appendChild(this._zoneRow(rule));
 
       const stack = document.createElement('div');
       stack.className = 've-op-stack';
@@ -1077,6 +1172,11 @@ export class VisualEditor {
           specificity: spec,
         },
       });
+    }
+
+    for (const zone of ZONES) {
+      const rule = { ...choices[0].rule, zone, specificity: ZONE_SPECIFICITY };
+      choices.push({ label: `${tExtra(`zone_${zone}`)} — ${formatEdgeSelector(rule)}`, rule });
     }
 
     choices.forEach((ch, idx) => {
@@ -1172,6 +1272,7 @@ export class VisualEditor {
       }
       header.append(title, actions);
       card.appendChild(header);
+      card.appendChild(this._zoneRow(rule));
 
       const stack = document.createElement('div');
       stack.className = 've-op-stack';
@@ -1233,6 +1334,11 @@ export class VisualEditor {
           },
         });
       }
+    }
+
+    for (const zone of ZONES) {
+      const rule = { ...choices[0].rule, zone, specificity: ZONE_SPECIFICITY };
+      choices.push({ label: `${tExtra(`zone_${zone}`)} — ${formatVertexSelector(rule)}`, rule });
     }
 
     choices.forEach((ch, idx) => {

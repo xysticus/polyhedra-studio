@@ -175,7 +175,18 @@
       </section>
 
       <section>
-        <h2>6. Contrôles de vue (style MeshLab) &amp; poses physiques</h2>
+        <h2>6. Haut et bas : neige, stalactites…</h2>
+        <ul>
+          <li><strong>Poser le polyèdre</strong> : en haut du panneau de gauche, règle le menu <em>Non posé</em> sur <em>Posé : face</em>. Le haut et le bas sont alors ceux qu'on attend.</li>
+          <li><strong>Viser le haut ou le bas</strong> : sous le titre de chaque règle, un menu la limite au <em>Haut</em>, au <em>Bas</em> ou aux <em>Côtés</em> ; le nombre à côté règle l'angle. Les menus d'ajout de règles en proposent aussi de toutes faites.</li>
+          <li><strong>Une règle orientée remplace la règle générale</strong> sur les éléments qu'elle vise. Répète dans la nouvelle règle ce que tu veux garder, par exemple le tube de l'arête sous la neige.</li>
+          <li><strong>Neige</strong> : règle d'arêtes du haut, avec un second <code>Tube rond</code> blanc, <code>Décalage</code> positif et <code>Direction</code> vers le haut.</li>
+          <li><strong>Stalactites</strong> : règle d'arêtes du bas, avec <code>Pointes / Stalactites</code>. <code>Irrégularité</code> varie leur place, leur longueur et leur épaisseur.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>7. Contrôles de vue (style MeshLab) &amp; poses physiques</h2>
         <ul>
           <li><strong>Couches de rendu</strong> : <code>Sommets</code> (on/off), <code>Fil de fer</code> (on/off), <code>Faces</code> / <code>Faces lissées</code> (exclusifs ou aucun des deux pour une vue filaire ou nuage de points pure), <code>Repère XYZ</code> (mini repère orthogonal dans le coin inférieur gauche), <code>Rotation</code> automatique.</li>
           <li><strong>Modes <code>Libre</code> / <code>Posé</code> / <code>Suspendu</code></strong> :
@@ -189,7 +200,7 @@
       </section>
 
       <section>
-        <h2>7. Exports : Impression 3D (STL), Blender (GLB / OBJ) &amp; Image (PNG)</h2>
+        <h2>8. Exports : Impression 3D (STL), Blender (GLB / OBJ) &amp; Image (PNG)</h2>
         <ul>
           <li><strong><code>⬇ STL</code></strong> : fusion booléenne étanche (<em>watertight</em>) calculée dans le navigateur via <strong>Manifold-3D (WASM)</strong>. Si une pose <code>Posé</code> ou <code>Suspendu</code> est active, l'orientation et le socle/anneau sont fusionnés dans le solide, orienté <strong>Z vers le haut</strong> (prêt à poser sur le plateau du slicer).</li>
           <li><strong><code>⬇ GLB</code> / <code>⬇ OBJ</code></strong> : conserve les matériaux, couleurs par face et normales lissées (<code>BLENDER::smooth = true</code>) pour Blender et MeshLab.</li>

@@ -4,8 +4,11 @@
  * The full program is always joinRules(main, reserve).
  */
 
+import { parseFaceSelector } from './dsl.js';
+import { faceRuleKey } from './orientation.js';
+
 const RULE_HEAD =
-  /(?:face\s*\(\s*(\*|\d+)\s*\)|(edges)(?:\s*\([^)]*\))?|(vertices)(?:\s*\([^)]*\))?)\s*\{/iy;
+  /(?:face\s*\(([^)]*)\)|(edges)(?:\s*\([^)]*\))?|(vertices)(?:\s*\([^)]*\))?)\s*\{/iy;
 
 /** Blank out comments exactly where parseDSL() strips them, preserving offsets. */
 function maskComments(code) {
@@ -54,7 +57,12 @@ export function findRuleBlocks(code) {
     }
     if (inner > 0) break; // unclosed block: leave the rest untouched
 
-    const key = head[2] ? `edge:${edgeIdx++}` : head[3] ? `vertex:${vertexIdx++}` : `face:${head[1]}`;
+    let key;
+    try {
+      key = head[2] ? `edge:${edgeIdx++}` : head[3] ? `vertex:${vertexIdx++}` : faceRuleKey(parseFaceSelector(head[1]));
+    } catch {
+      continue; // invalid selector: reported by parseDSL()
+    }
     blocks.push({
       key,
       label: head[0].slice(0, -1).trim().replace(/\s+/g, ' '),

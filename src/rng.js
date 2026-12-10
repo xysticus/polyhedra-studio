@@ -163,6 +163,7 @@ const PARAM_CLAMPS = {
   spacing: [0.005, 1.0],
   stretch: [0.25, 3.0],
   margin: [0.0, 0.45],
+  vary: [0, 1],
   depth: [0.004, 0.25],
   scale: [0.05, 3.0],
   ratio: [0.02, 0.95],
