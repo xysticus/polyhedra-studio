@@ -46,7 +46,7 @@ test('10.1 hedra --help & --version', () => {
   assert.match(v.stdout.trim(), /^\d+\.\d+\.\d+$/);
 });
 
-test('10.2 hedra list searches the 644-polyhedra catalog (--json & text)', () => {
+test('10.2 hedra list searches the 792-polyhedra catalog (--json & text)', () => {
   const r = runHedra(['list', 'cube', '--category', 'Platonic', '--json']);
   assert.equal(r.status, 0);
   const data = JSON.parse(r.stdout);

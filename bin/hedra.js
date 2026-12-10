@@ -6,7 +6,7 @@
  *   hedra check <file|->  Parse, build 3D mesh, verify Manifold-3D watertightness
  *   hedra build <file|->  Compile to .stl (Manifold-3D), .glb, .obj, and/or .hedra
  *   hedra fmt   <file|->  Format / normalize a .hedra script
- *   hedra list  [query]   Search the 644-polyhedra catalog
+ *   hedra list  [query]   Search the 792-polyhedra catalog
  */
 
 import fs from 'node:fs';
@@ -625,7 +625,7 @@ async function main() {
   if (cmd === 'list') {
     const q = (positionals[1] || '').toLowerCase();
     const cat = (values.category || '').toLowerCase();
-    const limit = Math.max(1, Math.min(644, parseInt(values.limit, 10) || 25));
+    const limit = Math.max(1, Math.min(792, parseInt(values.limit, 10) || 25));
     const catalog = getCatalog();
     const matches = Object.values(catalog.entries).filter((e) => {
       if (cat && !String(e.category || '').toLowerCase().includes(cat)) return false;

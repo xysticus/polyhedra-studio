@@ -13,9 +13,9 @@ import { DATA_DIR, loadPoly, assertMeshDataValid } from './helpers.js';
 const catalog = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'catalog.json'), 'utf8'));
 const allIds = Object.keys(catalog.entries);
 
-test('6.1 Catalog metadata: 47 categories, 644 polyhedra, every entry has geom .json & thumb .svg', () => {
+test('6.1 Catalog metadata: 47 categories, 792 polyhedra, every entry has geom .json & thumb .svg', () => {
   assert.equal(catalog.categories.length, 47, `Expected 47 categories, got ${catalog.categories.length}`);
-  assert.equal(allIds.length, 644, `Expected 644 entries, got ${allIds.length}`);
+  assert.equal(allIds.length, 792, `Expected 792 entries, got ${allIds.length}`);
 
   let missingGeom = 0;
   let missingThumb = 0;
@@ -27,12 +27,17 @@ test('6.1 Catalog metadata: 47 categories, 644 polyhedra, every entry has geom .
   assert.equal(missingThumb, 0, `${missingThumb} missing thumb SVG files`);
 });
 
-test('6.1b Catalog hygiene: one category per polyhedron, no category page listed as a polyhedron, no symmetry tables', () => {
+test('6.1b Catalog hygiene: one category per polyhedron (shared variants aside), no category page listed as a polyhedron, no symmetry tables', () => {
   const seen = new Map();
   for (const cat of catalog.categories) {
     for (const id of cat.items) {
       assert.ok(catalog.entries[id], `${cat.id} lists unknown entry ${id}`);
-      assert.ok(!seen.has(id), `${id} is listed in both ${seen.get(id)} and ${cat.id}`);
+      if (seen.has(id)) {
+        // Only a variant compatible with two categories may be listed twice.
+        assert.ok(catalog.entries[id].variantOf, `${id} is listed in both ${seen.get(id)} and ${cat.id}`);
+        assert.notEqual(seen.get(id), cat.id, `${id} is listed twice in ${cat.id}`);
+        continue;
+      }
       seen.set(id, cat.id);
       assert.equal(catalog.entries[id].category, cat.title, `${id} has a wrong category label`);
     }
@@ -48,10 +53,26 @@ test('6.1b Catalog hygiene: one category per polyhedron, no category page listed
     assert.ok(!categoryIds.has(excluded), `${excluded} (symmetry tables) must stay out of the catalog`);
   }
   const johnson = catalog.categories.find((c) => c.id === 'Johnson');
-  assert.equal(johnson?.items.length, 92, 'Johnson category must list the 92 Johnson solids');
+  const johnsonSolids = johnson?.items.filter((id) => !catalog.entries[id].variantOf) || [];
+  assert.equal(johnsonSolids.length, 92, 'Johnson category must list the 92 Johnson solids (variants aside)');
 });
 
-test('6.2 Smoke test ALL 644 polyhedra: summarizePolyhedron + buildPolyhedronMesh (face(*) + edges)', () => {
+test('6.1c Catalog variants: each variant sits in the category of the polyhedron it comes from', () => {
+  const variants = Object.values(catalog.entries).filter((e) => e.variantOf);
+  assert.ok(variants.length > 100, `Expected many variants, got ${variants.length}`);
+  for (const v of variants) {
+    const origin = catalog.entries[v.variantOf];
+    assert.ok(origin, `${v.id} comes from unknown ${v.variantOf}`);
+    assert.equal(v.category, origin.category, `${v.id} must share the category of ${v.variantOf}`);
+  }
+  for (const id of ['ChamferedCube3', 'ElongatedPentagonalDipyramid', 'PentagonalBifrustum', 'RegularTriangularToroid18A2']) {
+    assert.ok(catalog.entries[id], `${id} must be reachable in the catalog`);
+  }
+  const chamfer = catalog.categories.find((c) => c.id === 'Chamfer').items;
+  assert.ok(chamfer.indexOf('ChamferedCube3') === chamfer.indexOf('ChamferedCube2') + 1, 'variants follow their origin in order');
+});
+
+test('6.2 Smoke test ALL 792 polyhedra: summarizePolyhedron + buildPolyhedronMesh (face(*) + edges)', () => {
   const baseProg = parseDSL(`
     POLYHEDRA::base = Cube
     face(*) { color(#38bdf8) }
@@ -70,7 +91,7 @@ test('6.2 Smoke test ALL 644 polyhedra: summarizePolyhedron + buildPolyhedronMes
     totalFacesAll += assertMeshDataValid(mesh, { label: `catalog:${id}` });
   }
 
-  assert.ok(totalFacesAll > 50000, `Expected > 50,000 total faces across 644 solids, got ${totalFacesAll}`);
+  assert.ok(totalFacesAll > 50000, `Expected > 50,000 total faces across 792 solids, got ${totalFacesAll}`);
 });
 
 test('6.3 Representative sub-view samples (buildRepresentativeSample) for face, edge & vertex targets', () => {

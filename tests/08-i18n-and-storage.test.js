@@ -39,7 +39,7 @@ test('8.1 i18n: all 10 supported languages translate core keys & interpolate pla
 
   const keysWithVars = [
     ['myModelsCount', { n: 3 }],
-    ['catalogMeta', { n: 644, c: 47 }],
+    ['catalogMeta', { n: 792, c: 47 }],
     ['searchResults', { q: 'cube', n: 5 }],
     ['ruleCount', { n: 2 }],
     ['statusPoseResting', { n: 4, ms: 12 }],

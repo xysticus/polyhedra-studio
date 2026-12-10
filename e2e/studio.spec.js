@@ -19,7 +19,7 @@ if (COV_DIR) {
 
 async function waitForStudioReady(page) {
   await page.goto('/');
-  await expect(page.locator('#catalog-count')).toContainText('644', { timeout: 15_000 });
+  await expect(page.locator('#catalog-count')).toContainText('792', { timeout: 15_000 });
   await expect(page.locator('#viewport canvas')).toBeVisible();
   await expect(page.locator('#status-bar')).not.toHaveText('Chargement…', { timeout: 15_000 });
 }
@@ -193,7 +193,7 @@ test('E2E 7: LocalStorage draft persistence across reload & real browser SVG mot
   await expect(page.locator('#status-bar')).toContainText('Dodecahedron', { timeout: 10_000 });
 
   await page.reload();
-  await expect(page.locator('#catalog-count')).toContainText('644', { timeout: 15_000 });
+  await expect(page.locator('#catalog-count')).toContainText('792', { timeout: 15_000 });
   await expect(page.locator('#status-bar')).toContainText('Dodecahedron', { timeout: 10_000 });
 
   // Test real browser SVG motif import via DOMParser + SVGLoader

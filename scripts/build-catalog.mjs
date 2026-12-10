@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseMcCooeyHTML } from '../src/mccooey.js';
+import { variantLinks, dualLink } from './mccooey-links.mjs';
 
 const rootDir = path.resolve(import.meta.dirname, '..');
 const polyDir = path.join(rootDir, 'public/dmccooey/polyhedra');
@@ -198,6 +199,44 @@ for (const def of categoryDefs) {
   categories.push(cat);
 }
 
+// 2b. Variants ("version 3", "canonical form"…, and the dual of a variant) are
+// reached through buttons of a listed page: they join the category of their
+// origin, right after it.
+const sharedVariants = [];
+const variantOf = new Map(); // variant id -> id of the listed polyhedron it comes from
+const pageExists = (id) => fs.existsSync(path.join(polyDir, `${id}.html`));
+for (const cat of categories) {
+  const withVariants = [];
+  for (const rootId of cat.items) {
+    withVariants.push(rootId);
+    const queue = [{ id: rootId, isVariant: false }];
+    while (queue.length) {
+      const { id, isVariant } = queue.shift();
+      const html = readHtml(id);
+      const next = variantLinks(html).map((v) => v.id);
+      const dual = isVariant ? dualLink(html) : null;
+      if (dual) next.push(dual);
+      for (const vid of next) {
+        if (nonPolyhedronPages.has(vid) || !pageExists(vid)) continue;
+        if (owner.has(vid)) {
+          // A variant reachable from polyhedra of two categories is compatible with
+          // both: it is listed in each (its entry keeps the first category).
+          if (variantOf.has(vid) && owner.get(vid).category !== cat && !withVariants.includes(vid)) {
+            withVariants.push(vid);
+            sharedVariants.push(`${vid}: ${owner.get(vid).category.id} / ${cat.id}`);
+          }
+          continue;
+        }
+        owner.set(vid, { category: cat, label: null });
+        variantOf.set(vid, rootId);
+        withVariants.push(vid);
+        queue.push({ id: vid, isVariant: true });
+      }
+    }
+  }
+  cat.items = withVariants;
+}
+
 // 3. Parse each placed polyhedron -> pure JSON geometry + SVG thumbs
 const entriesMap = new Map();
 let geomCount = 0;
@@ -240,6 +279,7 @@ for (const [id, { category, label }] of owner) {
     id,
     name,
     label: label || name,
+    ...(variantOf.has(id) ? { variantOf: variantOf.get(id) } : {}),
     category: category.title,
     vertexCount: parsed.vertices.length,
     faceCount: parsed.faces.length,
@@ -277,4 +317,5 @@ console.log(
   `Exported ${geomCount} pure-JSON polyhedra (${refCount} with references) + SVG thumbs across ${nonEmptyCategories.length} categories -> ${outRoot}`
 );
 if (removed) console.log(`Removed ${removed} stale files.`);
-if (duplicates.length) console.warn(`Polyhedra listed in several categories (first kept):\n  ${duplicates.join('\n  ')}`);
+if (duplicates.length) console.warn(`Polyhedra listed in several category tables (first kept):\n  ${duplicates.join('\n  ')}`);
+if (sharedVariants.length) console.log(`Variants listed in two categories:\n  ${sharedVariants.join('\n  ')}`);

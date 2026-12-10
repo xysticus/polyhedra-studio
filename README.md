@@ -15,7 +15,7 @@ Studio web en JavaScript (`Three.js` + `manifold-3d` WASM) pour concevoir et scu
 
 ## Fonctionnalités principales
 
-- **Catalogue hiérarchique Visual Polyhedra (644 polyèdres)** : respecte la hiérarchie et l'ordre exact des 47 catégories de `dmccooey.com/polyhedra/`, avec **644 vignettes SVG précalculées**, recherche instantanée et conservation des attributions/références d'auteurs. Import de polyèdres custom `.txt` / `.html` (y compris irréguliers).
+- **Catalogue hiérarchique Visual Polyhedra (792 polyèdres)** : respecte la hiérarchie et l'ordre exact des 47 catégories de `dmccooey.com/polyhedra/`, avec **792 vignettes SVG précalculées**, recherche instantanée et conservation des attributions/références d'auteurs. Import de polyèdres custom `.txt` / `.html` (y compris irréguliers).
 - **Éditeur visuel bidirectionnel ↔ Langage Hedra (`.hedra`)** :
   - **Faces** (`face(n)`, `face(*)`, `dual`) : `frame`, `extrude`, `twist`, `pyramid`, `hollow`, `inset`, `engrave` (gravure vectorielle relief / creux 3D + import `.svg`), `corners`, `open`, arrondis et chanfreins.
   - **Arêtes** (`edges`, `edges(a, b)`, `edges(len: k)`, `edges(all)`) : `prism`, `tube`, `beads`, `rings`, `chain`, `none`.
@@ -61,7 +61,7 @@ npx hedra build modele.hedra -o sortie.stl
 npx hedra build modele.hedra -o scene.blend --render apercu.png --samples 32
 npx hedra build modele.hedra --out-dir ./build --stl --glb --obj --blend --pose resting --socle --smooth
 
-# Reformater un .hedra ou chercher dans les 644 polyèdres
+# Reformater un .hedra ou chercher dans les 792 polyèdres
 npx hedra fmt modele.hedra -w
 npx hedra list snub
 ```
@@ -69,14 +69,14 @@ npx hedra list snub
 ### Tests & couverture
 
 ```bash
-npm test                   # 218 tests Node (parser, règles, 163 sliders, 644 polyèdres, exports, MCP, CLI, i18n)
+npm test                   # 218 tests Node (parser, règles, 163 sliders, 792 polyèdres, exports, MCP, CLI, i18n)
 npm run test:e2e           # 8 tests E2E Playwright (DOM, WebGL, drag 3D des poignées, téléchargements réels)
 npm run test:coverage:all  # Couverture V8 combinée Node + Playwright (~90 % sur src/*.js)
 ```
 
 ### Serveur MCP (pilotage par un agent IA)
 
-Polyhedra Studio inclut un serveur **MCP** (`stdio` + pont WebSocket live sur `ws://127.0.0.1:5180`) dans [mcp/server.js](mcp/server.js) permettant à un agent IA (Antigravity, Claude Desktop, Cursor…) d'explorer les 644 polyèdres, valider l'étanchéité Manifold, exporter des STL, **envoyer du code Hedra en direct dans l'onglet navigateur** et **capturer des rendus PNG 3D** pour itérer visuellement.
+Polyhedra Studio inclut un serveur **MCP** (`stdio` + pont WebSocket live sur `ws://127.0.0.1:5180`) dans [mcp/server.js](mcp/server.js) permettant à un agent IA (Antigravity, Claude Desktop, Cursor…) d'explorer les 792 polyèdres, valider l'étanchéité Manifold, exporter des STL, **envoyer du code Hedra en direct dans l'onglet navigateur** et **capturer des rendus PNG 3D** pour itérer visuellement.
 
 ```json
 {
@@ -103,4 +103,4 @@ node scripts/build-catalog.mjs
 
 ## Crédits & données géométriques
 
-Les coordonnées géométriques des 644 polyèdres inclus dans `public/polyhedra-data/` proviennent du site [Visual Polyhedra](https://dmccooey.com/polyhedra/) de **David I. McCooey**, utilisées avec son aimable autorisation. Les références aux auteurs tiers sont extraites et affichées dans l'interface pour chaque polyèdre concerné.
+Les coordonnées géométriques des 792 polyèdres inclus dans `public/polyhedra-data/` proviennent du site [Visual Polyhedra](https://dmccooey.com/polyhedra/) de **David I. McCooey**, utilisées avec son aimable autorisation. Les références aux auteurs tiers sont extraites et affichées dans l'interface pour chaque polyèdre concerné.

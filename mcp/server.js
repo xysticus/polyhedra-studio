@@ -186,7 +186,7 @@ function callBrowser(method, params = {}, timeoutMs = 10000) {
 const HEDRA_GUIDE = `# Hedra DSL — Quick Reference (Polyhedra Studio)
 
 ## Directives (CFDG3 style)
-POLYHEDRA::base = TruncatedIcosahedron   # Any ID from search_polyhedra (644 solids)
+POLYHEDRA::base = TruncatedIcosahedron   # Any ID from search_polyhedra (792 solids)
 POLYHEDRA::dual = true                   # Optional: compute exact dual polyhedron
 POLYHEDRA::seed = 42                     # Optional: deterministic PRNG seed (int or word)
 PALETTE::noel = #1e3a5f, #fbbf24, #f43f5e # Optional: named reusable color palette
@@ -247,7 +247,7 @@ const TOOLS = [
   },
   {
     name: 'search_polyhedra',
-    description: 'Search the 644 McCooey polyhedra catalog by keyword, face side count, or category.',
+    description: 'Search the 792 McCooey polyhedra catalog by keyword, face side count, or category.',
     inputSchema: {
       type: 'object',
       properties: {
