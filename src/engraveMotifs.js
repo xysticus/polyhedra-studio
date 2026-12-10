@@ -68,7 +68,7 @@ export function isKnownMotif(name) {
 /** Every motif name a program may ask for, random lists included. */
 export function listProgramMotifs(program) {
   const names = new Set();
-  for (const op of (program.faceRules || []).flatMap((r) => r.ops)) {
+  for (const op of [...(program.faceRules || []), ...(program.shapes || [])].flatMap((r) => r.ops)) {
     if (op.type !== 'engrave') continue;
     const m = op.motif;
     const list = !isRandomExpr(m) ? [m] : m.values || program.palettes?.[m.palette] || [];

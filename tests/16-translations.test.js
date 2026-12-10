@@ -61,7 +61,7 @@ test('16.4 Finished sentences and error messages are recognized', () => {
 test('16.5 No French text left out: every tr(…) literal and every thrown error is in the table', () => {
   const files = ['main', 'visualEditor', 'designSubView', 'polyPicker'].map((f) => fs.readFileSync(`src/${f}.js`, 'utf8')).join('\n');
   for (const [, , text] of files.matchAll(/\btr\((['"])((?:\\.|(?!\1).)+)\1\)/g)) assert.ok(UI_TEXTS.has(text.replaceAll("\\'", "'")), text);
-  const errors = ['dsl', 'mccooey', 'engraveMotifs', 'manifoldBuilder', 'poseSolver', 'orientation'].map((f) => fs.readFileSync(`src/${f}.js`, 'utf8')).join('\n');
+  const errors = ['dsl', 'mccooey', 'engraveMotifs', 'manifoldBuilder', 'poseSolver', 'orientation', 'shapes'].map((f) => fs.readFileSync(`src/${f}.js`, 'utf8')).join('\n');
   for (const [, , raw] of errors.matchAll(/new Error\((["'`])((?:\\.|(?!\1).)+)\1\)/g)) {
     if (/not found/.test(raw)) continue; // internal, already in English
     const sample = raw.replace(/\$\{(?:[^{}]|\{[^}]*\})+\}/g, 'x').replaceAll("\\'", "'");

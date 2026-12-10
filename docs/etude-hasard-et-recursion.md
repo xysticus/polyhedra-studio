@@ -5,8 +5,8 @@ Deux idées, la seconde prolongeant la première :
 1. **Règles tirées au hasard** : un même filtre écrit plusieurs fois donne plusieurs façons d'habiller une face ; le moteur en choisit une.
 2. **Petits programmes de faces** : une règle qui s'appelle elle-même et ajoute des solides, jusqu'à ce qu'ils soient trop petits.
 
-État : **la première est faite** (décembre 2026), voir la [référence](../public/hedra-reference.html#hasard). De la seconde, rien n'est fait :
-ses exemples sont des propositions de syntaxe.
+État : **la première est faite** (décembre 2026), voir la [référence](../public/hedra-reference.html#hasard). De la seconde, seul `shape` sans récursion
+est fait ([référence](../public/hedra-reference.html#formes)) ; le reste est une proposition de syntaxe.
 
 ## 1. Règles tirées au hasard
 
@@ -125,7 +125,7 @@ D'où le plafond, et l'intérêt de n'appliquer le programme qu'à une partie de
 | Étape | Effort | Ce qu'on y gagne déjà |
 |---|---|---|
 | 1. Règles tirées au hasard, avec `weight` : **fait** | Petit à moyen | De la variété sur tous les polyèdres |
-| 2. `shape` sans récursion | Moyen | Réutiliser un même habillage sur plusieurs types de faces, sans le recopier |
+| 2. `shape` sans récursion : **fait** | Moyen | Réutiliser un même habillage sur plusieurs types de faces, sans le recopier |
 | 3. `on(top)`, `on(sides)` | Élevé | Décorer les côtés d'une extrusion, impossible aujourd'hui |
 | 4. Récursion, `min_volume` et plafonds | Moyen, une fois les trois autres faites | Des polyèdres qui poussent : coraux, cristaux, arbres |
 

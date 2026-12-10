@@ -120,6 +120,7 @@
         <a href="#vertices" data-t="r116">Règles de sommets</a>
         <a href="#orientation" data-t="r82">Haut, bas et côtés</a>
         <a href="#hasard" data-t="r117">Hasard et répartition</a>
+        <a href="#formes" data-t="r154">Formes réutilisables</a>
         <a href="#longueurs" data-t="r139">Longueurs relatives</a>
         <a href="#begin" data-t="r131">Percer et combiner des formes</a>
         <a href="#couleurs" data-t="r120">Plusieurs couleurs sur une opération</a>
@@ -334,6 +335,25 @@ face(4, weight: 3) {
           <li data-t="r151">Une règle vide laisse la face telle quelle ; <code>hide()</code> la supprime.</li>
           <li data-t="r152">Seuls les sélecteurs identiques sont en concurrence : entre <code>face(4)</code> et <code>face(4, up)</code>, le plus précis l'emporte toujours.</li>
           <li data-t="r153">C'est pareil pour <code>edges</code> et <code>vertices</code>. Exemple : <code>edges(weight: 2)</code>.</li>
+        </ul>
+      </section>
+
+      <section id="formes">
+        <h2 data-t="r154">Formes réutilisables</h2>
+        <p data-t="r155"><code>shape</code> donne un nom à une suite d'opérations, à réutiliser dans plusieurs règles. Chaque appel est remplacé par ce contenu :</p>
+        <pre>shape bourgeon {
+  inset(0.2)
+  extrude(height: 0.2e, scale: 0.7)
+  pyramid(0.3a)
+}
+
+face(3) { color(#f9c450) bourgeon() }
+face(4) { color(#e8556d) bourgeon() }</pre>
+        <ul>
+          <li data-t="r156">Écrite plusieurs fois, une forme a des variantes : chaque appel en tire une au hasard. <code>weight</code> règle leurs chances. Exemple : <code>shape bourgeon(weight: 3) { … }</code>.</li>
+          <li data-t="r157">Une forme sert aussi dans <code>edges</code> et <code>vertices</code>. Elle peut en appeler une autre, mais pas elle-même.</li>
+          <li data-t="r158">Elle ne prend pas de paramètres : les unités <code>e</code> et <code>a</code> l'adaptent à chaque face.</li>
+          <li data-t="r159">Une couleur ou une matière donnée dans une forme vaut aussi pour la suite de la règle.</li>
         </ul>
       </section>
 

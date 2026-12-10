@@ -6,6 +6,7 @@
 import { isRandomExpr, formatRandomExpr } from './rng.js';
 import { lengthRole } from './lengths.js';
 import { formatFaceSelector, formatWeight, formatZone } from './orientation.js';
+import { isEdgeOp } from './shapes.js';
 import { MATERIAL_OPTIONS, PBR_PROP_DEFS } from './materials.js';
 
 const OPTIONAL_MATERIAL_OPTIONS = [
@@ -720,8 +721,13 @@ function pushStepColors(args, op) {
   if (op.cornerColor) args.push(['cornerColor', op.cornerColor]);
 }
 
+function serializeShapeCall(op) {
+  return `${op.name}(${op.hidden ? 'hidden: 1' : ''})`;
+}
+
 function serializeFaceOp(op) {
   const h = op.hidden ? [['hidden', 1]] : [];
+  if (op.type === 'shape') return serializeShapeCall(op);
   if (op.type === 'color') {
     const v = fmtVal(op.value);
     return op.hidden ? `color(${v}, hidden: 1)` : `color(${v})`;
@@ -892,6 +898,7 @@ function serializeVertexOp(op) {
 
 function serializeEdgeOpArgs(op) {
   const h = op.hidden ? [['hidden', 1]] : [];
+  if (op.type === 'shape') return serializeShapeCall(op);
   if (op.type === 'color') {
     const v = fmtVal(op.value);
     return op.hidden ? `color(${v}, hidden: 1)` : `color(${v})`;
@@ -1080,6 +1087,17 @@ export function serializeProgramToDSL(program) {
   if (sc.material) lines.push(`SOCLE::material = ${sc.material}`);
   if (sc.diameter !== undefined) lines.push(`SOCLE::diameter = ${fmtNum(sc.diameter)}`);
   if (sc.thickness !== undefined) lines.push(`SOCLE::thickness = ${fmtNum(sc.thickness)}`);
+
+  for (const shape of program.shapes || []) {
+    lines.push('');
+    lines.push(`shape ${shape.name}${shape.weight === undefined ? '' : `(${formatWeight(shape)})`} {`);
+    if (shape.hidden) lines.push('  hide()');
+    for (const op of shape.ops || []) {
+      const s = isEdgeOp(op) ? serializeEdgeOp(op) : serializeVertexOp(op);
+      if (s) lines.push(`  ${s}`);
+    }
+    lines.push('}');
+  }
 
   for (const fr of program.faceRules || []) {
     lines.push('');

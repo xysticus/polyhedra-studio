@@ -622,3 +622,35 @@ test('E2E 18: rule variants from the designer', async ({ page }) => {
   expect((await code.inputValue()).match(/^edges \{/gm)).toHaveLength(2);
   await expect(page.locator('#error-box')).toBeHidden();
 });
+
+test('E2E 19: reusable shapes from the designer', async ({ page }) => {
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  color(#f9c450)\n}', 'Cube');
+  const code = page.locator('#code-editor');
+  const left = page.locator('#visual-editor-left');
+  const section = left.locator('[data-section="shapes"]');
+  await section.locator(':scope > summary').click();
+  page.once('dialog', (d) => d.accept('bourgeon doré'));
+  await section.locator('.ve-add-shape').click();
+  await expect(code).toHaveValue(/shape bourgeon_dore \{\n {2}extrude/);
+
+  const face = left.locator('.ve-rule-card[data-rule-key="face:4"]');
+  await face.locator('.ve-add-row .ve-add-select').selectOption('shape:bourgeon_dore');
+  await expect(code).toHaveValue(/face\(4\) \{[^}]*bourgeon_dore\(\)/);
+  await expect(face.locator('.ve-shape-call')).toContainText('bourgeon_dore');
+
+  const shape = section.locator('.ve-shape-card').first();
+  await expect(shape.locator('option[value="shape:bourgeon_dore"]')).toHaveCount(0);
+  await shape.locator('.ve-subview-btn').click();
+  await expect(page.locator('.subview-panel:not(.hidden)')).toHaveCount(1);
+  await shape.locator('.ve-variant-btn').click();
+  await expect(section.locator('.ve-shape-card')).toHaveCount(2);
+  await expect(code).toHaveValue(/POLYHEDRA::seed = 42/);
+
+  for (const left of [1, 0]) {
+    await section.locator('.ve-shape-card').first().locator('.ve-rule-header .danger').click();
+    await expect(section.locator('.ve-shape-card')).toHaveCount(left);
+  }
+  await expect(code).not.toHaveValue(/bourgeon/);
+  await expect(page.locator('#error-box')).toBeHidden();
+});

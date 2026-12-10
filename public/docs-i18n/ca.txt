@@ -217,3 +217,10 @@ r151 Una regla buida deixa la cara tal com és; {1} la suprimeix.
 r152 Només competeixen els selectors idèntics: entre {1} i {2}, sempre guanya el més precís.
 r153 El mateix val per a {1} i {2}. Exemple: {3}.
 m66 **Vestir les cares a l’atzar**: sota el nom d’una regla, *+ Variant* en fa una còpia per modificar. Cada cara rep l’una o l’altra. La casella al costat de {1} fa més freqüent una variant; el {2} de la llavor canvia el sorteig. El mateix val per a les arestes i els vèrtexs.
+r154 Formes reutilitzables
+r155 {1} dona un nom a una sèrie d’operacions, per reutilitzar-la en diverses regles. Cada crida se substitueix per aquest contingut:
+r156 Escrita diverses vegades, una forma té variants: cada crida en tria una a l’atzar. {1} n’ajusta les probabilitats. Exemple: {2}.
+r157 Una forma també serveix a {1} i {2}. En pot cridar una altra, però no a si mateixa.
+r158 No admet paràmetres: les unitats {1} i {2} l’adapten a cada cara.
+r159 Un color o un material donat en una forma val també per a la resta de la regla.
+m67 **Reutilitzar un disseny**: a la secció *Formes*, a l’esquerra, *+ Forma nova…* crea una sèrie d’operacions. Afegeix-la després a les teves regles: és al final de la llista d’operacions, marcada amb {1}. Ajustar-la canvia totes les regles que la fan servir; *+ Variant* li dona diverses versions, triades a l’atzar.

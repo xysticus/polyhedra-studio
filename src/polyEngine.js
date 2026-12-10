@@ -10,6 +10,7 @@ import { directionVector, drawVariants, faceRuleKeys, findFaceRule, perpendicula
 import { faceApothem, meanEdge } from './lengths.js';
 import { isRandomExpr, resolveOpParams, seededUnitFloat, spreadIndices } from './rng.js';
 import { encodeInlineMaterial } from './materials.js';
+import { expandOps, findShape, shapeUse } from './shapes.js';
 import { colorPainter, DEFAULT_STRIPES, splitAtMidSides } from './stepColors.js';
 
 function cross(a, b) {
@@ -469,9 +470,15 @@ export function buildPolyhedronMesh(basePoly, program) {
     { seed: progSeed, kind: 'face', idx }
   ));
   const faceKeys = faceRuleKeys(program.faceRules);
-  const distinctRuleSets = new Map(faceRulesOf.map((rules) => [rules.map((r) => program.faceRules.indexOf(r)).join(), rules]));
-  for (const matched of distinctRuleSets.values()) {
-    const activeRules = matched.filter((r) => !r.hidden);
+  // visible rules of each face, with the operations of the shapes they call
+  const faceRunsOf = faceRulesOf.map((rules, idx) => rules
+    .filter((r) => !r.hidden)
+    .map((rule) => ({ rule, ops: expandOps(rule.ops, program, { seed: progSeed, kind: 'face', idx }) }))
+    .filter(({ ops }) => !ops.some((op) => op.type === 'hide')));
+  const distinctRuns = new Map(faceRunsOf.map((runs, idx) => [
+    program.shapes?.length ? idx : runs.map((r) => program.faceRules.indexOf(r.rule)).join(), runs,
+  ]));
+  for (const activeRules of distinctRuns.values()) {
     if (activeRules.length === 0) {
       shellWillBeOpen = true;
       break;
@@ -553,9 +560,7 @@ export function buildPolyhedronMesh(basePoly, program) {
   for (let faceIdx = 0; faceIdx < workingPoly.faces.length; faceIdx++) {
     const origFace = workingPoly.faces[faceIdx];
     const sides = origFace.length;
-    // Find all matching face rules (specific face(N) overrides or combines with face(*))
-    const matchingRules = faceRulesOf[faceIdx];
-    const activeRules = matchingRules.filter((r) => !r.hidden);
+    const activeRules = faceRunsOf[faceIdx];
 
     if (activeRules.length === 0) {
       isOpen = true;
@@ -563,7 +568,7 @@ export function buildPolyhedronMesh(basePoly, program) {
     }
 
     // Chain all ops from matching rules on this face
-    const ruleKey = faceKeys[program.faceRules.indexOf(activeRules[0])];
+    const ruleKey = faceKeys[program.faceRules.indexOf(activeRules[0].rule)];
     const faceStartIdx = outFaces.length;
     const solidStartIdx = solids.length;
     let currentRing = [...origFace];
@@ -2011,9 +2016,9 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
       const edgeRuleKey = `edge:${edgeRuleIdx}`;
       const edgeStartIdx = edgeSolids.length;
 
-      const ops = activeMatched.flatMap((r) => r.ops);
+      const ops = activeMatched.flatMap((r) => expandOps(r.ops, program, { seed: progSeed, kind: 'edge', idx: edgeIdx }));
       const visibleOps = ops.filter((o) => !o.hidden);
-      if (visibleOps.some((o) => o.type === 'open')) continue;
+      if (visibleOps.some((o) => o.type === 'open' || o.type === 'hide')) continue;
 
       const vertA = verts[edge.a];
       const vertB = verts[edge.b];
@@ -2770,9 +2775,9 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
       const vertRuleKey = `vertex:${vertRuleIdx}`;
       const vertStartIdx = vertexSolids.length;
 
-      const ops = activeMatched.flatMap((r) => r.ops);
+      const ops = activeMatched.flatMap((r) => expandOps(r.ops, program, { seed: progSeed, kind: 'vertex', idx: vertIdx }));
       const visibleOps = ops.filter((o) => !o.hidden);
-      if (visibleOps.some((o) => o.type === 'open')) continue;
+      if (visibleOps.some((o) => o.type === 'open' || o.type === 'hide')) continue;
 
       let currentColor = '#fbbf24';
       let currentMat = `vertex_d${vm.degree}`;
@@ -3000,6 +3005,22 @@ export function analyzeRuleActivity(program, summary) {
   return { inactiveKeys };
 }
 
+/** A shape is shown as a rule of its own, with the colour and the material of the first rule using it. */
+function shapeSample(program, shape, target) {
+  const { kind, rule } = shapeUse(program, shape.name);
+  const looks = (rule?.ops || []).filter((op) => op.type === 'color' || op.type === 'material');
+  const ops = [...looks, ...shape.ops];
+  if (kind === 'face') {
+    return [
+      { ...program, faceRules: [{ sides: '*', hidden: false, ops }] },
+      { kind, ruleKey: 'face:*', sides: rule?.sides ?? '*' },
+    ];
+  }
+  const key = kind === 'edge' ? 'edgeRules' : 'vertexRules';
+  const any = { scope: 'base', faceSides: null, lengthClass: null, degree: null, specificity: 0 };
+  return [{ ...program, [key]: [{ ...(rule || any), hidden: false, ops }] }, { ...target, shape: false, kind, ruleIdx: 0 }];
+}
+
 /**
  * Build an ultra-fast (< 1 ms) isolated representative sample of a single face, edge,
  * or vertex rule, oriented in a canonical local frame (+Y = outward normal, centered at origin),
@@ -3007,6 +3028,10 @@ export function analyzeRuleActivity(program, summary) {
  */
 export function buildRepresentativeSample(basePoly, program, target) {
   if (!basePoly || !program || !target) return null;
+  if (target.shape) {
+    const shape = findShape(target.ruleKey, program.shapes);
+    return shape && buildRepresentativeSample(basePoly, ...shapeSample(program, shape, target));
+  }
   const working = standPolyhedron(program.dual ? computeDual(basePoly) : basePoly, program.stand);
   const verts = working.vertices;
   const faces = working.faces;
@@ -3072,7 +3097,7 @@ export function buildRepresentativeSample(basePoly, program, target) {
       vertexRules: [],
     };
     // a lone face has no body to cut: its shapes become closed solids
-    miniProgram.isolated = miniProgram.faceRules.some((r) => r.ops.some((op) => op.type === 'begin'));
+    miniProgram.isolated = miniProgram.faceRules.some((r) => expandOps(r.ops, program, { seed: program.seed ?? 0 }).some((op) => op.type === 'begin'));
     const meshData = buildPolyhedronMesh(miniPoly, miniProgram);
 
     const faceSet = new Set(face);

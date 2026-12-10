@@ -217,3 +217,10 @@ r151 An empty rule leaves the face as it is; {1} removes it.
 r152 Only identical selectors compete: between {1} and {2}, the more precise one always wins.
 r153 The same goes for {1} and {2}. Example: {3}.
 m66 **Dress the faces at random**: under the name of a rule, *+ Variant* makes a copy to edit. Each face gets one or the other. The box next to {1} makes a variant more frequent; the {2} of the seed changes the draw. The same goes for edges and vertices.
+r154 Reusable shapes
+r155 {1} gives a name to a list of operations, to reuse in several rules. Each call is replaced by this content:
+r156 Written several times, a shape has variants: each call draws one at random. {1} sets their chances. Example: {2}.
+r157 A shape also works in {1} and {2}. It can call another one, but not itself.
+r158 It takes no parameters: the units {1} and {2} adapt it to each face.
+r159 A color or a material given in a shape also applies to the rest of the rule.
+m67 **Reusing a design**: in the *Shapes* section, on the left, *+ New shape…* creates a list of operations. Then add it to your rules: it is at the bottom of the list of operations, marked {1}. Tuning it changes every rule that uses it; *+ Variant* gives it several versions, drawn at random.

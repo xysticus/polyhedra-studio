@@ -4,6 +4,7 @@
 
 import { lengthRole } from './lengths.js';
 import { isRandomExpr } from './rng.js';
+import { checkShapes, isReservedName } from './shapes.js';
 import { DEFAULT_STRIPES, isStepExpr } from './stepColors.js';
 import { STANDS, takeWeight, takeZone, ZONE_SPECIFICITY } from './orientation.js';
 
@@ -789,6 +790,7 @@ export function parseDSL(source) {
     camera: {},
     lights: {},
     socle: {},
+    shapes: [],
     faceRules: [],
     edgeRules: [],
     vertexRules: [],
@@ -1028,6 +1030,22 @@ export function parseDSL(source) {
       continue;
     }
 
+    // shape name, shape name(weight: 3)
+    const shapeMatch = rest.match(/^shape\s+([a-zA-Z_]\w*)\s*(?:\(([^)]*)\))?/i);
+    if (shapeMatch) {
+      pos += shapeMatch[0].length;
+      const name = shapeMatch[1];
+      if (isReservedName(name)) throw new Error(`« ${name} » est un mot du langage : choisir un autre nom de forme`);
+      const rawOps = parseOps(readBlock(), 'shape');
+      program.shapes.push({
+        name,
+        ...takeWeight(parseArgs(shapeMatch[2] || '').named),
+        hidden: rawOps.some((o) => o.type === 'hide'),
+        ops: rawOps.filter((o) => o.type !== 'hide'),
+      });
+      continue;
+    }
+
     // face(N), face(*), face(up), face(4, down), face(up: 45)
     const faceMatch = rest.match(/^face\s*\(([^)]*)\)/i);
     if (faceMatch) {
@@ -1081,6 +1099,10 @@ export function parseDSL(source) {
     throw new Error(`Instruction inconnue : "${bad}"`);
   }
 
+  checkShapes(program, (op, kind) => {
+    checkLengths(op, kind);
+    if (kind !== 'face') withoutBegin([op]);
+  });
   return program;
 }
 
@@ -1117,7 +1139,8 @@ function scanOpCalls(block) {
       while (i < n && block[i] !== '\n' && block[i] !== ';') i++;
       continue;
     }
-    const name = idMatch[1].toLowerCase();
+    const raw = idMatch[1];
+    const name = raw.toLowerCase();
     i += idMatch[0].length;
     let depth = 1;
     const argStart = i;
@@ -1129,7 +1152,7 @@ function scanOpCalls(block) {
     if (depth !== 0) {
       throw new Error(`Parenthèse '(' non fermée dans "${name}(...)"`);
     }
-    calls.push({ name, argsStr: block.slice(argStart, i - 1).trim() });
+    calls.push({ name, raw, argsStr: block.slice(argStart, i - 1).trim() });
   }
   return calls;
 }
@@ -1141,7 +1164,7 @@ function toIntClamped(v, fallback, lo, hi) {
 
 function parseOps(block, kind) {
   const ops = [];
-  for (const { name, argsStr } of scanOpCalls(block)) {
+  for (const { name, raw, argsStr } of scanOpCalls(block)) {
     const { positional, named } = parseArgs(argsStr);
     if (positional.some(isStepExpr) || Object.entries(named).some(([k, v]) => isStepExpr(v) && !/^(step|corner)_?color$/i.test(k))) {
       throw new Error('cycle(…) et gradient(…) ne s’emploient que dans stepColor ou cornerColor');
@@ -1157,7 +1180,7 @@ function parseOps(block, kind) {
       if (['tube', 'prism', 'beads', 'rings'].includes(obj.type) && named.outset !== undefined) {
         obj.outset = toNum(named.outset, 0);
       }
-      checkLengths(obj, kind);
+      if (kind !== 'shape') checkLengths(obj, kind); // a shape is checked once its uses are known
       ops.push(obj);
     };
 
@@ -1423,7 +1446,9 @@ function parseOps(block, kind) {
         color: named.color,
       });
     } else {
-      throw new Error(`Opération inconnue : "${name}(...)"`);
+      // the shapes may be written further down: see checkShapes()
+      const args = positional.length + Object.keys(named).filter((k) => k !== 'hidden').length;
+      pushOp({ type: 'shape', name: raw, ...(args ? { args } : {}) });
     }
   }
   return ops;

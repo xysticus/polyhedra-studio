@@ -188,6 +188,11 @@ STL::size = 80            # diamètre cible (mm) pour l'export STL
 BLENDER::smooth = true    # normales lissées pour GLB/OBJ
 MATERIAL::or_satine = metalness: 0.94, roughness: 0.22, clearcoat: 0.25
 
+shape bourgeon {  # forme à réutiliser dans les règles : bourgeon()
+  inset(0.2)
+  pyramid(0.3a)
+}
+
 face(5) {         # face(3), face(4), face(*)
   # un même sélecteur écrit plusieurs fois : une seule règle, au hasard (weight : ses chances)
   color(#e05d44)

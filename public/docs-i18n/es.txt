@@ -217,3 +217,10 @@ r151 Una regla vacía deja la cara tal cual; {1} la elimina.
 r152 Solo compiten los selectores idénticos: entre {1} y {2}, siempre gana el más preciso.
 r153 Lo mismo vale para {1} y {2}. Ejemplo: {3}.
 m66 **Vestir las caras al azar**: bajo el nombre de una regla, *+ Variante* crea una copia para modificar. Cada cara recibe una u otra. La casilla junto a {1} hace más frecuente una variante; el {2} de la semilla cambia el sorteo. Lo mismo vale para aristas y vértices.
+r154 Formas reutilizables
+r155 {1} da un nombre a una serie de operaciones, para reutilizarla en varias reglas. Cada llamada se sustituye por este contenido:
+r156 Escrita varias veces, una forma tiene variantes: cada llamada elige una al azar. {1} ajusta sus probabilidades. Ejemplo: {2}.
+r157 Una forma también sirve en {1} y {2}. Puede llamar a otra, pero no a sí misma.
+r158 No admite parámetros: las unidades {1} y {2} la adaptan a cada cara.
+r159 Un color o un material dado en una forma vale también para el resto de la regla.
+m67 **Reutilizar un diseño**: en la sección *Formas*, a la izquierda, *+ Nueva forma…* crea una serie de operaciones. Añádela después a tus reglas: está al final de la lista de operaciones, marcada con {1}. Ajustarla cambia todas las reglas que la usan; *+ Variante* le da varias versiones, elegidas al azar.

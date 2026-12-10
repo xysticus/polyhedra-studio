@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { findShape } from './shapes.js';
 import { buildRepresentativeSample, triangulateFaces } from './polyEngine.js';
 import { lengthToNumber, numberToLength } from './lengths.js';
 import { getManifoldModule, resolveCutsNow } from './manifoldBuilder.js';
@@ -518,6 +519,7 @@ export class DesignSubView {
 
   _getActiveRule() {
     if (!this.program || !this.target) return null;
+    if (this.target.shape) return findShape(this.target.ruleKey, this.program.shapes);
     if (this.target.kind === 'face') {
       return findFaceRule(this.target.ruleKey, this.program.faceRules);
     }
@@ -534,7 +536,7 @@ export class DesignSubView {
     if (!rule || !rule.ops?.length) return [];
     const list = [];
     rule.ops.forEach((op, idx) => {
-      if (!op.hidden && op.type !== 'color' && op.type !== 'material' && op.type !== 'open') {
+      if (!op.hidden && op.type !== 'color' && op.type !== 'material' && op.type !== 'open' && op.type !== 'shape') {
         list.push({ op, idx });
       }
     });

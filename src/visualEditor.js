@@ -15,6 +15,7 @@ import { chancesOf, faceRuleKey, faceRuleKeys, formatFaceSelector, sameSelector,
 import { getMotifShapes2D, listCustomSvgMotifs, MOTIF_GROUPS, motifToSVG, registerCustomSvgMotif } from './engraveMotifs.js';
 import { lengthRole, lengthToNumber, numberToLength } from './lengths.js';
 import { formatRandomExpr, isRandomExpr } from './rng.js';
+import { callsShape, isReservedName, removeShape, shapeFits, shapeKeys, shapeNames, shapesNamed, shapeUse } from './shapes.js';
 import { DEFAULT_STRIPES } from './stepColors.js';
 import { PBR_PROP_DEFS, MATERIAL_PRESETS, resolveMaterialProps } from './materials.js';
 import { t, tr, tExtra, tFaceLabel, tFieldLabel, tFieldTip, tOpLabel, tOpTip } from './i18n.js';
@@ -47,7 +48,33 @@ function fmtDisplay(v, step) {
   return v.toFixed(decimals);
 }
 
-export function computeFaceOpFlow(ops = []) {
+/** A call to a shape flows as its content does (that of its first variant). */
+export function computeFaceOpFlow(ops = [], program = null) {
+  const flat = [];
+  const owner = [];
+  const add = (list, k, seen) => list.forEach((op, i) => {
+    const own = k ?? i;
+    if (op?.type !== 'shape' || op.hidden) {
+      flat.push(op);
+      owner.push(own);
+    } else if (program && !seen.includes(op.name)) {
+      add(shapesNamed(program, op.name)[0]?.ops || [], own, [...seen, op.name]);
+    }
+  });
+  add(ops, null, []);
+  const flows = flatOpFlow(flat);
+  let closed = false;
+  return ops.map((op, i) => {
+    const inner = flows.filter((_, k) => owner[k] === i);
+    if (inner.length) closed = inner.at(-1).closedAfter;
+    if (op?.type !== 'shape') return inner[0];
+    const made = inner.filter((f) => f.flow !== 'state' && f.flow !== 'hidden');
+    const ignored = made.length > 0 && made.every((f) => f.flow === 'ignored');
+    return { flow: op.hidden ? 'hidden' : ignored ? 'ignored' : 'state', closedAfter: closed, reasons: [] };
+  });
+}
+
+function flatOpFlow(ops) {
   const isNonZero = (v) => (isRandomExpr(v) ? true : Math.abs(Number(v) || 0) > 1e-6);
   const isNotOne = (v) => (isRandomExpr(v) ? true : Math.abs((Number(v) ?? 1) - 1) > 1e-4);
 
@@ -232,6 +259,11 @@ export class VisualEditor {
       this.onOpInteract?.({ ...targetMeta, opIdx: 0, toggleSubView: true, pin: true });
     });
 
+    if (targetMeta.shape) {
+      actions.prepend(subBtn);
+      return;
+    }
+
     const isLocked = this.lockedFocusKey === ruleKey;
     const focusBtn = document.createElement('button');
     focusBtn.type = 'button';
@@ -260,6 +292,7 @@ export class VisualEditor {
       this.openKeys.add('sec:faces');
       this.openKeys.add('sec:edges');
       this.openKeys.add('sec:vertices');
+      if (this.program.shapes?.length) this.openKeys.add('sec:shapes');
     }
     this._faceFlowTargets = [];
 
@@ -275,6 +308,7 @@ export class VisualEditor {
     this.leftContainer.appendChild(this._buildGlobalsBar());
     this.leftContainer.appendChild(this._buildPalettesSection());
     this.leftContainer.appendChild(this._buildMaterialsSection());
+    this.leftContainer.appendChild(this._buildShapesSection());
     this.leftContainer.appendChild(this._buildFacesSection());
 
     // Right panel: Edges + Vertices
@@ -300,7 +334,7 @@ export class VisualEditor {
   }
 
   _applyFaceFlowToStack(ops, stack) {
-    const flowInfo = computeFaceOpFlow(ops);
+    const flowInfo = computeFaceOpFlow(ops, this.program);
     const cards = stack.querySelectorAll(':scope > .ve-op-card');
     cards.forEach((card, idx) => {
       const info = flowInfo[idx];
@@ -838,6 +872,98 @@ export class VisualEditor {
     return { details, body };
   }
 
+  /** Reusable lists of operations: `shape name { … }`. */
+  _buildShapesSection() {
+    const shapes = this.program.shapes || [];
+    const { details, body } = this._makeSection('sec:shapes', `🧩 ${tr('Formes')}`, `${shapeNames(this.program).length}`, null);
+    details.dataset.section = 'shapes';
+
+    if (!shapes.length) {
+      const hint = document.createElement('p');
+      hint.className = 've-shape-hint';
+      hint.textContent = tr('Une forme est une suite d’opérations à réutiliser dans plusieurs règles.');
+      body.appendChild(hint);
+    }
+
+    const keys = shapeKeys(shapes);
+    shapes.forEach((shape, k) => {
+      const key = keys[k];
+      const { kind, rule: user } = shapeUse(this.program, shape.name);
+      const [schemas, addText] = {
+        face: [FACE_OP_SCHEMAS, t('addFaceOp')],
+        edge: [EDGE_OP_SCHEMAS, t('addEdgeOp')],
+        vertex: [VERTEX_OP_SCHEMAS, t('addVertexOp')],
+      }[kind];
+      const target = { shape: true, kind, ruleKey: key, sides: user?.sides ?? '*', label: `🧩 ${shape.name}` };
+
+      const card = document.createElement('div');
+      card.className = 've-rule-card ve-shape-card';
+      card.dataset.ruleKey = key;
+
+      const header = document.createElement('div');
+      header.className = 've-rule-header';
+      const title = document.createElement('span');
+      title.className = 've-rule-title';
+      title.textContent = shape.name + this._variantSuffix(shape, shapes);
+      const actions = document.createElement('span');
+      actions.className = 've-op-actions';
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 've-icon-btn danger';
+      delBtn.title = tr(`Supprimer la forme ${shape.name}`);
+      delBtn.textContent = '✕';
+      delBtn.addEventListener('click', () => {
+        removeShape(this.program, shape);
+        this._emit(true);
+      });
+      actions.append(delBtn);
+      this._attachRuleHeaderFocus(header, actions, key, target);
+      header.append(title, actions);
+
+      const row = document.createElement('div');
+      row.className = 've-zone-row';
+      row.append(...this._variantControls(shape, shapes, tr('Ajouter une autre version de cette forme : à chaque emploi, l’une d’elles est tirée au hasard')));
+
+      const stack = document.createElement('div');
+      stack.className = 've-op-stack';
+      shape.ops.forEach((op, opIdx) => {
+        stack.appendChild(this._buildOpCard({
+          op,
+          opIdx,
+          opsArray: shape.ops,
+          schemas,
+          cardKey: `${key}:${opIdx}:${op.type}`,
+          hasFlowPill: kind === 'face',
+          ruleTarget: target,
+        }));
+      });
+      if (kind === 'face') {
+        this._applyFaceFlowToStack(shape.ops, stack);
+        this._faceFlowTargets.push({ rule: shape, stack });
+      }
+      card.append(header, row, stack, this._buildAddOpRow(shape.ops, schemas, addText, shape.name));
+      body.appendChild(card);
+    });
+
+    const addBtn = document.createElement('button');
+    addBtn.type = 'button';
+    addBtn.className = 'btn small ve-add-btn ve-add-shape';
+    addBtn.textContent = tr('+ Nouvelle forme…');
+    addBtn.addEventListener('click', () => {
+      const raw = window.prompt(tr('Nom de la forme (lettres, chiffres, _) :'), `forme${shapeNames(this.program).length + 1}`);
+      if (!raw?.trim()) return;
+      let name = raw.trim().normalize('NFD').replace(/\p{M}/gu, '').replace(/\W/g, '_');
+      if (!/^[a-zA-Z_]/.test(name)) name = `f_${name}`;
+      const taken = shapeNames(this.program).map((n) => n.toLowerCase());
+      while (isReservedName(name) || taken.includes(name.toLowerCase())) name += '_';
+      this.program.shapes = [...shapes, { name, hidden: false, ops: [FACE_OP_SCHEMAS.extrude.defaults()] }];
+      this.openKeys.add('sec:shapes');
+      this._emit(true);
+    });
+    body.appendChild(addBtn);
+    return details;
+  }
+
   _buildFacesSection() {
     const faceTypes = this.summary?.faceTypes || [];
     const activeCount = (this.program.faceRules || []).length;
@@ -1034,7 +1160,7 @@ export class VisualEditor {
   }
 
   /** Rules with the same selector are drawn at random: weight of this one, and button to add another. */
-  _variantControls(rule, rules) {
+  _variantControls(rule, rules, addTip = tr('Ajouter une autre règle pour les mêmes éléments : chacun reçoit l’une des deux, au hasard')) {
     const out = [];
     const variants = variantsOf(rule, rules);
     if (variants.length > 1) {
@@ -1061,7 +1187,7 @@ export class VisualEditor {
     add.type = 'button';
     add.className = 'btn small ve-variant-btn';
     add.textContent = tr('+ Variante');
-    add.title = tr('Ajouter une autre règle pour les mêmes éléments : chacun reçoit l’une des deux, au hasard');
+    add.title = addTip;
     add.addEventListener('click', () => {
       if (this.program.seed === null || this.program.seed === undefined) this.program.seed = 42;
       rules.splice(rules.indexOf(rule) + 1, 0, structuredClone(rule));
@@ -1462,6 +1588,7 @@ export class VisualEditor {
 
     // Default open for simple ops (color) or if user opened it
     const isSimple = !schema || schema.fields.length <= 1;
+    if (op.type === 'shape') card.classList.add('ve-shape-call');
     card.open = isSimple || this.openKeys.has(cardKey);
     card.addEventListener('toggle', () => {
       if (card.open) this.openKeys.add(cardKey);
@@ -1473,10 +1600,10 @@ export class VisualEditor {
 
     const left = document.createElement('span');
     left.className = 've-op-title';
-    const badge = schema?.badge || '⚙️';
-    const label = tOpLabel(op.type, schema?.label || op.type);
+    const badge = op.type === 'shape' ? '🧩' : schema?.badge || '⚙️';
+    const label = op.type === 'shape' ? op.name : tOpLabel(op.type, schema?.label || op.type);
     left.textContent = `${badge} ${label}`;
-    const opTip = tOpTip(op.type);
+    const opTip = op.type === 'shape' ? tr('Forme réutilisable : elle se règle dans la section Formes') : tOpTip(op.type);
     if (opTip) left.title = opTip;
 
     if (op.type === 'color' && op.value) {
@@ -1744,7 +1871,10 @@ export class VisualEditor {
   _lengthContext(op) {
     const inRule = (r) => r.ops.includes(op);
     const { faceTypes = [], edgeLength: e = 1 } = this.summary || {};
-    const rule = this.program.faceRules.find(inRule);
+    const shape = this.program.shapes?.find(inRule);
+    const use = shape ? shapeUse(this.program, shape.name) : null;
+    if (use && use.kind !== 'face') return { kind: use.kind, lengths: { e } };
+    const rule = use ? use.rule || {} : this.program.faceRules.find(inRule);
     if (rule) {
       const ft = faceTypes.find((f) => f.sides === rule.sides) || faceTypes[0];
       return { kind: 'face', lengths: { e, a: ft?.apothem ?? 1 } };
@@ -2391,7 +2521,7 @@ export class VisualEditor {
     return row;
   }
 
-  _buildAddOpRow(opsArray, schemas, placeholderText) {
+  _buildAddOpRow(opsArray, schemas, placeholderText, inShape = null) {
     const row = document.createElement('div');
     row.className = 've-add-row';
 
@@ -2411,8 +2541,18 @@ export class VisualEditor {
       sel.appendChild(opt);
     }
 
+    // a shape cannot call itself, even through another one
+    const shapes = shapeNames(this.program).filter((n) => n !== inShape && shapeFits(this.program, n, schemas)
+      && !(inShape && shapesNamed(this.program, n).some((s) => callsShape(s.ops, this.program, inShape))));
+    for (const name of shapes) sel.add(new Option(`🧩 ${name}`, `shape:${name}`));
+
     sel.addEventListener('change', () => {
       const type = sel.value;
+      if (type.startsWith('shape:')) {
+        opsArray.push({ type: 'shape', name: type.slice(6) });
+        this._emit(true);
+        return;
+      }
       if (!type || !schemas[type]) return;
       const newOp = schemas[type].defaults();
       // State ops (color / material) apply to subsequent geometry ops: if none of that type exists yet,

@@ -215,6 +215,12 @@ BLENDER::smooth = true                   # Smooth normals for GLB/OBJ export
     # The same selector written several times: each element gets ONE of these rules, drawn with the seed (weight: 1 by default). They never add up: put all the operations of a face in one rule
     # An empty rule leaves the face bare; hide() removes it. Same for edges(weight: 2) and vertices(5, weight: 2)
 
+## Reusable shapes
+  shape bud { inset(0.2) extrude(height: 0.2e, scale: 0.7) pyramid(0.3a) }
+  face(3) { color(#F9C450) bud() }   face(4) { color(#E8556D) bud() }
+    # A named list of operations; each call bud() is replaced by its content. No parameters, no recursion; a shape may call another one
+    # Written several times (shape bud(weight: 3) { ... }), it has variants: each call draws one. Works in edges and vertices too
+
 ## Relative lengths (the model keeps its proportions when the base polyhedron changes; prefer them to plain numbers)
   0.2e   # 0.2 x the mean edge of the polyhedron. Face, edge and vertex rules
   0.8a   # 0.8 x the apothem of the face (distance from its center to its sides). Face rules only

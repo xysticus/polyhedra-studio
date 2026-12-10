@@ -81,7 +81,7 @@ export function formatWeight(rule) {
 
 /** Two rules with the same selector are variants: each element gets one of them. The weight does not count. */
 export function sameSelector(a, b) {
-  const key = (r) => JSON.stringify([r.sides, r.scope, r.faceSides, r.degree, r.lengthClass, r.zone, r.zoneAngle].map((v) => v ?? null));
+  const key = (r) => JSON.stringify([r.name, r.sides, r.scope, r.faceSides, r.degree, r.lengthClass, r.zone, r.zoneAngle].map((v) => v ?? null));
   return key(a) === key(b);
 }
 

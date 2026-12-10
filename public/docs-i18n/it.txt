@@ -217,3 +217,10 @@ r151 Una regola vuota lascia la faccia com’è; {1} la elimina.
 r152 Solo i selettori identici sono in competizione: tra {1} e {2}, vince sempre il più preciso.
 r153 Lo stesso vale per {1} e {2}. Esempio: {3}.
 m66 **Vestire le facce a caso**: sotto il nome di una regola, *+ Variante* ne crea una copia da modificare. Ogni faccia riceve l’una o l’altra. La casella accanto a {1} rende una variante più frequente; il {2} del seme cambia l’estrazione. Lo stesso vale per spigoli e vertici.
+r154 Forme riutilizzabili
+r155 {1} dà un nome a una serie di operazioni, da riusare in più regole. Ogni chiamata è sostituita da questo contenuto:
+r156 Scritta più volte, una forma ha delle varianti: ogni chiamata ne estrae una a caso. {1} regola le loro probabilità. Esempio: {2}.
+r157 Una forma si usa anche in {1} e {2}. Può richiamarne un’altra, ma non se stessa.
+r158 Non accetta parametri: le unità {1} e {2} la adattano a ogni faccia.
+r159 Un colore o un materiale indicato in una forma vale anche per il resto della regola.
+m67 **Riusare una decorazione**: nella sezione *Forme*, a sinistra, *+ Nuova forma…* crea una serie di operazioni. Aggiungila poi alle tue regole: è in fondo all’elenco delle operazioni, contrassegnata da {1}. Regolarla cambia tutte le regole che la usano; *+ Variante* le dà più versioni, estratte a caso.

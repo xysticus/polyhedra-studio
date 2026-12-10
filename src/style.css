@@ -2229,6 +2229,8 @@ input[type="search"]:focus, select:focus {
 }
 .ve-swatch-rm:hover { color: #f43f5e; border-color: #f43f5e; }
 .ve-palette-footer { margin-top: 4px; }
+.ve-shape-hint { margin: 0 0 6px; font-size: 0.75rem; color: var(--muted); }
+.ve-shape-call > summary { cursor: default; }
 .ve-field-row.is-random {
   grid-template-columns: minmax(64px, 84px) 1fr;
   gap: 6px;
