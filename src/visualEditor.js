@@ -11,7 +11,7 @@ import {
   formatVertexSelector,
 } from './visualSchema.js';
 import { analyzeRuleActivity } from './polyEngine.js';
-import { faceRuleKey, formatFaceSelector, STANDS, ZONE_ANGLES, ZONE_SPECIFICITY, ZONES } from './orientation.js';
+import { chancesOf, faceRuleKey, faceRuleKeys, formatFaceSelector, sameSelector, variantsOf, STANDS, ZONE_ANGLES, ZONE_SPECIFICITY, ZONES } from './orientation.js';
 import { getMotifShapes2D, listCustomSvgMotifs, MOTIF_GROUPS, motifToSVG, registerCustomSvgMotif } from './engraveMotifs.js';
 import { lengthRole, lengthToNumber, numberToLength } from './lengths.js';
 import { formatRandomExpr, isRandomExpr } from './rng.js';
@@ -845,25 +845,24 @@ export class VisualEditor {
 
     const listedSides = new Set();
     const entries = [];
+    const keys = faceRuleKeys(this.program.faceRules);
+    const addRules = (accepts, count) => this.program.faceRules.forEach((rule, k) => {
+      if (accepts(rule) && !entries.some((e) => e.rule === rule)) entries.push({ sides: rule.sides, count, rule, key: keys[k] });
+    });
 
     for (const ft of faceTypes) {
       listedSides.add(ft.sides);
-      entries.push({ sides: ft.sides, count: ft.count });
+      const before = entries.length;
+      addRules((r) => !r.zone && r.sides === ft.sides, ft.count);
+      if (entries.length === before) entries.push({ sides: ft.sides, count: ft.count, rule: null, key: `face:${ft.sides}` });
     }
-    for (const fr of this.program.faceRules || []) {
-      if (fr.zone) {
-        const count = faceTypes.find((ft) => ft.sides === fr.sides)?.count;
-        if (!entries.some((e) => e.key === faceRuleKey(fr))) entries.push({ sides: fr.sides, count, key: faceRuleKey(fr) });
-      } else if (!listedSides.has(fr.sides)) {
-        listedSides.add(fr.sides);
-        entries.push({ sides: fr.sides, count: undefined });
-      }
+    for (const fr of this.program.faceRules) {
+      if (!fr.zone) listedSides.add(fr.sides);
+      addRules((r) => sameSelector(r, fr), fr.zone ? faceTypes.find((ft) => ft.sides === fr.sides)?.count : undefined);
     }
 
     entries.forEach((entry, idx) => {
-      const ruleKey = entry.key || `face:${entry.sides}`;
-      const ruleIdx = this.program.faceRules.findIndex((r) => faceRuleKey(r) === ruleKey);
-      const rule = ruleIdx >= 0 ? this.program.faceRules[ruleIdx] : null;
+      const { rule, key: ruleKey } = entry;
       const isHidden = Boolean(rule?.hidden);
       const selector = rule ? formatFaceSelector(rule) : `face(${entry.sides})`;
       const isUnused = Boolean(rule && this.inactiveKeys?.has(ruleKey));
@@ -885,7 +884,7 @@ export class VisualEditor {
 
       const titleSpan = document.createElement('span');
       titleSpan.className = 've-rule-title';
-      titleSpan.textContent = rule?.zone ? selector : faceLabel(entry.sides, entry.count);
+      titleSpan.textContent = (rule?.zone ? selector : faceLabel(entry.sides, entry.count)) + this._variantSuffix(rule, this.program.faceRules);
       if (isUnused) {
         const badge = document.createElement('span');
         badge.className = 've-unused-badge';
@@ -927,7 +926,7 @@ export class VisualEditor {
           e.preventDefault();
           e.stopPropagation();
           this._clearHighlightIfMatches(ruleKey);
-          this.program.faceRules = this.program.faceRules.filter((r) => faceRuleKey(r) !== ruleKey);
+          this.program.faceRules = this.program.faceRules.filter((r) => r !== rule);
           this._emit(true);
         });
         actions.append(eyeBtn, delBtn);
@@ -945,9 +944,7 @@ export class VisualEditor {
       card.appendChild(header);
 
       if (rule) {
-        // two rules must not end up with the same selector
-        const isUnique = () => !this.program.faceRules.some((r) => r !== rule && faceRuleKey(r) === faceRuleKey(rule));
-        card.appendChild(this._zoneRow(rule, isUnique));
+        card.appendChild(this._zoneRow(rule, this.program.faceRules));
         const stack = document.createElement('div');
         stack.className = 've-op-stack';
 
@@ -1024,14 +1021,57 @@ export class VisualEditor {
   }
 
   /** Orientation menu of a rule (everywhere, up, down, side) and its optional angle. */
-  _zoneRow(rule, isAllowed) {
+  _zoneRow(rule, rules) {
     const row = document.createElement('div');
     row.className = 've-zone-row';
-    row.append(...this._zoneControls(rule, isAllowed));
+    row.append(...this._zoneControls(rule), ...this._variantControls(rule, rules));
     return row;
   }
 
-  _zoneControls(rule, isAllowed = () => true) {
+  _variantSuffix(rule, rules) {
+    const variants = rule ? variantsOf(rule, rules) : [];
+    return variants.length > 1 ? ` · ${tr(`variante ${variants.indexOf(rule) + 1}`)}` : '';
+  }
+
+  /** Rules with the same selector are drawn at random: weight of this one, and button to add another. */
+  _variantControls(rule, rules) {
+    const out = [];
+    const variants = variantsOf(rule, rules);
+    if (variants.length > 1) {
+      const weight = document.createElement('input');
+      weight.type = 'number';
+      weight.className = 've-zone-angle ve-variant-weight';
+      weight.min = '0';
+      weight.step = 'any';
+      weight.title = tr('Poids de cette variante : plus il est grand, plus elle est tirée souvent');
+      weight.value = String(rule.weight ?? 1);
+      weight.addEventListener('change', () => {
+        const w = weight.value === '' ? 1 : Math.max(0, Number(weight.value) || 0);
+        if (w === 1) delete rule.weight;
+        else rule.weight = w;
+        this._emit(true);
+      });
+      const chance = chancesOf(variants)[variants.indexOf(rule)];
+      const label = document.createElement('span');
+      label.className = 've-variant-chance';
+      label.textContent = `🎲 ${Math.round(chance * 100)} %`;
+      out.push(label, weight);
+    }
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'btn small ve-variant-btn';
+    add.textContent = tr('+ Variante');
+    add.title = tr('Ajouter une autre règle pour les mêmes éléments : chacun reçoit l’une des deux, au hasard');
+    add.addEventListener('click', () => {
+      if (this.program.seed === null || this.program.seed === undefined) this.program.seed = 42;
+      rules.splice(rules.indexOf(rule) + 1, 0, structuredClone(rule));
+      this._emit(true);
+    });
+    out.push(add);
+    return out;
+  }
+
+  _zoneControls(rule) {
     const sel = document.createElement('select');
     sel.className = 've-zone-select';
     sel.title = tExtra('zoneTitle');
@@ -1043,12 +1083,6 @@ export class VisualEditor {
       delete rule.zoneAngle;
       if (zone) rule.zone = zone;
       if (zone && angle !== undefined && angle !== ZONE_ANGLES[zone]) rule.zoneAngle = angle;
-      if (!isAllowed()) {
-        rule.zone = before.zone;
-        rule.zoneAngle = before.zoneAngle;
-        sel.value = rule.zone || '';
-        return;
-      }
       if (rule.specificity !== undefined) {
         rule.specificity += (zone ? ZONE_SPECIFICITY : 0) - (before.zone ? ZONE_SPECIFICITY : 0);
       }
@@ -1096,7 +1130,7 @@ export class VisualEditor {
 
       const title = document.createElement('span');
       title.className = 've-rule-title';
-      title.textContent = formatEdgeSelector(rule);
+      title.textContent = formatEdgeSelector(rule) + this._variantSuffix(rule, rules);
       if (isUnused) {
         const badge = document.createElement('span');
         badge.className = 've-unused-badge';
@@ -1139,7 +1173,7 @@ export class VisualEditor {
       }
       header.append(title, actions);
       card.appendChild(header);
-      card.appendChild(this._zoneRow(rule));
+      card.appendChild(this._zoneRow(rule, rules));
 
       const stack = document.createElement('div');
       stack.className = 've-op-stack';
@@ -1253,7 +1287,7 @@ export class VisualEditor {
 
       const title = document.createElement('span');
       title.className = 've-rule-title';
-      title.textContent = formatVertexSelector(rule);
+      title.textContent = formatVertexSelector(rule) + this._variantSuffix(rule, rules);
       if (isUnused) {
         const badge = document.createElement('span');
         badge.className = 've-unused-badge';
@@ -1296,7 +1330,7 @@ export class VisualEditor {
       }
       header.append(title, actions);
       card.appendChild(header);
-      card.appendChild(this._zoneRow(rule));
+      card.appendChild(this._zoneRow(rule, rules));
 
       const stack = document.createElement('div');
       stack.className = 've-op-stack';

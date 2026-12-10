@@ -210,6 +210,11 @@ BLENDER::smooth = true                   # Smooth normals for GLB/OBJ export
   pick_all(...)        # Global random pick (same value for all elements of the polyhedron)
   spread(palette) or spread(a, b, c)  # Like pick, but neighbouring elements get different values. Two spreads with lists of equal length agree on the index (e.g. dark face + matching light engraving)
 
+## Rules drawn at random
+  face(4) { ... }  face(4, weight: 3) { ... }
+    # The same selector written several times: each element gets ONE of these rules, drawn with the seed (weight: 1 by default). They never add up: put all the operations of a face in one rule
+    # An empty rule leaves the face bare; hide() removes it. Same for edges(weight: 2) and vertices(5, weight: 2)
+
 ## Relative lengths (the model keeps its proportions when the base polyhedron changes; prefer them to plain numbers)
   0.2e   # 0.2 x the mean edge of the polyhedron. Face, edge and vertex rules
   0.8a   # 0.8 x the apothem of the face (distance from its center to its sides). Face rules only

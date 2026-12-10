@@ -321,6 +321,20 @@ edges(down) {
   engrave(motif: heart, color: spread(#e7a99f, #a3b1d8, #b9cf9f))   # <span data-t="r102">la version claire de la face</span>
 }</pre>
         <p class="muted" data-t="r103">Tous les tirages dépendent de <code>POLYHEDRA::seed</code> : une même graine redonne le même résultat.</p>
+        <h3 data-t="r149">Tirer une règle au hasard</h3>
+        <p data-t="r150">Quand un même sélecteur est écrit plusieurs fois, chaque face, arête ou sommet ne reçoit qu'une de ces règles, tirée au hasard. <code>weight</code> donne plus de chances à l'une d'elles (1 par défaut) :</p>
+        <pre>face(4) {
+  pyramid(height: 0.5a)
+}
+
+face(4, weight: 3) {
+  frame(thickness: 0.1e, ratio: 0.1e)
+}</pre>
+        <ul>
+          <li data-t="r151">Une règle vide laisse la face telle quelle ; <code>hide()</code> la supprime.</li>
+          <li data-t="r152">Seuls les sélecteurs identiques sont en concurrence : entre <code>face(4)</code> et <code>face(4, up)</code>, le plus précis l'emporte toujours.</li>
+          <li data-t="r153">C'est pareil pour <code>edges</code> et <code>vertices</code>. Exemple : <code>edges(weight: 2)</code>.</li>
+        </ul>
       </section>
 
       <section id="longueurs">

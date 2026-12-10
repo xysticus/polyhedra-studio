@@ -5,7 +5,7 @@
 import { lengthRole } from './lengths.js';
 import { isRandomExpr } from './rng.js';
 import { DEFAULT_STRIPES, isStepExpr } from './stepColors.js';
-import { STANDS, takeZone, ZONE_SPECIFICITY } from './orientation.js';
+import { STANDS, takeWeight, takeZone, ZONE_SPECIFICITY } from './orientation.js';
 
 export const PRESETS = [
   {
@@ -1552,7 +1552,7 @@ export function parseFaceSelector(raw) {
   if (positional.length > 1 || !/^(\*|\d+)$/.test(s || (zone.zone ? '*' : ''))) {
     throw new Error(`Sélecteur face() invalide : "${raw}"`);
   }
-  return { sides: !s || s === '*' ? '*' : parseInt(s, 10), ...zone };
+  return { sides: !s || s === '*' ? '*' : parseInt(s, 10), ...zone, ...takeWeight(named) };
 }
 
 function parseEdgeSelector(raw) {
@@ -1618,7 +1618,7 @@ function parseEdgeSelector(raw) {
 
   if (zone.zone) specificity += ZONE_SPECIFICITY;
 
-  return { scope, faceSides, lengthClass, specificity, ...zone };
+  return { scope, faceSides, lengthClass, specificity, ...zone, ...takeWeight(named) };
 }
 
 function parseVertexSelector(raw) {
@@ -1664,7 +1664,7 @@ function parseVertexSelector(raw) {
 
   if (zone.zone) specificity += ZONE_SPECIFICITY;
 
-  return { scope, degree, faceSides, specificity, ...zone };
+  return { scope, degree, faceSides, specificity, ...zone, ...takeWeight(named) };
 }
 
 function parseAnchor(raw) {

@@ -211,3 +211,9 @@ r146 Para el {1} de un {2}: el ancho del borde.
 r147 También en un sorteo: {1}.
 r148 Una sola regla para todas las caras, con el mismo borde en todas y la misma pendiente:
 m65 **Conservar las proporciones de un poliedro a otro**: el pequeño menú a la derecha de un número cambia su unidad. Con {1}, el valor sigue la longitud de la arista; con {2}, la distancia del centro de la cara a sus lados. También puedes escribir {3} en la casilla.
+r149 Elegir una regla al azar
+r150 Cuando un mismo selector aparece varias veces, cada cara, arista o vértice recibe solo una de esas reglas, elegida al azar. {1} da más probabilidades a una de ellas (1 por defecto):
+r151 Una regla vacía deja la cara tal cual; {1} la elimina.
+r152 Solo compiten los selectores idénticos: entre {1} y {2}, siempre gana el más preciso.
+r153 Lo mismo vale para {1} y {2}. Ejemplo: {3}.
+m66 **Vestir las caras al azar**: bajo el nombre de una regla, *+ Variante* crea una copia para modificar. Cada cara recibe una u otra. La casilla junto a {1} hace más frecuente una variante; el {2} de la semilla cambia el sorteo. Lo mismo vale para aristas y vértices.

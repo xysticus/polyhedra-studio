@@ -5,7 +5,7 @@
 
 import { isRandomExpr, formatRandomExpr } from './rng.js';
 import { lengthRole } from './lengths.js';
-import { formatFaceSelector, formatZone } from './orientation.js';
+import { formatFaceSelector, formatWeight, formatZone } from './orientation.js';
 import { MATERIAL_OPTIONS, PBR_PROP_DEFS } from './materials.js';
 
 const OPTIONAL_MATERIAL_OPTIONS = [
@@ -1008,6 +1008,7 @@ export function formatEdgeSelector(rule) {
     parts.push(`len: ${rule.lengthClass}`);
   }
   if (rule.zone) parts.push(formatZone(rule));
+  parts.push(...formatWeight(rule));
   return parts.length > 0 ? `edges(${parts.join(', ')})` : 'edges';
 }
 
@@ -1017,6 +1018,7 @@ export function formatVertexSelector(rule) {
   if (rule.faceSides?.length) parts.push(...rule.faceSides);
   else if (rule.degree !== null && rule.degree !== undefined) parts.push(rule.degree);
   if (rule.zone) parts.push(formatZone(rule));
+  parts.push(...formatWeight(rule));
   return parts.length > 0 ? `vertices(${parts.join(', ')})` : 'vertices';
 }
 

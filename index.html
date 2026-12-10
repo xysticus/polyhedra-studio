@@ -189,6 +189,7 @@ BLENDER::smooth = true    # normales lissées pour GLB/OBJ
 MATERIAL::or_satine = metalness: 0.94, roughness: 0.22, clearcoat: 0.25
 
 face(5) {         # face(3), face(4), face(*)
+  # un même sélecteur écrit plusieurs fois : une seule règle, au hasard (weight : ses chances)
   color(#e05d44)
   material(emissive, emissive: rand(0.4, 3.5)) # ou matte|metal|glass|or_satine|pick(...)
   frame(thickness: 0.14, ratio: 0.34, outset: 0, anchor: out|center|in, scale: 1.0, baseScale: 1.0, round: 3, roundSize: 0.35, bevel: 0.025, holeSides: 3, holeScale: 0.6, twist: 20, steps: 6, innerColor: #b45309, cornerColor: spread(#e4572e, #f3c13a, #4f86c6))

@@ -2435,5 +2435,9 @@ input[type="search"]:focus, select:focus {
   padding: 1px 4px;
 }
 .ve-zone-row > .ve-zone-angle { width: 4em; }
+.ve-zone-row { flex-wrap: wrap; }
+.ve-zone-row > .ve-variant-weight { width: 3.4em; }
+.ve-variant-chance { color: var(--muted); white-space: nowrap; }
+.ve-variant-btn { margin-left: auto; font-size: 0.7rem; padding: 1px 6px; min-height: 0; }
 .ve-zone-select option,
 .ve-stand-select option { color: #0f172a; background: #fff; }

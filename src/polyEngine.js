@@ -6,7 +6,7 @@
 
 import { computePolygonCentroid, computePolygonNormal } from './mccooey.js';
 import { buildEngraveSolidsOnFace, tryCarveMotifIntoFaceCap } from './engraveMotifs.js';
-import { directionVector, faceRuleKey, perpendicular, selectMatchingFaceRules, standPolyhedron, zoneMatches } from './orientation.js';
+import { directionVector, drawVariants, faceRuleKeys, findFaceRule, perpendicular, sameSelector, selectMatchingFaceRules, standPolyhedron, zoneMatches } from './orientation.js';
 import { faceApothem, meanEdge } from './lengths.js';
 import { isRandomExpr, resolveOpParams, seededUnitFloat, spreadIndices } from './rng.js';
 import { encodeInlineMaterial } from './materials.js';
@@ -464,7 +464,11 @@ export function buildPolyhedronMesh(basePoly, program) {
   };
 
   let shellWillBeOpen = Boolean(program.isolated);
-  const faceRulesOf = workingPoly.faces.map((f) => selectMatchingFaceRules(f.length, computePolygonNormal(workingPoly.vertices, f), program.faceRules));
+  const faceRulesOf = workingPoly.faces.map((f, idx) => drawVariants(
+    selectMatchingFaceRules(f.length, computePolygonNormal(workingPoly.vertices, f), program.faceRules),
+    { seed: progSeed, kind: 'face', idx }
+  ));
+  const faceKeys = faceRuleKeys(program.faceRules);
   const distinctRuleSets = new Map(faceRulesOf.map((rules) => [rules.map((r) => program.faceRules.indexOf(r)).join(), rules]));
   for (const matched of distinctRuleSets.values()) {
     const activeRules = matched.filter((r) => !r.hidden);
@@ -559,7 +563,7 @@ export function buildPolyhedronMesh(basePoly, program) {
     }
 
     // Chain all ops from matching rules on this face
-    const ruleKey = faceRuleKey(activeRules[0]);
+    const ruleKey = faceKeys[program.faceRules.indexOf(activeRules[0])];
     const faceStartIdx = outFaces.length;
     const solidStartIdx = solids.length;
     let currentRing = [...origFace];
@@ -1991,12 +1995,13 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
     if (ruleList.length === 0) return;
     const progSeed = program.seed ?? 0;
     const progPalettes = program.palettes || null;
+    const rulesOf = (e, idx) => drawVariants(selectMatchingEdgeRules(e, ruleList), { seed: progSeed, kind: 'edge', idx });
     const spreadEdge = makeSpreader('edge', progSeed, edgeList,
-      (e) => rules.indexOf(selectMatchingEdgeRules(e, ruleList).find((r) => !r.hidden)),
+      (e, i) => rules.indexOf(rulesOf(e, i).find((r) => !r.hidden)),
       (e) => ({ hard: [e.a, e.b], soft: [] }));
     for (let edgeIdx = 0; edgeIdx < edgeList.length; edgeIdx++) {
       const edge = edgeList[edgeIdx];
-      const matched = selectMatchingEdgeRules(edge, ruleList);
+      const matched = rulesOf(edge, edgeIdx);
       if (matched.length === 0) continue;
 
       const activeMatched = matched.filter((r) => !r.hidden);
@@ -2749,12 +2754,13 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
     if (ruleList.length === 0) return;
     const progSeed = program.seed ?? 0;
     const progPalettes = program.palettes || null;
+    const rulesOf = (v, idx) => drawVariants(selectMatchingVertexRules(v, ruleList), { seed: progSeed, kind: 'vertex', idx });
     const spreadVertex = makeSpreader('vertex', progSeed, vertList,
-      (v) => rules.indexOf(selectMatchingVertexRules(v, ruleList).find((r) => !r.hidden)),
+      (v, i) => rules.indexOf(rulesOf(v, i).find((r) => !r.hidden)),
       (v) => ({ hard: edgeKeysOf(v.index), soft: [] }));
     for (let vertIdx = 0; vertIdx < vertList.length; vertIdx++) {
       const vm = vertList[vertIdx];
-      const matched = selectMatchingVertexRules(vm, ruleList);
+      const matched = rulesOf(vm, vertIdx);
       if (matched.length === 0) continue;
 
       const activeMatched = matched.filter((r) => !r.hidden);
@@ -2964,15 +2970,16 @@ export function analyzeRuleActivity(program, summary) {
     (program.faceRules || []).filter((r) => r.sides !== '*' && !r.zone).map((r) => r.sides)
   );
 
-  for (const r of program.faceRules || []) {
+  const faceKeys = faceRuleKeys(program.faceRules || []);
+  (program.faceRules || []).forEach((r, idx) => {
     let active;
     if (r.sides === '*') {
       active = faceTypes.some((ft) => r.zone || !specificSides.has(ft.sides));
     } else {
       active = faceTypes.some((ft) => ft.sides === r.sides);
     }
-    if (!active) inactiveKeys.add(faceRuleKey(r));
-  }
+    if (!active) inactiveKeys.add(faceKeys[idx]);
+  });
 
   (program.edgeRules || []).forEach((r, idx) => {
     const active =
@@ -3025,7 +3032,8 @@ export function buildRepresentativeSample(basePoly, program, target) {
 
   if (target.kind === 'face') {
     const wantSides = target.sides;
-    const rule = (program.faceRules || []).find((r) => faceRuleKey(r) === target.ruleKey) || { sides: wantSides };
+    const found = findFaceRule(target.ruleKey, program.faceRules);
+    const rule = found || { sides: wantSides };
     let fIdx = faces.findIndex((f) => (wantSides === '*' || f.length === wantSides) && zoneMatches(computePolygonNormal(verts, f), rule));
     if (fIdx < 0) fIdx = 0;
     const face = faces[fIdx];
@@ -3055,8 +3063,8 @@ export function buildRepresentativeSample(basePoly, program, target) {
       dual: false,
       stand: null,
       faceRules: rule.zone
-        ? program.faceRules.filter((r) => faceRuleKey(r) === target.ruleKey).map(({ sides, hidden, ops }) => ({ sides, hidden, ops }))
-        : (program.faceRules || []).filter((r) => !r.zone),
+        ? [{ sides: rule.sides, hidden: rule.hidden, ops: rule.ops }]
+        : (program.faceRules || []).filter((r) => !r.zone && (!found || r === rule || !sameSelector(r, rule))), // this variant only
       hideBody: false,
       hideEdges: true,
       hideVertices: true,

@@ -24,7 +24,7 @@ A JavaScript web studio (`Three.js` + `manifold-3d` WASM) for designing and scul
   - **Edges** (`edges`, `edges(a, b)`, `edges(len: k)`, `edges(all)`): `prism`, `tube`, `beads`, `rings`, `chain`, `spikes` (thorns or icicles), `none`.
   - **Vertices** (`vertices`, `vertices(d)`, `vertices(a, b, c…)`): `sphere`, `frame`, `extrude`, `pyramid`.
   - **Up, down and sides** (`face(up)`, `edges(down)`, `vertices(side)`…): rules limited to elements facing a given way, for snow or icicles for instance. `POLYHEDRA::stand` stands the polyhedron on a face, an edge or a vertex.
-  - **Seeded randomness**: `rand`, `pick`, and `spread`, which distributes colors so that two neighbors always differ if the list is long enough.
+  - **Seeded randomness**: `rand`, `pick`, and `spread`, which distributes colors so that two neighbors always differ if the list is long enough. A selector written several times (`face(4)` twice, with a `weight` if needed) gives several ways to dress an element, drawn at random.
   - **Relative lengths**: `0.2e` (a fraction of the edge) or `0.8a` (of the apothem of the face) keep the proportions of a model when the polyhedron changes.
   - **Cutting and combining shapes**: `begin(subtract)` starts again from the face and removes the next shapes from the previous ones, on screen as well as in exports.
   - **Several colors on one operation**: stripes, gradients or random layers along the steps (`stepColor`), or one color per vertex, shared by all faces around it (`cornerColor`).

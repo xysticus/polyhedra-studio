@@ -3,6 +3,7 @@
  * The vertical is always +Y.
  */
 import { computePolygonCentroid, computePolygonNormal } from './mccooey.js';
+import { seededUnitFloat } from './rng.js';
 
 export const ZONES = ['up', 'down', 'side'];
 export const STANDS = ['face', 'edge', 'vertex'];
@@ -62,11 +63,77 @@ export function formatZone(rule) {
 
 export function formatFaceSelector(rule) {
   const zone = formatZone(rule);
-  if (!zone) return `face(${rule.sides})`;
-  return rule.sides === '*' ? `face(${zone})` : `face(${rule.sides}, ${zone})`;
+  const parts = [...(zone && rule.sides === '*' ? [] : [rule.sides]), ...(zone ? [zone] : []), ...formatWeight(rule)];
+  return `face(${parts.join(', ')})`;
 }
 
-/** Identifies a face rule: face:6, face:*, face:6:up, face:*:down@45 */
+/** Weight of a rule among those with the same selector, taken out of the parsed arguments: { weight } or {}. */
+export function takeWeight(named) {
+  if (named.weight === undefined) return {};
+  const weight = Number(named.weight);
+  if (!(weight >= 0 && weight < Infinity)) throw new Error(`Sélecteur : poids "${String(named.weight)}" invalide (un nombre positif ou nul)`);
+  return weight === 1 ? {} : { weight };
+}
+
+export function formatWeight(rule) {
+  return rule.weight === undefined ? [] : [`weight: ${Math.round(rule.weight * 1e4) / 1e4}`];
+}
+
+/** Two rules with the same selector are variants: each element gets one of them. The weight does not count. */
+export function sameSelector(a, b) {
+  const key = (r) => JSON.stringify([r.sides, r.scope, r.faceSides, r.degree, r.lengthClass, r.zone, r.zoneAngle].map((v) => v ?? null));
+  return key(a) === key(b);
+}
+
+/** The variants of a rule, itself included, in the order of the program. */
+export function variantsOf(rule, rules) {
+  return rules.filter((r) => sameSelector(r, rule));
+}
+
+/** Chance of each variant, between 0 and 1. All equal if every weight is 0. */
+export function chancesOf(variants) {
+  const weights = variants.map((r) => r.weight ?? 1);
+  const sum = weights.reduce((a, b) => a + b, 0);
+  return weights.map((w) => (sum > 0 ? w / sum : 1 / weights.length));
+}
+
+/** Keeps one rule per selector, drawn with the seed. `idx`: number of the face, edge or vertex. */
+export function drawVariants(rules, { seed, kind, idx }) {
+  if (rules.length < 2) return rules;
+  const out = [];
+  const done = new Set();
+  for (const rule of rules) {
+    if (done.has(rule)) continue;
+    const variants = variantsOf(rule, rules);
+    variants.forEach((r) => done.add(r));
+    let u = variants.length > 1 ? seededUnitFloat({ seed, kind: `rule:${kind}`, elemIdx: idx }) : 0;
+    const chances = chancesOf(variants);
+    let pick = chances.findLastIndex((c) => c > 0);
+    for (let k = 0; k < chances.length; k++) {
+      if (chances[k] > 0 && u < chances[k]) { pick = k; break; }
+      u -= chances[k];
+    }
+    out.push(variants[pick]);
+  }
+  return out;
+}
+
+/** Unique key of each face rule: that of its selector, then face:4#2, face:4#3… for its variants. */
+export function faceRuleKeys(rules) {
+  const count = new Map();
+  return rules.map((r) => {
+    const key = faceRuleKey(r);
+    const n = (count.get(key) || 0) + 1;
+    count.set(key, n);
+    return n > 1 ? `${key}#${n}` : key;
+  });
+}
+
+export function findFaceRule(key, rules = []) {
+  return rules[faceRuleKeys(rules).indexOf(key)] || null;
+}
+
+/** Identifies the selector of a face rule: face:6, face:*, face:6:up, face:*:down@45 */
 export function faceRuleKey(rule) {
   if (!rule.zone) return `face:${rule.sides}`;
   return `face:${rule.sides}:${rule.zone}${rule.zoneAngle === undefined ? '' : `@${rule.zoneAngle}`}`;

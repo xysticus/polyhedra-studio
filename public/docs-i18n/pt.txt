@@ -211,3 +211,9 @@ r146 Para o {1} de um {2}: a largura da borda.
 r147 Também num sorteio: {1}.
 r148 Uma única regra para todas as faces, com a mesma borda em todas e a mesma inclinação:
 m65 **Manter as proporções de um poliedro para outro**: o pequeno menu à direita de um número muda a sua unidade. Com {1}, o valor acompanha o comprimento da aresta; com {2}, a distância do centro da face aos seus lados. Também é possível digitar {3} na caixa.
+r149 Sortear uma regra
+r150 Quando um mesmo seletor é escrito várias vezes, cada face, aresta ou vértice recebe apenas uma dessas regras, sorteada ao acaso. {1} dá mais chances a uma delas (1 por padrão):
+r151 Uma regra vazia deixa a face como está; {1} a remove.
+r152 Só competem os seletores idênticos: entre {1} e {2}, o mais preciso sempre vence.
+r153 O mesmo vale para {1} e {2}. Exemplo: {3}.
+m66 **Vestir as faces ao acaso**: sob o nome de uma regra, *+ Variante* cria uma cópia para modificar. Cada face recebe uma ou outra. A caixa ao lado de {1} torna uma variante mais frequente; o {2} da semente muda o sorteio. O mesmo vale para arestas e vértices.

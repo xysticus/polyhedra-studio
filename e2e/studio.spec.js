@@ -596,3 +596,29 @@ test('E2E 17: units of a length from the designer', async ({ page }) => {
   await page.waitForTimeout(400);
   expect(errors).toEqual([]);
 });
+
+test('E2E 18: rule variants from the designer', async ({ page }) => {
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  frame(thickness: 0.1)\n}\nedges {\n  tube(radius: 0.03)\n}', 'Cube');
+  const code = page.locator('#code-editor');
+  const left = page.locator('#visual-editor-left');
+  await left.locator('.ve-variant-btn').first().click();
+  await expect(left.locator('.ve-rule-card[data-rule-key^="face:4"]')).toHaveCount(2);
+  expect((await code.inputValue()).match(/face\(4\)/g)).toHaveLength(2);
+  await expect(code).toHaveValue(/POLYHEDRA::seed = 42/);
+  await expect(left.locator('.ve-variant-chance').first()).toContainText('50 %');
+
+  const second = left.locator('.ve-rule-card[data-rule-key="face:4#2"]');
+  await second.locator('.ve-variant-weight').fill('3');
+  await second.locator('.ve-variant-weight').press('Enter');
+  await expect(code).toHaveValue(/face\(4, weight: 3\)/);
+  await expect(second.locator('.ve-variant-chance')).toContainText('75 %');
+
+  await second.locator('.ve-rule-header .danger').click();
+  await expect(left.locator('.ve-rule-card[data-rule-key^="face:4"]')).toHaveCount(1);
+  await expect(code).toHaveValue(/face\(4\) \{/);
+
+  await page.locator('#visual-editor-right .ve-variant-btn').first().click();
+  expect((await code.inputValue()).match(/^edges \{/gm)).toHaveLength(2);
+  await expect(page.locator('#error-box')).toBeHidden();
+});

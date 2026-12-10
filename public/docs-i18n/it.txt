@@ -211,3 +211,9 @@ r146 Per il {1} di un {2}: la larghezza del bordo.
 r147 Anche in un’estrazione: {1}.
 r148 Una sola regola per tutte le facce, con lo stesso bordo ovunque e la stessa pendenza:
 m65 **Mantenere le proporzioni da un poliedro all’altro**: il piccolo menu a destra di un numero ne cambia l’unità. Con {1}, il valore segue la lunghezza dello spigolo; con {2}, la distanza dal centro della faccia ai suoi lati. Puoi anche scrivere {3} nella casella.
+r149 Estrarre una regola a caso
+r150 Quando uno stesso selettore è scritto più volte, ogni faccia, spigolo o vertice riceve solo una di queste regole, estratta a caso. {1} dà più probabilità a una di esse (1 per impostazione predefinita):
+r151 Una regola vuota lascia la faccia com’è; {1} la elimina.
+r152 Solo i selettori identici sono in competizione: tra {1} e {2}, vince sempre il più preciso.
+r153 Lo stesso vale per {1} e {2}. Esempio: {3}.
+m66 **Vestire le facce a caso**: sotto il nome di una regola, *+ Variante* ne crea una copia da modificare. Ogni faccia riceve l’una o l’altra. La casella accanto a {1} rende una variante più frequente; il {2} del seme cambia l’estrazione. Lo stesso vale per spigoli e vertici.

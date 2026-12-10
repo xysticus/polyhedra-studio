@@ -5,7 +5,7 @@
  */
 
 import { parseFaceSelector } from './dsl.js';
-import { faceRuleKey } from './orientation.js';
+import { faceRuleKeys } from './orientation.js';
 
 const RULE_HEAD =
   /(?:face\s*\(([^)]*)\)|(edges)(?:\s*\([^)]*\))?|(vertices)(?:\s*\([^)]*\))?)\s*\{/iy;
@@ -30,7 +30,13 @@ export function findRuleBlocks(code) {
   const blocks = [];
   let edgeIdx = 0;
   let vertexIdx = 0;
+  const faceSelectors = [];
   let depth = 0;
+
+  const faceKey = (selector) => {
+    faceSelectors.push(selector);
+    return faceRuleKeys(faceSelectors).at(-1);
+  };
 
   for (let pos = 0; pos < masked.length; pos++) {
     const ch = masked[pos];
@@ -59,7 +65,7 @@ export function findRuleBlocks(code) {
 
     let key;
     try {
-      key = head[2] ? `edge:${edgeIdx++}` : head[3] ? `vertex:${vertexIdx++}` : faceRuleKey(parseFaceSelector(head[1]));
+      key = head[2] ? `edge:${edgeIdx++}` : head[3] ? `vertex:${vertexIdx++}` : faceKey(parseFaceSelector(head[1]));
     } catch {
       continue; // invalid selector: reported by parseDSL()
     }

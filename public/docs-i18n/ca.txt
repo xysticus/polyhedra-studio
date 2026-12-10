@@ -211,3 +211,9 @@ r146 Per al {1} d’un {2}: l’amplada de la vora.
 r147 També en un sorteig: {1}.
 r148 Una sola regla per a totes les cares, amb la mateixa vora pertot i el mateix pendent:
 m65 **Conservar les proporcions d’un políedre a l’altre**: el petit menú a la dreta d’un nombre en canvia la unitat. Amb {1}, el valor segueix la longitud de l’aresta; amb {2}, la distància del centre de la cara als seus costats. També pots escriure {3} a la casella.
+r149 Triar una regla a l’atzar
+r150 Quan un mateix selector s’escriu diverses vegades, cada cara, aresta o vèrtex rep només una d’aquestes regles, triada a l’atzar. {1} dona més probabilitats a una d’elles (1 per defecte):
+r151 Una regla buida deixa la cara tal com és; {1} la suprimeix.
+r152 Només competeixen els selectors idèntics: entre {1} i {2}, sempre guanya el més precís.
+r153 El mateix val per a {1} i {2}. Exemple: {3}.
+m66 **Vestir les cares a l’atzar**: sota el nom d’una regla, *+ Variant* en fa una còpia per modificar. Cada cara rep l’una o l’altra. La casella al costat de {1} fa més freqüent una variant; el {2} de la llavor canvia el sorteig. El mateix val per a les arestes i els vèrtexs.
