@@ -4,7 +4,7 @@ import { PolyPicker } from './polyPicker.js';
 import { analyzeRuleActivity, buildPolyhedronMesh, computeDual, summarizePolyhedron } from './polyEngine.js';
 import { PRESETS, parseDSL } from './dsl.js';
 import { findUnknownMotifs, registerCustomSvgMotif, registerMotifShapes } from './engraveMotifs.js';
-import { findRuleBlocks, joinRules, splitRules, withPolyhedron } from './ruleReserve.js';
+import { findRuleBlocks, isProgramReplaced, isWholeProgram, joinRules, splitRules, withPolyhedron } from './ruleReserve.js';
 import { PolyViewer } from './viewer.js';
 import { DesignSubViewManager } from './designSubView.js';
 import { computeGeometrySignature, computePose } from './poseSolver.js';
@@ -181,8 +181,24 @@ function setReserve(text) {
   codeReserveEditor.rows = Math.min(18, text.split('\n').length + 1);
 }
 
+let lastMainCode = '';
+let droppedReserve = ''; // given back by an undo
+
+function setMainCode(text) {
+  codeEditor.value = text;
+  lastMainCode = text;
+}
+
+/** The program of the main pane is being replaced: the reserve belonged to the old one. */
+function dropReserve() {
+  if (!codeReserveEditor.value) return;
+  droppedReserve = codeReserveEditor.value;
+  setReserve('');
+}
+
 function setCode(code) {
-  codeEditor.value = code;
+  droppedReserve = '';
+  setMainCode(code);
   setReserve('');
   distributeRules();
 }
@@ -209,7 +225,7 @@ function distributeRules() {
   const { main, reserve } = splitRules(code, analyzeRuleActivity(program, currentSummary).inactiveKeys);
   if (codeEditor.value !== main) {
     const { selectionStart, selectionEnd, scrollTop } = codeEditor;
-    codeEditor.value = main;
+    setMainCode(main);
     codeEditor.setSelectionRange(selectionStart, selectionEnd);
     codeEditor.scrollTop = scrollTop;
   }
@@ -421,11 +437,11 @@ function refreshSavedSelect(selectedId = activeSavedId) {
 function selectBasePolyhedron(id) {
   if (!id) return;
   if (/^\s*POLYHEDRA::base\s*=/im.test(codeEditor.value)) {
-    codeEditor.value = codeEditor.value.replace(/^(\s*POLYHEDRA::base\s*=\s*)[^\s\n;]+/im, `$1${id}`);
+    setMainCode(codeEditor.value.replace(/^(\s*POLYHEDRA::base\s*=\s*)[^\s\n;]+/im, `$1${id}`));
   } else if (/^\s*base\s*:/im.test(codeEditor.value)) {
-    codeEditor.value = codeEditor.value.replace(/^\s*base\s*:\s*[^\s\n;]+/im, `POLYHEDRA::base = ${id}`);
+    setMainCode(codeEditor.value.replace(/^\s*base\s*:\s*[^\s\n;]+/im, `POLYHEDRA::base = ${id}`));
   } else {
-    codeEditor.value = `POLYHEDRA::base = ${id}\n\n${codeEditor.value}`;
+    setMainCode(`POLYHEDRA::base = ${id}\n\n${codeEditor.value}`);
   }
   saveDraft(getCode());
   updateDocTitle();
@@ -819,7 +835,12 @@ dslFile.addEventListener('change', async (e) => {
 });
 
 for (const editor of [codeEditor, codeReserveEditor]) {
-  editor.addEventListener('input', () => {
+  editor.addEventListener('input', (e) => {
+    if (editor === codeEditor) {
+      const isUndo = e.inputType === 'historyUndo' || e.inputType === 'historyRedo';
+      if (!isUndo && isProgramReplaced(lastMainCode, codeEditor.value)) dropReserve();
+      lastMainCode = codeEditor.value;
+    }
     saveDraft(getCode());
     updateDocTitle();
     clearTimeout(debounceTimer);
@@ -852,15 +873,16 @@ codeEditor.addEventListener('copy', (e) => {
   e.preventDefault();
 });
 
-let droppedReserve = '';
+// Pasting a complete program replaces the current one, even if the selection missed a line or two.
+codeEditor.addEventListener('paste', (e) => {
+  if (isWholeProgram(e.clipboardData?.getData('text/plain') || '')) dropReserve();
+});
+
 codeEditor.addEventListener('beforeinput', (e) => {
   if (e.inputType === 'historyUndo') {
     if (droppedReserve && !codeReserveEditor.value) setReserve(droppedReserve);
     droppedReserve = '';
-  } else if (codeReserveEditor.value && isWholeCodeSelected()) {
-    droppedReserve = codeReserveEditor.value;
-    setReserve('');
-  }
+  } else if (isWholeCodeSelected()) dropReserve();
 });
 
 toggleVertices.addEventListener('change', () => viewer.setVerticesVisible(toggleVertices.checked));

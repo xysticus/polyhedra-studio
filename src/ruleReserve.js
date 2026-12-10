@@ -109,6 +109,28 @@ export function splitRules(code, inactiveKeys) {
   };
 }
 
+const BASE_LINE = /^[ \t]*(?:POLYHEDRA::base\s*=|base\s*:)/im;
+
+/** A complete Hedra program: a polyhedron and at least one rule. */
+export function isWholeProgram(text) {
+  return BASE_LINE.test(text) && findRuleBlocks(text).length > 0;
+}
+
+/** Did a single edit of the main pane replace its program (or empty the pane)? Its reserve is then obsolete. */
+export function isProgramReplaced(before, after) {
+  if (!after.trim()) return true;
+  if (!isWholeProgram(before)) return false;
+  const a = before.split('\n');
+  const b = after.split('\n');
+  let head = 0;
+  while (head < a.length && head < b.length && a[head] === b[head]) head++;
+  let tail = 0;
+  while (tail < Math.min(a.length, b.length) - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail++;
+  // replaced: neither the polyhedron line nor the first line of any rule is left
+  const kept = `${a.slice(0, head).join('\n')}\n${a.slice(a.length - tail).join('\n')}`;
+  return !BASE_LINE.test(kept) && !/^\s*(?:face\s*\(|edges\b|vertices\b)/im.test(kept);
+}
+
 export function joinRules(main, reserve) {
   if (!reserve.trim()) return main;
   return `${main.trimEnd()}\n\n${reserve.trim()}\n`;

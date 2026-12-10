@@ -336,6 +336,49 @@ test('E2E: rules unused by the polyhedron wait in the reserve; presets can keep 
   await expect(page.locator('#error-box')).toBeHidden();
 });
 
+test('E2E: a replaced program leaves nothing of its reserve behind', async ({ page }) => {
+  await waitForStudioReady(page);
+  await page.locator('#btn-toggle-code').click();
+  const main = page.locator('#code-editor');
+  const panel = page.locator('#code-reserve-panel');
+  const cube = 'POLYHEDRA::base = Cube\nface(4) {\n  color(#ffffff)\n}\n';
+  const load = async () => {
+    await page.locator('#preset-select').selectOption('soccer_twist');
+    await page.locator('#preset-select').selectOption('rhombicosi_jewel');
+    await expect(main).toHaveValue(/base = Rhombicosidodecahedron/);
+    await expect(panel).toBeVisible();
+  };
+  const paste = (from) => main.evaluate((el, { text, from }) => {
+    el.focus();
+    el.setSelectionRange(from, el.value.length);
+    const data = new DataTransfer();
+    data.setData('text/plain', text);
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+    document.execCommand('insertText', false, text);
+  }, { text: cube, from });
+
+  // selection missing the first character
+  await load();
+  await paste(1);
+  await expect(panel).toBeHidden();
+  // ... and undo gives the reserve back
+  await page.keyboard.press('Control+z');
+  await expect(main).toHaveValue(/Rhombicosidodecahedron/);
+  await expect(panel).toBeVisible();
+
+  // text replaced by a script (browser extension...)
+  await load();
+  await main.evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }, cube);
+  await expect(panel).toBeHidden();
+  await expect(page.locator('#status-bar')).toContainText('Cube');
+
+  // removing a single rule keeps the reserve
+  await load();
+  await main.evaluate((el) => { el.value = el.value.replace(/face\(5\)[\s\S]*?\n\}/, ''); el.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.waitForTimeout(500);
+  await expect(panel).toBeVisible();
+});
+
 async function setCode(page, code, base) {
   if (await page.locator('#code-drawer.hidden').count()) await page.locator('#btn-toggle-code').click();
   await page.locator('#code-editor').fill(code);

@@ -5,7 +5,7 @@ import { serializeProgramToDSL } from '../src/visualSchema.js';
 import { analyzeRuleActivity, buildPolyhedronMesh, buildRepresentativeSample, summarizePolyhedron } from '../src/polyEngine.js';
 import { analyzePrintability } from '../src/manifoldBuilder.js';
 import { standPolyhedron, zoneMatches } from '../src/orientation.js';
-import { findRuleBlocks, joinRules, splitRules } from '../src/ruleReserve.js';
+import { findRuleBlocks, isProgramReplaced, isWholeProgram, joinRules, splitRules } from '../src/ruleReserve.js';
 import { loadPoly, assertMeshDataValid } from './helpers.js';
 
 const parse = (base, code) => parseDSL(`POLYHEDRA::base = ${base}\n${code}`);
@@ -200,4 +200,22 @@ test('15.11 spread: oriented faces are neighbours of their own rule', () => {
   const count = {};
   for (const f of m.faces) count[f.color] = (count[f.color] || 0) + 1;
   assert.deepEqual(count, { '#aa0000': 2, '#00aa00': 2, '#333333': 4 });
+});
+
+test('15.12 Reserve: telling a replaced program from an ordinary edit', () => {
+  const old = 'POLYHEDRA::base = Cube\n\nface(4) {\n  color(#fff)\n}\n\nedges {\n  tube(radius: 0.02)\n}\n';
+  const other = 'POLYHEDRA::base = Octahedron\nface(3) {\n  color(#000)\n}\n';
+  assert.equal(isProgramReplaced(old, other), true);
+  assert.equal(isProgramReplaced(`# title\n${old}`, `# title\n${other}`), true);
+  assert.equal(isProgramReplaced(old, ' \n'), true);
+  for (const edit of [
+    old.replace('Cube', 'Octahedron'),
+    old.replace(/face[\s\S]*?\}/, ''),
+    old.slice(0, old.indexOf('face')),
+    old + other.slice(other.indexOf('face')),
+  ]) assert.equal(isProgramReplaced(old, edit), false, edit);
+  assert.equal(isProgramReplaced('POLYHEDRA::base = Cube\n', 'POLYHEDRA::base = Cub\n'), false);
+  assert.equal(isWholeProgram(other), true);
+  assert.equal(isWholeProgram('POLYHEDRA::base = Cube'), false);
+  assert.equal(isWholeProgram('face(3) {\n}'), false);
 });
