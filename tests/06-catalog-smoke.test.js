@@ -13,9 +13,9 @@ import { DATA_DIR, loadPoly, assertMeshDataValid } from './helpers.js';
 const catalog = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'catalog.json'), 'utf8'));
 const allIds = Object.keys(catalog.entries);
 
-test('6.1 Catalog metadata: 52 categories, 922 polyhedra, every entry has geom .json & thumb .svg', () => {
-  assert.equal(catalog.categories.length, 52, `Expected 52 categories, got ${catalog.categories.length}`);
-  assert.equal(allIds.length, 922, `Expected 922 entries, got ${allIds.length}`);
+test('6.1 Catalog metadata: 47 categories, 644 polyhedra, every entry has geom .json & thumb .svg', () => {
+  assert.equal(catalog.categories.length, 47, `Expected 47 categories, got ${catalog.categories.length}`);
+  assert.equal(allIds.length, 644, `Expected 644 entries, got ${allIds.length}`);
 
   let missingGeom = 0;
   let missingThumb = 0;
@@ -27,7 +27,31 @@ test('6.1 Catalog metadata: 52 categories, 922 polyhedra, every entry has geom .
   assert.equal(missingThumb, 0, `${missingThumb} missing thumb SVG files`);
 });
 
-test('6.2 Smoke test ALL 922 polyhedra: summarizePolyhedron + buildPolyhedronMesh (face(*) + edges)', () => {
+test('6.1b Catalog hygiene: one category per polyhedron, no category page listed as a polyhedron, no symmetry tables', () => {
+  const seen = new Map();
+  for (const cat of catalog.categories) {
+    for (const id of cat.items) {
+      assert.ok(catalog.entries[id], `${cat.id} lists unknown entry ${id}`);
+      assert.ok(!seen.has(id), `${id} is listed in both ${seen.get(id)} and ${cat.id}`);
+      seen.set(id, cat.id);
+      assert.equal(catalog.entries[id].category, cat.title, `${id} has a wrong category label`);
+    }
+  }
+  assert.equal(seen.size, allIds.length, 'every entry must belong to exactly one category');
+
+  const categoryIds = new Set(catalog.categories.map((c) => c.id));
+  for (const id of allIds) {
+    assert.ok(!categoryIds.has(id), `${id} is a category page, not a polyhedron`);
+    assert.ok(!/^Johnson(Page\d)?$/.test(id), `${id} is a Johnson index page, not a polyhedron`);
+  }
+  for (const excluded of ['Simplest', 'SymmetricCanonicals', 'SymmetricSelfDuals', 'ImproperSelfDuals']) {
+    assert.ok(!categoryIds.has(excluded), `${excluded} (symmetry tables) must stay out of the catalog`);
+  }
+  const johnson = catalog.categories.find((c) => c.id === 'Johnson');
+  assert.equal(johnson?.items.length, 92, 'Johnson category must list the 92 Johnson solids');
+});
+
+test('6.2 Smoke test ALL 644 polyhedra: summarizePolyhedron + buildPolyhedronMesh (face(*) + edges)', () => {
   const baseProg = parseDSL(`
     POLYHEDRA::base = Cube
     face(*) { color(#38bdf8) }
@@ -46,7 +70,7 @@ test('6.2 Smoke test ALL 922 polyhedra: summarizePolyhedron + buildPolyhedronMes
     totalFacesAll += assertMeshDataValid(mesh, { label: `catalog:${id}` });
   }
 
-  assert.ok(totalFacesAll > 50000, `Expected > 50,000 total faces across 922 solids, got ${totalFacesAll}`);
+  assert.ok(totalFacesAll > 50000, `Expected > 50,000 total faces across 644 solids, got ${totalFacesAll}`);
 });
 
 test('6.3 Representative sub-view samples (buildRepresentativeSample) for face, edge & vertex targets', () => {

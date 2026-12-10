@@ -140,35 +140,87 @@ function renderPolySVG(poly) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" stroke="#0f172a" stroke-width=".55" stroke-linejoin="round">${polysSvg}</svg>`;
 }
 
-// 1. Parse all valid polyhedron HTML files -> pure JSON geometry + SVG thumbs
-const allFiles = fs.readdirSync(polyDir).filter((f) => f.endsWith('.html')).sort();
+// 1. Read the category list (and its order) from the main index page.
+const readHtml = (name) => fs.readFileSync(path.join(polyDir, `${name}.html`), 'utf8');
+
+// Pages that carry descriptions and charts without which their polyhedra lose
+// their meaning (tables of symmetry types): left out, as suggested by D. McCooey.
+const EXCLUDED_CATEGORIES = new Set([
+  'Simplest',
+  'SymmetricCanonicals',
+  'SymmetricSelfDuals',
+  'ImproperSelfDuals',
+]);
+// Category pages that are only an index to sub-pages listing the polyhedra.
+const SUBPAGES = { Johnson: [1, 2, 3, 4, 5].map((n) => `JohnsonPage${n}`) };
+
+const indexHtml = readHtml('index');
+let depth = 0;
+const categoryDefs = [];
+for (const m of indexHtml.matchAll(/<\/?TABLE\b[^>]*>|<A\s+href="([^"]+)"[^>]*>([\s\S]*?)<\/A>/gi)) {
+  if (/^<TABLE/i.test(m[0])) depth++;
+  else if (/^<\/TABLE/i.test(m[0])) depth--;
+  else if (depth === 1) {
+    const id = m[1].replace(/\.html$/i, '');
+    if (!EXCLUDED_CATEGORIES.has(id)) categoryDefs.push({ id, title: decodeEntities(m[2]) });
+  }
+}
+
+// Pages that are not polyhedra: categories, their sub-pages and the excluded ones.
+const nonPolyhedronPages = new Set([
+  'index',
+  ...EXCLUDED_CATEGORIES,
+  ...categoryDefs.map((c) => c.id),
+  ...Object.values(SUBPAGES).flat(),
+]);
+
+// 2. Membership: a polyhedron belongs to the category page whose table shows it.
+// Table entries are the links placed right under a 3D viewer; any other link in
+// the page text (cross-references, navigation) is ignored.
+const TABLE_LINK = /<BR>\s*<CENTER>\s*<A\s+href="([^"]+)\.html"[^>]*>([\s\S]*?)<\/A>/gi;
+const owner = new Map(); // polyhedron id -> { category, label }
+const categories = [];
+const duplicates = [];
+for (const def of categoryDefs) {
+  const cat = { ...def, items: [] };
+  for (const page of SUBPAGES[def.id] || [def.id]) {
+    for (const m of readHtml(page).matchAll(TABLE_LINK)) {
+      const id = m[1];
+      if (nonPolyhedronPages.has(id) || !fs.existsSync(path.join(polyDir, `${id}.html`))) continue;
+      if (owner.has(id)) {
+        duplicates.push(`${id}: ${owner.get(id).category.id} / ${def.id}`);
+        continue;
+      }
+      owner.set(id, { category: cat, label: decodeEntities(m[2]) });
+      cat.items.push(id);
+    }
+  }
+  categories.push(cat);
+}
+
+// 3. Parse each placed polyhedron -> pure JSON geometry + SVG thumbs
 const entriesMap = new Map();
 let geomCount = 0;
 let refCount = 0;
+const keep = new Set();
 
-for (const file of allFiles) {
-  const html = fs.readFileSync(path.join(polyDir, file), 'utf8');
-  const vertsMatch = html.match(/<INPUT[^>]*class\s*=\s*["']?Vertices["']?[^>]*value\s*=\s*"([^"]*)"/i);
-  const facesMatch = html.match(/<INPUT[^>]*class\s*=\s*["']?Faces["']?[^>]*value\s*=\s*"([^"]*)"/i);
-  if (!vertsMatch || !facesMatch) continue;
-
-  const id = file.replace(/\.html$/i, '');
+for (const [id, { category, label }] of owner) {
+  const html = readHtml(id);
   const titleMatch = html.match(/<TITLE>([^<]+)<\/TITLE>/i);
   const name = titleMatch ? decodeEntities(titleMatch[1]) : id;
-  const catMatch = html.match(/<TD[^>]*align=center[^>]*><A[^>]*><B>([^<]+)<\/B><\/A><\/TD>/i);
-  const category = catMatch ? decodeEntities(catMatch[1]) : 'Other';
   const references = extractReferences(html);
-  if (references.length > 0) refCount++;
 
   let parsed;
   try {
     parsed = parseMcCooeyHTML(html);
-  } catch {
+  } catch (err) {
+    console.warn(`Skipped ${id}: ${err.message}`);
+    category.items.splice(category.items.indexOf(id), 1);
     continue;
   }
+  if (references.length > 0) refCount++;
 
-  const sidesSet = new Set(parsed.faces.map((f) => f.length));
-  const sides = [...sidesSet].sort((a, b) => a - b);
+  const sides = [...new Set(parsed.faces.map((f) => f.length))].sort((a, b) => a - b);
 
   // Round coordinates to 7 decimals for compact exact JSON
   const compactVerts = parsed.vertices.map((v) => [
@@ -177,23 +229,18 @@ for (const file of allFiles) {
     Math.round(v[2] * 1e7) / 1e7,
   ]);
 
-  const geomPayload = {
-    name,
-    vertices: compactVerts,
-    faces: parsed.faces,
-  };
+  const geomPayload = { name, vertices: compactVerts, faces: parsed.faces };
   if (references.length > 0) geomPayload.references = references;
   fs.writeFileSync(path.join(geomDir, `${id}.json`), JSON.stringify(geomPayload), 'utf8');
-
-  const svg = renderPolySVG(parsed);
-  fs.writeFileSync(path.join(thumbsDir, `${id}.svg`), svg, 'utf8');
+  fs.writeFileSync(path.join(thumbsDir, `${id}.svg`), renderPolySVG(parsed), 'utf8');
+  keep.add(id);
   geomCount++;
 
   const entry = {
     id,
     name,
-    label: name,
-    category,
+    label: label || name,
+    category: category.title,
     vertexCount: parsed.vertices.length,
     faceCount: parsed.faces.length,
     sides,
@@ -203,69 +250,15 @@ for (const file of allFiles) {
   entriesMap.set(id, entry);
 }
 
-// 2. Parse exact McCooey hierarchy & ordering from index.html (+ category pages)
-const indexHtml = fs.readFileSync(path.join(polyDir, 'index.html'), 'utf8');
-let depth = 0;
-const tokens = indexHtml.match(/<\/?TABLE\b[^>]*>|<A\s+href="([^"]+)"[^>]*>([\s\S]*?)<\/A>/gi) || [];
-
-const categories = [];
-let currentCat = null;
-const placedIds = new Set();
-
-for (const tok of tokens) {
-  if (/^<TABLE/i.test(tok)) {
-    depth++;
-  } else if (/^<\/TABLE/i.test(tok)) {
-    depth--;
-  } else {
-    const m = tok.match(/href="([^"]+)"[^>]*>([\s\S]*?)<\/A>/i);
-    if (!m) continue;
-    const href = m[1];
-    const label = decodeEntities(m[2]);
-    const id = href.replace(/\.html$/i, '');
-
-    if (depth === 1) {
-      currentCat = { id, title: label, href, items: [] };
-      categories.push(currentCat);
-    } else if (depth >= 2 && currentCat && entriesMap.has(id)) {
-      if (!currentCat.items.includes(id)) {
-        currentCat.items.push(id);
-        placedIds.add(id);
-        const entry = entriesMap.get(id);
-        if (entry && label) {
-          entry.label = label;
-          entry.category = currentCat.title;
-        }
-      }
+// 4. Remove stale geometry / thumbnails of polyhedra that are no longer listed.
+let removed = 0;
+for (const [dir, ext] of [[geomDir, '.json'], [thumbsDir, '.svg']]) {
+  for (const f of fs.readdirSync(dir)) {
+    if (f.endsWith(ext) && !keep.has(f.slice(0, -ext.length))) {
+      fs.unlinkSync(path.join(dir, f));
+      removed++;
     }
   }
-}
-
-for (const cat of categories) {
-  const catPath = path.join(polyDir, cat.href);
-  if (!fs.existsSync(catPath)) continue;
-  const catHtml = fs.readFileSync(catPath, 'utf8');
-  const linkMatches = catHtml.matchAll(/<A\s+href="([^"]+\.html)"[^>]*>([\s\S]*?)<\/A>/gi);
-  for (const m of linkMatches) {
-    const id = m[1].replace(/\.html$/i, '');
-    if (!entriesMap.has(id)) continue;
-    if (!cat.items.includes(id)) {
-      cat.items.push(id);
-      placedIds.add(id);
-      const entry = entriesMap.get(id);
-      const lbl = decodeEntities(m[2]);
-      if (entry && lbl && entry.label === entry.name) entry.label = lbl;
-      if (entry && entry.category === 'Other') entry.category = cat.title;
-    }
-  }
-}
-
-const unplaced = [];
-for (const id of entriesMap.keys()) {
-  if (!placedIds.has(id)) unplaced.push(id);
-}
-if (unplaced.length > 0) {
-  categories.push({ id: 'More', title: 'Autres polyèdres', items: unplaced });
 }
 
 const nonEmptyCategories = categories
@@ -283,3 +276,5 @@ fs.writeFileSync(outCatalog, JSON.stringify(catalog), 'utf8');
 console.log(
   `Exported ${geomCount} pure-JSON polyhedra (${refCount} with references) + SVG thumbs across ${nonEmptyCategories.length} categories -> ${outRoot}`
 );
+if (removed) console.log(`Removed ${removed} stale files.`);
+if (duplicates.length) console.warn(`Polyhedra listed in several categories (first kept):\n  ${duplicates.join('\n  ')}`);
