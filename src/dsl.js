@@ -440,30 +440,30 @@ face(4) {
 
 face(6) {
   color(#0284c7)
-  inset(0.18)
-  extrude(height: 0.45, scale: 0.35, twist: 60, steps: 14)
-  pyramid(0.18)
+  inset(0.28)
+  extrude(height: 0.36, scale: 0.35, twist: 60, steps: 14)
+  pyramid(0.14)
 }
 
 face(8) {
   color(#4f46e5)
-  inset(0.2)
-  extrude(height: 0.48, scale: 0.35, twist: 45, steps: 14)
-  pyramid(0.2)
+  inset(0.42)
+  extrude(height: 0.32, scale: 0.35, twist: 45, steps: 14)
+  pyramid(0.12)
 }
 
 face(10) {
   color(#7c3aed)
-  inset(0.2)
-  extrude(height: 0.5, scale: 0.35, twist: 36, steps: 14)
-  pyramid(0.22)
+  inset(0.5)
+  extrude(height: 0.3, scale: 0.35, twist: 36, steps: 14)
+  pyramid(0.12)
 }
 
 face(*) {
   color(#14b8a6)
-  inset(0.18)
-  extrude(height: 0.4, scale: 0.35, twist: 60, steps: 14)
-  pyramid(0.16)
+  inset(0.42)
+  extrude(height: 0.3, scale: 0.35, twist: 60, steps: 14)
+  pyramid(0.12)
 }
 
 edges {
