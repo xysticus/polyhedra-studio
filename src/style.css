@@ -447,6 +447,7 @@ input[type="search"]:focus, select:focus {
 }
 
 .toolbar-top-right {
+  margin-left: auto;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -484,8 +485,10 @@ input[type="search"]:focus, select:focus {
 
 .tool-group {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px 8px;
+  min-width: 0;
   background: rgba(15, 23, 42, 0.84);
   backdrop-filter: blur(8px);
   border: 1px solid rgba(51, 65, 85, 0.7);
@@ -501,6 +504,7 @@ input[type="search"]:focus, select:focus {
   font-size: 0.78rem;
   color: #cbd5e1;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .tool-sep {
@@ -513,8 +517,9 @@ input[type="search"]:focus, select:focus {
 
 .pose-group {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px 8px;
 }
 
 .toggle-pose-temp {

@@ -494,3 +494,27 @@ test('E2E 13: the language change reaches presets, tooltips, errors, the manual 
   await page.locator('header select').selectOption('fr');
   await expect(page.locator('h1')).toContainText('Référence du langage');
 });
+
+test('E2E 14: the view toolbar stays inside the 3D view in every language', async ({ page }) => {
+  await waitForStudioReady(page);
+  const langs = await page.locator('#lang-select option').evaluateAll((o) => o.map((x) => x.value));
+  const view = page.locator('.viewport-wrap');
+  await page.locator('#pose-resting').check();
+  for (const width of [1440, 1100]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const lang of langs) {
+      await page.locator('#lang-select').selectOption(lang);
+      const limit = await view.boundingBox();
+      for (const el of await page.locator('.toolbar-top .toggle:visible, .toolbar-top button:visible').all()) {
+        const box = await el.boundingBox();
+        expect(box.x, `${lang} ${width}`).toBeGreaterThanOrEqual(limit.x);
+        expect(box.x + box.width, `${lang} ${width}`).toBeLessThanOrEqual(limit.x + limit.width);
+      }
+    }
+    await page.screenshot({ path: test.info().outputPath(`toolbar-${width}.png`) });
+    if (width === 1440) {
+      await page.locator('#lang-select').selectOption('ru');
+      await page.screenshot({ path: test.info().outputPath('toolbar-ru.png') });
+    }
+  }
+});
