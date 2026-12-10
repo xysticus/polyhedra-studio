@@ -6,40 +6,14 @@ import { isRandomExpr } from './rng.js';
 
 export const PRESETS = [
   {
-    id: 'sculpted_vertices_catalan',
-    label: 'Sommets sculptés par type (Catalan 3 vs 5)',
-    code: `# Triacontaèdre rhombique (Catalan) : 2 types de sommets (degré 3 et degré 5)
-# Sommets de degré 5 = rosaces percées + pointes | Degré 3 = boutons chanfreinés
-POLYHEDRA::base = RhombicTriacontahedron
-BLENDER::smooth = true
-
-face(4) {
-  color(#1e293b)
-  frame(thickness: 0.08, outset: -0.07, ratio: 0.28, bevel: 0.015, innerColor: #0f172a)
-}
-
-edges {
-  tube(radius: 0.016, segments: 10, color: #64748b)
-}
-
-vertices(5) {
-  frame(radius: 0.16, thickness: 0.06, outset: -0.02, ratio: 0.38, round: 2, roundSize: 0.4, bevel: 0.012, color: #f59e0b)
-  pyramid(radius: 0.08, height: 0.16, outset: 0.03, twist: 36, steps: 6, bevel: 0.02, color: #fde047)
-}
-
-vertices(3) {
-  extrude(radius: 0.10, height: 0.07, scale: 0.85, outset: 0.01, round: 2, roundSize: 0.35, bevel: 0.014, color: #38bdf8)
-}`,
-  },
-  {
     id: 'sculpted_edges_prism',
     label: 'Arêtes sculptées torsadées (prism + arc)',
     code: `# Dodécaèdre ouvert : arêtes carrées torsadées en arches + nœuds sphériques
 POLYHEDRA::base = Dodecahedron
 
 face(5) {
-  color(#1e293b)
-  frame(thickness: 0.08, outset: -0.07, ratio: 0.24, innerColor: #0f172a)
+  color(#ff7800)
+  frame(thickness: 0.08, outset: -0.07, ratio: 0.24, innerColor: #63452c)
 }
 
 edges {
@@ -188,31 +162,34 @@ vertices {
   {
     id: 'rhombicosi_jewel',
     label: 'Joyau Rhombicosidodécaèdre (3, 4, 5)',
-    code: `# 3 types de faces : triangles en pointes, carrés creusés, pentagones en spirale
+    code: `# 3 types de faces : triangles en pointes, carrés creusés, pentagones en cristal
 POLYHEDRA::base = Rhombicosidodecahedron
 
 face(3) {
-  color(#f43f5e)
+  color(#f5c211)
   pyramid(0.24)
 }
 
 face(4) {
-  color(#14b8a6)
+  color(#e66100)
   hollow(ratio: 0.28, depth: 0.12, scale: 0.8)
 }
 
 face(5) {
-  color(#8b5cf6)
-  inset(0.15)
+  color(#8ff0a4)
+  material(glass)
+  inset(ratio: 0.15)
   extrude(height: 0.22, scale: 0.65, twist: 24, steps: 6)
-  hollow(ratio: 0.25, depth: 0.1)
+  hollow(ratio: 0.25, depth: 0.1, scale: 0.9)
 }
 
 edges {
+  material(yellow_gold)
   tube(radius: 0.016, segments: 8, color: #e2e8f0)
 }
 
 vertices {
+  material(yellow_gold)
   sphere(radius: 0.028, segments: 12, color: #f8fafc)
 }`,
   },

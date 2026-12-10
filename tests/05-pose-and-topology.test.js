@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { PRESETS, parseDSL } from '../src/dsl.js';
+import { parseDSL } from '../src/dsl.js';
 import { buildPolyhedronMesh, computeDual, summarizePolyhedron } from '../src/polyEngine.js';
 import { computePose, computeGeometrySignature, buildPoseAccessory, getPoseMatrix4 } from '../src/poseSolver.js';
 import { buildWatertightManifold, analyzePrintability } from '../src/manifoldBuilder.js';
@@ -194,9 +194,28 @@ test('5.7 Custom SOCLE::color, diameter, and thickness apply to pedestal, stay w
 });
 
 test('5.8 Regression: high-poly spiked RhombicTriacontahedron rests on multiple ground contacts (not 1 tip)', () => {
-  const preset = PRESETS.find((p) => p.code.includes('RhombicTriacontahedron'));
-  assert.ok(preset, 'RhombicTriacontahedron preset must exist');
-  const prog = parseDSL(preset.code);
+  const prog = parseDSL(`# Triacontaèdre rhombique (Catalan) : 2 types de sommets (degré 3 et degré 5)
+# Sommets de degré 5 = rosaces percées + pointes | Degré 3 = boutons chanfreinés
+POLYHEDRA::base = RhombicTriacontahedron
+BLENDER::smooth = true
+
+face(4) {
+  color(#1e293b)
+  frame(thickness: 0.08, outset: -0.07, ratio: 0.28, bevel: 0.015, innerColor: #0f172a)
+}
+
+edges {
+  tube(radius: 0.016, segments: 10, color: #64748b)
+}
+
+vertices(5) {
+  frame(radius: 0.16, thickness: 0.06, outset: -0.02, ratio: 0.38, round: 2, roundSize: 0.4, bevel: 0.012, color: #f59e0b)
+  pyramid(radius: 0.08, height: 0.16, outset: 0.03, twist: 36, steps: 6, bevel: 0.02, color: #fde047)
+}
+
+vertices(3) {
+  extrude(radius: 0.10, height: 0.07, scale: 0.85, outset: 0.01, round: 2, roundSize: 0.35, bevel: 0.014, color: #38bdf8)
+}`);
   const mesh = buildPolyhedronMesh(loadPoly(prog.base), prog);
   const pose = computePose(mesh, prog, 'resting');
 
