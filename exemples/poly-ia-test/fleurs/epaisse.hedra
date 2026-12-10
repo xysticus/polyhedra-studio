@@ -1,0 +1,20 @@
+# Fleurs : LsnubCube vu par son dual, dont chaque face porte la fleur d'un sommet.
+# Un motif par cran de la vrille, empilés du polyèdre vers l'extérieur.
+POLYHEDRA::base = RpentagonalIcositetrahedron
+PALETTE::fleurs = #2FBF9B, #8CBF5A, #35C3D6, #E3A84F, #EEF3F6, #22A884
+PALETTE::claires = #78d5be, #b4d594, #7cd8e4, #edc68d, #f4f7f9, #6fc6af
+MATERIAL::petale = metalness: 0, roughness: 0.45, clearcoat: 1
+
+face(*) {
+  material(petale)
+  color(spread(fleurs))
+  engrave(motif: svg:fleur_epaisse_1, mode: relief, depth: 0.0321, scale: 1.6)
+  engrave(motif: svg:fleur_epaisse_2, mode: relief, depth: 0.0321, scale: 1.6, outset: 0.0321, color: spread(claires))
+  engrave(motif: svg:fleur_epaisse_3, mode: relief, depth: 0.0321, scale: 1.6, outset: 0.0643)
+  engrave(motif: svg:fleur_epaisse_4, mode: relief, depth: 0.0321, scale: 1.6, outset: 0.0964, color: spread(claires))
+  engrave(motif: svg:fleur_epaisse_5, mode: relief, depth: 0.0321, scale: 1.6, outset: 0.1285)
+  engrave(motif: svg:fleur_epaisse_6, mode: relief, depth: 0.0321, scale: 1.6, outset: 0.1607, color: spread(claires))
+  engrave(motif: svg:coeur, mode: relief, depth: 0.1028, scale: 0.1944, color: #3F7FE0)
+  # la face elle-même disparaît : la boule est ajourée
+  open()
+}

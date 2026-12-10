@@ -1,0 +1,20 @@
+# Arêtes en tubes ; une sphère de même rayon remplace les onglets
+POLYHEDRA::base = LsnubCube
+BLENDER::smooth = false
+MATERIAL::polystyrene = roughness: 0.85, metalness: 0
+
+face(*) {
+  hide()
+}
+
+edges {
+  material(polystyrene)
+  color(#F4F4EF)
+  tube(radius: 0.0744, segments: 32)
+}
+
+vertices {
+  material(polystyrene)
+  color(#F4F4EF)
+  sphere(radius: 0.0744, segments: 32)
+}

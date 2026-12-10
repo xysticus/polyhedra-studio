@@ -6,6 +6,9 @@
 
 import * as THREE from 'three';
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js';
+import { clipShapes, shapeInside } from './clip2D.js';
+import { CENTER_MOTIFS, FILL_MOTIFS, SYMMETRIC_MOTIFS, getCenterMotif, getFillMotif, isFillMotif, isStandardMotif } from './motifLibrary.js';
+import { isRandomExpr } from './rng.js';
 
 const SVG_STORAGE_KEY = 'polyhedra_studio_svg_motifs_v1';
 
@@ -51,6 +54,41 @@ export function registerCustomSvgMotif(name, svgText) {
   return safeName;
 }
 
+/** Register already parsed shapes (e.g. SVG files read by the MCP server). */
+export function registerMotifShapes(name, shapes) {
+  customSvgMotifs.set(name, shapes);
+  saveStoredSvgMotifs();
+}
+
+export function isKnownMotif(name) {
+  const raw = String(name || '').trim();
+  return isStandardMotif(raw) || customSvgMotifs.has(raw.startsWith('svg:') ? raw.slice(4) : raw);
+}
+
+/** Every motif name a program may ask for, random lists included. */
+export function listProgramMotifs(program) {
+  const names = new Set();
+  for (const op of (program.faceRules || []).flatMap((r) => r.ops)) {
+    if (op.type !== 'engrave') continue;
+    const m = op.motif;
+    const list = !isRandomExpr(m) ? [m] : m.values || program.palettes?.[m.palette] || [];
+    for (const n of list) names.add(String(n));
+  }
+  return [...names];
+}
+
+export function findUnknownMotifs(program) {
+  return listProgramMotifs(program).filter((n) => !isKnownMotif(n));
+}
+
+/** Standalone SVG document of a motif, to edit it in a vector editor and import it back. */
+export function motifToSVG(name, faceSides = 6) {
+  const K = 500;
+  const ring = (pts) => `M${pts.map(([x, y]) => `${Math.round(x * K * 100) / 100} ${Math.round(-y * K * 100) / 100}`).join('L')}Z`;
+  const paths = getMotifShapes2D(name, faceSides).map((s) => `<path fill-rule="evenodd" d="${[s.outer, ...(s.holes || [])].map(ring).join('')}"/>`);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-K} ${-K} ${2 * K} ${2 * K}">\n${paths.join('\n')}\n</svg>\n`;
+}
+
 function signedArea2D(pts) {
   let a = 0;
   for (let i = 0; i < pts.length; i++) {
@@ -93,7 +131,8 @@ function dedupRing(pts, eps = 1e-5) {
 
 /**
  * Parse an SVG string via Three.js SVGLoader into normalized 2D shapes [{ outer, holes }]
- * centered at (0,0) with max radius ~0.92.
+ * centered at (0,0) with max radius ~0.92. With `data-hedra-frame="viewbox"` on the <svg> element, the center and
+ * the radius are those of the viewBox instead of the drawing: the author controls the placement.
  */
 export function parseSVGToNormalizedShapes(svgText) {
   const loader = new SVGLoader();
@@ -127,10 +166,18 @@ export function parseSVGToNormalizedShapes(svgText) {
       if (y > maxY) maxY = y;
     }
   }
-  const cx = (minX + maxX) * 0.5;
-  const cy = (minY + maxY) * 0.5;
+  let cx = (minX + maxX) * 0.5;
+  let cy = (minY + maxY) * 0.5;
   let maxR = 1e-5;
-  for (const s of rawShapes) {
+  const root = data.xml;
+  const box = root?.getAttribute?.('data-hedra-frame') === 'viewbox'
+    ? (root.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number)
+    : [];
+  if (box.length === 4 && box.every(Number.isFinite) && box[2] > 0 && box[3] > 0) {
+    cx = box[0] + box[2] / 2;
+    cy = -(box[1] + box[3] / 2);
+    maxR = Math.min(box[2], box[3]) / 2;
+  } else for (const s of rawShapes) {
     for (const [x, y] of s.outer) {
       const r = Math.hypot(x - cx, y - cy);
       if (r > maxR) maxR = r;
@@ -183,6 +230,14 @@ export function getMotifShapes2D(motifName = 'rosette', faceSides = 5) {
   }
 
   const key = raw.toLowerCase();
+
+  const centered = getCenterMotif(key);
+  if (centered) return centered;
+  if (isFillMotif(key)) {
+    // Thumbnails and SVG export: a square sample of the texture
+    const half = 0.9;
+    return clipShapes(getFillMotif(key, 0.36, half * 1.5).shapes, [[-half, -half], [half, -half], [half, half], [-half, half]]);
+  }
 
   if (key === 'star') {
     const pts = [];
@@ -273,6 +328,61 @@ export function getMotifShapes2D(motifName = 'rosette', faceSides = 5) {
   return [{ outer: ensureWinding(pts, true), holes: [makeCircle(0.24, 24, false)] }];
 }
 
+/** Names offered by the designer. */
+export const MOTIF_GROUPS = { symmetric: SYMMETRIC_MOTIFS, center: CENTER_MOTIFS, fill: FILL_MOTIFS };
+
+/**
+ * Motif shapes of an engrave() op in the face plane. `face2D`: face outline, CCW, around its centroid.
+ *  - default: scaled on the inscribed radius, never cut;
+ *  - `fit: face`: scaled to cover the whole face, and cut at its outline;
+ *  - fill motifs (textures) always cover the face.
+ */
+function placeMotif(op, face2D, margin = 0) {
+  const n = face2D.length;
+  const motif = op.motif || 'rosette';
+  const scale = Math.max(0.1, Math.min(3, op.scale ?? 0.72));
+  let rot = ((op.rotate ?? 0) * Math.PI) / 180;
+  const reach = Math.max(...face2D.map(([x, y]) => Math.hypot(x, y)));
+  const fill = isFillMotif(motif);
+
+  let raw;
+  let k = 1;
+  let whole = false;
+  if (fill) {
+    const perimeter = face2D.reduce((sum, a, i) => {
+      const b = face2D[(i + 1) % n];
+      return sum + Math.hypot(b[0] - a[0], b[1] - a[1]);
+    }, 0);
+    ({ shapes: raw, whole } = getFillMotif(String(motif).trim().toLowerCase(), (perimeter / n) * scale * 0.2, reach));
+    rot += Math.atan2(face2D[1][1] - face2D[0][1], face2D[1][0] - face2D[0][0]);
+  } else {
+    raw = getMotifShapes2D(motif, n);
+    if (op.fit === 'face') {
+      let mx = 1e-5;
+      let my = 1e-5;
+      for (const s of raw) for (const [x, y] of s.outer) {
+        mx = Math.max(mx, Math.abs(x));
+        my = Math.max(my, Math.abs(y));
+      }
+      k = (reach / Math.min(mx, my)) * scale;
+    } else {
+      const inRadius = Math.min(...face2D.map((a, i) => {
+        const b = face2D[(i + 1) % n];
+        return Math.hypot((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+      }));
+      k = (Number.isFinite(inRadius) && inRadius >= 1e-5 ? inRadius : 0.25) * scale;
+    }
+  }
+
+  const c = Math.cos(rot) * k;
+  const s = Math.sin(rot) * k;
+  const turn = ([x, y]) => [x * c - y * s, x * s + y * c];
+  const shapes = raw.map((sh) => ({ outer: sh.outer.map(turn), holes: (sh.holes || []).map((h) => h.map(turn)) }));
+  if (!fill && op.fit !== 'face') return shapes;
+  if (signedArea2D(face2D) <= 1e-9) return [];
+  return clipShapes(whole ? shapes.filter((sh) => shapeInside(sh, face2D)) : shapes, face2D, margin);
+}
+
 /**
  * Extrude 2D vector motif shapes into watertight 3D solids placed on a polyhedron face.
  * Returns an array of solids `{ vertices, faces, smoothHint: false, booleanOp: 'union'|'subtract' }`.
@@ -315,44 +425,26 @@ export function buildEngraveSolidsOnFace(faceVerts, ring, op, defaultColor, defa
   const wy = nz * ux - nx * uz;
   const wz = nx * uy - ny * ux;
 
-  // Compute face inradius (distance from centroid to closest edge)
-  let inRadius = Infinity;
-  for (let i = 0; i < n; i++) {
-    const a = faceVerts[ring[i]];
-    const b = faceVerts[ring[(i + 1) % n]];
-    const mx = (a[0] + b[0]) * 0.5 - cx;
-    const my = (a[1] + b[1]) * 0.5 - cy;
-    const mz = (a[2] + b[2]) * 0.5 - cz;
-    const d = Math.hypot(mx, my, mz);
-    if (d < inRadius) inRadius = d;
-  }
-  if (!Number.isFinite(inRadius) || inRadius < 1e-5) inRadius = 0.25;
-
-  const motif = op.motif || 'rosette';
   const mode = op.mode === 'carve' ? 'carve' : 'relief';
   const depth = Math.max(0.004, Math.abs(op.depth ?? 0.03));
-  const scale = Math.max(0.1, Math.min(1.1, op.scale ?? 0.72));
-  const rotRad = ((op.rotate ?? 0) * Math.PI) / 180;
   const outset = op.outset ?? 0;
   const color = op.color || (mode === 'carve' ? '#1e293b' : defaultColor);
   const material = `${defaultMaterial}_engrave`;
 
-  const shapes2D = getMotifShapes2D(motif, n);
+  const face2D = ring.map((vi) => {
+    const dx = faceVerts[vi][0] - cx;
+    const dy = faceVerts[vi][1] - cy;
+    const dz = faceVerts[vi][2] - cz;
+    return [dx * ux + dy * uy + dz * uz, dx * wx + dy * wy + dz * wz];
+  });
+  const shapes2D = placeMotif(op, face2D);
   if (!shapes2D.length) return [];
 
-  const cosR = Math.cos(rotRad);
-  const sinR = Math.sin(rotRad);
-  const rScale = inRadius * scale;
-
-  const toWorld = (x2, y2, z) => {
-    const rx = (x2 * cosR - y2 * sinR) * rScale;
-    const ry = (x2 * sinR + y2 * cosR) * rScale;
-    return [
-      cx + ux * rx + wx * ry + nx * z,
-      cy + uy * rx + wy * ry + ny * z,
-      cz + uz * rx + wz * ry + nz * z,
-    ];
-  };
+  const toWorld = (x2, y2, z) => [
+    cx + ux * x2 + wx * y2 + nx * z,
+    cy + uy * x2 + wy * y2 + ny * z,
+    cz + uz * x2 + wz * y2 + nz * z,
+  ];
 
   // Watertight z-range:
   // - relief: embeds slightly below face (-0.006) up to +depth
@@ -497,37 +589,14 @@ export function tryCarveMotifIntoFaceCap(vertices, outFaces, ring, op, faceColor
   });
   if (signedArea2D(faceOuter2D) <= 1e-7) return false;
 
-  // Inradius
-  let inRadius = Infinity;
-  for (let i = 0; i < n; i++) {
-    const a = faceOuter2D[i];
-    const b = faceOuter2D[(i + 1) % n];
-    const d = Math.hypot((a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5);
-    if (d < inRadius) inRadius = d;
-  }
-  if (!Number.isFinite(inRadius) || inRadius < 1e-5) return false;
-
-  const motif = op.motif || 'rosette';
   const depth = Math.max(0.004, Math.abs(op.depth ?? 0.03));
-  const scale = Math.max(0.1, Math.min(1.1, op.scale ?? 0.72));
-  const rotRad = ((op.rotate ?? 0) * Math.PI) / 180;
-  const cosR = Math.cos(rotRad);
-  const sinR = Math.sin(rotRad);
-  const rScale = inRadius * scale;
 
-  const rawShapes = getMotifShapes2D(motif, n);
-  if (!rawShapes.length) return false;
-
-  const xform2D = ([x, y]) => [
-    (x * cosR - y * sinR) * rScale,
-    (x * sinR + y * cosR) * rScale,
-  ];
-
-  // Transform all motif shapes into face 2D coordinates and verify strict containment inside faceOuter2D
-  const shapes = rawShapes.map((sh) => ({
-    outer: ensureWinding(sh.outer.map(xform2D), true),
-    holes: (sh.holes || []).map((h) => ensureWinding(h.map(xform2D), false)),
+  // Motif shapes in face 2D coordinates, strictly inside faceOuter2D
+  const shapes = placeMotif(op, faceOuter2D, 2e-3).map((sh) => ({
+    outer: ensureWinding(sh.outer, true),
+    holes: sh.holes.map((h) => ensureWinding(h, false)),
   }));
+  if (!shapes.length) return false;
 
   for (const sh of shapes) {
     if (sh.outer.length < 3) return false;

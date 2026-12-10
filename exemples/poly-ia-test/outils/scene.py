@@ -1,0 +1,114 @@
+"""Rendu d'une famille dans la scène d'origine de poly-ia-test : le .blend est ouvert (jamais réécrit), ses boules
+sont remplacées par les modèles compilés par compiler.mjs, mêmes places, mêmes tailles, mêmes orientations.
+
+python scene.py <famille> <scène.blend> <dossier compilé> <image.png> [largeur] [échantillons]
+"""
+import json
+import math
+import sys
+from pathlib import Path
+
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector
+
+famille, blend, donnees, image = sys.argv[1:5]
+largeur = int(sys.argv[5]) if len(sys.argv) > 5 else 1600
+echantillons = int(sys.argv[6]) if len(sys.argv) > 6 else 64
+ici = Path(__file__).resolve().parent
+manifeste = json.loads((ici / "manifeste.json").read_text())[famille]
+
+bpy.ops.wm.open_mainfile(filepath=str(Path(blend).resolve()))
+scene = bpy.context.scene
+noeuds = sorted((o for o in scene.objects if o.type == "EMPTY" and o.parent is None), key=lambda o: o.name)
+assert len(noeuds) == len(manifeste), (len(noeuds), len(manifeste))
+
+
+def bas_exact(objets):
+    return min((o.matrix_world @ v.co).z for o in objets for v in o.data.vertices)
+
+
+places = []
+for n in noeuds:
+    enfants = [c for c in n.children_recursive if c.type == "MESH"]
+    places.append((n.matrix_world.copy(), bas_exact(enfants)))
+    for c in enfants + [n]:
+        bpy.data.objects.remove(c, do_unlink=True)
+
+def lineaire(hexa):
+    c = [int(hexa.lstrip("#")[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    return [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c] + [1]
+
+
+def materiau(g):
+    """le Principled BSDF d'une matière PBR du studio"""
+    m, p = bpy.data.materials.new("hedra"), g["props"]
+    m.use_nodes = True
+    e = m.node_tree.nodes["Principled BSDF"].inputs
+    e["Base Color"].default_value = lineaire(g["couleur"])
+    e["Metallic"].default_value = p["metalness"]
+    e["Roughness"].default_value = p["roughness"]
+    e["IOR"].default_value = p.get("ior", 1.5)
+    e["Transmission Weight"].default_value = p.get("transmission", 0)
+    e["Coat Weight"].default_value = p.get("clearcoat", 0)
+    e["Coat Roughness"].default_value = p.get("clearcoatRoughness", 0.1)
+    return m
+
+
+for boule, (monde, sol) in zip(manifeste, places):
+    base = Path(donnees) / boule["fichier"].removesuffix(".hedra")
+    groupes = json.loads(base.with_suffix(".json").read_text())
+    points = np.fromfile(base.with_suffix(".bin"), dtype=np.float32).reshape(-1, 3)
+    # coordonnées du studio -> posé -> place de la boule d'origine
+    taille = monde.to_scale().x * 0.0025 / boule["unite"]
+    tr, q, _ = monde.decompose()
+    lacet = q.to_matrix().to_4x4() @ Matrix.Rotation(math.radians(90), 4, "X")
+    M = Matrix.Translation(tr) @ lacet @ Matrix.Scale(taille, 4) @ Matrix(boule["rotation"]).to_4x4()
+    reunis, debut = [], 0
+    for g in groupes:
+        n = g["n"]
+        pts = points[debut:debut + n]
+        debut += n
+        # sommets soudés, triangles plats retirés
+        uniques, inverse = np.unique(np.round(pts, 6), axis=0, return_inverse=True)
+        tri = inverse.reshape(-1, 3)
+        tri = tri[(tri[:, 0] != tri[:, 1]) & (tri[:, 1] != tri[:, 2]) & (tri[:, 2] != tri[:, 0])]
+        mesh = bpy.data.meshes.new(boule["nom"])
+        mesh.from_pydata(uniques.tolist(), [], tri.tolist())
+        mesh.transform(M)
+        mesh.polygons.foreach_set("use_smooth", [True] * len(mesh.polygons))
+        mesh.set_sharp_from_angle(angle=math.radians(20))
+        mesh.materials.append(materiau(g))
+        ob = bpy.data.objects.new(boule["nom"], mesh)
+        scene.collection.objects.link(ob)
+        reunis.append(ob)
+    bpy.context.view_layer.update()
+    if not boule.get("enterre"):
+        dz = sol - bas_exact(reunis)
+        for ob in reunis:
+            ob.location.z += dz
+
+r = scene.render
+r.resolution_y = round(largeur * r.resolution_y / r.resolution_x)
+r.resolution_x = largeur
+r.resolution_percentage = 100
+r.image_settings.file_format = "PNG"
+r.filepath = str(Path(image).resolve())
+scene.cycles.samples = echantillons
+scene.cycles.use_denoising = True
+scene.cycles.device = "CPU"
+pref = bpy.context.preferences.addons["cycles"].preferences
+for moteur in ("HIP", "ONEAPI"):
+    try:
+        pref.compute_device_type = moteur
+        pref.get_devices()
+        gpus = [d for d in pref.devices if d.type == moteur]
+        if gpus:
+            for d in pref.devices:
+                d.use = d.type == moteur and "ryzen" not in d.name.lower()
+            scene.cycles.device = "GPU"
+            break
+    except TypeError:
+        continue
+print("appareil", scene.cycles.device)
+bpy.ops.render.render(write_still=True)

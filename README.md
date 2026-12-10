@@ -17,7 +17,7 @@ Studio web en JavaScript (`Three.js` + `manifold-3d` WASM) pour concevoir et scu
 
 - **Catalogue hiérarchique Visual Polyhedra (792 polyèdres)** : respecte la hiérarchie et l'ordre exact des 43 catégories de `dmccooey.com/polyhedra/`, avec **792 vignettes SVG précalculées**, recherche instantanée et conservation des attributions/références d'auteurs. Import de polyèdres custom `.txt` / `.html` (y compris irréguliers).
 - **Éditeur visuel bidirectionnel ↔ Langage Hedra (`.hedra`)** :
-  - **Faces** (`face(n)`, `face(*)`, `dual`) : `frame`, `extrude`, `twist`, `pyramid`, `hollow`, `inset`, `engrave` (gravure vectorielle relief / creux 3D + import `.svg`), `corners`, `open`, arrondis et chanfreins.
+  - **Faces** (`face(n)`, `face(*)`, `dual`) : `frame`, `extrude`, `twist`, `pyramid`, `hollow`, `inset`, `engrave` (gravure vectorielle relief / creux 3D, galerie de motifs et textures standard, import / export `.svg`), `corners`, `open`, arrondis et chanfreins.
   - **Arêtes** (`edges`, `edges(a, b)`, `edges(len: k)`, `edges(all)`) : `prism`, `tube`, `beads`, `rings`, `chain`, `none`.
   - **Sommets** (`vertices`, `vertices(d)`, `vertices(a, b, c…)`) : `sphere`, `frame`, `extrude`, `pyramid`.
   - **Directives globales & d'export** (syntaxe CFDG3 `NAMESPACE::clé = valeur`) : `POLYHEDRA::base`, `POLYHEDRA::dual`, `VIEW::hide_body/hide_edges/hide_vertices`, `STL::size = 80` (diamètre cible en mm) et `BLENDER::smooth = true` (normales lissées).

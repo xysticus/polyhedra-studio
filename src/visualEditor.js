@@ -11,8 +11,8 @@ import {
   formatVertexSelector,
 } from './visualSchema.js';
 import { analyzeRuleActivity } from './polyEngine.js';
-import { listCustomSvgMotifs, registerCustomSvgMotif } from './engraveMotifs.js';
-import { isRandomExpr } from './rng.js';
+import { getMotifShapes2D, listCustomSvgMotifs, MOTIF_GROUPS, motifToSVG, registerCustomSvgMotif } from './engraveMotifs.js';
+import { formatRandomExpr, isRandomExpr } from './rng.js';
 import { PBR_PROP_DEFS, MATERIAL_PRESETS, resolveMaterialProps } from './materials.js';
 import { t, tExtra, tFaceLabel, tFieldLabel, tFieldTip, tOpLabel, tOpTip } from './i18n.js';
 
@@ -1460,6 +1460,46 @@ export class VisualEditor {
     return card;
   }
 
+  /** Thumbnails of every standard and imported motif; a click selects it. */
+  _buildMotifGallery(op) {
+    const panel = document.createElement('div');
+    panel.className = 've-motif-gallery';
+    const groups = { ...MOTIF_GROUPS, imported: listCustomSvgMotifs().map((n) => `svg:${n}`) };
+    for (const [group, names] of Object.entries(groups)) {
+      if (!names.length) continue;
+      const title = document.createElement('div');
+      title.className = 've-motif-group';
+      title.textContent = tExtra(`motif_${group}`);
+      const list = document.createElement('div');
+      list.className = 've-motif-list';
+      for (const name of names) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `ve-motif-thumb${op.motif === name ? ' is-active' : ''}`;
+        btn.dataset.motif = name;
+        btn.title = name;
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '-1 -1 2 2');
+        for (const s of getMotifShapes2D(name, 6)) {
+          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          path.setAttribute('fill-rule', 'evenodd');
+          path.setAttribute('d', [s.outer, ...(s.holes || [])].map((r) => `M${r.map(([x, y]) => `${x.toFixed(3)} ${(-y).toFixed(3)}`).join('L')}Z`).join(''));
+          svg.appendChild(path);
+        }
+        // Motifs point towards the first corner of the face (+x): show that corner on top
+        if (group === 'symmetric' || group === 'center') svg.style.transform = 'rotate(-90deg)';
+        btn.appendChild(svg);
+        btn.addEventListener('click', () => {
+          op.motif = name;
+          this._emit(true);
+        });
+        list.appendChild(btn);
+      }
+      panel.append(title, list);
+    }
+    return panel;
+  }
+
   _buildFieldRow(targetObj, field, ruleColor = null) {
     const row = document.createElement('div');
     row.className = 've-field-row';
@@ -1570,12 +1610,12 @@ export class VisualEditor {
 
         modeSel.addEventListener('change', () => {
           if (modeSel.value.startsWith('pal:')) {
-            targetObj[field.key] = { expr: 'pick', palette: modeSel.value.slice(4), scope: val.scope || 'element' };
+            targetObj[field.key] = { expr: val.expr, palette: modeSel.value.slice(4), scope: val.scope || 'element' };
           } else {
             const seedList =
               (val.palette && this.program.palettes?.[val.palette]) ||
               val.values || ['#1e3a5f', '#fbbf24', '#f43f5e'];
-            targetObj[field.key] = { expr: 'pick', values: [...seedList], scope: val.scope || 'element' };
+            targetObj[field.key] = { expr: val.expr, values: [...seedList], scope: val.scope || 'element' };
           }
           this._emit(true);
         });
@@ -1592,6 +1632,18 @@ export class VisualEditor {
           val.scope = val.scope === 'global' ? 'element' : 'global';
           this._emit(true);
         });
+
+        const spreadBtn = document.createElement('button');
+        spreadBtn.type = 'button';
+        spreadBtn.className = `ve-scope-btn ve-spread-btn${val.expr === 'spread' ? ' is-active' : ''}`;
+        spreadBtn.textContent = '≠';
+        spreadBtn.title = tExtra('spreadTitle');
+        spreadBtn.addEventListener('click', () => {
+          val.expr = val.expr === 'spread' ? 'pick' : 'spread';
+          val.scope = 'element';
+          this._emit(true);
+        });
+        if (val.expr === 'spread') scopeBtn.hidden = true;
 
         ctrlWrap.append(modeSel);
 
@@ -1619,7 +1671,7 @@ export class VisualEditor {
           ctrlWrap.appendChild(plusBtn);
         }
 
-        ctrlWrap.append(scopeBtn, randBtn);
+        ctrlWrap.append(spreadBtn, scopeBtn, randBtn);
       } else {
         const input = document.createElement('input');
         input.type = 'color';
@@ -1697,11 +1749,18 @@ export class VisualEditor {
       } else {
         const sel = document.createElement('select');
         sel.className = 've-select-input';
+        const groups = new Map();
         for (const optDef of field.options) {
           const opt = document.createElement('option');
           opt.value = optDef.value;
           opt.textContent = optDef.label;
-          sel.appendChild(opt);
+          if (optDef.group && !groups.has(optDef.group)) {
+            const grp = document.createElement('optgroup');
+            grp.label = tExtra(`motif_${optDef.group}`);
+            groups.set(optDef.group, grp);
+            sel.appendChild(grp);
+          }
+          (groups.get(optDef.group) || sel).appendChild(opt);
         }
 
         if (field.materialSelect) {
@@ -1739,7 +1798,8 @@ export class VisualEditor {
             }
             sel.appendChild(grp);
           }
-          const curVal = val ?? field.default;
+          // Unknown name, or random expression such as pick(snowflake_1, snowflake_2): show it as is
+          const curVal = isRandomExpr(val) ? formatRandomExpr(val) : val ?? field.default;
           if (curVal && ![...sel.options].some((o) => o.value === curVal)) {
             const fallbackOpt = document.createElement('option');
             fallbackOpt.value = curVal;
@@ -1748,7 +1808,7 @@ export class VisualEditor {
           }
         }
 
-        sel.value = val ?? field.default;
+        sel.value = isRandomExpr(val) ? formatRandomExpr(val) : val ?? field.default;
         sel.addEventListener('change', () => {
           targetObj[field.key] = sel.value;
           this._emit(false);
@@ -1804,7 +1864,35 @@ export class VisualEditor {
           }
         });
 
-        ctrlWrap.append(svgBtn, fileInput);
+        const exportBtn = document.createElement('button');
+        exportBtn.type = 'button';
+        exportBtn.className = 've-icon-btn ve-svg-export-btn';
+        exportBtn.textContent = '⬇ SVG';
+        exportBtn.title = tExtra('exportSvgTitle');
+        exportBtn.disabled = isRandomExpr(val);
+        exportBtn.addEventListener('click', () => {
+          const name = String(targetObj.motif || 'rosette');
+          const url = URL.createObjectURL(new Blob([motifToSVG(name)], { type: 'image/svg+xml' }));
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${name.replace(/^svg:/, '')}.svg`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        });
+
+        const galleryBtn = document.createElement('button');
+        galleryBtn.type = 'button';
+        galleryBtn.className = 've-icon-btn ve-motif-gallery-btn';
+        galleryBtn.textContent = '▦';
+        galleryBtn.title = tExtra('motifGalleryTitle');
+        galleryBtn.addEventListener('click', () => {
+          const open = row.querySelector('.ve-motif-gallery');
+          if (open) open.remove();
+          else row.appendChild(this._buildMotifGallery(targetObj));
+        });
+
+        ctrlWrap.append(galleryBtn, svgBtn, exportBtn, fileInput);
+        row.classList.add('ve-motif-row');
       }
     } else {
       // Range slider + inline editable numeric readout + optional random min/max mode

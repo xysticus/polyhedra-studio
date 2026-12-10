@@ -2373,3 +2373,17 @@ input[type="search"]:focus, select:focus {
 [data-theme="light"] .pb-chip.is-warn { color: #b45309; }
 [data-theme="light"] .pb-chip.is-fail { color: #dc2626; }
 [data-theme="light"] .pb-chip.is-muted { color: #64748b; }
+
+/* Motif gallery of engrave() */
+.ve-motif-gallery { max-height: 260px; overflow-y: auto; margin-top: 4px; padding: 4px; border: 1px solid #334155; border-radius: 6px; }
+.ve-motif-group { font-size: 0.65rem; color: #94a3b8; margin: 4px 2px 2px; }
+.ve-motif-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 4px; }
+.ve-motif-thumb { aspect-ratio: 1; padding: 3px; background: #1e293b; border: 1px solid #334155; border-radius: 4px; cursor: pointer; }
+.ve-motif-thumb svg { display: block; width: 100%; height: 100%; fill: #cbd5e1; }
+.ve-motif-thumb:hover, .ve-motif-thumb.is-active { border-color: #38bdf8; }
+.ve-spread-btn.is-active { background: #38bdf8; color: #0f172a; }
+[data-theme="light"] .ve-motif-gallery, [data-theme="light"] .ve-motif-thumb { background: #f8fafc; border-color: #cbd5e1; }
+[data-theme="light"] .ve-motif-thumb svg { fill: #334155; }
+[data-theme="light"] .ve-motif-thumb.is-active, [data-theme="light"] .ve-motif-thumb:hover { border-color: #0284c7; }
+.ve-motif-row .ve-field-ctrl { flex-wrap: wrap; }
+.ve-motif-gallery { grid-column: 1 / -1; }

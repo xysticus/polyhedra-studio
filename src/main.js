@@ -3,6 +3,7 @@ import { loadCatalog, loadLocalPolyhedron, parseMcCooey } from './mccooey.js';
 import { PolyPicker } from './polyPicker.js';
 import { analyzeRuleActivity, buildPolyhedronMesh, computeDual, summarizePolyhedron } from './polyEngine.js';
 import { PRESETS, parseDSL } from './dsl.js';
+import { findUnknownMotifs, registerCustomSvgMotif, registerMotifShapes } from './engraveMotifs.js';
 import { findRuleBlocks, joinRules, splitRules, withPolyhedron } from './ruleReserve.js';
 import { PolyViewer } from './viewer.js';
 import { DesignSubViewManager } from './designSubView.js';
@@ -671,6 +672,8 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
         (extraParts.length ? ` (${extraParts.join(', ')})` : '') +
         ` · ${dt} ms`
     );
+    const unknown = findUnknownMotifs(program);
+    if (unknown.length) showError(`${tExtra('unknownMotif')} ${unknown.join(', ')}`);
     schedulePrintabilityCheck();
   } catch (err) {
     showError(err.message || String(err));
@@ -785,9 +788,16 @@ mccooeyFile.addEventListener('change', async (e) => {
 });
 
 dslFile.addEventListener('change', async (e) => {
-  const file = e.target.files?.[0];
-  if (!file) return;
+  // A script can come along with its SVG motifs
+  const files = [...(e.target.files || [])];
+  const isSvg = (f) => /\.svg$/i.test(f.name);
+  const file = files.find((f) => !isSvg(f));
   try {
+    for (const f of files.filter(isSvg)) registerCustomSvgMotif(f.name, await f.text());
+    if (!file) {
+      if (files.length) await rebuild();
+      return;
+    }
     const text = await file.text();
     parseDSL(text); // validate syntax before loading
     activeSavedId = null;
@@ -1058,7 +1068,8 @@ async function init() {
           }
         : null,
     }),
-    set_hedra: async ({ code, saveAs }) => {
+    set_hedra: async ({ code, saveAs, motifs }) => {
+      for (const [name, shapes] of Object.entries(motifs || {})) registerMotifShapes(name, shapes);
       if (typeof code !== 'string' || !code.trim()) {
         throw new Error('Code Hedra vide.');
       }

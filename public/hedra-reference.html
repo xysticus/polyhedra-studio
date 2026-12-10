@@ -115,9 +115,12 @@
         <a href="#structure">Structure générale</a>
         <a href="#directives">Directives globales &amp; Export</a>
         <a href="#faces">Règles de faces</a>
+        <a href="#motifs">Motifs et textures</a>
         <a href="#edges">Règles d'arêtes</a>
         <a href="#vertices">Règles de sommets</a>
-        <a href="#exemple">Exemple complet</a>
+        <a href="#hasard">Hasard et répartition</a>
+        <a href="#exemple">Exemples</a>
+        <a href="#cli">Ligne de commande et MCP</a>
       </div>
 
       <section id="structure">
@@ -131,7 +134,7 @@
           Les règles qui ne correspondent pas au polyèdre de base actif sont automatiquement repliées et grisées, puis réactivées dès que tu changes de polyèdre.
         </p>
         <p>
-          <strong>Hasard déterministe à graine</strong> : n'importe quel paramètre numérique ou couleur accepte <code>rand(min, max)</code> (par élément), <code>rand_all(min, max)</code> (global au polyèdre), <code>base +- delta</code>, <code>pick(nomPalette)</code>, <code>pick(a, b, c)</code> ou <code>pick_all(…)</code>, pilotés par <code>POLYHEDRA::seed</code>.
+          <strong>Hasard déterministe à graine</strong> : n'importe quel paramètre numérique ou couleur accepte <code>rand(min, max)</code> (par élément), <code>rand_all(min, max)</code> (global au polyèdre), <code>base +- delta</code>, <code>pick(nomPalette)</code>, <code>pick(a, b, c)</code>, <code>pick_all(…)</code> ou <code>spread(…)</code>, pilotés par <code>POLYHEDRA::seed</code>. Voir <a href="#hasard">Hasard et répartition</a>.
         </p>
       </section>
 
@@ -143,7 +146,7 @@
             <tr><td><code>POLYHEDRA::base = &lt;Id&gt;</code></td><td>Polyèdre de base du catalogue (ex. <code>TruncatedIcosahedron</code>, <code>Dodecahedron</code>, <code>RhombicTriacontahedron</code>).</td></tr>
             <tr><td><code>POLYHEDRA::dual = true</code></td><td>Passe au dual topologique par centroïdes avant d'appliquer les règles.</td></tr>
             <tr><td><code>POLYHEDRA::seed = 42</code></td><td>Graine pseudo-aléatoire déterministe (entier ou mot) pour les expressions <code>rand()</code>, <code>pick()</code> et <code>+-</code>.</td></tr>
-            <tr><td><code>PALETTE::noel = #1e3a5f, #fbbf24, #f43f5e</code></td><td>Définit une palette nommée réutilisable sur toutes les règles via <code>pick(noel)</code> ou <code>pick_all(noel)</code>.</td></tr>
+            <tr><td><code>PALETTE::noel = #1e3a5f, #fbbf24, #f43f5e</code></td><td>Définit une palette nommée réutilisable sur toutes les règles via <code>pick(noel)</code>, <code>pick_all(noel)</code> ou <code>spread(noel)</code>.</td></tr>
             <tr><td><code>MATERIAL::or_brosse = metalness: 0.95, roughness: 0.22</code></td><td>Définit une matière PBR nommée (<code>metalness</code>, <code>roughness</code>, <code>clearcoat</code>, <code>clearcoatRoughness</code>, <code>transmission</code>, <code>ior</code>, <code>emissive</code>) utilisable via <code>material(or_brosse)</code> et listée dans l'éditeur visuel.</td></tr>
             <tr><td><code>VIEW::hide_body = true</code></td><td>Masque globalement les faces (synchronisé avec l'œil de la section Faces).</td></tr>
             <tr><td><code>VIEW::hide_edges = true</code></td><td>Masque globalement les arêtes (synchronisé avec l'œil de la section Arêtes).</td></tr>
@@ -168,18 +171,47 @@
         <table>
           <thead><tr><th>Opération</th><th>Paramètres principaux</th><th>Effet</th></tr></thead>
           <tbody>
-            <tr><td><code>color(#hex)</code></td><td>Code couleur hexadécimal (ou <code>pick(palette)</code>)</td><td>Définit la couleur courante de la face.</td></tr>
+            <tr><td><code>color(#hex)</code></td><td>Code couleur hexadécimal (ou <code>pick(palette)</code>, <code>spread(palette)</code>)</td><td>Définit la couleur courante de la face.</td></tr>
             <tr><td><code>material(nom, …)</code></td><td><code>matte</code>, <code>satin</code>, <code>ceramic</code>, <code>metal</code>, <code>brushed</code>, <code>yellow_gold</code>, <code>white_gold</code>, <code>rose_gold</code>, <code>rhodium</code>, <code>glass</code>, <code>frosted</code>, <code>emissive</code>, <code>MATERIAL::*</code> ou <code>pick(...)</code> + surcharges PBR optionnelles (<code>metalness</code>, <code>roughness</code>, <code>clearcoat</code>, <code>clearcoatRoughness</code>, <code>transmission</code>, <code>ior</code>, <code>emissive</code> — fixes ou <code>rand()</code>/<code>jitter()</code> par élément)</td><td>Définit la finition physique PBR (exportée nativement en glTF 2.0 / Blender Principled BSDF). Ex. <code>material(emissive, emissive: rand(0.4, 3.5))</code>.</td></tr>
             <tr><td><code>frame(...)</code></td><td><code>thickness</code> (ou <code>height</code>), <code>ratio</code>, <code>outset</code>, <code>anchor</code> (<code>out</code>|<code>center</code>|<code>in</code>), <code>scale</code>, <code>baseScale</code> (alias <code>backScale</code>), <code>holeScale</code>, <code>holeSides</code>, <code>holeTwist</code>, <code>roll</code>, <code>twist</code>, <code>steps</code>, <code>round</code>, <code>roundSize</code>, <code>bevel</code>, <code>bevelSteps</code>, <code>color</code>, <code>innerColor</code>, <code>innerMaterial</code>, <code>sideColor</code>, <code>sideMaterial</code></td><td>Génère un cadre épais étanche percé en son centre (pousse vers l'extérieur par défaut depuis <code>outset</code> ; <code>anchor: center|in</code> pour centrer ou rentrer dans le polyèdre).</td></tr>
             <tr><td><code>extrude(...)</code> <em>(alias <code>twist(...)</code>)</em></td><td><code>height</code>, <code>scale</code>, <code>twist</code>, <code>steps</code>, <code>baseScale</code>, <code>outset</code>, <code>anchor</code> (<code>out</code>|<code>center</code>|<code>in</code>), <code>roll</code>, <code>round</code>, <code>roundSize</code>, <code>bevel</code>, <code>bevelSteps</code>, <code>color</code>, <code>sideColor</code>, <code>sideMaterial</code></td><td>Extrude la face depuis <code>outset</code> (selon <code>anchor</code> : <code>out</code> par défaut vers l'extérieur, <code>center</code> à cheval, <code>in</code> vers l'intérieur) avec rétrécissement et vrille hélicoïdale.</td></tr>
             <tr><td><code>pyramid(...)</code> / <code>stellate(...)</code></td><td><code>height</code>, <code>baseScale</code>, <code>outset</code>, <code>anchor</code> (<code>out</code>|<code>center</code>|<code>in</code>), <code>roll</code>, <code>twist</code>, <code>steps</code>, <code>round</code>, <code>roundSize</code>, <code>color</code></td><td>Élève une pyramide (vers l'extérieur par défaut, centrée ou vers l'intérieur selon <code>anchor</code>) sur la face.</td></tr>
             <tr><td><code>hollow(...)</code></td><td><code>ratio</code>, <code>depth</code>, <code>scale</code>, <code>outset</code>, <code>roll</code>, <code>twist</code>, <code>steps</code>, <code>bevel</code>, <code>color</code>, <code>innerColor</code></td><td>Creuse un renfoncement bordé vers l'intérieur du polyèdre.</td></tr>
             <tr><td><code>inset(...)</code></td><td><code>ratio</code>, <code>outset</code>, <code>roll</code>, <code>color</code></td><td>Crée un retrait concentrique dans le plan de la face.</td></tr>
-            <tr><td><code>engrave(...)</code></td><td><code>motif</code> (<code>rosette</code>|<code>star</code>|<code>sun</code>|<code>rings</code>|<code>spiral</code>|<code>flower</code>|<code>svg:&lt;nom&gt;</code>), <code>mode</code> (<code>relief</code>|<code>carve</code>), <code>depth</code>, <code>scale</code>, <code>rotate</code>, <code>outset</code>, <code>color</code></td><td>Grave un motif vectoriel adapté à la symétrie de la face (ou importé depuis un <code>.svg</code>) : <code>relief</code> ajoute du volume 3D, <code>carve</code> creuse la face par soustraction booléenne lors de l'export STL Manifold.</td></tr>
+            <tr><td><code>engrave(...)</code></td><td><code>motif</code> (<code>rosette</code>|<code>star</code>|<code>sun</code>|<code>rings</code>|<code>spiral</code>|<code>flower</code>|motif standard|<code>svg:&lt;nom&gt;</code>), <code>mode</code> (<code>relief</code>|<code>carve</code>), <code>depth</code>, <code>scale</code> (0,1 à 3), <code>fit: face</code>, <code>rotate</code>, <code>outset</code>, <code>color</code></td><td>Grave un motif vectoriel adapté à la symétrie de la face (ou importé depuis un <code>.svg</code>) : <code>relief</code> ajoute du volume 3D, <code>carve</code> creuse la face par soustraction booléenne lors de l'export STL Manifold. Voir <a href="#motifs">Motifs et textures</a>.</td></tr>
             <tr><td><code>corners(...)</code></td><td><code>radius</code>, <code>outset</code>, <code>stretch</code>, <code>segments</code>, <code>color</code></td><td>Place une perle/sphère sur chaque coin de l'anneau courant de la face.</td></tr>
             <tr><td><code>open()</code></td><td>—</td><td>Supprime le capuchon final de la face (laisse une ouverture).</td></tr>
           </tbody>
         </table>
+      </section>
+
+      <section id="motifs">
+        <h2>Motifs et textures — <code>engrave(motif: …)</code></h2>
+        <table>
+          <thead><tr><th>Famille</th><th>Noms</th><th>Comportement</th></tr></thead>
+          <tbody>
+            <tr><td>Adaptés à la face</td><td><code>rosette</code>, <code>star</code>, <code>sun</code>, <code>rings</code>, <code>spiral</code>, <code>flower</code></td><td>Autant de branches que la face a de côtés.</td></tr>
+            <tr><td>Centrés</td><td><code>snowflake_1</code> à <code>snowflake_6</code>, <code>heart</code>, <code>gear</code>, <code>moon</code>, <code>clover</code></td><td>Dessin fixe, haut tourné vers le premier sommet de la face.</td></tr>
+            <tr><td>Textures</td><td><code>weave_warp</code> et <code>weave_weft</code> (natte), <code>bricks_a</code> à <code>bricks_d</code> (un mur, quatre teintes), <code>studs</code>, <code>checker</code>, <code>stripes</code>, <code>hexagons</code></td><td>Couvrent toujours toute la face et se coupent à son contour (<code>studs</code> ne garde que les tenons entiers). <code>scale</code> règle la maille, en proportion de l'arête : deux faces de types différents ont la même maille.</td></tr>
+            <tr><td>Importés</td><td><code>svg:&lt;nom&gt;</code></td><td>Le fichier <code>&lt;nom&gt;.svg</code>. Il est recentré et mis à l'échelle sur son dessin ; avec <code>data-hedra-frame="viewbox"</code> sur la balise <code>&lt;svg&gt;</code>, il l'est sur sa <code>viewBox</code>.</td></tr>
+          </tbody>
+        </table>
+        <table>
+          <thead><tr><th>Paramètre</th><th>Effet</th></tr></thead>
+          <tbody>
+            <tr><td><code>scale</code> (0.1 à 3, défaut 0.72)</td><td>À <code>1</code>, le motif remplit le cercle inscrit. Au-delà, il peut déborder de la face : rien n'est coupé.</td></tr>
+            <tr><td><code>fit: face</code></td><td>À <code>scale: 1</code>, le motif couvre toute la face, et il est coupé à son contour. Sans effet sur les textures, qui le font déjà.</td></tr>
+            <tr><td><code>mode: relief</code> | <code>carve</code></td><td>Ajoute de la matière, ou creuse la face.</td></tr>
+            <tr><td><code>depth</code>, <code>rotate</code>, <code>outset</code>, <code>color</code></td><td>Épaisseur, rotation en degrés, décalage le long de la normale, couleur.</td></tr>
+          </tbody>
+        </table>
+        <p>Une natte sur un polyèdre quelconque, en une seule règle :</p>
+        <pre>face(*) {
+  color(#5a4526)
+  engrave(motif: weave_warp, depth: 0.02, color: #d9b86c)
+  engrave(motif: weave_weft, depth: 0.02, color: #e8d29a)
+}</pre>
+        <p class="muted">Un motif inconnu est signalé : message dans le studio, erreur en ligne de commande et dans le serveur MCP.</p>
       </section>
 
       <section id="edges">
@@ -219,8 +251,30 @@
         </table>
       </section>
 
+      <section id="hasard">
+        <h2>6. Hasard et répartition</h2>
+        <table>
+          <thead><tr><th>Expression</th><th>Effet</th></tr></thead>
+          <tbody>
+            <tr><td><code>rand(min, max)</code></td><td>Nombre tiré au hasard pour chaque élément.</td></tr>
+            <tr><td><code>base +- écart</code></td><td>Nombre tiré autour d'une valeur, pour chaque élément.</td></tr>
+            <tr><td><code>pick(palette)</code>, <code>pick(a, b, c)</code></td><td>Valeur tirée au hasard pour chaque élément. Deux voisins peuvent tomber sur la même.</td></tr>
+            <tr><td><code>rand_all(…)</code>, <code>pick_all(…)</code></td><td>Un seul tirage pour tout le polyèdre.</td></tr>
+            <tr><td><code>spread(palette)</code>, <code>spread(a, b, c)</code></td><td>Valeurs réparties : deux voisins diffèrent, si la liste en compte assez. Sont voisines deux faces qui partagent une arête, deux arêtes qui partagent un sommet, deux sommets reliés par une arête, parmi les éléments de la même règle.</td></tr>
+          </tbody>
+        </table>
+        <p>
+          Deux <code>spread</code> dont les listes ont la même longueur tombent sur le même rang. On peut donc assortir deux couleurs :
+        </p>
+        <pre>face(*) {
+  color(spread(#9c3b2e, #2f3e66, #5e7a3e))
+  engrave(motif: heart, color: spread(#e7a99f, #a3b1d8, #b9cf9f))   # la version claire de la face
+}</pre>
+        <p class="muted">Tous les tirages dépendent de <code>POLYHEDRA::seed</code> : une même graine redonne le même résultat.</p>
+      </section>
+
       <section id="exemple">
-        <h2>6. Exemple complet</h2>
+        <h2>7. Exemple complet</h2>
         <pre>POLYHEDRA::base = TruncatedIcosahedron
 STL::size = 90
 BLENDER::smooth = true
@@ -242,6 +296,17 @@ edges(5, 6) {
 vertices(3) {
   sphere(radius: 0.042, segments: 14, color: #fde047)
 }</pre>
+      </section>
+
+      <section id="cli">
+        <h2>8. Ligne de commande et MCP</h2>
+        <pre>hedra check modele.hedra                    # vérifie le modèle
+hedra build modele.hedra -o modele.stl      # l'exporte
+hedra build modele.hedra --render vue.png   # en calcule une image (Blender)</pre>
+        <p>
+          Les motifs <code>svg:&lt;nom&gt;</code> sont lus dans le dossier <code>svg/</code> placé à côté du script ou un cran au-dessus, puis à côté du script ;
+          <code>--svg &lt;dossier&gt;</code> en désigne un autre. Le serveur MCP prend ce dossier dans le paramètre <code>svgDir</code>.
+        </p>
       </section>
     </main>
   </body>

@@ -1,0 +1,15 @@
+# Cage : chaque face réduite à un cadre (or jaune)
+POLYHEDRA::base = Rhombicuboctahedron
+BLENDER::smooth = false
+
+face(3) {
+  material(yellow_gold)
+  color(#ffd166)
+  frame(thickness: 0.091, anchor: in, holeScale: 0.6536)
+}
+
+face(4) {
+  material(yellow_gold)
+  color(#ffd166)
+  frame(thickness: 0.091, anchor: in, holeScale: 0.8)
+}

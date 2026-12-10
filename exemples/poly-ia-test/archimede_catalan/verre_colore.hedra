@@ -1,0 +1,10 @@
+# Polyèdre plein en verre coloré, une teinte par face
+POLYHEDRA::base = TruncatedCuboctahedron
+BLENDER::smooth = false
+PALETTE::vitrail = #B83A26, #E07B1F, #E8C030, #7F9A2E, #8A2438
+MATERIAL::verre = metalness: 0, roughness: 0.25, transmission: 0.85, ior: 1.45
+
+face(*) {
+  material(verre)
+  color(spread(vitrail))
+}

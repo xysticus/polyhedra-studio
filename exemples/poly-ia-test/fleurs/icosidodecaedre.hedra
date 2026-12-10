@@ -1,0 +1,20 @@
+# Fleurs : Icosidodecahedron vu par son dual, dont chaque face porte la fleur d'un sommet.
+# Un motif par cran de la vrille, empilés du polyèdre vers l'extérieur.
+POLYHEDRA::base = RhombicTriacontahedron
+PALETTE::fleurs = #2FB7AE, #3F8FD8, #E0A23C, #7C9A3C, #36C2C9
+PALETTE::claires = #78d0ca, #82b6e6, #ebc380, #aabd80, #7cd7dc
+MATERIAL::petale = metalness: 0, roughness: 0.45, clearcoat: 1
+
+face(*) {
+  material(petale)
+  color(spread(fleurs))
+  engrave(motif: svg:fleur_icosidodecaedre_1, mode: relief, depth: 0.0174, scale: 1.6)
+  engrave(motif: svg:fleur_icosidodecaedre_2, mode: relief, depth: 0.0174, scale: 1.6, outset: 0.0174, color: spread(claires))
+  engrave(motif: svg:fleur_icosidodecaedre_3, mode: relief, depth: 0.0174, scale: 1.6, outset: 0.0349)
+  engrave(motif: svg:fleur_icosidodecaedre_4, mode: relief, depth: 0.0174, scale: 1.6, outset: 0.0523, color: spread(claires))
+  engrave(motif: svg:fleur_icosidodecaedre_5, mode: relief, depth: 0.0174, scale: 1.6, outset: 0.0697)
+  engrave(motif: svg:fleur_icosidodecaedre_6, mode: relief, depth: 0.0174, scale: 1.6, outset: 0.0872, color: spread(claires))
+  engrave(motif: svg:coeur, mode: relief, depth: 0.0814, scale: 0.1651, color: #22343C)
+  # la face elle-même disparaît : la boule est ajourée
+  open()
+}

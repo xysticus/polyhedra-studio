@@ -1,0 +1,8 @@
+# Polyèdre plein en verre dépoli
+POLYHEDRA::base = LpentagonalIcositetrahedron
+BLENDER::smooth = false
+
+face(*) {
+  material(frosted)
+  color(#F9FCFF)
+}

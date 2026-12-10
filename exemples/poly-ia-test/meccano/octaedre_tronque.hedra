@@ -1,0 +1,15 @@
+# Meccano : plaques évidées qui débordent et se croisent le long des arêtes
+POLYHEDRA::base = TruncatedOctahedron
+MATERIAL::peinture = metalness: 0, roughness: 0.3
+
+face(4) {
+  color(#2E5B3C)
+  material(peinture)
+  frame(thickness: 0.0253, anchor: center, scale: 1.25, holeScale: 0.44, round: 3, roundSize: 0.2783)
+}
+
+face(6) {
+  color(#2E5B3C)
+  material(peinture)
+  frame(thickness: 0.0253, anchor: center, scale: 1.1443, holeScale: 0.6468, round: 3, roundSize: 0.1194)
+}

@@ -164,9 +164,9 @@
             <textarea id="code-reserve" spellcheck="false" rows="8"></textarea>
           </details>
           <div class="code-drawer-actions">
-            <label class="btn small" title="Importer un fichier source (.hedra)">
+            <label class="btn small" title="Importer un fichier source (.hedra), avec ses motifs .svg s’il en a">
               <span data-i18n="importHedra">⬆ Importer .hedra</span>
-              <input type="file" id="dsl-file" accept=".hedra,.plstd,.dsl,.txt" hidden />
+              <input type="file" id="dsl-file" accept=".hedra,.plstd,.dsl,.txt,.svg" multiple hidden />
             </label>
             <button id="btn-dsl" class="btn small" type="button" data-i18n="exportHedra" title="Télécharger le fichier source (.hedra)">
               ⬇ Exporter .hedra
@@ -196,7 +196,7 @@ face(5) {         # face(3), face(4), face(*)
   extrude(height: 0.3, scale: 0.6, outset: 0, anchor: out|center|in, twist: 30, steps: 8)
   hollow(ratio: 0.2, depth: 0.15, scale: 0.85)
   pyramid(height: 0.25, outset: 0, anchor: out|center|in)
-  engrave(motif: rosette|star|sun|rings|spiral|flower|svg:nom, mode: relief|carve, depth: 0.03, scale: 0.72, rotate: 0, outset: 0, color: #f59e0b)
+  engrave(motif: rosette|star|snowflake_1|weave_warp|svg:nom…, fit: face, mode: relief|carve, depth: 0.03, scale: 0.72, rotate: 0, outset: 0, color: #f59e0b)
   corners(radius: 0.032, outset: 0, color: #fde047)
   open()          # supprime le capuchon
 }

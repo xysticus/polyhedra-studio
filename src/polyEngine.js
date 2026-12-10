@@ -6,7 +6,7 @@
 
 import { computePolygonCentroid, computePolygonNormal } from './mccooey.js';
 import { buildEngraveSolidsOnFace, tryCarveMotifIntoFaceCap } from './engraveMotifs.js';
-import { resolveOpParams } from './rng.js';
+import { resolveOpParams, spreadIndices } from './rng.js';
 import { encodeInlineMaterial } from './materials.js';
 
 function cross(a, b) {
@@ -504,6 +504,16 @@ export function buildPolyhedronMesh(basePoly, program) {
     return false;
   };
 
+  // spread(): neighbours are looked up among the faces sharing the same rules
+  const faceKeyOf = (sides) => (program.faceRules.some((r) => r.sides === sides) ? `face:${sides}` : 'face:*');
+  const spreadFace = makeSpreader('face', progSeed, workingPoly.faces, (f) => faceKeyOf(f.length), (f) => {
+    const edges = f.map((a, i) => {
+      const b = f[(i + 1) % f.length];
+      return a < b ? `${a}_${b}` : `${b}_${a}`;
+    });
+    return { hard: edges, soft: f };
+  });
+
   for (let faceIdx = 0; faceIdx < workingPoly.faces.length; faceIdx++) {
     const origFace = workingPoly.faces[faceIdx];
     const sides = origFace.length;
@@ -541,6 +551,7 @@ export function buildPolyhedronMesh(basePoly, program) {
         kind: 'face',
         elemIdx: faceIdx,
         opIdx,
+        spread: (n) => spreadFace(faceIdx, n),
       });
       if (op.type === 'color') {
         currentColor = op.value;
@@ -886,7 +897,8 @@ export function buildPolyhedronMesh(basePoly, program) {
     program,
     baseVertexTopo,
     vertices,
-    outFaces
+    outFaces,
+    baseEdgeTopo.edges
   );
 
   return {
@@ -1744,6 +1756,41 @@ function distSq(a, b) {
 }
 
 /**
+ * Lazy evaluator of spread(): index of item `i` among `n` values. Items of the same group are neighbours when
+ * they share a `hard` key (must differ) or a `soft` key (should differ).
+ */
+function makeSpreader(kind, seed, items, groupOf, keysOf) {
+  const cache = new Map();
+  let links = null;
+  const linkItems = () => {
+    const hard = items.map(() => new Set());
+    const soft = items.map(() => new Set());
+    const byKey = new Map();
+    items.forEach((it, i) => {
+      const group = groupOf(it);
+      const keys = keysOf(it);
+      for (const type of ['hard', 'soft']) for (const k of keys[type]) {
+        const id = `${type}|${group}|${k}`;
+        if (!byKey.has(id)) byKey.set(id, []);
+        byKey.get(id).push(i);
+      }
+    });
+    for (const [id, list] of byKey) {
+      const target = id.startsWith('hard') ? hard : soft;
+      for (const i of list) for (const j of list) if (i !== j) target[i].add(j);
+    }
+    return { hard: hard.map((s) => [...s]), soft: soft.map((s) => [...s]) };
+  };
+  return (i, n) => {
+    if (!cache.has(n)) {
+      links ||= linkItems();
+      cache.set(n, spreadIndices(links.hard, links.soft, n, seed, kind));
+    }
+    return cache.get(n)[i];
+  };
+}
+
+/**
  * Evaluate program.edgeRules against base or all edges and generate closed watertight solids.
  */
 function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVertices, outFaces) {
@@ -1759,6 +1806,9 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
     if (ruleList.length === 0) return;
     const progSeed = program.seed ?? 0;
     const progPalettes = program.palettes || null;
+    const spreadEdge = makeSpreader('edge', progSeed, edgeList,
+      (e) => rules.indexOf(selectMatchingEdgeRules(e, ruleList).find((r) => !r.hidden)),
+      (e) => ({ hard: [e.a, e.b], soft: [] }));
     for (let edgeIdx = 0; edgeIdx < edgeList.length; edgeIdx++) {
       const edge = edgeList[edgeIdx];
       const matched = selectMatchingEdgeRules(edge, ruleList);
@@ -1789,6 +1839,7 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
           kind: 'edge',
           elemIdx: edgeIdx,
           opIdx,
+          spread: (n) => spreadEdge(edgeIdx, n),
         });
         if (op.type === 'color') {
           currentColor = op.value;
@@ -2450,7 +2501,7 @@ function selectMatchingVertexRules(vm, ruleList) {
  * Evaluate program.vertexRules against base (or all) vertices and produce closed watertight solids
  * reusing sphere + tangent-plane face generators (frame, extrude, twist, pyramid).
  */
-function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFaces) {
+function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFaces, baseEdges = []) {
   if (program.hideVertices) return [];
   const rules = program.vertexRules || [];
   if (rules.length === 0) return [];
@@ -2459,10 +2510,14 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
   const allRules = rules.filter((r) => r.scope === 'all');
   const vertexSolids = [];
 
-  const applyToVerts = (vertList, ruleList) => {
+  const applyToVerts = (vertList, ruleList, edges) => {
+    const edgeKeysOf = (vi) => edges.filter((e) => e.a === vi || e.b === vi).map((e) => `${e.a}_${e.b}`);
     if (ruleList.length === 0) return;
     const progSeed = program.seed ?? 0;
     const progPalettes = program.palettes || null;
+    const spreadVertex = makeSpreader('vertex', progSeed, vertList,
+      (v) => rules.indexOf(selectMatchingVertexRules(v, ruleList).find((r) => !r.hidden)),
+      (v) => ({ hard: edgeKeysOf(v.index), soft: [] }));
     for (let vertIdx = 0; vertIdx < vertList.length; vertIdx++) {
       const vm = vertList[vertIdx];
       const matched = selectMatchingVertexRules(vm, ruleList);
@@ -2491,6 +2546,7 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
           kind: 'vertex',
           elemIdx: vertIdx,
           opIdx,
+          spread: (n) => spreadVertex(vertIdx, n),
         });
         if (op.type === 'color') {
           currentColor = op.value;
@@ -2628,14 +2684,14 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
   };
 
   if (baseRules.length > 0) {
-    applyToVerts(baseVertexTopo, baseRules);
+    applyToVerts(baseVertexTopo, baseRules, baseEdges);
   }
   if (allRules.length > 0 && outFaces.length > 0) {
     const allVertTopo = extractVertexTopology(
       allVertices,
       outFaces.map((f) => f.indices)
     );
-    applyToVerts(allVertTopo, allRules);
+    applyToVerts(allVertTopo, allRules, extractEdgeTopology(allVertices, outFaces.map((f) => f.indices)).edges);
   }
 
   return vertexSolids;

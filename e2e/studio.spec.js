@@ -335,3 +335,68 @@ test('E2E: rules unused by the polyhedron wait in the reserve; presets can keep 
   await expect(page.locator('#code-reserve-panel')).toBeHidden();
   await expect(page.locator('#error-box')).toBeHidden();
 });
+
+async function setCode(page, code, base) {
+  if (await page.locator('#code-drawer.hidden').count()) await page.locator('#btn-toggle-code').click();
+  await page.locator('#code-editor').fill(code);
+  await page.locator('#code-editor').dispatchEvent('input');
+  await expect(page.locator('#status-bar')).toContainText(base, { timeout: 10_000 });
+}
+
+async function openOp(page, text) {
+  await page.locator('#visual-editor-left .ve-op-card', { hasText: text }).first().locator('.ve-op-header').click();
+}
+
+test('E2E 9: motif gallery, whole-face extent and SVG export in the designer', async ({ page }) => {
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  engrave(motif: rosette, depth: 0.03)\n}', 'Cube');
+  const code = page.locator('#code-editor');
+  const editor = page.locator('#visual-editor-left');
+
+  const gallery = editor.locator('.ve-motif-gallery');
+  if (!(await editor.locator('.ve-motif-gallery-btn').first().isVisible())) await openOp(page, 'engrave');
+  await editor.locator('.ve-motif-gallery-btn').first().click();
+  await expect(gallery).toBeVisible();
+  expect(await gallery.locator('.ve-motif-thumb').count()).toBeGreaterThanOrEqual(26);
+  // every thumbnail draws something
+  expect(await gallery.locator('.ve-motif-thumb:not(:has(path))').count()).toBe(0);
+
+  await gallery.locator('[data-motif="weave_warp"]').click();
+  await expect(code).toHaveValue(/motif: weave_warp/);
+  await expect(page.locator('#error-box')).toBeHidden();
+
+  if (!(await editor.locator('.ve-motif-gallery-btn').first().isVisible())) await openOp(page, 'engrave');
+  await editor.locator('select:has(option[value="inside"])').first().selectOption('face');
+  await expect(code).toHaveValue(/fit: face/);
+
+  const [dl] = await Promise.all([page.waitForEvent('download'), editor.locator('.ve-svg-export-btn').first().click()]);
+  expect(dl.suggestedFilename()).toBe('weave_warp.svg');
+  expect(fs.readFileSync(await dl.path(), 'utf8')).toContain('<path');
+});
+
+test('E2E 10: spread colours from the designer (pick ⇄ spread)', async ({ page }) => {
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nPALETTE::p = #aa0000, #00aa00, #0000aa\nface(4) {\n  color(pick(p))\n}', 'Cube');
+  const code = page.locator('#code-editor');
+  const btn = page.locator('#visual-editor-left .ve-spread-btn').first();
+  if (!(await btn.isVisible())) await openOp(page, 'color');
+  await btn.click();
+  await expect(code).toHaveValue(/color\(spread\(p\)\)/);
+  await expect(page.locator('#visual-editor-left .ve-spread-btn').first()).toHaveClass(/is-active/);
+  await page.locator('#visual-editor-left .ve-spread-btn').first().click();
+  await expect(code).toHaveValue(/color\(pick\(p\)\)/);
+});
+
+test('E2E 11: an unknown motif is announced, then found once its SVG is imported with the script', async ({ page }) => {
+  await waitForStudioReady(page);
+  const code = 'POLYHEDRA::base = Cube\nface(4) {\n  engrave(motif: svg:e2e_bande)\n}';
+  await setCode(page, code, 'Cube');
+  await expect(page.locator('#error-box')).toContainText('svg:e2e_bande');
+
+  await page.locator('#dsl-file').setInputFiles([
+    { name: 'bande.hedra', mimeType: 'text/plain', buffer: Buffer.from(code) },
+    { name: 'e2e_bande.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0L9 0L9 3L0 3Z"/></svg>') },
+  ]);
+  await expect(page.locator('#doc-title')).toContainText('bande');
+  await expect(page.locator('#error-box')).toBeHidden();
+});

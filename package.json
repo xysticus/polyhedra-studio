@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "@xmldom/xmldom": "^0.9.12",
     "manifold-3d": "^3.0.0",
     "three": "^0.172.0",
     "ws": "^8.23.1"

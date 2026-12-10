@@ -1,0 +1,24 @@
+# Atomium : tiges fines, grosses et petites boules
+POLYHEDRA::base = LsnubCube
+BLENDER::smooth = false
+POLYHEDRA::seed = 1673725
+MATERIAL::tige = roughness: 0.3, metalness: 0
+MATERIAL::boule = roughness: 0.25, metalness: 0
+
+face(*) {
+  hide()
+}
+
+edges {
+  material(tige)
+  color(#272727)
+  tube(radius: 0.0372, segments: 16)
+}
+
+# Grosse boule ou petite : la seconde, toujours là, reste cachée dans la première.
+# La graine a été choisie pour que le tirage alterne autour des carrés.
+vertices {
+  material(boule)
+  sphere(radius: pick(0.134, 0.0186), segments: 28, color: #C68E17)
+  sphere(radius: 0.1005, segments: 28, color: #F2E8D5)
+}

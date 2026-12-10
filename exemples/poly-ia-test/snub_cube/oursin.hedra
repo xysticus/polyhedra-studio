@@ -1,0 +1,16 @@
+# Oursin : une pyramide sur chaque face
+POLYHEDRA::base = LsnubCube
+BLENDER::smooth = false
+MATERIAL::lisse = roughness: 0.2, metalness: 0
+
+face(3) {
+  material(lisse)
+  color(#A8643A)
+  pyramid(height: 0.1783)
+}
+
+face(4) {
+  material(lisse)
+  color(#A8643A)
+  pyramid(height: 0.3088)
+}

@@ -1,0 +1,35 @@
+# Hiver : vitres et barreaux de glace, un flocon par face
+POLYHEDRA::base = Rhombicuboctahedron
+POLYHEDRA::seed = 8
+MATERIAL::vitre = metalness: 0, roughness: 0.03, transmission: 1, ior: 1.31
+MATERIAL::glace = metalness: 0, roughness: 0.05, transmission: 1, ior: 1.31
+MATERIAL::neige = metalness: 0, roughness: 0.9
+LIGHT::key_color = #ffffff
+
+face(3) {
+  # le flocon prend la matière en cours : mat d'abord, verre ensuite
+  material(satin)
+  engrave(motif: spread(snowflake_1, snowflake_2, snowflake_3, snowflake_4, snowflake_5, snowflake_6), mode: relief, depth: 0.0125, scale: 0.8088, rotate: rand(0, 60), color: spread(#FFFFFF, #D6ECF7))
+  material(vitre)
+  color(#F4DDE6)
+  extrude(height: 0.0071, anchor: center)
+}
+
+face(4) {
+  # le flocon prend la matière en cours : mat d'abord, verre ensuite
+  material(satin)
+  engrave(motif: spread(snowflake_1, snowflake_2, snowflake_3, snowflake_4, snowflake_5, snowflake_6), mode: relief, depth: 0.0125, scale: 0.8804, rotate: rand(0, 60), color: spread(#FFFFFF, #D6ECF7))
+  material(vitre)
+  color(#F4DDE6)
+  extrude(height: 0.0071, anchor: center)
+}
+
+edges {
+  material(glace)
+  tube(radius: 0.0357, segments: 12, color: #E3DDF2)
+}
+
+vertices {
+  material(glace)
+  sphere(radius: 0.0357, segments: 12, color: #E3DDF2)
+}

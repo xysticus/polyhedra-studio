@@ -646,6 +646,27 @@ face(*) {
 }`,
   },
   {
+    id: 'wicker_ball',
+    label: 'Vannerie (natte & bambou)',
+    code: `# Vannerie : deux textures tressées couvrent chaque face, arêtes en bambou
+POLYHEDRA::base = LsnubCube
+MATERIAL::paille = metalness: 0, roughness: 0.6
+MATERIAL::bambou = metalness: 0, roughness: 0.35
+
+face(*) {
+  color(#5a4526)
+  material(paille)
+  engrave(motif: weave_warp, mode: relief, depth: 0.02, color: #d9b86c)
+  engrave(motif: weave_weft, mode: relief, depth: 0.02, color: #e8d29a)
+}
+
+edges {
+  material(bambou)
+  tube(radius: 0.05, segments: 20, extend: 0.1, color: #c9a35e)
+  rings(count: 2, margin: 0.33, major: 0.0495, minor: 0.008, segments: 20, color: #7a5a32)
+}`,
+  },
+  {
     id: 'glass_beadwork',
     label: 'Verroterie (verre coloré & or, ajourée)',
     code: `# Verroterie : petites faces en verre sur monture dorée, grandes faces laissées ouvertes
@@ -1293,7 +1314,8 @@ function parseOps(block) {
         motif: isRandomExpr(rawMotif) ? rawMotif : String(rawMotif),
         mode: rawMode === 'carve' || rawMode === 'creux' ? 'carve' : 'relief',
         depth: clampVal(toNum(named.depth ?? positional[1], 0.03), 0.004, 0.25),
-        scale: clampVal(toNum(named.scale, 0.72), 0.1, 1.1),
+        scale: clampVal(toNum(named.scale, 0.72), 0.1, 3),
+        ...(String(named.fit ?? '').toLowerCase() === 'face' ? { fit: 'face' } : {}),
         rotate: toNum(named.rotate ?? named.roll, 0),
         outset: toNum(named.outset, 0),
         color: named.color,
@@ -1356,17 +1378,18 @@ function parseVal(raw) {
     }
   }
 
-  // pick(paletteName) or pick(a, b, c) / pick_all(...)
-  const pickMatch = trimmed.match(/^(pick|pick_all)\s*\((.+)\)$/i);
+  // pick(paletteName) or pick(a, b, c) / pick_all(...) / spread(...)
+  const pickMatch = trimmed.match(/^(pick|pick_all|spread)\s*\((.+)\)$/i);
   if (pickMatch) {
+    const expr = pickMatch[1].toLowerCase() === 'spread' ? 'spread' : 'pick';
     const scope = pickMatch[1].toLowerCase() === 'pick_all' ? 'global' : 'element';
     const rawItems = splitTopLevelCommas(pickMatch[2]);
     if (rawItems.length === 1 && /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(rawItems[0])) {
-      return { expr: 'pick', palette: rawItems[0], scope };
+      return { expr, palette: rawItems[0], scope };
     }
     const values = rawItems.map(parseVal);
     if (values.length > 0) {
-      return { expr: 'pick', values, scope };
+      return { expr, values, scope };
     }
   }
 

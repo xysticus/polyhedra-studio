@@ -25,6 +25,7 @@ import { buildWatertightManifold } from '../src/manifoldBuilder.js';
 import { computePose, buildPoseAccessory } from '../src/poseSolver.js';
 import { parseMcCooey } from '../src/mccooey.js';
 import { buildGLBExportScene } from '../src/exporters.js';
+import { loadProgramMotifs, svgSearchDirs } from './svg-motifs.js';
 import { createThreeMaterial } from '../src/materials.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -539,6 +540,7 @@ Options communes (check / build) :
   --smooth             Active les normales lissées pour GLB/OBJ
   --base <fichier>     Utilise un polyèdre McCooey custom (.txt / .html)
   --seed <valeur>      Surcharge POLYHEDRA::seed pour générer une variante déterministe
+  --svg <dossier>      Dossier des motifs svg:<nom> (défaut : svg/ à côté du script)
   --json               Sortie structurée JSON
 
 Options de sortie (build) :
@@ -586,6 +588,7 @@ async function main() {
       ring: { type: 'boolean', default: false },
       smooth: { type: 'boolean', default: false },
       base: { type: 'string' },
+      svg: { type: 'string' },
       seed: { type: 'string' },
       stl: { type: 'boolean', default: false },
       glb: { type: 'boolean', default: false },
@@ -677,6 +680,7 @@ async function main() {
       const s = values.seed.trim();
       program.seed = /^-?\d+$/.test(s) ? parseInt(s, 10) : s;
     }
+    loadProgramMotifs(program, svgSearchDirs(fileArg, values.svg || null));
     const poly = loadPolyhedron(program.base, values.base || null);
     const meshData = buildPolyhedronMesh(poly, program);
 

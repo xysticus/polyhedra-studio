@@ -30,6 +30,8 @@ import {
 import { parseDSL } from '../src/dsl.js';
 import { buildPolyhedronMesh, computeDual, summarizePolyhedron } from '../src/polyEngine.js';
 import { buildWatertightManifold } from '../src/manifoldBuilder.js';
+import { listProgramMotifs, parseSVGToNormalizedShapes } from '../src/engraveMotifs.js';
+import { loadProgramMotifs, svgSearchDirs } from '../bin/svg-motifs.js';
 import { computePose } from '../src/poseSolver.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -205,6 +207,7 @@ BLENDER::smooth = true                   # Smooth normals for GLB/OBJ export
   pick(paletteName)    # Per-element random pick from PALETTE::paletteName
   pick(a, b, c)        # Per-element random pick from inline list (numbers or #hex colors)
   pick_all(...)        # Global random pick (same value for all elements of the polyhedron)
+  spread(palette) or spread(a, b, c)  # Like pick, but neighbouring elements get different values. Two spreads with lists of equal length agree on the index (e.g. dark face + matching light engraving)
 
 ## Face rules: face(N) { ... } or face(*) { ... }
   color(#38bdf8)
@@ -213,7 +216,10 @@ BLENDER::smooth = true                   # Smooth normals for GLB/OBJ export
   pyramid(height: 0.25, baseScale: 1.0, outset: 0, roll: 0, twist: 0, steps: 8, round: 0, color: #f43f5e)
   hollow(ratio: 0.2, depth: 0.15, scale: 0.85, outset: 0, roll: 0, twist: 0, steps: 1, bevel: 0, innerColor: #1e293b)
   inset(0.2)
-  engrave(motif: rosette|star|sun|rings|spiral|flower|svg:<name>, mode: relief|carve, depth: 0.035, scale: 0.75, rotate: 0, outset: 0, color: #f59e0b)
+  engrave(motif: <name>, mode: relief|carve, depth: 0.035, scale: 0.75, fit: face, rotate: 0, outset: 0, color: #f59e0b)
+    # Symmetric motifs: rosette|star|sun|rings|spiral|flower. Centered: snowflake_1..snowflake_6|heart|gear|moon|clover. Imported: svg:<name>
+    # fit: face (optional): scale 1 covers the whole face, cut at its outline. Without it: scale 1 = inscribed circle, up to 3, never cut
+    # Textures, always covering the face (scale = mesh size): weave_warp + weave_weft, bricks_a..bricks_d, studs, checker, stripes, hexagons
   corners(radius: 0.032, outset: 0, stretch: 1.0, segments: 12, color: #fde047)
   open()
 
@@ -232,12 +238,29 @@ BLENDER::smooth = true                   # Smooth normals for GLB/OBJ export
   pyramid(sides: 5, radius: 0.09, height: 0.15, twist: 20, outset: 0, color: #fde047)
 `;
 
+function readSvgMotifs(program, dir) {
+  const out = {};
+  for (const motif of listProgramMotifs(program)) {
+    const name = motif.replace(/^svg:/, '');
+    const file = path.join(dir, `${name}.svg`);
+    if (motif.startsWith('svg:') && /^[\w-]+$/.test(name) && fs.existsSync(file)) {
+      out[name] = parseSVGToNormalizedShapes(fs.readFileSync(file, 'utf8'));
+    }
+  }
+  return out;
+}
+
 // ---------- MCP Server Setup ----------
 
 const server = new Server(
   { name: 'polyhedra-studio', version: '0.1.0' },
   { capabilities: { tools: {} } }
 );
+
+const SVG_DIR_ARG = {
+  type: 'string',
+  description: 'Absolute path of the folder holding the <name>.svg files of the svg:<name> motifs used by the code.',
+};
 
 const TOOLS = [
   {
@@ -276,6 +299,7 @@ const TOOLS = [
       type: 'object',
       properties: {
         code: { type: 'string', description: 'Hedra DSL source code.' },
+        svgDir: SVG_DIR_ARG,
         diameterMM: { type: 'number', description: 'Target bounding diameter in mm (defaults to STL::size or 80).' },
         pose: { type: 'string', enum: ['free', 'resting', 'hanging'], description: 'Optional physical pose to evaluate.' },
       },
@@ -289,6 +313,7 @@ const TOOLS = [
       type: 'object',
       properties: {
         code: { type: 'string', description: 'Hedra DSL source code.' },
+        svgDir: SVG_DIR_ARG,
         outputPath: { type: 'string', description: 'Absolute or workspace-relative path for the .stl file.' },
         diameterMM: { type: 'number', description: 'Target diameter in mm (defaults to STL::size or 80).' },
         pose: { type: 'string', enum: ['free', 'resting', 'hanging'], description: 'Physical pose mode (default "free").' },
@@ -314,6 +339,7 @@ const TOOLS = [
           type: 'string',
           description: 'Optional model name to save into browser localStorage (also selectable in "My Models").',
         },
+        svgDir: SVG_DIR_ARG,
       },
       required: ['code'],
     },
@@ -406,6 +432,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
 
     if (name === 'validate_hedra') {
       const program = parseDSL(args.code);
+      loadProgramMotifs(program, svgSearchDirs(null, args.svgDir));
       const basePoly = loadPolyhedronById(program.base);
       const meshData = buildPolyhedronMesh(basePoly, program);
       const diameterMM = Number(args.diameterMM || program.stl?.size || 80);
@@ -452,6 +479,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
 
     if (name === 'export_stl') {
       const program = parseDSL(args.code);
+      loadProgramMotifs(program, svgSearchDirs(null, args.svgDir));
       const basePoly = loadPolyhedronById(program.base);
       const meshData = buildPolyhedronMesh(basePoly, program);
       const diameterMM = Number(args.diameterMM || program.stl?.size || 80);
@@ -524,7 +552,9 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
     }
 
     if (name === 'live_set_hedra') {
-      const res = await callBrowser('set_hedra', { code: args.code, saveAs: args.saveAs });
+      // The browser cannot read the disk: send it the SVG motifs along with the code
+      const motifs = args.svgDir ? readSvgMotifs(parseDSL(args.code), args.svgDir) : undefined;
+      const res = await callBrowser('set_hedra', { code: args.code, saveAs: args.saveAs, motifs });
       return { content: [{ type: 'text', text: JSON.stringify(res, null, 2) }] };
     }
 

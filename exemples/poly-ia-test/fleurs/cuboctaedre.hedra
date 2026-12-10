@@ -1,0 +1,20 @@
+# Fleurs : Cuboctahedron vu par son dual, dont chaque face porte la fleur d'un sommet.
+# Un motif par cran de la vrille, empilés du polyèdre vers l'extérieur.
+POLYHEDRA::base = RhombicDodecahedron
+PALETTE::fleurs = #D7263D, #F46036, #F9C80E, #662E9B, #1B98E0, #E4418C
+PALETTE::claires = #e57281, #f8987c, #fbdb62, #9c77be, #6bbceb, #ed84b4
+MATERIAL::petale = metalness: 0, roughness: 0.45, clearcoat: 1
+
+face(*) {
+  material(petale)
+  color(spread(fleurs))
+  engrave(motif: svg:fleur_cuboctaedre_1, mode: relief, depth: 0.0283, scale: 1.6)
+  engrave(motif: svg:fleur_cuboctaedre_2, mode: relief, depth: 0.0283, scale: 1.6, outset: 0.0283, color: spread(claires))
+  engrave(motif: svg:fleur_cuboctaedre_3, mode: relief, depth: 0.0283, scale: 1.6, outset: 0.0566)
+  engrave(motif: svg:fleur_cuboctaedre_4, mode: relief, depth: 0.0283, scale: 1.6, outset: 0.0849, color: spread(claires))
+  engrave(motif: svg:fleur_cuboctaedre_5, mode: relief, depth: 0.0283, scale: 1.6, outset: 0.1131)
+  engrave(motif: svg:fleur_cuboctaedre_6, mode: relief, depth: 0.0283, scale: 1.6, outset: 0.1414, color: spread(claires))
+  engrave(motif: svg:coeur, mode: relief, depth: 0.132, scale: 0.1911, color: #2E1B10)
+  # la face elle-même disparaît : la boule est ajourée
+  open()
+}

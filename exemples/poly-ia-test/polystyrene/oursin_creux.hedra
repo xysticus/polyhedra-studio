@@ -1,0 +1,18 @@
+# Oursin creux : chaque face creusée d’une pyramide, marge plate le long des arêtes
+POLYHEDRA::base = LsnubCube
+BLENDER::smooth = false
+MATERIAL::polystyrene = roughness: 0.85, metalness: 0
+
+face(3) {
+  material(polystyrene)
+  color(#F4F4EF)
+  inset(0.1732)
+  pyramid(height: -0.1474)
+}
+
+face(4) {
+  material(polystyrene)
+  color(#F4F4EF)
+  inset(0.1)
+  pyramid(height: -0.278)
+}

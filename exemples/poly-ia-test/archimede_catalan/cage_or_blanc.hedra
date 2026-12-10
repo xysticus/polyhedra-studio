@@ -1,0 +1,9 @@
+# Cage : chaque face réduite à un cadre (or blanc)
+POLYHEDRA::base = RhombicTriacontahedron
+BLENDER::smooth = false
+
+face(4) {
+  material(white_gold)
+  color(#ebe6dc)
+  frame(thickness: 0.0946, anchor: in, holeScale: 0.7764)
+}

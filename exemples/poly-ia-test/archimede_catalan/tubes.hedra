@@ -1,0 +1,20 @@
+# Arêtes en tubes ; une sphère de même rayon remplace les onglets
+POLYHEDRA::base = Icosidodecahedron
+BLENDER::smooth = false
+MATERIAL::inox = metalness: 1, roughness: 0.4
+
+face(*) {
+  hide()
+}
+
+edges {
+  material(inox)
+  color(#D4D4D1)
+  tube(radius: 0.0618, segments: 32)
+}
+
+vertices {
+  material(inox)
+  color(#D4D4D1)
+  sphere(radius: 0.0618, segments: 32)
+}

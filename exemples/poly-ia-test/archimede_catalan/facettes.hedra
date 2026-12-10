@@ -1,0 +1,14 @@
+# Facettes : chaque face en plaque, un creux en V le long des arêtes
+POLYHEDRA::base = DeltoidalIcositetrahedron
+BLENDER::smooth = false
+PALETTE::cuirs = #D9A441, #A8643A, #8B5A2B, #C68E17, #B07A2A
+MATERIAL::mat = roughness: 0.8, metalness: 0
+MATERIAL::doux = roughness: 0.45, metalness: 0
+MATERIAL::lisse = roughness: 0.2, metalness: 0
+MATERIAL::verni = roughness: 0.3, metalness: 0, clearcoat: 1
+
+face(*) {
+  material(pick(mat, doux, lisse, verni))
+  color(spread(cuirs))
+  extrude(height: 0.0204)
+}

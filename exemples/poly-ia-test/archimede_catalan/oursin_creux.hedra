@@ -1,0 +1,11 @@
+# Oursin creux : chaque face creusée d’une pyramide, marge plate le long des arêtes
+POLYHEDRA::base = TriakisIcosahedron
+BLENDER::smooth = false
+MATERIAL::lisse = roughness: 0.2, metalness: 0
+
+face(3) {
+  material(lisse)
+  color(#8B5A2B)
+  inset(0.1413)
+  pyramid(height: -0.1909)
+}

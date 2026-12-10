@@ -1,0 +1,9 @@
+# Polyèdre plein en verre dépoli
+POLYHEDRA::base = LsnubCube
+BLENDER::smooth = false
+MATERIAL::polystyrene = roughness: 0.85, metalness: 0
+
+face(*) {
+  material(polystyrene)
+  color(#F4F4EF)
+}

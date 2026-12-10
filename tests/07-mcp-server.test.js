@@ -163,3 +163,21 @@ test('7.4 MCP live WebSocket bridge: disconnected fallback, RPC round-trip & dis
     assert.equal(JSON.parse(disc2.content[0].text).connected, false);
   });
 });
+
+test('7.9 MCP: svg motifs are read from svgDir, and an unknown motif is an error instead of a silent rosette', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hedra-mcp-svg-'));
+  fs.writeFileSync(path.join(dir, 'tri_mcp.svg'), '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0L9 0L0 9Z"/></svg>');
+  const code = 'POLYHEDRA::base = Cube\nface(4) { engrave(motif: svg:tri_mcp) }';
+  try {
+    await withMcpClient(async (client) => {
+      const ko = await client.callTool({ name: 'validate_hedra', arguments: { code } });
+      assert.equal(ko.isError, true);
+      assert.match(ko.content[0].text, /svg:tri_mcp/);
+      const ok = await client.callTool({ name: 'validate_hedra', arguments: { code, svgDir: dir } });
+      assert.ok(!ok.isError, ok.content[0].text);
+      assert.equal(JSON.parse(ok.content[0].text).isManifold, true);
+    });
+  } finally {
+    fs.rmSync(dir, { recursive: true });
+  }
+});

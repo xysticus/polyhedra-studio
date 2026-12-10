@@ -1316,6 +1316,7 @@ export function tOpLabel(opType, fallback) {
 
 const FIELD_LABELS_I18N = {
   fr: {
+    fit: 'Étendue',
     value: 'Couleur', thickness: 'Épaisseur', outset: 'Décalage', anchor: 'Ancrage', ratio: 'Bordure', scale: 'Échelle',
     color: 'Couleur', innerColor: 'Couleur int.', backScale: 'Échelle arrière', roll: 'Rotation (°)',
     holeScale: 'Échelle trou', holeSides: 'Côtés du trou', holeTwist: 'Rotation trou (°)',
@@ -1328,6 +1329,7 @@ const FIELD_LABELS_I18N = {
     align: 'Alignement', altRoll: 'Alternance (°)', motif: 'Motif', mode: 'Mode', rotate: 'Rotation (°)',
   },
   en: {
+    fit: 'Extent',
     value: 'Color', thickness: 'Thickness', outset: 'Outset', anchor: 'Anchor', ratio: 'Border ratio', scale: 'Scale',
     color: 'Color', innerColor: 'Inner color', backScale: 'Back scale', roll: 'Roll (°)',
     holeScale: 'Hole scale', holeSides: 'Hole sides', holeTwist: 'Hole twist (°)',
@@ -1340,6 +1342,7 @@ const FIELD_LABELS_I18N = {
     align: 'Alignment', altRoll: 'Alt roll (°)', motif: 'Motif', mode: 'Mode', rotate: 'Rotate (°)',
   },
   es: {
+    fit: 'Extensión',
     value: 'Color', thickness: 'Grosor', outset: 'Desfase', anchor: 'Anclaje', ratio: 'Borde', scale: 'Escala',
     color: 'Color', innerColor: 'Color int.', backScale: 'Escala trasera', roll: 'Rotación (°)',
     holeScale: 'Escala hueco', holeSides: 'Lados hueco', holeTwist: 'Giro hueco (°)',
@@ -1352,6 +1355,7 @@ const FIELD_LABELS_I18N = {
     align: 'Alineación', altRoll: 'Alternancia (°)', motif: 'Motivo', mode: 'Modo', rotate: 'Rotación (°)',
   },
   ca: {
+    fit: 'Extensió',
     value: 'Color', thickness: 'Gruix', outset: 'Desplaçament', anchor: 'Ancoratge', ratio: 'Vora', scale: 'Escala',
     color: 'Color', innerColor: 'Color int.', backScale: 'Escala posterior', roll: 'Rotació (°)',
     holeScale: 'Escala forat', holeSides: 'Costats forat', holeTwist: 'Gir forat (°)',
@@ -1364,6 +1368,7 @@ const FIELD_LABELS_I18N = {
     align: 'Alineació', altRoll: 'Alternança (°)', motif: 'Motiu', mode: 'Mode', rotate: 'Rotació (°)',
   },
   pt: {
+    fit: 'Extensão',
     value: 'Cor', thickness: 'Espessura', outset: 'Deslocamento', anchor: 'Ancoragem', ratio: 'Borda', scale: 'Escala',
     color: 'Cor', innerColor: 'Cor int.', backScale: 'Escala traseira', roll: 'Rotação (°)',
     holeScale: 'Escala furo', holeSides: 'Lados furo', holeTwist: 'Giro furo (°)',
@@ -1376,6 +1381,7 @@ const FIELD_LABELS_I18N = {
     align: 'Alinhamento', altRoll: 'Alternância (°)', motif: 'Motivo', mode: 'Modo', rotate: 'Rotação (°)',
   },
   it: {
+    fit: 'Estensione',
     value: 'Colore', thickness: 'Spessore', outset: 'Spostamento', anchor: 'Ancoraggio', ratio: 'Bordo', scale: 'Scala',
     color: 'Colore', innerColor: 'Colore int.', backScale: 'Scala retro', roll: 'Rotazione (°)',
     holeScale: 'Scala foro', holeSides: 'Lati foro', holeTwist: 'Giro foro (°)',
@@ -1388,6 +1394,7 @@ const FIELD_LABELS_I18N = {
     align: 'Allineamento', altRoll: 'Alternanza (°)', motif: 'Motivo', mode: 'Modalità', rotate: 'Rotazione (°)',
   },
   ru: {
+    fit: 'Охват',
     value: 'Цвет', thickness: 'Толщина', outset: 'Смещение', anchor: 'Привязка', ratio: 'Ширина рамки', scale: 'Масштаб',
     color: 'Цвет', innerColor: 'Внутр. цвет', backScale: 'Тыльный масштаб', roll: 'Поворот (°)',
     holeScale: 'Размер выреза', holeSides: 'Стороны выреза', holeTwist: 'Поворот выреза (°)',
@@ -1400,6 +1407,7 @@ const FIELD_LABELS_I18N = {
     align: 'Выравнивание', altRoll: 'Чередование (°)', motif: 'Узор', mode: 'Режим', rotate: 'Поворот (°)',
   },
   uk: {
+    fit: 'Охоплення',
     value: 'Колір', thickness: 'Товщина', outset: 'Зміщення', anchor: 'Прив’язка', ratio: 'Ширина рамки', scale: 'Масштаб',
     color: 'Колір', innerColor: 'Внутр. колір', backScale: 'Тильний масштаб', roll: 'Поворот (°)',
     holeScale: 'Розмір вирізу', holeSides: 'Сторони вирізу', holeTwist: 'Поворот вирізу (°)',
@@ -1412,6 +1420,7 @@ const FIELD_LABELS_I18N = {
     align: 'Вирівнювання', altRoll: 'Чергування (°)', motif: 'Візерунок', mode: 'Режим', rotate: 'Поворот (°)',
   },
   zh: {
+    fit: '范围',
     value: '颜色', thickness: '厚度', outset: '外移', anchor: '锚点', ratio: '边框比例', scale: '缩放',
     color: '颜色', innerColor: '内部颜色', backScale: '背面缩放', roll: '旋转 (°)',
     holeScale: '孔缩放', holeSides: '孔边数', holeTwist: '孔旋转 (°)',
@@ -1424,6 +1433,7 @@ const FIELD_LABELS_I18N = {
     align: '对齐', altRoll: '交替旋转 (°)', motif: '图案', mode: '模式', rotate: '旋转 (°)',
   },
   ja: {
+    fit: '範囲',
     value: '色', thickness: '厚み', outset: 'オフセット', anchor: 'アンカー', ratio: '枠幅比', scale: 'スケール',
     color: '色', innerColor: '内側色', backScale: '背面スケール', roll: '回転 (°)',
     holeScale: '穴スケール', holeSides: '穴の辺数', holeTwist: '穴回転 (°)',
@@ -1442,16 +1452,16 @@ export function tFieldLabel(fieldKey, fallback) {
 }
 
 const EXTRA_UI_I18N = {
-  fr: { moveUp: 'Monter', moveDown: 'Descendre', delete: 'Supprimer', advancedTransform: 'Transformations & biseaux', edgesUnit: 'arêtes', verticesUnit: 'sommets', refPrefix: 'Réf.', importSvgTitle: 'Importer un fichier .svg comme motif de gravure' },
-  en: { moveUp: 'Move up', moveDown: 'Move down', delete: 'Delete', advancedTransform: 'Transforms & bevels', edgesUnit: 'edges', verticesUnit: 'vertices', refPrefix: 'Ref.', importSvgTitle: 'Import an .svg file as an engraving motif' },
-  es: { moveUp: 'Subir', moveDown: 'Bajar', delete: 'Eliminar', advancedTransform: 'Transformaciones y biseles', edgesUnit: 'aristas', verticesUnit: 'vértices', refPrefix: 'Ref.', importSvgTitle: 'Importar un archivo .svg como motivo de grabado' },
-  ca: { moveUp: 'Pujar', moveDown: 'Baixar', delete: 'Suprimir', advancedTransform: 'Transformacions i bisells', edgesUnit: 'arestes', verticesUnit: 'vèrtexs', refPrefix: 'Ref.', importSvgTitle: 'Importar un fitxer .svg com a motiu de gravat' },
-  pt: { moveUp: 'Subir', moveDown: 'Descer', delete: 'Excluir', advancedTransform: 'Transformações e chanfros', edgesUnit: 'arestas', verticesUnit: 'vértices', refPrefix: 'Ref.', importSvgTitle: 'Importar um arquivo .svg como motivo de gravação' },
-  it: { moveUp: 'Sposta su', moveDown: 'Sposta giù', delete: 'Elimina', advancedTransform: 'Trasformazioni e smussi', edgesUnit: 'spigoli', verticesUnit: 'vertici', refPrefix: 'Rif.', importSvgTitle: 'Importa un file .svg come motivo di incisione' },
-  ru: { moveUp: 'Вверх', moveDown: 'Вниз', delete: 'Удалить', advancedTransform: 'Трансформации и фаски', edgesUnit: 'рёбер', verticesUnit: 'вершин', refPrefix: 'Ист.', importSvgTitle: 'Импортировать .svg файл как узор для гравировки' },
-  uk: { moveUp: 'Вгору', moveDown: 'Вниз', delete: 'Видалити', advancedTransform: 'Трансформації та фаски', edgesUnit: 'ребер', verticesUnit: 'вершин', refPrefix: 'Дж.', importSvgTitle: 'Імпортувати файл .svg як візерунок для гравіювання' },
-  zh: { moveUp: '上移', moveDown: '下移', delete: '删除', advancedTransform: '变换与倒角', edgesUnit: '条边', verticesUnit: '个顶点', refPrefix: '参考', importSvgTitle: '导入 .svg 文件作为雕刻图案' },
-  ja: { moveUp: '上へ', moveDown: '下へ', delete: '削除', advancedTransform: '変形と面取り', edgesUnit: '辺', verticesUnit: '頂点', refPrefix: '出典', importSvgTitle: '.svg ファイルを彫刻模様としてインポート' },
+  fr: { moveUp: 'Monter', moveDown: 'Descendre', delete: 'Supprimer', advancedTransform: 'Transformations & biseaux', edgesUnit: 'arêtes', verticesUnit: 'sommets', refPrefix: 'Réf.', importSvgTitle: 'Importer un fichier .svg comme motif de gravure', unknownMotif: 'Motif inconnu, remplacé par une rosace :', motifGalleryTitle: 'Choisir un motif dans la galerie', exportSvgTitle: 'Télécharger ce motif en SVG, pour le modifier puis le réimporter', spreadTitle: 'Couleurs réparties : deux voisins n’ont jamais la même (spread)', motif_symmetric: 'Adaptés à la face', motif_center: 'Centrés', motif_fill: 'Textures (toute la face)', motif_imported: 'SVG importés' },
+  en: { moveUp: 'Move up', moveDown: 'Move down', delete: 'Delete', advancedTransform: 'Transforms & bevels', edgesUnit: 'edges', verticesUnit: 'vertices', refPrefix: 'Ref.', importSvgTitle: 'Import an .svg file as an engraving motif', unknownMotif: 'Unknown motif, replaced with a rosette:', motifGalleryTitle: 'Choose a motif from the gallery', exportSvgTitle: 'Download this motif as SVG, to edit it and import it back', spreadTitle: 'Spread colors: neighbours never share the same one (spread)', motif_symmetric: 'Face symmetry', motif_center: 'Centered', motif_fill: 'Textures (whole face)', motif_imported: 'Imported SVG' },
+  es: { moveUp: 'Subir', moveDown: 'Bajar', delete: 'Eliminar', advancedTransform: 'Transformaciones y biseles', edgesUnit: 'aristas', verticesUnit: 'vértices', refPrefix: 'Ref.', importSvgTitle: 'Importar un archivo .svg como motivo de grabado', unknownMotif: 'Motivo desconocido, sustituido por una roseta:', motifGalleryTitle: 'Elegir un motivo en la galería', exportSvgTitle: 'Descargar este motivo en SVG para editarlo y volver a importarlo', spreadTitle: 'Colores repartidos: dos vecinos nunca tienen el mismo (spread)', motif_symmetric: 'Según la cara', motif_center: 'Centrados', motif_fill: 'Texturas (toda la cara)', motif_imported: 'SVG importados' },
+  ca: { moveUp: 'Pujar', moveDown: 'Baixar', delete: 'Suprimir', advancedTransform: 'Transformacions i bisells', edgesUnit: 'arestes', verticesUnit: 'vèrtexs', refPrefix: 'Ref.', importSvgTitle: 'Importar un fitxer .svg com a motiu de gravat', unknownMotif: 'Motiu desconegut, substituït per una roseta:', motifGalleryTitle: 'Triar un motiu a la galeria', exportSvgTitle: 'Baixar aquest motiu en SVG per editar-lo i tornar-lo a importar', spreadTitle: 'Colors repartits: dos veïns mai tenen el mateix (spread)', motif_symmetric: 'Segons la cara', motif_center: 'Centrats', motif_fill: 'Textures (tota la cara)', motif_imported: 'SVG importats' },
+  pt: { moveUp: 'Subir', moveDown: 'Descer', delete: 'Excluir', advancedTransform: 'Transformações e chanfros', edgesUnit: 'arestas', verticesUnit: 'vértices', refPrefix: 'Ref.', importSvgTitle: 'Importar um arquivo .svg como motivo de gravação', unknownMotif: 'Motivo desconhecido, substituído por uma roseta:', motifGalleryTitle: 'Escolher um motivo na galeria', exportSvgTitle: 'Baixar este motivo em SVG para editá-lo e reimportá-lo', spreadTitle: 'Cores repartidas: dois vizinhos nunca têm a mesma (spread)', motif_symmetric: 'Conforme a face', motif_center: 'Centrados', motif_fill: 'Texturas (face inteira)', motif_imported: 'SVG importados' },
+  it: { moveUp: 'Sposta su', moveDown: 'Sposta giù', delete: 'Elimina', advancedTransform: 'Trasformazioni e smussi', edgesUnit: 'spigoli', verticesUnit: 'vertici', refPrefix: 'Rif.', importSvgTitle: 'Importa un file .svg come motivo di incisione', unknownMotif: 'Motivo sconosciuto, sostituito da una rosetta:', motifGalleryTitle: 'Scegli un motivo dalla galleria', exportSvgTitle: 'Scarica questo motivo in SVG per modificarlo e reimportarlo', spreadTitle: 'Colori distribuiti: due vicini non hanno mai lo stesso (spread)', motif_symmetric: 'Secondo la faccia', motif_center: 'Centrati', motif_fill: 'Trame (tutta la faccia)', motif_imported: 'SVG importati' },
+  ru: { moveUp: 'Вверх', moveDown: 'Вниз', delete: 'Удалить', advancedTransform: 'Трансформации и фаски', edgesUnit: 'рёбер', verticesUnit: 'вершин', refPrefix: 'Ист.', importSvgTitle: 'Импортировать .svg файл как узор для гравировки', unknownMotif: 'Неизвестный узор, заменён розеткой:', motifGalleryTitle: 'Выбрать узор из галереи', exportSvgTitle: 'Скачать узор в SVG, чтобы изменить и импортировать снова', spreadTitle: 'Распределённые цвета: у соседей они всегда разные (spread)', motif_symmetric: 'По форме грани', motif_center: 'По центру', motif_fill: 'Текстуры (вся грань)', motif_imported: 'Импортированные SVG' },
+  uk: { moveUp: 'Вгору', moveDown: 'Вниз', delete: 'Видалити', advancedTransform: 'Трансформації та фаски', edgesUnit: 'ребер', verticesUnit: 'вершин', refPrefix: 'Дж.', importSvgTitle: 'Імпортувати файл .svg як візерунок для гравіювання', unknownMotif: 'Невідомий візерунок, замінено розеткою:', motifGalleryTitle: 'Вибрати візерунок із галереї', exportSvgTitle: 'Завантажити візерунок у SVG, щоб змінити й імпортувати знову', spreadTitle: 'Розподілені кольори: у сусідів вони завжди різні (spread)', motif_symmetric: 'За формою грані', motif_center: 'По центру', motif_fill: 'Текстури (вся грань)', motif_imported: 'Імпортовані SVG' },
+  zh: { moveUp: '上移', moveDown: '下移', delete: '删除', advancedTransform: '变换与倒角', edgesUnit: '条边', verticesUnit: '个顶点', refPrefix: '参考', importSvgTitle: '导入 .svg 文件作为雕刻图案', unknownMotif: '未知图案，已替换为玫瑰花饰：', motifGalleryTitle: '从图库中选择图案', exportSvgTitle: '将此图案下载为 SVG，编辑后可重新导入', spreadTitle: '分散颜色：相邻元素颜色不同 (spread)', motif_symmetric: '随面对称', motif_center: '居中', motif_fill: '纹理（覆盖整个面）', motif_imported: '已导入的 SVG' },
+  ja: { moveUp: '上へ', moveDown: '下へ', delete: '削除', advancedTransform: '変形と面取り', edgesUnit: '辺', verticesUnit: '頂点', refPrefix: '出典', importSvgTitle: '.svg ファイルを彫刻模様としてインポート', unknownMotif: '不明な模様をロゼットに置き換えました：', motifGalleryTitle: 'ギャラリーから模様を選ぶ', exportSvgTitle: 'この模様を SVG でダウンロード（編集して再インポート可能）', spreadTitle: '色の分散：隣同士は必ず異なる色 (spread)', motif_symmetric: '面の対称', motif_center: '中央', motif_fill: 'テクスチャ（面全体）', motif_imported: 'インポートした SVG' },
 };
 
 export function tExtra(key) {
@@ -1545,6 +1555,7 @@ const FIELD_TIPS_I18N = {
     minor: 'Rayon du fil (épaisseur) de chaque anneau torique.',
     align: 'Orientation des anneaux : radial, chaîne (alternée 90°) ou à plat.',
     altRoll: 'Rotation alternée (°) d’un anneau sur deux.',
+    fit: 'Cercle inscrit : le motif reste dans la face. Toute la face : il la couvre et se coupe à son contour. Les textures couvrent toujours la face.',
     motif: 'Motif vectoriel adapté à la symétrie de la face (ou fichier SVG importé).',
     mode: 'Relief (+) ajoute du volume ; Gravé (−) creuse la face par soustraction booléenne STL.',
     rotate: 'Rotation angulaire (°) du motif dans le plan de la face.',
@@ -1598,6 +1609,7 @@ const FIELD_TIPS_I18N = {
     minor: 'Tube wire radius (thickness) of each ring.',
     align: 'Ring alignment mode: radial, chain (alternating 90°), or flat.',
     altRoll: 'Alternating roll angle (°) on every other ring.',
+    fit: 'Inscribed circle: the motif stays inside the face. Whole face: it covers the face and is cut at its outline. Textures always cover the face.',
     motif: 'Vector motif adapted to the face symmetry (or imported SVG file).',
     mode: 'Relief (+) adds raised volume; Carve (−) cuts into the face via boolean STL difference.',
     rotate: 'Angular rotation (°) of the motif in the face plane.',

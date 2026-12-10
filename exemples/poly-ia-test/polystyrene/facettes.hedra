@@ -1,0 +1,10 @@
+# Facettes : chaque face en plaque, un creux en V le long des arêtes
+POLYHEDRA::base = LsnubCube
+BLENDER::smooth = false
+MATERIAL::polystyrene = roughness: 0.85, metalness: 0
+
+face(*) {
+  material(polystyrene)
+  color(#F4F4EF)
+  extrude(height: 0.0223)
+}

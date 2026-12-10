@@ -1,0 +1,20 @@
+# Fleurs : Rhombicosidodecahedron vu par son dual, dont chaque face porte la fleur d'un sommet.
+# Un motif par cran de la vrille, empilés du polyèdre vers l'extérieur.
+POLYHEDRA::base = DeltoidalHexecontahedron
+PALETTE::fleurs = #C9C0F2, #F2C6E4, #C6E8D2, #F3EDC0, #BFD9F5, #D9B8F0
+PALETTE::claires = #dcd6f7, #f7daed, #daf0e2, #f7f3d6, #d5e6f9, #e6d1f5
+MATERIAL::petale = metalness: 0, roughness: 0.45, clearcoat: 1
+
+face(*) {
+  material(petale)
+  color(spread(fleurs))
+  engrave(motif: svg:fleur_rhombicosidodecaedre_1, mode: relief, depth: 0.0131, scale: 1.6)
+  engrave(motif: svg:fleur_rhombicosidodecaedre_2, mode: relief, depth: 0.0131, scale: 1.6, outset: 0.0131, color: spread(claires))
+  engrave(motif: svg:fleur_rhombicosidodecaedre_3, mode: relief, depth: 0.0131, scale: 1.6, outset: 0.0262)
+  engrave(motif: svg:fleur_rhombicosidodecaedre_4, mode: relief, depth: 0.0131, scale: 1.6, outset: 0.0392, color: spread(claires))
+  engrave(motif: svg:fleur_rhombicosidodecaedre_5, mode: relief, depth: 0.0131, scale: 1.6, outset: 0.0523)
+  engrave(motif: svg:fleur_rhombicosidodecaedre_6, mode: relief, depth: 0.0131, scale: 1.6, outset: 0.0654, color: spread(claires))
+  engrave(motif: svg:coeur, mode: relief, depth: 0.061, scale: 0.2275, color: #4A3FD0)
+  # la face elle-même disparaît : la boule est ajourée
+  open()
+}

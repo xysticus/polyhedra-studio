@@ -259,14 +259,36 @@ export const FACE_OP_SCHEMAS = {
         label: 'Motif',
         type: 'select',
         options: [
-          { value: 'rosette', label: 'Rosace (rosette)' },
-          { value: 'star', label: 'Étoile (star)' },
-          { value: 'sun', label: 'Soleil (sun)' },
-          { value: 'rings', label: 'Anneaux (rings)' },
-          { value: 'spiral', label: 'Spirale (spiral)' },
-          { value: 'flower', label: 'Fleur (flower)' },
+          { value: 'rosette', label: 'Rosace (rosette)', group: 'symmetric' },
+          { value: 'star', label: 'Étoile (star)', group: 'symmetric' },
+          { value: 'sun', label: 'Soleil (sun)', group: 'symmetric' },
+          { value: 'rings', label: 'Anneaux (rings)', group: 'symmetric' },
+          { value: 'spiral', label: 'Spirale (spiral)', group: 'symmetric' },
+          { value: 'flower', label: 'Fleur (flower)', group: 'symmetric' },
+          ...[1, 2, 3, 4, 5, 6].map((k) => ({ value: `snowflake_${k}`, label: `Flocon ${k} (snowflake_${k})`, group: 'center' })),
+          { value: 'heart', label: 'Cœur (heart)', group: 'center' },
+          { value: 'gear', label: 'Engrenage (gear)', group: 'center' },
+          { value: 'moon', label: 'Lune (moon)', group: 'center' },
+          { value: 'clover', label: 'Trèfle (clover)', group: 'center' },
+          { value: 'weave_warp', label: 'Natte, chaîne (weave_warp)', group: 'fill' },
+          { value: 'weave_weft', label: 'Natte, trame (weave_weft)', group: 'fill' },
+          ...['a', 'b', 'c', 'd'].map((k) => ({ value: `bricks_${k}`, label: `Briques ${k} (bricks_${k})`, group: 'fill' })),
+          { value: 'studs', label: 'Tenons (studs)', group: 'fill' },
+          { value: 'checker', label: 'Damier (checker)', group: 'fill' },
+          { value: 'stripes', label: 'Rayures (stripes)', group: 'fill' },
+          { value: 'hexagons', label: 'Nid d’abeilles (hexagons)', group: 'fill' },
         ],
         default: 'rosette',
+      },
+      {
+        key: 'fit',
+        label: 'Étendue',
+        type: 'select',
+        options: [
+          { value: 'inside', label: 'Cercle inscrit' },
+          { value: 'face', label: 'Toute la face (découpé)' },
+        ],
+        default: 'inside',
       },
       {
         key: 'mode',
@@ -279,7 +301,7 @@ export const FACE_OP_SCHEMAS = {
         default: 'relief',
       },
       { key: 'depth', label: 'Profondeur', type: 'range', min: 0.005, max: 0.15, step: 0.002, default: 0.03 },
-      { key: 'scale', label: 'Échelle', type: 'range', min: 0.15, max: 1.0, step: 0.01, default: 0.72 },
+      { key: 'scale', label: 'Échelle', type: 'range', min: 0.15, max: 2.0, step: 0.01, default: 0.72 },
       { key: 'rotate', label: 'Rotation (°)', type: 'range', min: -180, max: 180, step: 1, default: 0 },
       { key: 'outset', label: 'Décalage (outset)', type: 'range', min: -0.1, max: 0.2, step: 0.005, default: 0 },
       { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#f59e0b' },
@@ -738,6 +760,7 @@ function serializeFaceOp(op) {
       ['depth', op.depth ?? 0.03],
     ];
     if (op.scale !== undefined && op.scale !== 0.72) args.push(['scale', op.scale]);
+    if (op.fit === 'face') args.push(['fit', 'face']);
     if (op.rotate) args.push(['rotate', op.rotate]);
     if (op.outset) args.push(['outset', op.outset]);
     if (op.color) args.push(['color', op.color]);

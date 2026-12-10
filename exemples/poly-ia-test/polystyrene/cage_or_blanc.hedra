@@ -1,0 +1,16 @@
+# Cage : chaque face réduite à un cadre (or blanc)
+POLYHEDRA::base = LsnubCube
+BLENDER::smooth = false
+MATERIAL::polystyrene = roughness: 0.85, metalness: 0
+
+face(3) {
+  material(polystyrene)
+  color(#F4F4EF)
+  frame(thickness: 0.1113, anchor: in, holeScale: 0.6536)
+}
+
+face(4) {
+  material(polystyrene)
+  color(#F4F4EF)
+  frame(thickness: 0.1113, anchor: in, holeScale: 0.8)
+}

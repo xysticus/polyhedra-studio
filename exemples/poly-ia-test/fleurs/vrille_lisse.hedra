@@ -1,0 +1,22 @@
+# Fleurs : LsnubCube vu par son dual, dont chaque face porte la fleur d'un sommet.
+# Un motif par cran de la vrille, empilés du polyèdre vers l'extérieur.
+POLYHEDRA::base = RpentagonalIcositetrahedron
+PALETTE::fleurs = #F7C6D9, #C9E4F5, #FFF1B5, #D8C8F0, #C8EBD0, #FFD8BE
+PALETTE::claires = #fadae6, #dcedf9, #fff6cf, #e6dbf5, #dbf2e0, #ffe6d5
+MATERIAL::petale = metalness: 0, roughness: 0.45, clearcoat: 1
+
+face(*) {
+  material(petale)
+  color(spread(fleurs))
+  engrave(motif: svg:fleur_vrille_lisse_1, mode: relief, depth: 0.0165, scale: 1.6)
+  engrave(motif: svg:fleur_vrille_lisse_2, mode: relief, depth: 0.0165, scale: 1.6, outset: 0.0165, color: spread(claires))
+  engrave(motif: svg:fleur_vrille_lisse_3, mode: relief, depth: 0.0165, scale: 1.6, outset: 0.0331)
+  engrave(motif: svg:fleur_vrille_lisse_4, mode: relief, depth: 0.0165, scale: 1.6, outset: 0.0496, color: spread(claires))
+  engrave(motif: svg:fleur_vrille_lisse_5, mode: relief, depth: 0.0165, scale: 1.6, outset: 0.0661)
+  engrave(motif: svg:fleur_vrille_lisse_6, mode: relief, depth: 0.0165, scale: 1.6, outset: 0.0826, color: spread(claires))
+  engrave(motif: svg:fleur_vrille_lisse_7, mode: relief, depth: 0.0165, scale: 1.6, outset: 0.0992)
+  engrave(motif: svg:fleur_vrille_lisse_8, mode: relief, depth: 0.0165, scale: 1.6, outset: 0.1157, color: spread(claires))
+  engrave(motif: svg:coeur, mode: relief, depth: 0.1028, scale: 0.1944, color: #D88A33)
+  # la face elle-même disparaît : la boule est ajourée
+  open()
+}

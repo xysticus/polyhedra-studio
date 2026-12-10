@@ -36,6 +36,69 @@ export function isRandomExpr(val) {
 }
 
 /**
+ * Deterministic assignment of 0..n-1 to items so that neighbours differ, as far as n allows.
+ * `hard[i]`: items that should differ from i (shared edge); `soft[i]`: that should if possible (shared corner).
+ */
+export function spreadIndices(hard, soft, n, seed = 0, kind = 'face') {
+  const size = hard.length;
+  if (n <= 1) return new Array(size).fill(0);
+  const rnd = (i, round, key) => seededUnitFloat({ seed, kind: `spread:${kind}`, elemIdx: i, opIdx: round, key });
+  let best = null;
+  // Big geodesic shells: one quick pass in random order
+  const small = size <= 300;
+
+  for (let round = 0; round < (small ? 8 : 1); round++) {
+    const out = new Array(size).fill(-1);
+    const count = new Array(n).fill(0);
+    const cost = (i, c) => {
+      let sum = count[c] * 1e-3 + rnd(i, round, `c${c}`) * 1e-4;
+      for (const j of hard[i]) if (out[j] === c) sum += 1000;
+      for (const j of soft[i]) if (out[j] === c) sum += 1;
+      return sum;
+    };
+    const assign = (i) => {
+      if (out[i] >= 0) count[out[i]]--;
+      let pick = 0;
+      let low = Infinity;
+      for (let c = 0; c < n; c++) {
+        const v = cost(i, c);
+        if (v < low) { low = v; pick = c; }
+      }
+      out[i] = pick;
+      count[pick]++;
+    };
+    // Most constrained first, then a few repair passes
+    const rank = hard.map((_, i) => rnd(i, round, 'o'));
+    const order = hard.map((_, i) => i).sort((a, b) => rank[a] - rank[b]);
+    if (!small) order.forEach(assign);
+    const left = new Set(small ? order : []);
+    while (left.size) {
+      let pick = -1;
+      let top = -1;
+      for (const i of left) {
+        const sat = new Set(hard[i].map((j) => out[j]).filter((c) => c >= 0)).size * 100 + hard[i].length;
+        if (sat > top) { top = sat; pick = i; }
+      }
+      left.delete(pick);
+      assign(pick);
+    }
+    for (let pass = 0; pass < 20; pass++) {
+      const before = out.join();
+      for (const i of order) assign(i);
+      if (out.join() === before) break;
+    }
+    let score = 0;
+    for (let i = 0; i < size; i++) {
+      for (const j of hard[i]) if (out[j] === out[i]) score += 1000;
+      for (const j of soft[i]) if (out[j] === out[i]) score += 1;
+    }
+    if (!best || score < best.score) best = { score, out };
+    if (score === 0) break;
+  }
+  return best.out;
+}
+
+/**
  * Evaluate a constant or random expression object into a concrete number or string.
  */
 export function evalRandomExpr(val, ctx, { clamp = null, integer = false, fallback = undefined } = {}) {
@@ -60,14 +123,15 @@ export function evalRandomExpr(val, ctx, { clamp = null, integer = false, fallba
     const base = Number(val.base);
     const delta = Math.abs(Number(val.delta));
     out = base + (u * 2 - 1) * delta;
-  } else if (val.expr === 'pick') {
+  } else if (val.expr === 'pick' || val.expr === 'spread') {
     let list = Array.isArray(val.values) ? val.values : null;
     if ((!list || list.length === 0) && val.palette && ctx.palettes) {
       const pal = ctx.palettes[val.palette];
       if (Array.isArray(pal) && pal.length > 0) list = pal;
     }
     if (!list || list.length === 0) return fallback;
-    out = list[Math.min(list.length - 1, Math.floor(u * list.length))];
+    const spreadIdx = val.expr === 'spread' ? ctx.spread?.(list.length) : null;
+    out = spreadIdx != null ? list[spreadIdx] : list[Math.min(list.length - 1, Math.floor(u * list.length))];
   } else {
     return fallback;
   }
@@ -119,7 +183,7 @@ const PARAM_CLAMPS = {
  * Resolve all random expressions inside an operation object for a specific (kind, elemIdx, opIdx).
  * Fast-path: returns the original `op` untouched if no field contains a random expression.
  */
-export function resolveOpParams(op, { seed = 0, palettes = null, kind = 'face', elemIdx = 0, opIdx = 0 }) {
+export function resolveOpParams(op, { seed = 0, palettes = null, kind = 'face', elemIdx = 0, opIdx = 0, spread = null }) {
   if (!op || typeof op !== 'object') return op;
   let hasRand = false;
   for (const v of Object.values(op)) {
@@ -135,7 +199,7 @@ export function resolveOpParams(op, { seed = 0, palettes = null, kind = 'face', 
     if (!isRandomExpr(v)) continue;
     resolved[k] = evalRandomExpr(
       v,
-      { seed, palettes, kind, elemIdx, opIdx, key: k },
+      { seed, palettes, kind, elemIdx, opIdx, spread, key: k },
       { clamp: PARAM_CLAMPS[k] || null, integer: INT_KEYS.has(k) }
     );
   }
@@ -160,8 +224,8 @@ export function formatRandomExpr(val, fmtNum = (n) => String(Math.round(n * 1000
     }
     return `${fmtNum(val.base)} +- ${fmtNum(val.delta)}`;
   }
-  if (val.expr === 'pick') {
-    const fn = isGlobal ? 'pick_all' : 'pick';
+  if (val.expr === 'pick' || val.expr === 'spread') {
+    const fn = val.expr === 'spread' ? 'spread' : isGlobal ? 'pick_all' : 'pick';
     if (val.palette) return `${fn}(${val.palette})`;
     const items = (val.values || []).map((x) => (typeof x === 'number' ? fmtNum(x) : String(x))).join(', ');
     return `${fn}(${items})`;

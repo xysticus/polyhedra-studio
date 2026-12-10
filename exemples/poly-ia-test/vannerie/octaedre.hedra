@@ -1,0 +1,17 @@
+# Vannerie : natte de paille, chaîne et trame (motifs standard), arêtes en bambou
+POLYHEDRA::base = Octahedron
+MATERIAL::paille = metalness: 0, roughness: 0.6
+MATERIAL::bambou = metalness: 0, roughness: 0.35
+
+face(*) {
+  color(#5a4526)
+  material(paille)
+  engrave(motif: weave_warp, mode: relief, depth: 0.0404, scale: 0.7143, color: #5E7A3E)
+  engrave(motif: weave_weft, mode: relief, depth: 0.0404, scale: 0.7143, color: #D9B86C)
+}
+
+edges {
+  material(bambou)
+  tube(radius: 0.099, segments: 24, extend: 0.2121, color: #7D8F4A)
+  rings(count: 3, margin: 0.25, major: 0.098, minor: 0.0158, segments: 24, color: #7A5A32)
+}
