@@ -3,6 +3,7 @@
  */
 
 import { isRandomExpr } from './rng.js';
+import { DEFAULT_STRIPES, isStepExpr } from './stepColors.js';
 import { STANDS, takeZone, ZONE_SPECIFICITY } from './orientation.js';
 
 export const PRESETS = [
@@ -1084,6 +1085,11 @@ function parseOps(block) {
   const ops = [];
   for (const { name, argsStr } of scanOpCalls(block)) {
     const { positional, named } = parseArgs(argsStr);
+    if (positional.some(isStepExpr) || Object.entries(named).some(([k, v]) => isStepExpr(v) && !/^(step|corner)_?color$/i.test(k))) {
+      throw new Error('cycle(…) et gradient(…) ne s’emploient que dans stepColor ou cornerColor');
+    }
+    const stepColor = named.stepColor ?? named.step_color;
+    const cornerColor = named.cornerColor ?? named.corner_color;
     const isHiddenOp =
       named.hidden === 1 || named.hidden === true || String(named.hidden).toLowerCase() === 'true';
     const pushOp = (obj) => {
@@ -1145,6 +1151,8 @@ function parseOps(block) {
         color: named.color,
         sideColor: named.sideColor ?? named.side_color,
         sideMaterial: named.sideMaterial ?? named.side_material,
+        stepColor,
+        cornerColor,
       });
     } else if (name === 'twist') {
       pushOp({
@@ -1166,6 +1174,8 @@ function parseOps(block) {
         color: named.color,
         sideColor: named.sideColor ?? named.side_color,
         sideMaterial: named.sideMaterial ?? named.side_material,
+        stepColor,
+        cornerColor,
       });
     } else if (name === 'hollow') {
       pushOp({
@@ -1206,6 +1216,8 @@ function parseOps(block) {
         color: named.color,
         sideColor: named.sideColor ?? named.side_color,
         sideMaterial: named.sideMaterial ?? named.side_material,
+        stepColor,
+        cornerColor,
       });
     } else if (name === 'frame' || name === 'pierce') {
       const twistVal = toNum(named.twist, 0);
@@ -1225,7 +1237,7 @@ function parseOps(block) {
         holeScale: named.holeScale !== undefined ? toNum(named.holeScale, undefined) : undefined,
         holeSides: named.holeSides !== undefined ? toIntClamped(named.holeSides, 3, 3, 64) : undefined,
         twist: twistVal,
-        steps: toIntClamped(named.steps, hasTwist ? 8 : 1, 1, 48),
+        steps: toIntClamped(named.steps, hasTwist ? 8 : stepColor !== undefined ? DEFAULT_STRIPES : 1, 1, 48),
         round: toIntClamped(named.round, 0, 0, 4),
         roundSize: clampVal(toNum(named.roundSize ?? named.round_size ?? named.roundRadius, 0.1), 0.02, 1.0),
         bevel: clampVal(toNum(named.bevel, 0), 0, 10),
@@ -1236,6 +1248,8 @@ function parseOps(block) {
         innerMaterial: named.innerMaterial ?? named.inner_material,
         sideColor: named.sideColor ?? named.side_color,
         sideMaterial: named.sideMaterial ?? named.side_material,
+        stepColor,
+        cornerColor,
       });
     } else if (name === 'open' || name === 'delete' || name === 'none') {
       pushOp({ type: 'open' });
@@ -1266,6 +1280,7 @@ function parseOps(block) {
         arc: toNum(named.arc, 0),
         extend: toNum(named.extend, 0),
         color: named.color,
+        stepColor,
       });
     } else if (name === 'beads') {
       pushOp({
@@ -1415,6 +1430,17 @@ function parseVal(raw) {
     if (values.length > 0) {
       return { expr, values, scope };
     }
+  }
+
+  // cycle(a, b, ...) / gradient(a, b, ...): colours that follow the steps (a palette name, colours, or draws)
+  const stepMatch = trimmed.match(/^(cycle|gradient)\s*\((.+)\)$/i);
+  if (stepMatch) {
+    const expr = stepMatch[1].toLowerCase();
+    const rawItems = splitTopLevelCommas(stepMatch[2]);
+    if (rawItems.length === 1 && /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(rawItems[0])) {
+      return { expr, palette: rawItems[0] };
+    }
+    if (rawItems.length > 0) return { expr, values: rawItems.map(parseVal) };
   }
 
   // Centered jitter: base +- delta or base ± delta

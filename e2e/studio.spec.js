@@ -518,3 +518,25 @@ test('E2E 14: the view toolbar stays inside the 3D view in every language', asyn
     }
   }
 });
+
+test('E2E 15: colours per step and per corner from the designer', async ({ page }) => {
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nPALETTE::p = #aa0000, #00aa00, #0000aa\nface(4) {\n  extrude(height: 0.2, scale: 0.8)\n}', 'Cube');
+  const code = page.locator('#code-editor');
+  const row = page.locator('#visual-editor-left .ve-field-row', { hasText: /Couleur par étape|Color per step/ }).first();
+  if (!(await row.isVisible())) await openOp(page, 'extrude');
+  await row.locator('input[type=checkbox]').check();
+  await expect(code).toHaveValue(/steps: 6, stepColor: cycle\(#c2327a, #f7bdd3\)/);
+
+  await row.getByRole('button', { name: '+' }).click();
+  await expect(row.locator('input[type=color]')).toHaveCount(3);
+  await row.getByRole('button', { name: '−' }).click();
+  await row.locator('select').first().selectOption('gradient');
+  await expect(code).toHaveValue(/stepColor: gradient\(#c2327a, #f7bdd3\)/);
+
+  const corner = page.locator('#visual-editor-left .ve-field-row', { hasText: /Couleur par coin|Color per corner/ }).first();
+  await corner.locator('input[type=checkbox]').check();
+  await corner.locator('select').last().selectOption('pal:p');
+  await expect(code).toHaveValue(/cornerColor: spread\(p\)/);
+  await expect(page.locator('#error-box')).toBeHidden();
+});

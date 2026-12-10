@@ -210,6 +210,14 @@ BLENDER::smooth = true                   # Smooth normals for GLB/OBJ export
   pick_all(...)        # Global random pick (same value for all elements of the polyhedron)
   spread(palette) or spread(a, b, c)  # Like pick, but neighbouring elements get different values. Two spreads with lists of equal length agree on the index (e.g. dark face + matching light engraving)
 
+## Several colors on one operation
+  stepColor: cycle(#a, #b) | gradient(#a, #b, ...) | pick(palette) | spread(palette)
+    # One color per step on the sides of extrude, twist, frame, pyramid and prism (6 steps by default if neither steps nor twist). gradient() needs #rrggbb colors
+  cornerColor: spread(palette) | pick(palette) | cycle(...) | gradient(...)
+    # Face rules only (extrude, twist, frame, pyramid): each corner of the face takes the color of its vertex, the same on all faces around it. The operation becomes a detached solid
+    # Draws may be nested: cornerColor: cycle(spread(#c2327a, #e08a1e, #4f6fc0), spread(#f3b4d2, #f7d9a6, #b9c8ee)) = one hue per vertex, striped with its light version
+    # vertices(*) { color(spread(...)) } with a list of the same length gets the matching color
+
 ## Oriented rules (vertical = +Y; add POLYHEDRA::stand = face so that the model stands upright)
   face(up) | face(4, down) | edges(up) | edges(3, 4, side) | vertices(down)
     # up / down: outward normal within 80 degrees of the vertical. side: within 10 degrees of the horizontal. Custom angle: edges(up: 45)

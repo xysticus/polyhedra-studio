@@ -120,6 +120,7 @@
         <a href="#vertices" data-t="r116">Règles de sommets</a>
         <a href="#orientation" data-t="r82">Haut, bas et côtés</a>
         <a href="#hasard" data-t="r117">Hasard et répartition</a>
+        <a href="#couleurs" data-t="r120">Plusieurs couleurs sur une opération</a>
         <a href="#exemple" data-t="r118">Exemples</a>
         <a href="#cli" data-t="r119">Ligne de commande et MCP</a>
       </div>
@@ -175,9 +176,9 @@
           <tbody>
             <tr><td><code>color(#hex)</code></td><td data-t="r30">Code couleur hexadécimal (ou <code>pick(palette)</code>, <code>spread(palette)</code>)</td><td data-t="r31">Définit la couleur courante de la face.</td></tr>
             <tr><td><code>material(nom, …)</code></td><td data-t="r32"><code>matte</code>, <code>satin</code>, <code>ceramic</code>, <code>metal</code>, <code>brushed</code>, <code>yellow_gold</code>, <code>white_gold</code>, <code>rose_gold</code>, <code>rhodium</code>, <code>glass</code>, <code>frosted</code>, <code>emissive</code>, <code>MATERIAL::*</code> ou <code>pick(...)</code> + surcharges PBR optionnelles (<code>metalness</code>, <code>roughness</code>, <code>clearcoat</code>, <code>clearcoatRoughness</code>, <code>transmission</code>, <code>ior</code>, <code>emissive</code> — fixes ou <code>rand()</code>/<code>jitter()</code> par élément)</td><td data-t="r33">Définit la finition physique PBR (exportée nativement en glTF 2.0 / Blender Principled BSDF). Ex. <code>material(emissive, emissive: rand(0.4, 3.5))</code>.</td></tr>
-            <tr><td><code>frame(...)</code></td><td><code>thickness</code> = <code>height</code>, <code>ratio</code>, <code>outset</code>, <code>anchor</code> (<code>out</code>|<code>center</code>|<code>in</code>), <code>scale</code>, <code>baseScale</code> = <code>backScale</code>, <code>holeScale</code>, <code>holeSides</code>, <code>holeTwist</code>, <code>roll</code>, <code>twist</code>, <code>steps</code>, <code>round</code>, <code>roundSize</code>, <code>bevel</code>, <code>bevelSteps</code>, <code>color</code>, <code>innerColor</code>, <code>innerMaterial</code>, <code>sideColor</code>, <code>sideMaterial</code></td><td data-t="r34">Génère un cadre épais étanche percé en son centre (pousse vers l'extérieur par défaut depuis <code>outset</code> ; <code>anchor: center|in</code> pour centrer ou rentrer dans le polyèdre).</td></tr>
-            <tr><td><code>extrude(...)</code> = <code>twist(...)</code></td><td><code>height</code>, <code>scale</code>, <code>twist</code>, <code>steps</code>, <code>baseScale</code>, <code>outset</code>, <code>anchor</code> (<code>out</code>|<code>center</code>|<code>in</code>), <code>roll</code>, <code>round</code>, <code>roundSize</code>, <code>bevel</code>, <code>bevelSteps</code>, <code>color</code>, <code>sideColor</code>, <code>sideMaterial</code></td><td data-t="r35">Extrude la face depuis <code>outset</code> (selon <code>anchor</code> : <code>out</code> par défaut vers l'extérieur, <code>center</code> à cheval, <code>in</code> vers l'intérieur) avec rétrécissement et vrille hélicoïdale.</td></tr>
-            <tr><td><code>pyramid(...)</code> / <code>stellate(...)</code></td><td><code>height</code>, <code>baseScale</code>, <code>outset</code>, <code>anchor</code> (<code>out</code>|<code>center</code>|<code>in</code>), <code>roll</code>, <code>twist</code>, <code>steps</code>, <code>round</code>, <code>roundSize</code>, <code>color</code></td><td data-t="r36">Élève une pyramide (vers l'extérieur par défaut, centrée ou vers l'intérieur selon <code>anchor</code>) sur la face.</td></tr>
+            <tr><td><code>frame(...)</code></td><td><code>thickness</code> = <code>height</code>, <code>ratio</code>, <code>outset</code>, <code>anchor</code> (<code>out</code>|<code>center</code>|<code>in</code>), <code>scale</code>, <code>baseScale</code> = <code>backScale</code>, <code>holeScale</code>, <code>holeSides</code>, <code>holeTwist</code>, <code>roll</code>, <code>twist</code>, <code>steps</code>, <code>round</code>, <code>roundSize</code>, <code>bevel</code>, <code>bevelSteps</code>, <code>color</code>, <code>innerColor</code>, <code>innerMaterial</code>, <code>sideColor</code>, <code>sideMaterial</code>, <code>stepColor</code>, <code>cornerColor</code></td><td data-t="r34">Génère un cadre épais étanche percé en son centre (pousse vers l'extérieur par défaut depuis <code>outset</code> ; <code>anchor: center|in</code> pour centrer ou rentrer dans le polyèdre).</td></tr>
+            <tr><td><code>extrude(...)</code> = <code>twist(...)</code></td><td><code>height</code>, <code>scale</code>, <code>twist</code>, <code>steps</code>, <code>baseScale</code>, <code>outset</code>, <code>anchor</code> (<code>out</code>|<code>center</code>|<code>in</code>), <code>roll</code>, <code>round</code>, <code>roundSize</code>, <code>bevel</code>, <code>bevelSteps</code>, <code>color</code>, <code>sideColor</code>, <code>sideMaterial</code>, <code>stepColor</code>, <code>cornerColor</code></td><td data-t="r35">Extrude la face depuis <code>outset</code> (selon <code>anchor</code> : <code>out</code> par défaut vers l'extérieur, <code>center</code> à cheval, <code>in</code> vers l'intérieur) avec rétrécissement et vrille hélicoïdale.</td></tr>
+            <tr><td><code>pyramid(...)</code> / <code>stellate(...)</code></td><td><code>height</code>, <code>baseScale</code>, <code>outset</code>, <code>anchor</code> (<code>out</code>|<code>center</code>|<code>in</code>), <code>roll</code>, <code>twist</code>, <code>steps</code>, <code>round</code>, <code>roundSize</code>, <code>color</code>, <code>stepColor</code>, <code>cornerColor</code></td><td data-t="r36">Élève une pyramide (vers l'extérieur par défaut, centrée ou vers l'intérieur selon <code>anchor</code>) sur la face.</td></tr>
             <tr><td><code>hollow(...)</code></td><td><code>ratio</code>, <code>depth</code>, <code>scale</code>, <code>outset</code>, <code>roll</code>, <code>twist</code>, <code>steps</code>, <code>bevel</code>, <code>color</code>, <code>innerColor</code></td><td data-t="r37">Creuse un renfoncement bordé vers l'intérieur du polyèdre.</td></tr>
             <tr><td><code>inset(...)</code></td><td><code>ratio</code>, <code>outset</code>, <code>roll</code>, <code>color</code></td><td data-t="r38">Crée un retrait concentrique dans le plan de la face.</td></tr>
             <tr><td><code>engrave(...)</code></td><td data-t="r39"><code>motif</code> (<code>rosette</code>|<code>star</code>|<code>sun</code>|<code>rings</code>|<code>spiral</code>|<code>flower</code>|motif standard|<code>svg:&lt;nom&gt;</code>), <code>mode</code> (<code>relief</code>|<code>carve</code>), <code>depth</code>, <code>scale</code>, <code>fit: face</code>, <code>rotate</code>, <code>outset</code>, <code>color</code></td><td data-t="r40">Grave un motif vectoriel adapté à la symétrie de la face (ou importé depuis un <code>.svg</code>) : <code>relief</code> ajoute du volume 3D, <code>carve</code> creuse la face par soustraction booléenne lors de l'export STL Manifold. Voir <a href="#motifs">Motifs et textures</a>.</td></tr>
@@ -225,7 +226,7 @@
           <thead><tr><th data-t="r27">Opération</th><th data-t="r28">Paramètres principaux</th><th data-t="r29">Effet</th></tr></thead>
           <tbody>
             <tr><td><code>tube(...)</code></td><td><code>radius</code>, <code>segments</code>, <code>arc</code>, <code>extend</code>, <code>steps</code>, <code>color</code></td><td data-t="r66">Tube cylindrique lisse le long de chaque arête (droit ou en arche).</td></tr>
-            <tr><td><code>prism(...)</code></td><td><code>sides</code>, <code>radius</code>, <code>aspect</code>, <code>star</code>, <code>flutes</code>, <code>round</code>, <code>roundSize</code>, <code>roll</code>, <code>twist</code>, <code>steps</code>, <code>midScale</code>, <code>arc</code>, <code>extend</code>, <code>color</code></td><td data-t="r67">Barreau prismatique sculpté (section polygonale, étoilée ou cannelée, torsadé et fuselé).</td></tr>
+            <tr><td><code>prism(...)</code></td><td><code>sides</code>, <code>radius</code>, <code>aspect</code>, <code>star</code>, <code>flutes</code>, <code>round</code>, <code>roundSize</code>, <code>roll</code>, <code>twist</code>, <code>steps</code>, <code>midScale</code>, <code>arc</code>, <code>extend</code>, <code>color</code>, <code>stepColor</code></td><td data-t="r67">Barreau prismatique sculpté (section polygonale, étoilée ou cannelée, torsadé et fuselé).</td></tr>
             <tr><td><code>beads(...)</code></td><td><code>count</code>, <code>spacing</code>, <code>radius</code>, <code>midScale</code>, <code>stretch</code>, <code>margin</code>, <code>arc</code>, <code>segments</code>, <code>color</code></td><td data-t="r68">Chapelet de perles réparties le long de l'arête.</td></tr>
             <tr><td><code>rings(...)</code> / <code>chain(...)</code></td><td><code>count</code>, <code>spacing</code>, <code>major</code>, <code>minor</code>, <code>align</code> (<code>radial</code>|<code>chain</code>|<code>flat</code>), <code>roll</code>, <code>altRoll</code>, <code>twist</code>, <code>arc</code>, <code>margin</code>, <code>segments</code>, <code>tubeSegments</code>, <code>color</code></td><td data-t="r69">Série d'anneaux toriques ou maillons de chaîne entrelacés.</td></tr>
             <tr><td><code>spikes(...)</code></td><td><code>count</code>, <code>radius</code>, <code>height</code>, <code>vary</code>, <code>sides</code>, <code>margin</code>, <code>outset</code>, <code>direction</code>, <code>color</code></td><td data-t="r70">Pointes le long de l'arête : piquants, ou stalactites avec <code>direction: down</code>. <code>vary</code> (0 à 1) les rend plus ou moins irrégulières. Avec <code>POLYHEDRA::stand</code>, les stalactites s'arrêtent avant le sol.</td></tr>
@@ -317,6 +318,35 @@ edges(down) {
   engrave(motif: heart, color: spread(#e7a99f, #a3b1d8, #b9cf9f))   # <span data-t="r102">la version claire de la face</span>
 }</pre>
         <p class="muted" data-t="r103">Tous les tirages dépendent de <code>POLYHEDRA::seed</code> : une même graine redonne le même résultat.</p>
+      </section>
+
+      <section id="couleurs">
+        <h2 data-t="r120">Plusieurs couleurs sur une opération</h2>
+        <p data-t="r121">Deux paramètres donnent plusieurs couleurs à une même opération.</p>
+        <table>
+          <thead><tr><th data-t="r56">Paramètre</th><th data-t="r29">Effet</th></tr></thead>
+          <tbody>
+            <tr><td><code>stepColor</code></td><td data-t="r122">Une couleur par étape (<code>steps</code>), sur les flancs de <code>extrude</code>, <code>twist</code>, <code>frame</code>, <code>pyramid</code> et <code>prism</code>. Sans <code>steps</code> ni vrille, il y a six étapes.</td></tr>
+            <tr><td><code>cornerColor</code></td><td data-t="r123">Une couleur par coin de la face : celle de son sommet, la même sur toutes les faces qui l'entourent. Dans les règles de faces seulement ; l'opération devient un solide à part.</td></tr>
+          </tbody>
+        </table>
+        <table>
+          <thead><tr><th data-t="r95">Expression</th><th data-t="r29">Effet</th></tr></thead>
+          <tbody>
+            <tr><td><code>cycle(a, b)</code></td><td data-t="r124">Alternance : les couleurs reviennent à tour de rôle.</td></tr>
+            <tr><td><code>gradient(a, b)</code></td><td data-t="r125">Dégradé de la base au sommet, en deux couleurs ou plus, notées <code>#rrggbb</code>.</td></tr>
+            <tr><td><code>pick(palette)</code></td><td data-t="r126">Une couleur au hasard par étape ou par sommet.</td></tr>
+            <tr><td><code>spread(palette)</code></td><td data-t="r127">De même, mais jamais la même deux fois de suite ni, si la liste en compte assez, sur deux sommets voisins.</td></tr>
+          </tbody>
+        </table>
+        <p data-t="r128">
+          <code>cycle</code> et <code>gradient</code> acceptent aussi une palette, ou des <code>pick</code> et <code>spread</code> à la place des couleurs. Sur les flancs, <code>stepColor</code> passe avant <code>sideColor</code>, et <code>sideColor</code> avant <code>cornerColor</code>.
+        </p>
+        <p data-t="r129">Des fleurs : une couleur par sommet, striée de sa version claire.</p>
+        <pre>face(*) {
+  frame(thickness: 0.1, scale: 1.2, holeScale: 0.5, twist: 34, steps: 6, round: 2, roundSize: 0.2,
+    cornerColor: cycle(spread(#c2327a, #e08a1e, #4f6fc0, #7a3f9d), spread(#f3b4d2, #f7d9a6, #b9c8ee, #d3b5e4)))
+}</pre>
       </section>
 
       <section id="exemple">

@@ -59,6 +59,8 @@ m58 **{1}**: instant capture of the current WebGL 3D view as PNG ({2}), matching
 m59 **`STL Ø mm` size**: sets the diameter of the polyhedron's bounding sphere (80 mm by default if unchecked).
 m60 **{1}**: imports/exports your text scripts from the `Code` drawer.
 m61 Hedra language reference
+m62 **Stripes and gradients**: in an extrusion, a frame, a pyramid or a prism, tick *Color per step* and choose *Alternating*, *Gradient*, *Random* or *Always different*. The more steps, the finer it gets.
+m63 **Flowers on the vertices**: on all faces, put a twisted frame that overflows (*Scale* above 1) and tick *Color per corner*. The faces intertwine around each vertex, which gives them its color.
 r1 Hedra language reference ({1})
 r2 1. General structure
 r3 **Hedra** is a declarative, dimensionless language (the base polyhedron is normalized to a sphere of radius {1}). Comments start with {2} (except before a hexadecimal color such as {3}) or with {4}.
@@ -178,3 +180,13 @@ r116 Vertex rules
 r117 Randomness and distribution
 r118 Examples
 r119 Command line and MCP
+r120 Several colors on one operation
+r121 Two parameters give a single operation several colors.
+r122 One color per step ({1}), on the sides of {2} and {3}. Without {4} or twist, there are six steps.
+r123 One color per corner of the face: that of its vertex, the same on every face around it. In face rules only; the operation becomes a separate solid.
+r124 Alternating: the colors come round in turn.
+r125 Gradient from base to top, in two colors or more, written {1}.
+r126 A random color per step or per vertex.
+r127 Likewise, but never the same twice in a row nor, if the list is long enough, on two neighboring vertices.
+r128 {1} and {2} also accept a palette, or {3} and {4} in place of colors. On the sides, {5} takes precedence over {6}, and {7} over {8}.
+r129 Flowers: one color per vertex, striped with its lighter version.

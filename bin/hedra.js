@@ -191,59 +191,32 @@ function buildExportGroup(meshData, program, { smooth = false, poseData = null, 
     targetGroup.add(mesh);
   };
 
-  if (!program.hideBody) {
-    if (meshData.faces?.length) {
-      const byKey = new Map();
-      for (const f of meshData.faces) {
-        const c = f?.color || '#cbd5e1';
-        const m = f?.material || 'default';
-        const k = `${m}__${c}`;
-        if (!byKey.has(k)) byKey.set(k, { color: c, material: m, faces: [] });
-        byKey.get(k).faces.push(f);
-      }
-      let idx = 0;
-      for (const { color, material, faces } of byKey.values()) {
-        addPart(polyGroup, meshData.vertices, faces, color, `body_${idx++}`, material);
-      }
+  // One mesh per material and colour: an object may have several (innerColor, sideColor, stepColor...)
+  const addColored = (vertices, faces, name, { color = '#cbd5e1', split = false } = {}) => {
+    const byKey = new Map();
+    for (const f of faces || []) {
+      const c = f?.color || color;
+      const m = f?.material || 'default';
+      const k = `${m}__${c}`;
+      if (!byKey.has(k)) byKey.set(k, { color: c, material: m, faces: [] });
+      byKey.get(k).faces.push(f);
     }
-    (meshData.solids || []).forEach((s, i) => {
-      if (s?.booleanOp === 'subtract') return;
-      addPart(
-        polyGroup,
-        s.vertices,
-        s.faces,
-        s.faces?.[0]?.color || s.color || '#cbd5e1',
-        `solid_${i}`,
-        s.faces?.[0]?.material || 'default'
-      );
-    });
-  }
+    let idx = 0;
+    for (const g of byKey.values()) {
+      const partName = split || byKey.size > 1 ? `${name}_${idx++}` : name;
+      addPart(polyGroup, vertices, g.faces, g.color, partName, g.material);
+    }
+  };
+  const addSolids = (solids, name, color) => (solids || []).forEach((s, i) => {
+    if (s?.booleanOp !== 'subtract') addColored(s.vertices, s.faces, `${name}_${i}`, { color: s.color || color });
+  });
 
-  if (!program.hideEdges) {
-    (meshData.edgeSolids || []).forEach((s, i) => {
-      addPart(
-        polyGroup,
-        s.vertices,
-        s.faces,
-        s.faces?.[0]?.color || s.color || '#f59e0b',
-        `edge_${i}`,
-        s.faces?.[0]?.material || 'default'
-      );
-    });
+  if (!program.hideBody) {
+    addColored(meshData.vertices, meshData.faces, 'body', { split: true });
+    addSolids(meshData.solids, 'solid', '#cbd5e1');
   }
-
-  if (!program.hideVertices) {
-    (meshData.vertexSolids || []).forEach((s, i) => {
-      addPart(
-        polyGroup,
-        s.vertices,
-        s.faces,
-        s.faces?.[0]?.color || s.color || '#fbbf24',
-        `vertex_${i}`,
-        s.faces?.[0]?.material || 'default'
-      );
-    });
-  }
+  if (!program.hideEdges) addSolids(meshData.edgeSolids, 'edge', '#f59e0b');
+  if (!program.hideVertices) addSolids(meshData.vertexSolids, 'vertex', '#fbbf24');
 
   // Measure reference radius before pose translation/accessories
   polyGroup.updateMatrixWorld(true);

@@ -59,6 +59,8 @@ m58 **{1}**: cattura immediata della vista 3D corrente in PNG ({2}), fedele all'
 m59 **Dimensione `STL Ø mm`**: fissa il diametro della sfera che racchiude il poliedro (80 mm se la casella non è spuntata).
 m60 **{1}**: importa/esporta i tuoi script di testo dal pannello `Codice`.
 m61 Riferimento del linguaggio Hedra
+m62 **Righe e sfumature**: in un’estrusione, una cornice, una piramide o una barra, spunta *Colore per passo* e scegli *Alternanza*, *Sfumatura*, *Casuale* o *Sempre diversi*. Più passi ci sono, più è fine.
+m63 **Fiori sui vertici**: su tutte le facce, metti una cornice ritorta che sporge (*Scala* oltre 1) e spunta *Colore per angolo*. Le facce si intrecciano attorno a ogni vertice, che dà loro il suo colore.
 r1 Riferimento del linguaggio Hedra ({1})
 r2 1. Struttura generale
 r3 **Hedra** è un linguaggio dichiarativo senza dimensioni (il poliedro di base è normalizzato su una sfera di raggio {1}). I commenti iniziano con {2} (tranne davanti a un colore esadecimale come {3}) o con {4}.
@@ -178,3 +180,13 @@ r116 Regole dei vertici
 r117 Caso e distribuzione
 r118 Esempi
 r119 Riga di comando e MCP
+r120 Più colori su un’operazione
+r121 Due parametri danno più colori a una stessa operazione.
+r122 Un colore per passo ({1}), sui fianchi di {2} e {3}. Senza {4} né torsione, i passi sono sei.
+r123 Un colore per angolo della faccia: quello del suo vertice, uguale su tutte le facce attorno. Solo nelle regole di facce; l’operazione diventa un solido a sé.
+r124 Alternanza: i colori tornano a turno.
+r125 Sfumatura dalla base alla cima, in due o più colori, scritti {1}.
+r126 Un colore a caso per passo o per vertice.
+r127 Lo stesso, ma mai uguale due volte di seguito né, se l’elenco ne ha abbastanza, su due vertici vicini.
+r128 {1} e {2} accettano anche una tavolozza, o {3} e {4} al posto dei colori. Sui fianchi, {5} prevale su {6}, e {7} su {8}.
+r129 Fiori: un colore per vertice, a righe con la sua versione chiara.

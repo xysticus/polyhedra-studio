@@ -59,6 +59,8 @@ m58 **{1}**: captura instantánea de la vista 3D actual en PNG ({2}), fiel al á
 m59 **Tamaño `STL Ø mm`**: fija el diámetro de la esfera envolvente del poliedro (80 mm por defecto si la casilla no está marcada).
 m60 **{1}**: importa/exporta tus scripts de texto desde el panel `Código`.
 m61 Referencia del lenguaje Hedra
+m62 **Rayas y degradados**: en una extrusión, un marco, una pirámide o un barrote, marca *Color por paso* y elige *Alternancia*, *Degradado*, *Azar* o *Siempre distintos*. Cuantos más pasos, más fino.
+m63 **Flores en los vértices**: en todas las caras, pon un marco torsionado que desborde (*Escala* por encima de 1) y marca *Color por esquina*. Las caras se entrecruzan en torno a cada vértice, que les da su color.
 r1 Referencia del lenguaje Hedra ({1})
 r2 1. Estructura general
 r3 **Hedra** es un lenguaje declarativo sin dimensiones (el poliedro base se normaliza en una esfera de radio {1}). Los comentarios empiezan por {2} (salvo ante un color hexadecimal como {3}) o por {4}.
@@ -178,3 +180,13 @@ r116 Reglas de vértices
 r117 Azar y reparto
 r118 Ejemplos
 r119 Línea de comandos y MCP
+r120 Varios colores en una operación
+r121 Dos parámetros dan varios colores a una misma operación.
+r122 Un color por paso ({1}), en los lados de {2} y {3}. Sin {4} ni torsión, hay seis pasos.
+r123 Un color por esquina de la cara: el de su vértice, igual en todas las caras que lo rodean. Solo en las reglas de caras; la operación pasa a ser un sólido aparte.
+r124 Alternancia: los colores vuelven por turno.
+r125 Degradado de la base a la cima, de dos colores o más, escritos {1}.
+r126 Un color al azar por paso o por vértice.
+r127 Igual, pero nunca el mismo dos veces seguidas ni, si la lista tiene bastantes, en dos vértices vecinos.
+r128 {1} y {2} también aceptan una paleta, o {3} y {4} en lugar de colores. En los lados, {5} prevalece sobre {6}, y {7} sobre {8}.
+r129 Flores: un color por vértice, rayado con su versión clara.

@@ -9,6 +9,7 @@ import { buildEngraveSolidsOnFace, tryCarveMotifIntoFaceCap } from './engraveMot
 import { directionVector, faceRuleKey, perpendicular, selectMatchingFaceRules, standPolyhedron, zoneMatches } from './orientation.js';
 import { resolveOpParams, seededUnitFloat, spreadIndices } from './rng.js';
 import { encodeInlineMaterial } from './materials.js';
+import { colorPainter, DEFAULT_STRIPES, splitAtMidSides } from './stepColors.js';
 
 function cross(a, b) {
   return [
@@ -425,6 +426,7 @@ export function buildPolyhedronMesh(basePoly, program) {
         (op.anchor ?? 'out') !== 'out' ||
         Math.abs((op.baseScale ?? 1) - 1) > 1e-4 ||
         Math.abs(op.roll ?? 0) > 1e-4 ||
+        Boolean(op.cornerColor) ||
         (op.round ?? 0) > 0 ||
         (op.bevel ?? 0) > 1e-6
       );
@@ -436,6 +438,7 @@ export function buildPolyhedronMesh(basePoly, program) {
         Math.abs((op.baseScale ?? 1) - 1) > 1e-4 ||
         Math.abs(op.roll ?? 0) > 1e-4 ||
         Math.abs(op.twist ?? 0) > 1e-4 ||
+        Boolean(op.cornerColor) ||
         (op.round ?? 0) > 0
       );
     }
@@ -514,6 +517,20 @@ export function buildPolyhedronMesh(basePoly, program) {
     return { hard: edges, soft: f };
   });
 
+  // cornerColor: drawn per vertex, whatever the face or the operation, so that all faces around a vertex agree
+  const spreadCorner = makeSpreader('vertex', progSeed, baseVertexTopo, () => 0, (v) => ({
+    hard: baseEdgeTopo.edges.filter((e) => e.a === v.index || e.b === v.index).map((e) => `${e.a}_${e.b}`),
+    soft: [],
+  }));
+  const cornerPainter = (val, vertIdx) => colorPainter(val, {
+    seed: progSeed,
+    palettes: progPalettes,
+    kind: 'vertex',
+    elemIdx: vertIdx,
+    key: 'cornerColor',
+    spread: (n) => spreadCorner(vertIdx, n),
+  });
+
   for (let faceIdx = 0; faceIdx < workingPoly.faces.length; faceIdx++) {
     const origFace = workingPoly.faces[faceIdx];
     const sides = origFace.length;
@@ -551,6 +568,16 @@ export function buildPolyhedronMesh(basePoly, program) {
         opIdx,
         spread: (n) => spreadFace(faceIdx, n),
       });
+      const stepPaint = colorPainter(op.stepColor, {
+        seed: progSeed,
+        palettes: progPalettes,
+        kind: 'face',
+        elemIdx: faceIdx,
+        opIdx,
+        key: 'stepColor',
+        spread: (n) => spreadFace(faceIdx, n),
+      }, { perStep: true });
+      const cornerPaint = op.cornerColor ? origFace.map((vi) => cornerPainter(op.cornerColor, vi)) : null;
       if (op.type === 'color') {
         currentColor = op.value;
         continue;
@@ -642,6 +669,9 @@ export function buildPolyhedronMesh(basePoly, program) {
           innerMaterial: op.innerMaterial,
           sideColor: op.sideColor,
           sideMaterial: op.sideMaterial,
+          stepPaint,
+          cornerPaint,
+          ownInnerColor: op.innerColor,
         });
         solids.push(solid);
         hasDetachedSolid = true;
@@ -660,13 +690,14 @@ export function buildPolyhedronMesh(basePoly, program) {
         const roundSize = clamp(op.roundSize ?? 0.1, 0.02, 1.0);
         const bevel = Math.max(0, op.bevel ?? 0);
         const bevelSteps = Math.max(1, Math.min(16, Math.round(op.bevelSteps ?? 4)));
-        const steps = Math.max(1, Math.min(64, Math.round(op.steps ?? (Math.abs(twist) > 0 ? 6 : 1))));
+        const steps = Math.max(1, Math.min(64, Math.round(op.steps ?? (Math.abs(twist) > 0 ? 6 : stepPaint ? DEFAULT_STRIPES : 1))));
 
         const isDetached =
           Math.abs(outset) > 1e-6 ||
           anchor !== 'out' ||
           Math.abs(baseScale - 1) > 1e-4 ||
           Math.abs(roll) > 1e-4 ||
+          Boolean(cornerPaint) ||
           round > 0 ||
           bevel > 1e-6 ||
           (shellWillBeOpen && !hasSurfaceOp && !hasLaterSurfaceOp(ops, opIdx));
@@ -689,6 +720,8 @@ export function buildPolyhedronMesh(basePoly, program) {
             color: op.color || currentColor,
             sideColor: op.sideColor,
             sideMaterial: op.sideMaterial,
+            stepPaint,
+            cornerPaint,
           });
           if (solid) {
             solids.push(solid);
@@ -705,6 +738,7 @@ export function buildPolyhedronMesh(basePoly, program) {
           steps,
           material: op.sideMaterial || currentMat,
           color: op.sideColor || op.color || currentColor,
+          stepPaint,
         });
         hasSurfaceOp = true;
         continue;
@@ -728,6 +762,7 @@ export function buildPolyhedronMesh(basePoly, program) {
           Math.abs(baseScale - 1) > 1e-4 ||
           Math.abs(roll) > 1e-4 ||
           Math.abs(twist) > 1e-4 ||
+          Boolean(cornerPaint) ||
           round > 0 ||
           bevel > 1e-6 ||
           (shellWillBeOpen && !hasSurfaceOp && !hasLaterSurfaceOp(ops, opIdx));
@@ -749,6 +784,8 @@ export function buildPolyhedronMesh(basePoly, program) {
             color: op.color || currentColor,
             sideColor: op.sideColor,
             sideMaterial: op.sideMaterial,
+            stepPaint,
+            cornerPaint,
           });
           if (solid) {
             solids.push(solid);
@@ -760,6 +797,20 @@ export function buildPolyhedronMesh(basePoly, program) {
 
         const centroid = computePolygonCentroid(vertices, currentRing);
         const normal = computePolygonNormal(vertices, currentRing);
+        const stripes = stepPaint ? Math.max(1, Math.min(48, Math.round(op.steps ?? DEFAULT_STRIPES))) : 1;
+        if (stripes > 1) {
+          // the pyramid without its tip, one ring per step
+          currentRing = extrudeRing(vertices, outFaces, currentRing, {
+            height: (height * (stripes - 1)) / stripes,
+            scale: 1 / stripes,
+            twist: 0,
+            steps: stripes - 1,
+            material: currentMat,
+            color: op.color || currentColor,
+            stepPaint,
+            stripes,
+          });
+        }
         const apexIdx = vertices.length;
         vertices.push(add(centroid, scaleVec(normal, height)));
         const n = currentRing.length;
@@ -767,7 +818,7 @@ export function buildPolyhedronMesh(basePoly, program) {
           outFaces.push({
             indices: [currentRing[i], currentRing[(i + 1) % n], apexIdx],
             material: currentMat,
-            color: op.color || currentColor,
+            color: stepPaint?.at(stripes - 1, stripes) || op.color || currentColor,
             sideColor: op.sideColor,
             sideMaterial: op.sideMaterial,
           });
@@ -1030,6 +1081,9 @@ function buildThickPiercedFace(
     innerMaterial,
     sideColor,
     sideMaterial,
+    stepPaint = null,
+    cornerPaint = null,
+    ownInnerColor,
   }
 ) {
   const effectiveBaseScale = baseScale ?? backScale ?? outerScale;
@@ -1039,27 +1093,31 @@ function buildThickPiercedFace(
   if (Math.abs(rollRad) > 1e-6) {
     baseOffsets = baseOffsets.map((off) => rotateAroundAxis(off, normal, rollRad));
   }
+  const corners = baseOffsets;
   if (round > 0) {
     baseOffsets = roundPolygonOffsets(baseOffsets, round, roundSize);
   }
-  const n = baseOffsets.length;
 
   let avgR = 0;
   for (const off of baseOffsets) avgR += Math.hypot(off[0], off[1], off[2]);
-  avgR = avgR / n || 1;
+  avgR = avgR / baseOffsets.length || 1;
 
   const { zStart, zEnd } = resolveAnchoredSpan(outset, thickness, anchor);
   const zBack = Math.min(zStart, zEnd);
   const zFront = Math.max(zStart, zEnd);
 
   const useCustomHole = holeSides !== undefined && holeSides >= 3;
-  const m = useCustomHole ? holeSides : n;
 
   // Tangent orthonormal basis (U, W) in the face plane
   const b0Proj = sub(baseOffsets[0], scaleVec(normal, dot(baseOffsets[0], normal)));
   const b0Len = Math.hypot(b0Proj[0], b0Proj[1], b0Proj[2]) || 1;
   const U = scaleVec(b0Proj, 1 / b0Len);
   const W = cross(normal, U);
+
+  const { offsets, owner } = cutByCorner(baseOffsets, corners.length, round, roundSize, cornerPaint);
+  baseOffsets = offsets;
+  const n = baseOffsets.length;
+  const m = useCustomHole ? holeSides : n;
 
   const baseHoleOffsets = [];
   if (useCustomHole) {
@@ -1161,13 +1219,25 @@ function buildThickPiercedFace(
   const outerSideColor = sideColor || color;
   const outerSideMat = sideMaterial || (sideColor && sideColor !== color ? `${material}_side` : material);
 
+  const cornerOf = (s) => (owner ? cornerPaint[owner[s % n]] : null);
+  // Corner facing the side of the hole between points j and j + 1
+  const holeCorner = (j) => {
+    if (!owner) return null;
+    if (!useCustomHole) return cornerOf(j);
+    const mid = add(baseHoleOffsets[j % m], baseHoleOffsets[(j + 1) % m]);
+    const cos = corners.map((c) => dot(c, mid) / (Math.hypot(...c) || 1));
+    return cornerPaint[cos.indexOf(Math.max(...cos))];
+  };
+  const bands = ringCount - 1;
+  const stepAt = stepIndexer(bands, steps);
+
   // Outer side walls (step by step from back to front)
   for (let k = 0; k < ringCount - 1; k++) {
     const prev = outerRings[k];
     const curr = outerRings[k + 1];
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
-      localFaces.push({ indices: [prev[i], prev[j], curr[j], curr[i]], material: outerSideMat, color: outerSideColor });
+      localFaces.push({ indices: [prev[i], prev[j], curr[j], curr[i]], material: outerSideMat, color: wallColorAt(stepPaint, sideColor, cornerOf(i), stepAt(k), steps) || outerSideColor });
     }
   }
 
@@ -1179,7 +1249,7 @@ function buildThickPiercedFace(
     const curr = innerRings[k + 1];
     for (let i = 0; i < m; i++) {
       const j = (i + 1) % m;
-      localFaces.push({ indices: [curr[i], curr[j], prev[j], prev[i]], material: innerMat, color: innerColor });
+      localFaces.push({ indices: [curr[i], curr[j], prev[j], prev[i]], material: innerMat, color: (!ownInnerColor && holeCorner(i)?.at(stepAt(k), steps)) || innerColor });
     }
   }
 
@@ -1187,8 +1257,8 @@ function buildThickPiercedFace(
     // 1-to-1 quads for front & back rims (same material so smooth shading welds across bevel seams!)
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
-      localFaces.push({ indices: [OF[i], OF[j], IF[j], IF[i]], material, color });
-      localFaces.push({ indices: [IB[i], IB[j], OB[j], OB[i]], material, color });
+      localFaces.push({ indices: [OF[i], OF[j], IF[j], IF[i]], material, color: cornerOf(i)?.front || color });
+      localFaces.push({ indices: [IB[i], IB[j], OB[j], OB[i]], material, color: cornerOf(i)?.back || color });
     }
   } else {
     // Angle-merge triangulation for arbitrary (n, m) outer/inner rings
@@ -1234,15 +1304,15 @@ function buildThickPiercedFace(
         const i0 = i % n;
         const i1 = (i + 1) % n;
         const j0 = j % m;
-        localFaces.push({ indices: [OF[i0], OF[i1], IFrot[j0]], material, color });
-        localFaces.push({ indices: [OB[i0], IBrot[j0], OB[i1]], material, color });
+        localFaces.push({ indices: [OF[i0], OF[i1], IFrot[j0]], material, color: cornerOf(i0)?.front || color });
+        localFaces.push({ indices: [OB[i0], IBrot[j0], OB[i1]], material, color: cornerOf(i0)?.back || color });
         i++;
       } else {
         const i0 = i % n;
         const j0 = j % m;
         const j1 = (j + 1) % m;
-        localFaces.push({ indices: [OF[i0], IFrot[j1], IFrot[j0]], material, color });
-        localFaces.push({ indices: [OB[i0], IBrot[j0], IBrot[j1]], material, color });
+        localFaces.push({ indices: [OF[i0], IFrot[j1], IFrot[j0]], material, color: holeCorner(startJ + j)?.front || color });
+        localFaces.push({ indices: [OB[i0], IBrot[j0], IBrot[j1]], material, color: holeCorner(startJ + j)?.back || color });
         j++;
       }
     }
@@ -1275,6 +1345,8 @@ function buildDetachedExtrude(
     color,
     sideColor,
     sideMaterial,
+    stepPaint = null,
+    cornerPaint = null,
   }
 ) {
   if (Math.abs(height) < 1e-5) return null;
@@ -1284,13 +1356,16 @@ function buildDetachedExtrude(
   if (Math.abs(rollRad) > 1e-6) {
     baseOffsets = baseOffsets.map((off) => rotateAroundAxis(off, normal, rollRad));
   }
+  const corners = baseOffsets.length;
   if (round > 0) {
     baseOffsets = roundPolygonOffsets(baseOffsets, round, roundSize);
   }
-  const n = baseOffsets.length;
   let avgR = 0;
   for (const off of baseOffsets) avgR += Math.hypot(off[0], off[1], off[2]);
-  avgR = avgR / n || 1;
+  avgR = avgR / baseOffsets.length || 1;
+  const { offsets, owner } = cutByCorner(baseOffsets, corners, round, roundSize, cornerPaint);
+  baseOffsets = offsets;
+  const n = baseOffsets.length;
 
   // Ensure monotonic zLow -> zHigh along +normal for consistent outward winding
   const { zStart, zEnd } = resolveAnchoredSpan(outset, height, anchor);
@@ -1353,6 +1428,8 @@ function buildDetachedExtrude(
     rings.push(r);
   }
 
+  const cornerOf = (s) => (owner ? cornerPaint[owner[s]] : null);
+  const stepAt = stepIndexer(rings.length - 1, steps);
   const wallColor = sideColor || color;
   const wallMat = sideMaterial || (sideColor && sideColor !== color ? `${material}_side` : material);
   const localFaces = [];
@@ -1361,7 +1438,7 @@ function buildDetachedExtrude(
     const curr = rings[k + 1];
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
-      localFaces.push({ indices: [prev[i], prev[j], curr[j], curr[i]], material: wallMat, color: wallColor });
+      localFaces.push({ indices: [prev[i], prev[j], curr[j], curr[i]], material: wallMat, color: wallColorAt(stepPaint, sideColor, cornerOf(i), flip ? steps - 1 - stepAt(k) : stepAt(k), steps) || wallColor });
     }
   }
 
@@ -1374,8 +1451,8 @@ function buildDetachedExtrude(
   const rLast = rings[rings.length - 1];
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n;
-    localFaces.push({ indices: [centerLow, rFirst[j], rFirst[i]], material, color });
-    localFaces.push({ indices: [centerHigh, rLast[i], rLast[j]], material, color });
+    localFaces.push({ indices: [centerLow, rFirst[j], rFirst[i]], material, color: cornerOf(i)?.[flip ? 'front' : 'back'] || color });
+    localFaces.push({ indices: [centerHigh, rLast[i], rLast[j]], material, color: cornerOf(i)?.[flip ? 'back' : 'front'] || color });
   }
 
   return { vertices: localVerts, faces: localFaces };
@@ -1404,6 +1481,8 @@ function buildDetachedPyramid(
     color,
     sideColor,
     sideMaterial,
+    stepPaint = null,
+    cornerPaint = null,
   }
 ) {
   if (Math.abs(height) < 1e-5) return null;
@@ -1413,9 +1492,12 @@ function buildDetachedPyramid(
   if (Math.abs(rollRad) > 1e-6) {
     baseOffsets = baseOffsets.map((off) => rotateAroundAxis(off, normal, rollRad));
   }
+  const corners = baseOffsets.length;
   if (round > 0) {
     baseOffsets = roundPolygonOffsets(baseOffsets, round, roundSize);
   }
+  const { offsets, owner } = cutByCorner(baseOffsets, corners, round, roundSize, cornerPaint);
+  baseOffsets = offsets;
   const n = baseOffsets.length;
   let zBase = outset;
   let zApex = outset + height;
@@ -1434,7 +1516,7 @@ function buildDetachedPyramid(
     Math.min(
       48,
       Math.round(
-        steps ?? (Math.abs(twistRad) > 1e-4 ? Math.max(4, Math.ceil((Math.abs(twistRad) * 180) / Math.PI / 15)) : 1)
+        steps ?? (Math.abs(twistRad) > 1e-4 ? Math.max(4, Math.ceil((Math.abs(twistRad) * 180) / Math.PI / 15)) : stepPaint ? DEFAULT_STRIPES : 1)
       )
     )
   );
@@ -1494,50 +1576,73 @@ function buildDetachedPyramid(
   localVerts.push(add(centroid, scaleVec(normal, zApex)));
 
   const localFaces = [];
+  const cornerOf = (s) => (owner ? cornerPaint[owner[s]] : null);
+  const wallAt = (k, i) => wallColorAt(stepPaint, null, cornerOf(i), k, rings.length) || color;
   const r0 = rings[0];
   const rLast = rings[rings.length - 1];
 
   if (dir > 0) {
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
-      localFaces.push({ indices: [centerBase, r0[j], r0[i]], material, color });
+      localFaces.push({ indices: [centerBase, r0[j], r0[i]], material, color: cornerOf(i)?.back || color });
     }
     for (let k = 0; k < rings.length - 1; k++) {
       const prev = rings[k];
       const curr = rings[k + 1];
       for (let i = 0; i < n; i++) {
         const j = (i + 1) % n;
-        localFaces.push({ indices: [prev[i], prev[j], curr[j], curr[i]], material, color });
+        localFaces.push({ indices: [prev[i], prev[j], curr[j], curr[i]], material, color: wallAt(k, i) });
       }
     }
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
-      localFaces.push({ indices: [rLast[i], rLast[j], apexIdx], material, color });
+      localFaces.push({ indices: [rLast[i], rLast[j], apexIdx], material, color: wallAt(rings.length - 1, i) });
     }
   } else {
     // Inverted pyramid (height < 0): flip winding to keep outward normals
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
-      localFaces.push({ indices: [centerBase, r0[i], r0[j]], material, color });
+      localFaces.push({ indices: [centerBase, r0[i], r0[j]], material, color: cornerOf(i)?.back || color });
     }
     for (let k = 0; k < rings.length - 1; k++) {
       const prev = rings[k];
       const curr = rings[k + 1];
       for (let i = 0; i < n; i++) {
         const j = (i + 1) % n;
-        localFaces.push({ indices: [prev[j], prev[i], curr[i], curr[j]], material, color });
+        localFaces.push({ indices: [prev[j], prev[i], curr[i], curr[j]], material, color: wallAt(k, i) });
       }
     }
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
-      localFaces.push({ indices: [rLast[j], rLast[i], apexIdx], material, color });
+      localFaces.push({ indices: [rLast[j], rLast[i], apexIdx], material, color: wallAt(rings.length - 1, i) });
     }
   }
 
   return { vertices: localVerts, faces: localFaces };
 }
 
-function extrudeRing(vertices, outFaces, ring, { height, scale, twist, steps, material, color }) {
+/** Cut an outline at the middle of its sides when its corners are painted: `owner[s]` = corner of segment s. */
+function cutByCorner(offsets, corners, round, roundSize, cornerPaint) {
+  if (!cornerPaint) return { offsets, owner: null };
+  const per = offsets.length / corners;
+  // Chaikin rounds from the sides, the fillets from the corners
+  const fromSides = round > 0 && clamp(roundSize ?? 0.1, 0.02, 1) >= 0.99;
+  const { points, owner } = splitAtMidSides(offsets, corners, (i) => (fromSides ? i * per : i * per + per - 1));
+  return { offsets: points, owner };
+}
+
+/** Step that each band of a wall belongs to: the bands of the bevels take the colour of the end steps. */
+function stepIndexer(bands, steps) {
+  const bevel = (bands - steps) / 2;
+  return (k) => Math.max(0, Math.min(steps - 1, k - bevel));
+}
+
+/** Colour of a wall, the most specific parameter first; undefined when none applies. */
+function wallColorAt(stepPaint, sideColor, cornerPaint, step, steps) {
+  return stepPaint?.at(step, steps) || sideColor || cornerPaint?.at(step, steps);
+}
+
+function extrudeRing(vertices, outFaces, ring, { height, scale, twist, steps, material, color, stepPaint = null, stripes = steps }) {
   const centroid = computePolygonCentroid(vertices, ring);
   const normal = computePolygonNormal(vertices, ring);
   const n = ring.length;
@@ -1566,7 +1671,7 @@ function extrudeRing(vertices, outFaces, ring, { height, scale, twist, steps, ma
       outFaces.push({
         indices: [prevRing[i], prevRing[iNext], nextRing[iNext], nextRing[i]],
         material,
-        color,
+        color: stepPaint?.at(step - 1, stripes) || color,
       });
     }
 
@@ -1898,6 +2003,15 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
             extend: op.extend ?? 0,
             material,
             color,
+            stepPaint: colorPainter(op.stepColor, {
+              seed: progSeed,
+              palettes: progPalettes,
+              kind: 'edge',
+              elemIdx: edgeIdx,
+              opIdx,
+              key: 'stepColor',
+              spread: (n) => spreadEdge(edgeIdx, n),
+            }, { perStep: true }),
             smoothHint: (op.sides ?? 4) >= 12 || (op.round ?? 0) >= 2,
           });
           if (solid) edgeSolids.push(solid);
@@ -2099,6 +2213,7 @@ export function buildEdgeSolid(
     material = 'edge',
     color = '#f59e0b',
     smoothHint = false,
+    stepPaint = null,
   } = {}
 ) {
   const frame = computeEdgeFrame(a, b, refNormal);
@@ -2114,7 +2229,7 @@ export function buildEdgeSolid(
     const twistSteps = Math.abs(twist) > 1e-4 ? Math.ceil(Math.abs(twist) / 15) : 1;
     const arcSteps = Math.abs(arc) > 1e-4 ? 12 : 1;
     const scaleSteps = Math.abs(midScale - 1) > 1e-3 ? 10 : 1;
-    numSteps = Math.max(1, Math.min(48, Math.max(twistSteps, arcSteps, scaleSteps)));
+    numSteps = Math.max(1, Math.min(48, Math.max(twistSteps, arcSteps, scaleSteps, stepPaint ? DEFAULT_STRIPES : 1)));
   }
 
   const aExt = sub(a, scaleVec(T, extend));
@@ -2153,7 +2268,7 @@ export function buildEdgeSolid(
     const curr = rings[k + 1];
     for (let i = 0; i < m; i++) {
       const j = (i + 1) % m;
-      localFaces.push({ indices: [prev[i], prev[j], curr[j], curr[i]], material, color });
+      localFaces.push({ indices: [prev[i], prev[j], curr[j], curr[i]], material, color: stepPaint?.at(k, numSteps) || color });
     }
   }
 
@@ -2167,8 +2282,8 @@ export function buildEdgeSolid(
   const rEnd = rings[numSteps];
   for (let i = 0; i < m; i++) {
     const j = (i + 1) % m;
-    localFaces.push({ indices: [capACenterIdx, rStart[j], rStart[i]], material, color });
-    localFaces.push({ indices: [capBCenterIdx, rEnd[i], rEnd[j]], material, color });
+    localFaces.push({ indices: [capACenterIdx, rStart[j], rStart[i]], material, color: stepPaint?.at(0, numSteps) || color });
+    localFaces.push({ indices: [capBCenterIdx, rEnd[i], rEnd[j]], material, color: stepPaint?.at(numSteps - 1, numSteps) || color });
   }
 
   return { vertices: localVerts, faces: localFaces, smoothHint };
@@ -2597,6 +2712,15 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
 
         const color = op.color || currentColor;
         const material = currentMat;
+        const stepPaint = colorPainter(op.stepColor, {
+          seed: progSeed,
+          palettes: progPalettes,
+          kind: 'vertex',
+          elemIdx: vertIdx,
+          opIdx,
+          key: 'stepColor',
+          spread: (n) => spreadVertex(vertIdx, n),
+        }, { perStep: true });
         const dir = directionVector(op.direction, vm.normal, program.vertical);
         const refDir = op.direction ? perpendicular(dir, vm.refDir) : vm.refDir;
 
@@ -2646,6 +2770,7 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
             innerMaterial: op.innerMaterial,
             sideColor: op.sideColor,
             sideMaterial: op.sideMaterial,
+            stepPaint,
           });
           if (solid) {
             solid.smoothHint = (op.round ?? 0) >= 2 || (op.bevel ?? 0) > 0;
@@ -2666,13 +2791,14 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
             anchor: op.anchor ?? 'out',
             rollRad: ((op.roll ?? 0) * Math.PI) / 180,
             twistRad: (twist * Math.PI) / 180,
-            steps: Math.max(1, Math.min(48, Math.round(op.steps ?? (Math.abs(twist) > 0 ? 6 : 1)))),
+            steps: Math.max(1, Math.min(48, Math.round(op.steps ?? (Math.abs(twist) > 0 ? 6 : stepPaint ? DEFAULT_STRIPES : 1)))),
             round: Math.max(0, Math.min(3, Math.round(op.round ?? 0))),
             roundSize: clamp(op.roundSize ?? 0.1, 0.02, 1.0),
             bevel: Math.max(0, op.bevel ?? 0),
             bevelSteps: Math.max(1, Math.min(16, Math.round(op.bevelSteps ?? 4))),
             material,
             color,
+            stepPaint,
           });
           if (solid) {
             solid.smoothHint = (op.round ?? 0) >= 2 || (op.bevel ?? 0) > 0;
@@ -2698,6 +2824,7 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
             bevelSteps: 4,
             material,
             color,
+            stepPaint,
           });
           if (solid) {
             solid.smoothHint = (op.round ?? 0) >= 2;

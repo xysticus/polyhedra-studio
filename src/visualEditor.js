@@ -14,6 +14,7 @@ import { analyzeRuleActivity } from './polyEngine.js';
 import { faceRuleKey, formatFaceSelector, STANDS, ZONE_ANGLES, ZONE_SPECIFICITY, ZONES } from './orientation.js';
 import { getMotifShapes2D, listCustomSvgMotifs, MOTIF_GROUPS, motifToSVG, registerCustomSvgMotif } from './engraveMotifs.js';
 import { formatRandomExpr, isRandomExpr } from './rng.js';
+import { DEFAULT_STRIPES } from './stepColors.js';
 import { PBR_PROP_DEFS, MATERIAL_PRESETS, resolveMaterialProps } from './materials.js';
 import { t, tr, tExtra, tFaceLabel, tFieldLabel, tFieldTip, tOpLabel, tOpTip } from './i18n.js';
 
@@ -82,6 +83,7 @@ export function computeFaceOpFlow(ops = []) {
       if ((op.anchor ?? 'out') !== 'out') reasons.push(`anchor: ${op.anchor}`);
       if (isNotOne(op.baseScale)) reasons.push('baseScale ≠ 1');
       if (isNonZero(op.roll)) reasons.push('roll ≠ 0');
+      if (op.cornerColor) reasons.push('cornerColor');
 
       if (reasons.length > 0) {
         return { flow: 'solid', closedAfter: closed, reasons };
@@ -100,6 +102,7 @@ export function computeFaceOpFlow(ops = []) {
       if (isNotOne(op.baseScale)) reasons.push('baseScale ≠ 1');
       if (isNonZero(op.roll)) reasons.push('roll ≠ 0');
       if (isNonZero(op.twist)) reasons.push('twist ≠ 0');
+      if (op.cornerColor) reasons.push('cornerColor');
 
       if (reasons.length > 0) {
         return { flow: 'solid', closedAfter: closed, reasons };
@@ -1605,6 +1608,82 @@ export class VisualEditor {
     return panel;
   }
 
+  /** Colours along the steps or around the corners: a way of distributing them, and a palette or a list. */
+  _buildMultiColorCtrl(ctrlWrap, targetObj, field) {
+    const palettes = this.program.palettes || {};
+    if (!isRandomExpr(targetObj[field.key])) {
+      targetObj[field.key] = { expr: field.kinds[0], values: [String(targetObj[field.key])] };
+    }
+    const val = targetObj[field.key];
+    ctrlWrap.classList.add('is-random');
+
+    const kindLabels = {
+      cycle: tr('Alternance'),
+      gradient: tr('Dégradé'),
+      pick: tr('Hasard'),
+      spread: tr('Toujours différents'),
+    };
+    const kindSel = document.createElement('select');
+    kindSel.className = 've-select-input ve-rand-select';
+    for (const kind of field.kinds) kindSel.add(new Option(kindLabels[kind], kind));
+    kindSel.value = val.expr;
+    kindSel.addEventListener('change', () => {
+      val.expr = kindSel.value;
+      this._emit(true);
+    });
+
+    const srcSel = document.createElement('select');
+    srcSel.className = 've-select-input ve-rand-select';
+    for (const name of Object.keys(palettes)) srcSel.add(new Option(`🎨 ${name}`, `pal:${name}`));
+    srcSel.add(new Option(tr('Liste…'), 'inline'));
+    srcSel.value = val.palette && palettes[val.palette] ? `pal:${val.palette}` : 'inline';
+    srcSel.addEventListener('change', () => {
+      if (srcSel.value === 'inline') {
+        val.values = [...(palettes[val.palette] || field.default.values)];
+        delete val.palette;
+      } else {
+        val.palette = srcSel.value.slice(4);
+        delete val.values;
+      }
+      this._emit(true);
+    });
+    ctrlWrap.append(kindSel, srcSel);
+    if (val.palette || !Array.isArray(val.values)) return;
+
+    val.values.forEach((c, idx) => {
+      if (isRandomExpr(c)) {
+        const badge = document.createElement('span');
+        badge.className = 've-rand-badge';
+        badge.textContent = formatRandomExpr(c);
+        ctrlWrap.appendChild(badge);
+        return;
+      }
+      const sw = document.createElement('input');
+      sw.type = 'color';
+      sw.className = 've-color-input ve-color-mini';
+      sw.value = normalizeHexColor(c);
+      sw.addEventListener('input', () => {
+        val.values[idx] = sw.value;
+        this._emit(false);
+      });
+      ctrlWrap.appendChild(sw);
+    });
+    const addButton = (text, title, change) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 've-scope-btn';
+      btn.textContent = text;
+      btn.title = title;
+      btn.addEventListener('click', () => {
+        change();
+        this._emit(true);
+      });
+      ctrlWrap.appendChild(btn);
+    };
+    addButton('+', tr('Ajouter une couleur'), () => val.values.push('#38bdf8'));
+    if (val.values.length > 1) addButton('−', tr('Retirer la dernière couleur'), () => val.values.pop());
+  }
+
   _buildFieldRow(targetObj, field, ruleColor = null) {
     const row = document.createElement('div');
     row.className = 've-field-row';
@@ -1633,7 +1712,11 @@ export class VisualEditor {
             const baseProps = resolveMaterialProps(baseName, this.program.materials);
             targetObj[field.key] = baseProps[field.key] ?? field.default;
           } else {
-            targetObj[field.key] = field.default;
+            targetObj[field.key] = structuredClone(field.default);
+            // a single step would show a single colour
+            if (field.key === 'stepColor' && 'steps' in targetObj && !(targetObj.steps > 1 || isRandomExpr(targetObj.steps))) {
+              targetObj.steps = DEFAULT_STRIPES;
+            }
           }
         } else {
           targetObj[field.key] = undefined;
@@ -1662,7 +1745,9 @@ export class VisualEditor {
       return row;
     }
 
-    if (field.type === 'color') {
+    if (field.type === 'multicolor') {
+      this._buildMultiColorCtrl(ctrlWrap, targetObj, field);
+    } else if (field.type === 'color') {
       const isRandColor = isRandomExpr(val);
       const palNames = Object.keys(this.program.palettes || {});
 

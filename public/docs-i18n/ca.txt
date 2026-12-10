@@ -59,6 +59,8 @@ m58 **{1}**: captura instantània de la vista 3D actual en PNG ({2}), fidel a l'
 m59 **Mida `STL Ø mm`**: fixa el diàmetre de l'esfera envolupant del políedre (80 mm per defecte si la casella no està marcada).
 m60 **{1}**: importa/exporta els teus scripts de text des del panell `Codi`.
 m61 Referència del llenguatge Hedra
+m62 **Ratlles i degradats**: en una extrusió, un marc, una piràmide o un barrot, marca *Color per pas* i tria *Alternança*, *Degradat*, *Atzar* o *Sempre diferents*. Com més passos, més fi.
+m63 **Flors als vèrtexs**: a totes les cares, posa un marc torçat que sobresurti (*Escala* per sobre d’1) i marca *Color per cantonada*. Les cares s’entrecreuen al voltant de cada vèrtex, que els dona el seu color.
 r1 Referència del llenguatge Hedra ({1})
 r2 1. Estructura general
 r3 **Hedra** és un llenguatge declaratiu sense dimensions (el políedre base es normalitza en una esfera de radi {1}). Els comentaris comencen per {2} (excepte davant d'un color hexadecimal com {3}) o per {4}.
@@ -178,3 +180,13 @@ r116 Regles de vèrtexs
 r117 Atzar i repartiment
 r118 Exemples
 r119 Línia d'ordres i MCP
+r120 Diversos colors en una operació
+r121 Dos paràmetres donen diversos colors a una mateixa operació.
+r122 Un color per pas ({1}), als costats de {2} i {3}. Sense {4} ni torsió, hi ha sis passos.
+r123 Un color per cantonada de la cara: el del seu vèrtex, igual a totes les cares que l’envolten. Només a les regles de cares; l’operació esdevé un sòlid a part.
+r124 Alternança: els colors tornen per torn.
+r125 Degradat de la base al cim, de dos colors o més, escrits {1}.
+r126 Un color a l’atzar per pas o per vèrtex.
+r127 Igual, però mai el mateix dos cops seguits ni, si la llista en té prou, en dos vèrtexs veïns.
+r128 {1} i {2} també accepten una paleta, o {3} i {4} en lloc de colors. Als costats, {5} preval sobre {6}, i {7} sobre {8}.
+r129 Flors: un color per vèrtex, ratllat amb la seva versió clara.

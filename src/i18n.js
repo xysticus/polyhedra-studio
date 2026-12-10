@@ -1355,6 +1355,7 @@ const FIELD_LABELS_I18N = {
     midScale: 'Renflement milieu', arc: 'Arche', extend: 'Dépassement', count: 'Nombre',
     spacing: 'Espacement', margin: 'Marge', major: 'Rayon anneau', minor: 'Épaisseur fil',
     align: 'Alignement', altRoll: 'Alternance (°)', motif: 'Motif', mode: 'Mode', rotate: 'Rotation (°)',
+    stepColor: 'Couleur par étape', cornerColor: 'Couleur par coin',
   },
   en: {
     direction: 'Direction', vary: 'Irregularity',
@@ -1369,6 +1370,7 @@ const FIELD_LABELS_I18N = {
     midScale: 'Mid scale', arc: 'Arc', extend: 'Extend', count: 'Count',
     spacing: 'Spacing', margin: 'Margin', major: 'Ring radius', minor: 'Wire radius',
     align: 'Alignment', altRoll: 'Alt roll (°)', motif: 'Motif', mode: 'Mode', rotate: 'Rotate (°)',
+    stepColor: 'Color per step', cornerColor: 'Color per corner',
   },
   es: {
     direction: 'Dirección', vary: 'Irregularidad',
@@ -1383,6 +1385,7 @@ const FIELD_LABELS_I18N = {
     midScale: 'Escala media', arc: 'Arco', extend: 'Extensión', count: 'Cantidad',
     spacing: 'Espaciado', margin: 'Margen', major: 'Radio anillo', minor: 'Grosor hilo',
     align: 'Alineación', altRoll: 'Alternancia (°)', motif: 'Motivo', mode: 'Modo', rotate: 'Rotación (°)',
+    stepColor: 'Color por paso', cornerColor: 'Color por esquina',
   },
   ca: {
     direction: 'Direcció', vary: 'Irregularitat',
@@ -1397,6 +1400,7 @@ const FIELD_LABELS_I18N = {
     midScale: 'Escala mitjana', arc: 'Arc', extend: 'Extensió', count: 'Quantitat',
     spacing: 'Espaiat', margin: 'Marge', major: 'Radi anell', minor: 'Gruix fil',
     align: 'Alineació', altRoll: 'Alternança (°)', motif: 'Motiu', mode: 'Mode', rotate: 'Rotació (°)',
+    stepColor: 'Color per pas', cornerColor: 'Color per cantonada',
   },
   pt: {
     direction: 'Direção', vary: 'Irregularidade',
@@ -1411,6 +1415,7 @@ const FIELD_LABELS_I18N = {
     midScale: 'Escala média', arc: 'Arco', extend: 'Extensão', count: 'Quantidade',
     spacing: 'Espaçamento', margin: 'Margem', major: 'Raio anel', minor: 'Espessura fio',
     align: 'Alinhamento', altRoll: 'Alternância (°)', motif: 'Motivo', mode: 'Modo', rotate: 'Rotação (°)',
+    stepColor: 'Cor por passo', cornerColor: 'Cor por canto',
   },
   it: {
     direction: 'Direzione', vary: 'Irregolarità',
@@ -1425,6 +1430,7 @@ const FIELD_LABELS_I18N = {
     midScale: 'Scala centro', arc: 'Arco', extend: 'Estensione', count: 'Numero',
     spacing: 'Spaziatura', margin: 'Margine', major: 'Raggio anello', minor: 'Spessore filo',
     align: 'Allineamento', altRoll: 'Alternanza (°)', motif: 'Motivo', mode: 'Modalità', rotate: 'Rotazione (°)',
+    stepColor: 'Colore per passo', cornerColor: 'Colore per angolo',
   },
   ru: {
     direction: 'Направление', vary: 'Неровность',
@@ -1439,6 +1445,7 @@ const FIELD_LABELS_I18N = {
     midScale: 'Середина', arc: 'Дуга', extend: 'Выступ', count: 'Количество',
     spacing: 'Интервал', margin: 'Отступ', major: 'Радиус кольца', minor: 'Толщина',
     align: 'Выравнивание', altRoll: 'Чередование (°)', motif: 'Узор', mode: 'Режим', rotate: 'Поворот (°)',
+    stepColor: 'Цвет по шагам', cornerColor: 'Цвет по углам',
   },
   uk: {
     direction: 'Напрямок', vary: 'Нерівність',
@@ -1453,6 +1460,7 @@ const FIELD_LABELS_I18N = {
     midScale: 'Середина', arc: 'Дуга', extend: 'Виступ', count: 'Кількість',
     spacing: 'Інтервал', margin: 'Відступ', major: 'Радіус кільця', minor: 'Товщина дроту',
     align: 'Вирівнювання', altRoll: 'Чергування (°)', motif: 'Візерунок', mode: 'Режим', rotate: 'Поворот (°)',
+    stepColor: 'Колір за кроками', cornerColor: 'Колір за кутами',
   },
   zh: {
     direction: '方向', vary: '不规则度',
@@ -1467,6 +1475,7 @@ const FIELD_LABELS_I18N = {
     midScale: '中部缩放', arc: '拱度', extend: '延伸', count: '数量',
     spacing: '间距', margin: '边距', major: '环半径', minor: '线径',
     align: '对齐', altRoll: '交替旋转 (°)', motif: '图案', mode: '模式', rotate: '旋转 (°)',
+    stepColor: '逐步颜色', cornerColor: '逐角颜色',
   },
   ja: {
     direction: '方向', vary: '不規則さ',
@@ -1481,6 +1490,7 @@ const FIELD_LABELS_I18N = {
     midScale: '中央スケール', arc: 'アーチ', extend: '延長', count: '個数',
     spacing: '間隔', margin: '余白', major: 'リング半径', minor: '線半径',
     align: '整列', altRoll: '交互回転 (°)', motif: '模様', mode: 'モード', rotate: '回転 (°)',
+    stepColor: '段ごとの色', cornerColor: '角ごとの色',
   },
 };
 
@@ -1603,6 +1613,8 @@ const FIELD_TIPS_I18N = {
     value: 'Finition PBR appliquée aux opérations suivantes (ex. matte, metal, ceramic, glass).',
     innerMaterial: 'Finition PBR spécifique pour les tranches / parois intérieures du cadre ou du creusement (ex. metal pour des tranches cuivre).',
     sideColor: 'Couleur spécifique pour la tranche extérieure du cadre.',
+    stepColor: 'Une couleur par étape le long de l’extrusion : alternance, dégradé ou hasard.',
+    cornerColor: 'Chaque coin de la face prend la couleur de son sommet, la même sur toutes les faces qui l’entourent.',
     sideMaterial: 'Finition PBR spécifique pour la tranche extérieure du cadre (ex. metal pour un cerclage cuivre sur un cadre en verre).',
     metalness: 'Caractère métallique PBR (0 = diélectrique/plastique, 1 = métal pur).',
     roughness: 'Rugosité de surface PBR (0.01 = miroir poli, 1 = parfaitement mat).',
@@ -1659,6 +1671,8 @@ const FIELD_TIPS_I18N = {
     value: 'PBR material finish applied to subsequent operations (e.g. matte, metal, ceramic, glass).',
     innerMaterial: 'Dedicated PBR surface finish for inner hole/recess walls (e.g. metal for copper edges on a glass frame).',
     sideColor: 'Dedicated color for the outer rim / edge of the frame.',
+    stepColor: 'One color per step along the extrusion: alternating, gradient or random.',
+    cornerColor: 'Each corner of the face takes the color of its vertex, the same on every face around it.',
     sideMaterial: 'Dedicated PBR surface finish for the outer rim / edge of the frame (e.g. metal for a copper trim on a glass frame).',
     metalness: 'PBR metalness factor (0 = dielectric/plastic, 1 = pure metal).',
     roughness: 'PBR surface roughness (0.01 = mirror polish, 1 = fully matte).',

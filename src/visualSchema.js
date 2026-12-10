@@ -38,6 +38,17 @@ const MATERIAL_OP_SCHEMA = {
   ],
 };
 
+const STEP_COLOR_FIELD = {
+  key: 'stepColor', label: 'Couleur par étape', type: 'multicolor', optional: true,
+  kinds: ['cycle', 'gradient', 'pick', 'spread'],
+  default: { expr: 'cycle', values: ['#c2327a', '#f7bdd3'] },
+};
+const CORNER_COLOR_FIELD = {
+  key: 'cornerColor', label: 'Couleur par coin', type: 'multicolor', optional: true,
+  kinds: ['spread', 'pick', 'cycle', 'gradient'],
+  default: { expr: 'spread', values: ['#e4572e', '#f3c13a', '#4f86c6'] },
+};
+
 export const FACE_OP_SCHEMAS = {
   color: {
     label: 'Couleur',
@@ -84,6 +95,8 @@ export const FACE_OP_SCHEMAS = {
       { key: 'innerMaterial', label: 'Matière int.', type: 'select', options: OPTIONAL_MATERIAL_OPTIONS, optional: true, default: '', materialSelect: 'optional' },
       { key: 'sideColor', label: 'Couleur tranche ext.', type: 'color', optional: true, default: '#c87533' },
       { key: 'sideMaterial', label: 'Matière tranche ext.', type: 'select', options: OPTIONAL_MATERIAL_OPTIONS, optional: true, default: '', materialSelect: 'optional' },
+      STEP_COLOR_FIELD,
+      CORNER_COLOR_FIELD,
       { key: 'baseScale', label: 'Échelle base', type: 'range', min: 0.5, max: 1.8, step: 0.01, optional: true, default: 1.0, group: 'transform' },
       { key: 'roll', label: 'Rotation (roll °)', type: 'range', min: -180, max: 180, step: 1, default: 0, group: 'transform' },
       { key: 'holeScale', label: 'Échelle trou', type: 'range', min: 0.1, max: 0.92, step: 0.01, optional: true, default: 0.62, group: 'transform' },
@@ -137,6 +150,8 @@ export const FACE_OP_SCHEMAS = {
       { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#38bdf8' },
       { key: 'sideColor', label: 'Couleur tranche ext.', type: 'color', optional: true, default: '#c87533' },
       { key: 'sideMaterial', label: 'Matière tranche ext.', type: 'select', options: OPTIONAL_MATERIAL_OPTIONS, optional: true, default: '', materialSelect: 'optional' },
+      STEP_COLOR_FIELD,
+      CORNER_COLOR_FIELD,
       { key: 'baseScale', label: 'Débordement base', type: 'range', min: 0.3, max: 1.8, step: 0.01, default: 1.0, group: 'transform' },
       { key: 'outset', label: 'Décalage (outset)', type: 'range', min: -0.2, max: 0.3, step: 0.005, default: 0, group: 'transform' },
       { key: 'anchor', label: 'Ancrage', type: 'select', options: ANCHOR_OPTIONS, default: 'out', group: 'transform' },
@@ -173,6 +188,8 @@ export const FACE_OP_SCHEMAS = {
       { key: 'scale', label: 'Échelle sommet', type: 'range', min: 0.1, max: 1.8, step: 0.01, default: 0.7 },
       { key: 'steps', label: 'Étapes', type: 'range', min: 1, max: 24, step: 1, default: 6 },
       { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#38bdf8' },
+      STEP_COLOR_FIELD,
+      CORNER_COLOR_FIELD,
       { key: 'baseScale', label: 'Débordement base', type: 'range', min: 0.3, max: 1.8, step: 0.01, default: 1.0, group: 'transform' },
       { key: 'outset', label: 'Décalage (outset)', type: 'range', min: -0.2, max: 0.3, step: 0.005, default: 0, group: 'transform' },
       { key: 'anchor', label: 'Ancrage', type: 'select', options: ANCHOR_OPTIONS, default: 'out', group: 'transform' },
@@ -231,6 +248,8 @@ export const FACE_OP_SCHEMAS = {
     fields: [
       { key: 'height', label: 'Hauteur', type: 'range', min: -0.4, max: 1.0, step: 0.01, default: 0.24 },
       { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#f43f5e' },
+      STEP_COLOR_FIELD,
+      CORNER_COLOR_FIELD,
       { key: 'baseScale', label: 'Débordement base', type: 'range', min: 0.25, max: 1.8, step: 0.01, default: 1.0, group: 'transform' },
       { key: 'outset', label: 'Décalage (outset)', type: 'range', min: -0.2, max: 0.35, step: 0.005, default: 0, group: 'transform' },
       { key: 'anchor', label: 'Ancrage', type: 'select', options: ANCHOR_OPTIONS, default: 'out', group: 'transform' },
@@ -351,6 +370,11 @@ const EDGE_SHIFT_FIELDS = [
   DIRECTION_FIELD,
 ];
 
+/** A vertex has no corners of its own to paint. */
+function withoutCorners(fields) {
+  return fields.filter((f) => f !== CORNER_COLOR_FIELD);
+}
+
 export const EDGE_OP_SCHEMAS = {
   prism: {
     label: 'Barreau sculpté (prism)',
@@ -387,6 +411,7 @@ export const EDGE_OP_SCHEMAS = {
       { key: 'extend', label: 'Dépassement', type: 'range', min: -0.05, max: 0.15, step: 0.005, default: 0 },
       ...EDGE_SHIFT_FIELDS,
       { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#f59e0b' },
+      STEP_COLOR_FIELD,
     ],
   },
   tube: {
@@ -581,7 +606,7 @@ export const VERTEX_OP_SCHEMAS = {
       outset: 0.03,
       color: '#f59e0b',
     }),
-    fields: [DIRECTION_FIELD, ...VERTEX_TANGENT_PREFIX_FIELDS, ...FACE_OP_SCHEMAS.frame.fields],
+    fields: [DIRECTION_FIELD, ...VERTEX_TANGENT_PREFIX_FIELDS, ...withoutCorners(FACE_OP_SCHEMAS.frame.fields)],
   },
   extrude: {
     label: 'Plot / Bouton (extrude)',
@@ -596,7 +621,7 @@ export const VERTEX_OP_SCHEMAS = {
       bevel: 0.012,
       color: '#38bdf8',
     }),
-    fields: [DIRECTION_FIELD, ...VERTEX_TANGENT_PREFIX_FIELDS, ...FACE_OP_SCHEMAS.extrude.fields],
+    fields: [DIRECTION_FIELD, ...VERTEX_TANGENT_PREFIX_FIELDS, ...withoutCorners(FACE_OP_SCHEMAS.extrude.fields)],
   },
   pyramid: {
     label: 'Pointe / Clou (pyramid)',
@@ -609,7 +634,7 @@ export const VERTEX_OP_SCHEMAS = {
       outset: 0.01,
       color: '#fde047',
     }),
-    fields: [DIRECTION_FIELD, ...VERTEX_TANGENT_PREFIX_FIELDS, ...FACE_OP_SCHEMAS.pyramid.fields],
+    fields: [DIRECTION_FIELD, ...VERTEX_TANGENT_PREFIX_FIELDS, ...withoutCorners(FACE_OP_SCHEMAS.pyramid.fields)],
   },
   twist: {
     label: 'Vrille (twist)',
@@ -623,7 +648,7 @@ export const VERTEX_OP_SCHEMAS = {
       scale: 0.65,
       color: '#a78bfa',
     }),
-    fields: [DIRECTION_FIELD, ...VERTEX_TANGENT_PREFIX_FIELDS, ...FACE_OP_SCHEMAS.twist.fields],
+    fields: [DIRECTION_FIELD, ...VERTEX_TANGENT_PREFIX_FIELDS, ...withoutCorners(FACE_OP_SCHEMAS.twist.fields)],
   },
   color: {
     label: 'Couleur',
@@ -671,6 +696,11 @@ function serializeMaterialOp(op) {
   return `material(${parts.join(', ')})`;
 }
 
+function pushStepColors(args, op) {
+  if (op.stepColor) args.push(['stepColor', op.stepColor]);
+  if (op.cornerColor) args.push(['cornerColor', op.cornerColor]);
+}
+
 function serializeFaceOp(op) {
   const h = op.hidden ? [['hidden', 1]] : [];
   if (op.type === 'color') {
@@ -710,7 +740,7 @@ function serializeFaceOp(op) {
     if (op.anchor && op.anchor !== 'out') args.push(['anchor', op.anchor]);
     if (op.roll) args.push(['roll', op.roll]);
     if (op.twist) args.push(['twist', op.twist]);
-    if (op.steps !== undefined && (op.twist || op.bevel)) args.push(['steps', op.steps]);
+    if (op.steps !== undefined && (op.twist || op.bevel || op.stepColor)) args.push(['steps', op.steps]);
     if (op.round) {
       args.push(['round', op.round]);
       if (op.roundSize !== undefined && op.roundSize !== 0.1) args.push(['roundSize', op.roundSize]);
@@ -720,6 +750,7 @@ function serializeFaceOp(op) {
       if (op.bevelSteps !== undefined && op.bevelSteps !== 4) args.push(['bevelSteps', op.bevelSteps]);
     }
     if (op.color) args.push(['color', op.color]);
+    pushStepColors(args, op);
     args.push(...h);
     if (args.length === 1 && args[0][0] === 'height' && !isRandomExpr(op.height)) return `pyramid(${fmtNum(op.height)})`;
     return `pyramid(${formatArgs(args)})`;
@@ -734,7 +765,7 @@ function serializeFaceOp(op) {
     if (op.anchor && op.anchor !== 'out') args.push(['anchor', op.anchor]);
     if (op.roll) args.push(['roll', op.roll]);
     if (op.twist) args.push(['twist', op.twist]);
-    if (op.steps !== undefined && op.steps !== 1) args.push(['steps', op.steps]);
+    if (op.steps !== undefined && (op.steps !== 1 || op.stepColor)) args.push(['steps', op.steps]);
     if (op.round) {
       args.push(['round', op.round]);
       if (op.roundSize !== undefined && op.roundSize !== 0.1) args.push(['roundSize', op.roundSize]);
@@ -746,6 +777,7 @@ function serializeFaceOp(op) {
     if (op.color) args.push(['color', op.color]);
     if (op.sideColor) args.push(['sideColor', op.sideColor]);
     if (op.sideMaterial) args.push(['sideMaterial', op.sideMaterial]);
+    pushStepColors(args, op);
     args.push(...h);
     return `${op.type}(${formatArgs(args)})`;
   }
@@ -785,7 +817,7 @@ function serializeFaceOp(op) {
     if (op.holeSides !== undefined) args.push(['holeSides', op.holeSides]);
     if (op.holeTwist) args.push(['holeTwist', op.holeTwist]);
     if (op.twist) args.push(['twist', op.twist]);
-    if (op.steps !== undefined && (op.steps > 1 || op.twist)) args.push(['steps', op.steps]);
+    if (op.steps !== undefined && (op.steps > 1 || op.twist || op.stepColor)) args.push(['steps', op.steps]);
     if (op.round) {
       args.push(['round', op.round]);
       if (op.roundSize !== undefined && op.roundSize !== 0.1) args.push(['roundSize', op.roundSize]);
@@ -799,6 +831,7 @@ function serializeFaceOp(op) {
     if (op.innerMaterial) args.push(['innerMaterial', op.innerMaterial]);
     if (op.sideColor) args.push(['sideColor', op.sideColor]);
     if (op.sideMaterial) args.push(['sideMaterial', op.sideMaterial]);
+    pushStepColors(args, op);
     args.push(...h);
     return `frame(${formatArgs(args)})`;
   }
@@ -876,6 +909,7 @@ function serializeEdgeOpArgs(op) {
     if (op.arc) args.push(['arc', op.arc]);
     if (op.extend) args.push(['extend', op.extend]);
     if (op.color) args.push(['color', op.color]);
+    pushStepColors(args, op);
     args.push(...h);
     return `prism(${formatArgs(args)})`;
   }

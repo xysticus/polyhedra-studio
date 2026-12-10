@@ -197,7 +197,8 @@ export function resolveOpParams(op, { seed = 0, palettes = null, kind = 'face', 
 
   const resolved = { ...op };
   for (const [k, v] of Object.entries(op)) {
-    if (!isRandomExpr(v)) continue;
+    // several colours, resolved by the engine (see stepColors.js)
+    if (!isRandomExpr(v) || k === 'stepColor' || k === 'cornerColor') continue;
     resolved[k] = evalRandomExpr(
       v,
       { seed, palettes, kind, elemIdx, opIdx, spread, key: k },
@@ -228,8 +229,14 @@ export function formatRandomExpr(val, fmtNum = (n) => String(Math.round(n * 1000
   if (val.expr === 'pick' || val.expr === 'spread') {
     const fn = val.expr === 'spread' ? 'spread' : isGlobal ? 'pick_all' : 'pick';
     if (val.palette) return `${fn}(${val.palette})`;
-    const items = (val.values || []).map((x) => (typeof x === 'number' ? fmtNum(x) : String(x))).join(', ');
-    return `${fn}(${items})`;
+    return `${fn}(${formatList(val, fmtNum)})`;
+  }
+  if (val.expr === 'cycle' || val.expr === 'gradient') {
+    return `${val.expr}(${val.palette || formatList(val, fmtNum)})`;
   }
   return '';
+}
+
+function formatList(val, fmtNum) {
+  return (val.values || []).map((x) => formatRandomExpr(x, fmtNum)).join(', ');
 }
