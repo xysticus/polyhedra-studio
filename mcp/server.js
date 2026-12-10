@@ -210,6 +210,14 @@ BLENDER::smooth = true                   # Smooth normals for GLB/OBJ export
   pick_all(...)        # Global random pick (same value for all elements of the polyhedron)
   spread(palette) or spread(a, b, c)  # Like pick, but neighbouring elements get different values. Two spreads with lists of equal length agree on the index (e.g. dark face + matching light engraving)
 
+## Relative lengths (the model keeps its proportions when the base polyhedron changes; prefer them to plain numbers)
+  0.2e   # 0.2 x the mean edge of the polyhedron. Face, edge and vertex rules
+  0.8a   # 0.8 x the apothem of the face (distance from its center to its sides). Face rules only
+    # Lengths: height, depth, thickness, outset, radius, bevel, spacing, major, minor, arc, extend. Plain numbers are fractions of the polyhedron's radius
+    # scale, baseScale, holeScale (faces, not engrave): how far the sides move out (+0.1e) or in (-0.1e). ratio (inset, hollow, frame): width of the border
+    # Also in draws: rand(0.1e, 0.2e), 0.2e +- 0.05e, pick(0.1e, 0.3a). Same unit on both ends
+    # One face(*) rule is then enough for all faces: face(*) { inset(0.1e) pyramid(height: 0.8a) }
+
 ## Cutting and combining (face rules only)
   begin()           # the next operations start again from the base face and add separate solids
   begin(subtract)   # same, but the shapes that follow are removed (real boolean cut) from the shapes before it on the same face; if those are joined to the body, the body is cut

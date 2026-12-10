@@ -6,12 +6,12 @@ MATERIAL::bambou = metalness: 0, roughness: 0.35
 face(*) {
   color(#5a4526)
   material(paille)
-  engrave(motif: weave_warp, mode: relief, depth: 0.0346, scale: 1, color: #2F3E66)
-  engrave(motif: weave_weft, mode: relief, depth: 0.0346, scale: 1, color: #E8D29A)
+  engrave(motif: weave_warp, mode: relief, depth: 0.04e, scale: 1, color: #2F3E66)
+  engrave(motif: weave_weft, mode: relief, depth: 0.04e, scale: 1, color: #E8D29A)
 }
 
 edges {
   material(bambou)
-  tube(radius: 0.0606, segments: 24, extend: 0.1299, color: #3A2E24)
-  rings(count: 2, margin: 0.3333, major: 0.06, minor: 0.0097, segments: 24, color: #241C16)
+  tube(radius: 0.07e, segments: 24, extend: 0.15e, color: #3A2E24)
+  rings(count: 2, margin: 0.3333, major: 0.0693e, minor: 0.0112e, segments: 24, color: #241C16)
 }

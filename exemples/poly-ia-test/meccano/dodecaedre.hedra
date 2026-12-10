@@ -5,5 +5,5 @@ MATERIAL::peinture = metalness: 0, roughness: 0.3
 face(5) {
   color(#2B2A28)
   material(peinture)
-  frame(thickness: 0.0571, anchor: center, scale: 1.1816, holeScale: 0.6618, round: 3, roundSize: 0.1422)
+  frame(thickness: 0.08e, anchor: center, scale: +0.125e, holeScale: -0.15e, round: 3, roundSize: 0.1422)
 }

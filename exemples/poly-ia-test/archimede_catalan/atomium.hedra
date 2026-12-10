@@ -12,13 +12,13 @@ face(*) {
 edges {
   material(tige)
   color(#272727)
-  tube(radius: 0.05, segments: 16)
+  tube(radius: 0.05e, segments: 16)
 }
 
 # Grosse boule ou petite : la seconde, toujours là, reste cachée dans la première.
 # La graine a été choisie pour que le tirage alterne autour des carrés.
 vertices {
   material(boule)
-  sphere(radius: pick(0.18, 0.025), segments: 28, color: #C68E17)
-  sphere(radius: 0.135, segments: 28, color: #F2E8D5)
+  sphere(radius: pick(0.18e, 0.025e), segments: 28, color: #C68E17)
+  sphere(radius: 0.135e, segments: 28, color: #F2E8D5)
 }

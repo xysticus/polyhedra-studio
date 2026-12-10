@@ -25,6 +25,7 @@ Studio web en JavaScript (`Three.js` + `manifold-3d` WASM) pour concevoir et scu
   - **Sommets** (`vertices`, `vertices(d)`, `vertices(a, b, c…)`) : `sphere`, `frame`, `extrude`, `pyramid`.
   - **Haut, bas et côtés** (`face(up)`, `edges(down)`, `vertices(side)`…) : règles limitées aux éléments tournés dans un sens, par exemple pour la neige ou les stalactites. `POLYHEDRA::stand` pose le polyèdre sur une face, une arête ou un sommet.
   - **Hasard à graine** : `rand`, `pick`, et `spread`, qui répartit les couleurs pour que deux voisins diffèrent toujours, si la liste en compte assez.
+  - **Longueurs relatives** : `0.2e` (une fraction de l’arête) ou `0.8a` (de l’apothème de la face) gardent les proportions d’un modèle quand on change de polyèdre.
   - **Percer et combiner des formes** : `begin(subtract)` repart de la face et retranche les formes suivantes aux précédentes, à l’écran comme dans les exports.
   - **Plusieurs couleurs sur une opération** : rayures, dégradés ou strates au hasard le long des étapes (`stepColor`), ou une couleur par sommet, commune à toutes les faces qui l’entourent (`cornerColor`).
   - **Directives globales & d'export** (syntaxe CFDG3 `NAMESPACE::clé = valeur`) : `POLYHEDRA::base`, `POLYHEDRA::dual`, `VIEW::hide_body/hide_edges/hide_vertices`, `STL::size = 80` (diamètre cible en mm) et `BLENDER::smooth = true` (normales lissées).

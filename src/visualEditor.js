@@ -13,6 +13,7 @@ import {
 import { analyzeRuleActivity } from './polyEngine.js';
 import { faceRuleKey, formatFaceSelector, STANDS, ZONE_ANGLES, ZONE_SPECIFICITY, ZONES } from './orientation.js';
 import { getMotifShapes2D, listCustomSvgMotifs, MOTIF_GROUPS, motifToSVG, registerCustomSvgMotif } from './engraveMotifs.js';
+import { lengthRole, lengthToNumber, numberToLength } from './lengths.js';
 import { formatRandomExpr, isRandomExpr } from './rng.js';
 import { DEFAULT_STRIPES } from './stepColors.js';
 import { PBR_PROP_DEFS, MATERIAL_PRESETS, resolveMaterialProps } from './materials.js';
@@ -1705,6 +1706,53 @@ export class VisualEditor {
     if (val.values.length > 1) addButton('−', tr('Retirer la dernière couleur'), () => val.values.pop());
   }
 
+  /** Kind of rule an operation belongs to, with the sizes meant by the units e and a (for the first matching face). */
+  _lengthContext(op) {
+    const inRule = (r) => r.ops.includes(op);
+    const { faceTypes = [], edgeLength: e = 1 } = this.summary || {};
+    const rule = this.program.faceRules.find(inRule);
+    if (rule) {
+      const ft = faceTypes.find((f) => f.sides === rule.sides) || faceTypes[0];
+      return { kind: 'face', lengths: { e, a: ft?.apothem ?? 1 } };
+    }
+    if (this.program.edgeRules.some(inRule)) return { kind: 'edge', lengths: { e } };
+    if (this.program.vertexRules.some(inRule)) return { kind: 'vertex', lengths: { e } };
+    return null;
+  }
+
+  /** Unit of a parameter: plain number, edge (e) or apothem (a). Changing it keeps the same size on the model. */
+  _buildUnitSelect(op, field, { kind, lengths }, role) {
+    const val = op[field.key];
+    const from = val?.unit || '';
+    const sel = document.createElement('select');
+    sel.className = 've-unit-select';
+    sel.add(new Option(role === 'length' ? 'R' : '×', ''));
+    sel.add(new Option('e', 'e'));
+    if (kind === 'face') sel.add(new Option('a', 'a'));
+    sel.value = from;
+    sel.title = `${role === 'length'
+      ? tr('R : fraction du rayon du polyèdre')
+      : tr('× : proportion de la face')}\n${tr('e : fraction de l’arête')}${kind === 'face' ? `\n${tr('a : fraction de l’apothème (du centre de la face à ses côtés)')}` : ''}`;
+    sel.addEventListener('change', () => {
+      const to = sel.value;
+      const plain = { ...op, [field.key]: undefined };
+      const at = (n) => (from ? lengthToNumber(plain, field.key, n, from, lengths, kind) : n);
+      const conv = (n) => Number((to ? numberToLength(plain, field.key, at(n), to, lengths, kind) : at(n)).toFixed(4));
+      const unit = to ? { unit: to } : {};
+      if (isRandomExpr(val) && val.expr !== 'length') {
+        const [lo, hi] = val.expr === 'jitter' ? [val.base - val.delta, val.base + val.delta] : [val.min, val.max];
+        op[field.key] = { expr: 'rand', min: conv(lo), max: conv(hi), scope: val.scope || 'element', ...unit };
+      } else {
+        const n = conv(val?.expr === 'length' ? val.value : typeof val === 'number' ? val : field.default ?? field.min);
+        op[field.key] = to ? { expr: 'length', value: n, unit: to } : n;
+      }
+      // keep the width of a frame when it was given by its hole
+      if (op.type === 'frame' && field.key === 'ratio') op.holeScale = undefined;
+      this._emit(true);
+    });
+    return sel;
+  }
+
   _buildFieldRow(targetObj, field, ruleColor = null) {
     const row = document.createElement('div');
     row.className = 've-field-row';
@@ -2107,7 +2155,21 @@ export class VisualEditor {
       }
     } else {
       // Range slider + inline editable numeric readout + optional random min/max mode
-      const isRandNum = isRandomExpr(val);
+      const isLength = val?.expr === 'length';
+      const isRandNum = isRandomExpr(val) && !isLength;
+      const unit = val?.unit || '';
+      const lengthCtx = targetObj.type ? this._lengthContext(targetObj) : null;
+      const role = lengthCtx ? lengthRole(lengthCtx.kind, targetObj.type, field.key) : null;
+      const canSwitch = role && (!isRandNum || val.expr === 'rand' || val.expr === 'jitter');
+      const unitSel = canSwitch ? [this._buildUnitSelect(targetObj, field, lengthCtx, role)] : [];
+      // a relative length is never whole, and has its own range
+      let { min: fieldMin, max: fieldMax } = field;
+      if (unit && role) {
+        const one = (unit === 'a' ? lengthCtx.lengths.a : lengthCtx.lengths.e) || 1;
+        [fieldMin, fieldMax] = role === 'offset' ? [-0.5, 0.5] : role === 'border' ? [0, 0.6] : [field.min / one, field.max / one].map((n) => Number(n.toFixed(2)));
+      }
+      const step = unit ? Math.min(field.step, 0.005) : field.step;
+      const toValue = (n) => (unit ? { expr: 'length', value: n, unit } : n);
 
       const randBtn = document.createElement('button');
       randBtn.type = 'button';
@@ -2125,20 +2187,21 @@ export class VisualEditor {
               : val.expr === 'jitter'
                 ? val.base
                 : val.values?.[0] ?? field.default ?? field.min;
-          targetObj[field.key] = field.step >= 1 ? Math.round(mid) : Number(mid.toFixed(4));
+          targetObj[field.key] = typeof mid !== 'number' ? mid : field.step >= 1 ? Math.round(mid) : toValue(Number(mid.toFixed(4)));
         } else {
           if (this.program.seed === null || this.program.seed === undefined) {
             this.program.seed = 42;
           }
-          const cur = typeof val === 'number' && !Number.isNaN(val) ? val : field.default ?? field.min;
-          const span = Math.max(field.step * 2, (field.max - field.min) * 0.15);
-          const lo = Math.max(field.min, cur - span);
-          const hi = Math.min(field.max, cur + span);
+          const cur = isLength ? val.value : typeof val === 'number' && !Number.isNaN(val) ? val : field.default ?? field.min;
+          const span = Math.max(step * 2, (fieldMax - fieldMin) * 0.15);
+          const lo = Math.max(fieldMin, cur - span);
+          const hi = Math.min(fieldMax, cur + span);
           targetObj[field.key] = {
             expr: 'rand',
             min: field.step >= 1 ? Math.round(lo) : Number(lo.toFixed(3)),
             max: field.step >= 1 ? Math.round(hi) : Number(hi.toFixed(3)),
             scope: 'element',
+            ...(unit ? { unit } : {}),
           };
         }
         this._emit(true);
@@ -2164,7 +2227,7 @@ export class VisualEditor {
         minIn.type = 'text';
         minIn.inputMode = 'decimal';
         minIn.className = 've-val-input ve-minmax-input';
-        minIn.value = fmtDisplay(curMin, field.step);
+        minIn.value = fmtDisplay(curMin, step);
         minIn.title = tr('Minimum aléatoire');
 
         const dash = document.createElement('span');
@@ -2175,7 +2238,7 @@ export class VisualEditor {
         maxIn.type = 'text';
         maxIn.inputMode = 'decimal';
         maxIn.className = 've-val-input ve-minmax-input';
-        maxIn.value = fmtDisplay(curMax, field.step);
+        maxIn.value = fmtDisplay(curMax, step);
         maxIn.title = tr('Maximum aléatoire');
 
         const commitRange = () => {
@@ -2184,9 +2247,9 @@ export class VisualEditor {
           if (Number.isNaN(a) || Number.isNaN(b)) return;
           const lo = field.step >= 1 ? Math.round(Math.min(a, b)) : Math.min(a, b);
           const hi = field.step >= 1 ? Math.round(Math.max(a, b)) : Math.max(a, b);
-          targetObj[field.key] = { expr: 'rand', min: lo, max: hi, scope: val.scope || 'element' };
-          minIn.value = fmtDisplay(lo, field.step);
-          maxIn.value = fmtDisplay(hi, field.step);
+          targetObj[field.key] = { expr: 'rand', min: lo, max: hi, scope: val.scope || 'element', ...(unit ? { unit } : {}) };
+          minIn.value = fmtDisplay(lo, step);
+          maxIn.value = fmtDisplay(hi, step);
           this._emit(false);
         };
 
@@ -2209,59 +2272,67 @@ export class VisualEditor {
             min: curMin,
             max: curMax,
             scope: isGlobal ? 'element' : 'global',
+            ...(unit ? { unit } : {}),
           };
           this._emit(true);
         });
 
-        ctrlWrap.append(minIn, dash, maxIn, scopeBtn, randBtn);
+        ctrlWrap.append(minIn, dash, maxIn, ...unitSel, scopeBtn, randBtn);
       } else {
-        let currentNum = typeof val === 'number' && !Number.isNaN(val) ? val : field.default ?? field.min;
-        const min = Math.min(field.min, currentNum);
-        const max = Math.max(field.max, currentNum);
+        let currentNum = isLength ? val.value : typeof val === 'number' && !Number.isNaN(val) ? val : field.default ?? field.min;
+        const min = Math.min(fieldMin, currentNum);
+        const max = Math.max(fieldMax, currentNum);
 
         const slider = document.createElement('input');
         slider.type = 'range';
         slider.className = 've-range';
         slider.min = String(min);
         slider.max = String(max);
-        slider.step = String(field.step);
+        slider.step = String(step);
         slider.value = String(currentNum);
 
         const numInput = document.createElement('input');
         numInput.type = 'text';
         numInput.inputMode = 'decimal';
         numInput.className = 've-val-input';
-        numInput.value = fmtDisplay(currentNum, field.step);
+        numInput.value = fmtDisplay(currentNum, step);
         numInput.title = tr('Cliquer pour saisir une valeur précise');
 
         const commitNumber = (raw) => {
           const normalized = String(raw).trim().replace(',', '.');
-          const parsed = Number(normalized);
+          // "0.2e" typed in the box changes the unit
+          const typed = role && normalized.match(/^([+-]?[\d.]+)\s*([ea])$/);
+          if (typed && typed[2] !== unit && Number.isFinite(Number(typed[1])) && (typed[2] === 'e' || lengthCtx.kind === 'face')) {
+            targetObj[field.key] = { expr: 'length', value: Number(typed[1]), unit: typed[2] };
+            this._emit(true);
+            return;
+          }
+          const parsed = Number(typed ? typed[1] : normalized);
           if (normalized === '' || Number.isNaN(parsed) || !Number.isFinite(parsed)) {
-            numInput.value = fmtDisplay(currentNum, field.step);
+            numInput.value = fmtDisplay(currentNum, step);
             return;
           }
           const next = field.step >= 1 ? Math.round(parsed) : parsed;
           currentNum = next;
-          targetObj[field.key] = next;
+          targetObj[field.key] = toValue(next);
           if (targetObj.type === 'frame' && field.key === 'ratio' && targetObj.holeScale !== undefined) {
             targetObj.holeScale = undefined;
           }
           if (next < Number(slider.min)) slider.min = String(next);
           if (next > Number(slider.max)) slider.max = String(next);
           slider.value = String(next);
-          numInput.value = fmtDisplay(next, field.step);
+          numInput.value = fmtDisplay(next, step);
           this._emit(false);
         };
 
         slider.addEventListener('input', () => {
           const next = parseFloat(slider.value);
           currentNum = next;
-          targetObj[field.key] = next;
+          targetObj[field.key] = toValue(next);
           if (targetObj.type === 'frame' && field.key === 'ratio' && targetObj.holeScale !== undefined) {
             targetObj.holeScale = undefined;
           }
-          numInput.value = fmtDisplay(next, field.step);
+          numInput.value = fmtDisplay(next, step);
           this._emit(false);
         });
 
@@ -2273,12 +2344,12 @@ export class VisualEditor {
             commitNumber(numInput.value);
             numInput.blur();
           } else if (e.key === 'Escape') {
-            numInput.value = fmtDisplay(currentNum, field.step);
+            numInput.value = fmtDisplay(currentNum, step);
             numInput.blur();
           }
         });
 
-        ctrlWrap.append(slider, numInput, randBtn);
+        ctrlWrap.append(slider, numInput, ...unitSel, randBtn);
       }
     }
 

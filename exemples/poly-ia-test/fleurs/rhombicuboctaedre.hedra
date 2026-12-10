@@ -7,19 +7,19 @@ MATERIAL::petale = metalness: 0, roughness: 0.45, clearcoat: 1
 
 face(3) {
   material(petale)
-  extrude(height: 0.1287, scale: 1.1212, baseScale: 1.2944, roll: 11.25, twist: 33.75, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
+  extrude(height: 0.18e, scale: +0.035e, baseScale: +0.085e, roll: 11.25, twist: 33.75, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
   begin(subtract)
-  extrude(outset: -0.1287, height: 0.386, scale: 0.948, baseScale: 0.948, cornerColor: spread(vives))
+  extrude(outset: -0.18e, height: 0.54e, scale: -0.015e, baseScale: -0.015e, cornerColor: spread(vives))
 }
 
 face(4) {
   material(petale)
-  extrude(height: 0.1287, scale: 1.07, baseScale: 1.17, roll: 8.75, twist: 26.25, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
+  extrude(height: 0.18e, scale: +0.035e, baseScale: +0.085e, roll: 8.75, twist: 26.25, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
   begin(subtract)
-  extrude(outset: -0.1287, height: 0.386, scale: 0.97, baseScale: 0.97, cornerColor: spread(vives))
+  extrude(outset: -0.18e, height: 0.54e, scale: -0.015e, baseScale: -0.015e, cornerColor: spread(vives))
 }
 
 # le cœur de chaque fleur
 vertices {
-  extrude(sides: 24, radius: 0.0536, height: 0.0858, color: #E88A20)
+  extrude(sides: 24, radius: 0.075e, height: 0.12e, color: #E88A20)
 }

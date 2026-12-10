@@ -6,5 +6,5 @@ MATERIAL::polystyrene = roughness: 0.85, metalness: 0
 face(*) {
   material(polystyrene)
   color(#F4F4EF)
-  extrude(height: 0.0223)
+  extrude(height: 0.03e)
 }

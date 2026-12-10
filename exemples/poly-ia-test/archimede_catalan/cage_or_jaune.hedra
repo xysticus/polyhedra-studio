@@ -2,14 +2,8 @@
 POLYHEDRA::base = Rhombicuboctahedron
 BLENDER::smooth = false
 
-face(3) {
+face(*) {
   material(yellow_gold)
   color(#ffd166)
-  frame(thickness: 0.091, anchor: in, holeScale: 0.6536)
-}
-
-face(4) {
-  material(yellow_gold)
-  color(#ffd166)
-  frame(thickness: 0.091, anchor: in, holeScale: 0.8)
+  frame(thickness: 0.1273e, anchor: in, ratio: 0.1e)
 }

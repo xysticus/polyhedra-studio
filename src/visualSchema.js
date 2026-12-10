@@ -4,6 +4,7 @@
  */
 
 import { isRandomExpr, formatRandomExpr } from './rng.js';
+import { lengthRole } from './lengths.js';
 import { formatFaceSelector, formatZone } from './orientation.js';
 import { MATERIAL_OPTIONS, PBR_PROP_DEFS } from './materials.js';
 
@@ -697,7 +698,7 @@ function fmtVal(val) {
 function formatArgs(pairs) {
   return pairs
     .filter(([, val]) => val !== undefined && val !== null && val !== '')
-    .map(([k, val]) => `${k}: ${fmtVal(val)}`)
+    .map(([k, val]) => `${k}: ${val?.expr === 'length' && val.value >= 0 && lengthRole('face', 'frame', k) === 'offset' ? '+' : ''}${fmtVal(val)}`)
     .join(', ');
 }
 

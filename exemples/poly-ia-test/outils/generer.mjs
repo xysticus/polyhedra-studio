@@ -9,6 +9,9 @@ import { seededUnitFloat } from '../../../src/rng.js';
 const ICI = path.resolve(import.meta.dirname, '..');
 const manifeste = {};
 const r4 = (x) => String(Math.round(x * 1e4) / 1e4);
+// longueur de poly-ia-test (arête moyenne = 2) en fraction de l'arête, et débord, signé
+const e = (l) => `${r4(l / 2)}e`;
+const bord = (l) => `${l < 0 ? '' : '+'}${e(l)}`;
 
 function ecrire(scene, i, nom, base, texte, { s, pose, options = {} } = {}) {
   const p = G.charger(pose || base);
@@ -37,10 +40,9 @@ function graineExacte(kind, voulu, opIdx, key, essais) {
 
 // ---------- Métaux et matières (images 2, 8, 9) ----------
 
-const cage = (p, s, mat, prof) => G.typesDeFaces(p).map((t) =>
-  `face(${t.cotes}) {\n  ${mat}\n  frame(thickness: ${r4(prof)}, anchor: in, holeScale: ${r4((t.inscrit - 0.2 * s) / t.inscrit)})\n}`).join('\n\n');
+const cage = (mat, prof) => `face(*) {\n  ${mat}\n  frame(thickness: ${e(prof)}, anchor: in, ratio: 0.1e)\n}`;
 
-function atomium(p, s, gros, petit, tube) {
+function atomium(p, gros, petit, tube) {
   // une grosse boule sur deux autour de chaque carré, comme dans poly-ia-test
   const grosses = new Set();
   for (const f of p.faces) if (f.length === 4) { grosses.add(f[0]); grosses.add(f[2]); }
@@ -54,15 +56,15 @@ face(*) {
 
 edges {
   ${tube}
-  tube(radius: ${r4(0.1 * s)}, segments: 16)
+  tube(radius: 0.05e, segments: 16)
 }
 
 # Grosse boule ou petite : la seconde, toujours là, reste cachée dans la première.
 # La graine a été choisie pour que le tirage alterne autour des carrés.
 vertices {
   ${gros[0]}
-  sphere(radius: pick(${r4(0.36 * s)}, ${r4(0.05 * s)}), segments: 28, color: ${gros[1]})
-  sphere(radius: ${r4(0.27 * s)}, segments: 28, color: ${petit})
+  sphere(radius: pick(0.18e, 0.025e), segments: 28, color: ${gros[1]})
+  sphere(radius: 0.135e, segments: 28, color: ${petit})
 }` };
 }
 
@@ -83,14 +85,14 @@ MATERIAL::mat = roughness: 0.8, metalness: 0
 MATERIAL::doux = roughness: 0.45, metalness: 0
 MATERIAL::lisse = roughness: 0.2, metalness: 0
 MATERIAL::verni = roughness: 0.3, metalness: 0, clearcoat: 1
-`) + `\nface(*) {\n  ${poly ? mat() : 'material(pick(mat, doux, lisse, verni))\n  color(spread(cuirs))'}\n  extrude(height: ${r4(0.06 * s)})\n}`;
+`) + `\nface(*) {\n  ${poly ? mat() : 'material(pick(mat, doux, lisse, verni))\n  color(spread(cuirs))'}\n  extrude(height: 0.03e)\n}`;
     } else if (i === 1) {
       const m = mat('inox', '#D4D4D1');
       t = entete('Arêtes en tubes ; une sphère de même rayon remplace les onglets', base, poly ? '' : 'MATERIAL::inox = metalness: 1, roughness: 0.4\n') +
-`\nface(*) {\n  hide()\n}\n\nedges {\n  ${m}\n  tube(radius: ${r4(0.2 * s)}, segments: 32)\n}\n\nvertices {\n  ${m}\n  sphere(radius: ${r4(0.2 * s)}, segments: 32)\n}`;
+`\nface(*) {\n  hide()\n}\n\nedges {\n  ${m}\n  tube(radius: 0.1e, segments: 32)\n}\n\nvertices {\n  ${m}\n  sphere(radius: 0.1e, segments: 32)\n}`;
     } else if (i === 2 || i === 4) {
-      const prof = (0.9 * 0.2 * s) / Math.sin((G.plis(p).max * Math.PI) / 180);
-      t = entete(`Cage : chaque face réduite à un cadre (${i === 2 ? 'or blanc' : 'or jaune'})`, base) + '\n' + cage(p, s, mat(i === 2 ? 'white_gold' : 'yellow_gold', i === 2 ? '#ebe6dc' : '#ffd166'), prof);
+      const prof = (0.9 * 0.2) / Math.sin((G.plis(p).max * Math.PI) / 180);
+      t = entete(`Cage : chaque face réduite à un cadre (${i === 2 ? 'or blanc' : 'or jaune'})`, base) + '\n' + cage(mat(i === 2 ? 'white_gold' : 'yellow_gold', i === 2 ? '#ebe6dc' : '#ffd166'), prof);
     } else if (i === 3) {
       t = entete('Oursin : une pyramide sur chaque face', base, poly ? '' : 'MATERIAL::lisse = roughness: 0.2, metalness: 0\n') + '\n' +
         parFace((f) => `${mat('lisse', '#A8643A')}\n  pyramid(height: ${r4(0.83 * f.premier)})`);
@@ -100,7 +102,7 @@ MATERIAL::verni = roughness: 0.3, metalness: 0, clearcoat: 1
       t = entete('Oursin creux : chaque face creusée d’une pyramide, marge plate le long des arêtes', base, poly ? '' : 'MATERIAL::lisse = roughness: 0.2, metalness: 0\n') + '\n' +
         parFace((f) => { const k = (f.premier - 0.1 * s) / f.premier; return `${mat('lisse', '#8B5A2B')}\n  inset(${r4(1 - k)})\n  pyramid(height: ${r4(-0.83 * f.premier * k)})`; });
     } else if (i === 7) {
-      const a = atomium(p, s, poly ? ['material(polystyrene)', blanc] : ['material(boule)', '#C68E17'], poly ? blanc : '#F2E8D5', 'material(tige)\n  color(#272727)');
+      const a = atomium(p, poly ? ['material(polystyrene)', blanc] : ['material(boule)', '#C68E17'], poly ? blanc : '#F2E8D5', 'material(tige)\n  color(#272727)');
       console.log(`  atomium ${base} : ${a.exact}/${p.vertices.length} boules comme l'original`);
       t = entete('Atomium : tiges fines, grosses et petites boules', base, `POLYHEDRA::seed = ${a.g}\nMATERIAL::tige = roughness: 0.3, metalness: 0\nMATERIAL::boule = roughness: 0.25, metalness: 0\n`) + a.texte;
     } else {
@@ -126,12 +128,12 @@ function meccano() {
     const { debord = 0.25, bande = 0.3, epaisseur = 0.08, coins = 0.15 } = o;
     const p = G.charger(base), s = G.unite(p);
     const faces = G.typesDeFaces(p).map((t) => {
-      const ext = t.inscrit + debord * s, int = t.inscrit - bande * s;
+      const int = t.inscrit - bande * s;
       // arrondi : roundSize est une fraction du demi-côté, on vise l'évidement
       const cot = t.plan.map((a, k) => { const b = t.plan[(k + 1) % t.cotes], z = t.plan.at(k - 1); const x = G.norm(G.sub(z, a)), y = G.norm(G.sub(b, a)); return 1 / Math.tan(Math.acos(G.dot(x, y)) / 2); });
       const tangente = (cot.reduce((a, b) => a + b) / cot.length) * coins * s;
       const taille = Math.min(0.98, tangente / ((t.arete * int) / t.inscrit) / 0.49);
-      return `face(${t.cotes}) {\n  color(${couleur})\n  material(peinture)\n  frame(thickness: ${r4(epaisseur * s)}, anchor: center, scale: ${r4(ext / t.inscrit)}, holeScale: ${r4(int / ext)}, round: 3, roundSize: ${r4(taille)})\n}`;
+      return `face(${t.cotes}) {\n  color(${couleur})\n  material(peinture)\n  frame(thickness: ${e(epaisseur)}, anchor: center, scale: ${bord(debord)}, holeScale: ${bord(-bande)}, round: 3, roundSize: ${r4(taille)})\n}`;
     }).join('\n\n');
     ecrire('meccano', i, nom, base, `# Meccano : plaques évidées qui débordent et se croisent le long des arêtes\nPOLYHEDRA::base = ${base}\nMATERIAL::peinture = metalness: 0, roughness: 0.3\n\n${faces}`);
   });
@@ -151,15 +153,15 @@ function hiver() {
   liste.forEach(([nom, base, [glace, vitre], o = {}], i) => {
     const { vitres = true, plein = 0.9, rayon = 0.06, glace: part = 0.5, neige = true } = o;
     const p = G.charger(base), s = G.unite(p);
-    const barreau = `material(glace)\n  tube(radius: ${r4(rayon * s)}, segments: 12, color: ${glace})`;
+    const barreau = `material(glace)\n  tube(radius: ${e(rayon)}, segments: 12, color: ${glace})`;
     const couleurs = part > 0.8 ? 'spread(#D6ECF7, #D6ECF7, #D6ECF7, #FFFFFF)' : part < 0.2 ? '#FFFFFF' : 'spread(#FFFFFF, #D6ECF7)';
     const faces = G.typesDeFaces(p).map((t) => {
       const ech = Math.min(1.1, (plein * (t.inscrit - rayon * s)) / t.rayonMotif / 0.92);
       return `face(${t.cotes}) {
   # le flocon prend la matière en cours : mat d'abord, verre ensuite
   material(satin)
-  engrave(motif: spread(snowflake_1, snowflake_2, snowflake_3, snowflake_4, snowflake_5, snowflake_6), mode: relief, depth: ${r4(Math.max(0.004, 0.035 * s))}, scale: ${r4(ech)}, rotate: rand(0, 60), color: ${couleurs})
-  ${vitres ? `material(vitre)\n  color(${vitre})\n  extrude(height: ${r4(0.02 * s)}, anchor: center)` : 'open()'}
+  engrave(motif: spread(snowflake_1, snowflake_2, snowflake_3, snowflake_4, snowflake_5, snowflake_6), mode: relief, depth: 0.0175e, scale: ${r4(ech)}, rotate: rand(0, 60), color: ${couleurs})
+  ${vitres ? `material(vitre)\n  color(${vitre})\n  extrude(height: 0.01e, anchor: center)` : 'open()'}
 }`;
     }).join('\n\n');
     ecrire('hiver', i, nom, base, `# Hiver : vitres et barreaux de glace, un flocon par face, stalactites${neige ? ', neige' : ''}
@@ -180,17 +182,17 @@ edges {
 ${neige ? `edges(up) {
   ${barreau}
   material(neige)
-  tube(radius: ${r4(0.09 * s)}, segments: 16, outset: ${r4((rayon + 0.3 * 0.09) * s)}, direction: up, color: #F4F7FA)
+  tube(radius: 0.045e, segments: 16, outset: ${e(rayon + 0.3 * 0.09)}, direction: up, color: #F4F7FA)
 }
 
 ` : ''}edges(down) {
   ${barreau}
-  spikes(count: rand(1, 3), radius: ${r4(0.12 * s)}, height: ${r4(s)}, vary: 0.6, direction: down, color: ${glace})
+  spikes(count: rand(1, 3), radius: 0.06e, height: 0.5e, vary: 0.6, direction: down, color: ${glace})
 }
 
 vertices {
   material(glace)
-  sphere(radius: ${r4(rayon * s)}, segments: 12, color: ${glace})
+  sphere(radius: ${e(rayon)}, segments: 12, color: ${glace})
 }`, { options: { rotation: [[1, 0, 0], [0, 0, -1], [0, 1, 0]] } }); // déjà posé : il ne reste qu'à passer de Y en haut à Z en haut
   });
 }
@@ -208,7 +210,7 @@ function vannerie() {
   ];
   liste.forEach(([nom, base, [chaine, trame, bambou, noeud], o = {}], i) => {
     const { brins = 7, bambou: rb = 0.14, depasse = 0.3, noeuds = 2 } = o;
-    const p = G.charger(base), s = G.unite(p), pas = (2 * s) / brins, ep = Math.max(0.004, 0.2 * pas);
+    const ep = 0.4 / brins;
     ecrire('vannerie', i, nom, base, `# Vannerie : natte de paille, chaîne et trame (motifs standard), arêtes en bambou
 POLYHEDRA::base = ${base}
 MATERIAL::paille = metalness: 0, roughness: 0.6
@@ -217,14 +219,14 @@ MATERIAL::bambou = metalness: 0, roughness: 0.35
 face(*) {
   color(#5a4526)
   material(paille)
-  engrave(motif: weave_warp, mode: relief, depth: ${r4(ep)}, scale: ${r4(5 / brins)}, color: ${chaine})
-  engrave(motif: weave_weft, mode: relief, depth: ${r4(ep)}, scale: ${r4(5 / brins)}, color: ${trame})
+  engrave(motif: weave_warp, mode: relief, depth: ${e(ep)}, scale: ${r4(5 / brins)}, color: ${chaine})
+  engrave(motif: weave_weft, mode: relief, depth: ${e(ep)}, scale: ${r4(5 / brins)}, color: ${trame})
 }
 
 edges {
   material(bambou)
-  tube(radius: ${r4(rb * s)}, segments: 24, extend: ${r4(depasse * s)}, color: ${bambou})
-  rings(count: ${noeuds}, margin: ${r4(1 / (noeuds + 1))}, major: ${r4(rb * s * 0.99)}, minor: ${r4(rb * s * 0.16)}, segments: 24, color: ${noeud})
+  tube(radius: ${e(rb)}, segments: 24, extend: ${e(depasse)}, color: ${bambou})
+  rings(count: ${noeuds}, margin: ${r4(1 / (noeuds + 1))}, major: ${e(rb * 0.99)}, minor: ${e(rb * 0.16)}, segments: 24, color: ${noeud})
 }`, { options: { enterre: true } });
   });
 }
@@ -252,18 +254,16 @@ function fleurs() {
     const { crans = 6, angles = { 4: 35, 3: 45 }, epaisseur = 0.48, base: lb = 0.17, teintes, coeur = '#F9C450', mode } = o;
     const P = G.charger(base), s = G.unite(P);
     // un quart de la vrille est déjà fait au départ, comme dans poly-ia-test
-    const hauteur = 0.75 * epaisseur * s;
+    const hauteur = 0.75 * epaisseur;
     const couleurs = `${mode ? 'gradient' : 'cycle'}(spread(vives), spread(claires))`;
     const regles = G.typesDeFaces(P).map((t) => {
       const angle = angles[t.cotes] ?? 30;
-      const ext = (l) => r4((t.inscrit + l * s) / t.inscrit);
-      // le trou, droit : le contour de la face, rentré de 0,03 ; il coupe la vrille et n'en laisse que les coins
-      const trou = ext(-0.03);
+      // le trou, droit : le contour de la face, rentré de 0,015 arête ; il coupe la vrille et n'en laisse que les coins
       return `face(${t.cotes}) {
   material(petale)
-  extrude(height: ${r4(hauteur)}, scale: ${ext(lb - 0.1)}, baseScale: ${ext(lb)}, roll: ${r4(angle / 4)}, twist: ${r4(0.75 * angle)}, steps: ${mode ? 12 : crans}, cornerColor: ${couleurs})
+  extrude(height: ${e(hauteur)}, scale: ${bord(lb - 0.1)}, baseScale: ${bord(lb)}, roll: ${r4(angle / 4)}, twist: ${r4(0.75 * angle)}, steps: ${mode ? 12 : crans}, cornerColor: ${couleurs})
   begin(subtract)
-  extrude(outset: ${r4(-hauteur)}, height: ${r4(3 * hauteur)}, scale: ${trou}, baseScale: ${trou}, cornerColor: spread(vives))
+  extrude(outset: ${e(-hauteur)}, height: ${e(3 * hauteur)}, scale: -0.015e, baseScale: -0.015e, cornerColor: spread(vives))
 }`;
     });
     ecrire('fleurs', i, nom, base, `# Fleurs : chaque face porte une extrusion vrillée qui déborde sur ses voisines, percée d'un trou droit.
@@ -277,7 +277,7 @@ ${regles.join('\n\n')}
 
 # le cœur de chaque fleur
 vertices {
-  extrude(sides: 24, radius: ${r4(0.15 * s)}, height: ${r4((epaisseur * 0.5) * s)}, color: ${coeur})
+  extrude(sides: 24, radius: 0.075e, height: ${e(epaisseur * 0.5)}, color: ${coeur})
 }`, { s });
   });
 }
@@ -293,13 +293,13 @@ function briques() {
     ['rhombicuboctaedre', 'Rhombicuboctahedron', froid, 5], ['octaedre', 'Octahedron', primaires, 9], ['tetraedre', 'Tetrahedron', '#F2CD37', 9],
   ];
   liste.forEach(([nom, base, teintes, nb], i) => {
-    const pas = (2 * G.unite(G.charger(base))) / nb;
+    const pas = 2 / nb;
     const couleurs = teintes.split(', ');
     // Quatre motifs. Au-delà de quatre teintes, chaque face en montre quatre, et spread() les fait tourner.
     const lignes = ['a', 'b', 'c', 'd'].map((lot, j) => {
       const tourne = [...couleurs.slice(j), ...couleurs.slice(0, j)].join(', ');
       const couleur = couleurs.length > 4 ? `spread(${tourne})` : couleurs[j % couleurs.length];
-      return `  engrave(motif: bricks_${lot}, mode: relief, depth: ${r4((0.4 + [0.15, 0.65, 0.4, 0.9][j]) * pas)}, scale: ${r4(5 / nb)}, outset: ${r4(-0.4 * pas)}, color: ${couleur})`;
+      return `  engrave(motif: bricks_${lot}, mode: relief, depth: ${e((0.4 + [0.15, 0.65, 0.4, 0.9][j]) * pas)}, scale: ${r4(5 / nb)}, outset: ${e(-0.4 * pas)}, color: ${couleur})`;
     });
     ecrire('briques', i, nom, base, `# Murs de briques : repli, car Hedra ne sait pas découper le volume en briques empilées
 POLYHEDRA::base = ${base}

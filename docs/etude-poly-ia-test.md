@@ -1,9 +1,9 @@
 # Étude : refaire les modèles de poly-ia-test en Hedra
 
 **Conclusion.** 6 des 8 familles sont refaites presque à l'identique, 1 est très proche (fleurs) et 1 n'est qu'une évocation
-(briques). Quinze manques ont été relevés en chemin. Sept (1, 3, 4, 8, 11, 12 et 13) ont depuis été ajoutés à Hedra et les modèles refaits
-avec : **les 72 sont maintenant imprimables** (45 avant), en 1 127 lignes au lieu de 1 198. Prochaine étape conseillée : les cotes
-relatives (5).
+(briques). Quinze manques ont été relevés en chemin. Huit (1, 3, 4, 5, 8, 11, 12 et 13) ont depuis été ajoutés à Hedra et les modèles
+refaits avec : **les 72 sont maintenant imprimables** (45 avant), en 1 102 lignes au lieu de 1 198. Prochaine étape conseillée : la
+répétition et les tirages nommés (6).
 
 Les 72 modèles (9 par famille) sont dans [exemples/poly-ia-test](../exemples/poly-ia-test/).
 
@@ -14,6 +14,7 @@ Les 72 modèles (9 par famille) sont dans [exemples/poly-ia-test](../exemples/po
 | **1. Motif sur toute la face** : `fit: face`, `scale` jusqu'à 3, textures standard | plus de collerette ni de voile gris dans le studio ; une seule règle `face(*)` pour la vannerie et les briques |
 | **3. Haut et bas** : `edges(up)`, `direction: down`, `spikes(…)`, `POLYHEDRA::stand` | neige sur les 8 boules qui en ont (4 avant), stalactites sur toutes celles de l'original (aucune avant) ; plus de graine à chercher pour la neige |
 | **4. `spread(…)`** : voisins toujours différents | plus de graine à chercher pour les couleurs |
+| **5. Cotes relatives** : `0.2e` (arête), `0.8a` (apothème) | les cotes en clair au lieu de nombres calculés, les mêmes sur tous les polyèdres ; une règle `face(*)` pour les cages et l'essentiel du preset « Printemps » |
 | **8. SVG hors du navigateur** | la ligne de commande et le MCP lisent `svg/` à côté du script, et refusent un motif inconnu |
 | **11. `stepColor`** : une couleur par étape | stries et dégradés en une opération : un `frame` par type de face au lieu de six |
 | **12. `cornerColor`** : une couleur par sommet | une couleur par fleur, sur toutes les faces qui l'entourent |
@@ -57,7 +58,7 @@ s'entrecroisent autour des sommets et font les pétales : **la fleur naît au so
 
 | Réglage | Rôle |
 |---|---|
-| `scale` (1,07 à 1,29) | le débordement, donc la largeur des pétales |
+| `scale` et `baseScale` (`+0.035e` et `+0.085e`) | le débordement, donc la largeur des pétales |
 | `twist` | la vrille : 26 à 34° en général, plus un premier quart déjà fait par `roll` |
 | `begin(subtract)` | le trou droit, à peine plus petit que la face : il détache les pétales |
 | `cornerColor: cycle(spread(vives), spread(claires))` | une couleur par fleur, striée de sa version claire à chaque étape (`steps: 6`) |
@@ -68,8 +69,8 @@ Reste une différence : les six crans de l'original sont en relief, les nôtres 
 
 - **Atomium : choisir la graine.** `pick` tire au hasard, élément par élément. Un script essaie des millions de graines jusqu'à ce que
   le tirage tombe sur les bons sommets. Au-delà d'une vingtaine, il n'en trouve plus.
-- **Cotes précalculées.** poly-ia-test mesure en fractions d'arête, Hedra en fractions du rayon. Chaque fichier contient donc des nombres
-  calculés pour son polyèdre ; changer la base fausse les proportions.
+- **Quelques cotes précalculées.** Presque toutes sont en fractions d'arête (`e`). Restent des nombres calculés pour leur polyèdre :
+  l'épaisseur des cages (elle dépend de l'angle entre les faces), la taille des flocons, les arrondis du meccano, les pointes des oursins.
 - **Briques : un mur par face.** Les textures `bricks_a` à `bricks_d` se partagent un même mur, une teinte chacune.
 
 ## Ce qu'il manque encore à Hedra
@@ -79,7 +80,6 @@ Les syntaxes sont des propositions. L'effort est une estimation, pas un chiffrag
 | # | Manque | Proposition | Débloque | Effort |
 |---|---|---|---|---|
 | 2 | Pavage d'un SVG | `engrave(motif: svg:x, tile: 0.1)` : répéter sa propre maille (les textures standard le font déjà) | motifs personnels, éclats de peinture | moyen |
-| 5 | Cotes relatives | unités `0.2e` (arête) et `0.8a` (apothème) | tous les modèles deviennent indépendants de la base | moyen |
 | 6 | Répétition et tirage nommé | `repeat(6) { … }` ; `let teinte = pick(…)` partagé entre plusieurs opérations | crans des fleurs, taille et couleur d'une même boule | moyen |
 | 7 | Textures de surface | `MATERIAL::x = …, grain: 0.3, stripes: 8, chips: 0.2` | polystyrène, peinture écaillée | moyen |
 | 9 | Motif posé sur un sommet | `vertices(*) { engrave(…) }` dans le plan du sommet | rien ici : les fleurs s'en passent | moyen |
@@ -87,7 +87,7 @@ Les syntaxes sont des propositions. L'effort est une estimation, pas un chiffrag
 | 14 | Crans en relief | `repeat` (manque 6), ou `stepped: 1` : des étapes en marches d'escalier au lieu d'une rampe | stries des fleurs, gradins | faible |
 | 15 | Découpe d'un élément par un autre | `vertices { begin(subtract, from: all) … }` | un puits autour du cœur des fleurs, des perçages aux sommets | faible |
 
-Le prochain à faire est le 5 : il rendrait tous les modèles indépendants de leur polyèdre. Le 10 ne sert qu'à une famille.
+Le prochain à faire est le 6. Le 10 ne sert qu'à une famille.
 
 ### Le manque 13 : les trous droits
 
@@ -100,9 +100,9 @@ qui le précèdent, sur la même face seulement (sinon, les trous des voisines e
 
 ```hedra
 face(4) {
-  extrude(height: 0.134, scale: 1.07, baseScale: 1.17, roll: 8.75, twist: 26.25, steps: 6, cornerColor: …)   # le pétale, plein
+  extrude(height: 0.18e, scale: +0.035e, baseScale: +0.085e, roll: 8.75, twist: 26.25, steps: 6, cornerColor: …)   # le pétale, plein
   begin(subtract)
-  extrude(outset: -0.134, height: 0.4, scale: 0.97, baseScale: 0.97)                                        # le trou, droit
+  extrude(outset: -0.18e, height: 0.54e, scale: -0.015e, baseScale: -0.015e)                                  # le trou, droit
 }
 ```
 

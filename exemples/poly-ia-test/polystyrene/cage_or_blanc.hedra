@@ -3,14 +3,8 @@ POLYHEDRA::base = LsnubCube
 BLENDER::smooth = false
 MATERIAL::polystyrene = roughness: 0.85, metalness: 0
 
-face(3) {
+face(*) {
   material(polystyrene)
   color(#F4F4EF)
-  frame(thickness: 0.1113, anchor: in, holeScale: 0.6536)
-}
-
-face(4) {
-  material(polystyrene)
-  color(#F4F4EF)
-  frame(thickness: 0.1113, anchor: in, holeScale: 0.8)
+  frame(thickness: 0.1495e, anchor: in, ratio: 0.1e)
 }

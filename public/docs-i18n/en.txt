@@ -200,3 +200,14 @@ r135 To go right through, the subtracted shape must stick out on both sides: tha
 r136 The walls of the hole take the color and material of the subtracted shape.
 r137 After a {1}, each operation makes a separate solid, and {2} has no effect.
 r138 Hiding a {1} disables every operation up to the next one.
+r139 Relative lengths
+r140 A length is usually a fraction of the polyhedron’s radius. With a unit, it follows the size of the faces: the model keeps its proportions when you change polyhedron.
+r141 Unit
+r142 Fraction of the edge (the mean one, if they differ). Face, edge and vertex rules.
+r143 Fraction of the apothem, the distance from the center of the face to its sides. Face rules only.
+r144 For a length ({1}): its value.
+r145 For the scale of a face ({1}), how far its sides move outwards: {2}, or inwards: {3}. Not in {4}.
+r146 For the {1} of an {2}: the width of the border.
+r147 In a draw too: {1}.
+r148 A single rule for all faces, with the same border everywhere and the same slope:
+m65 **Keep the proportions from one polyhedron to another**: the small menu to the right of a number changes its unit. With {1}, the value follows the length of the edge; with {2}, the distance from the center of the face to its sides. You can also type {3} in the box.

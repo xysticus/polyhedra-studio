@@ -200,3 +200,14 @@ r135 Per attraversare, la forma sottratta deve sporgere da entrambi i lati: a qu
 r136 Le pareti del foro prendono il colore e il materiale della forma sottratta.
 r137 Dopo un {1}, ogni operazione dà un solido a sé, e {2} non ha effetto.
 r138 Nascondere un {1} disattiva tutte le operazioni fino al successivo.
+r139 Lunghezze relative
+r140 Di solito una lunghezza è una frazione del raggio del poliedro. Con un’unità, segue la dimensione delle facce: il modello mantiene le proporzioni quando si cambia poliedro.
+r141 Unità
+r142 Frazione dello spigolo (quello medio, se sono diversi). Regole di facce, spigoli e vertici.
+r143 Frazione dell’apotema, la distanza dal centro della faccia ai suoi lati. Solo nelle regole delle facce.
+r144 Per una lunghezza ({1}): il suo valore.
+r145 Per la scala di una faccia ({1}), di quanto i suoi lati avanzano: {2}, o arretrano: {3}. Non in {4}.
+r146 Per il {1} di un {2}: la larghezza del bordo.
+r147 Anche in un’estrazione: {1}.
+r148 Una sola regola per tutte le facce, con lo stesso bordo ovunque e la stessa pendenza:
+m65 **Mantenere le proporzioni da un poliedro all’altro**: il piccolo menu a destra di un numero ne cambia l’unità. Con {1}, il valore segue la lunghezza dello spigolo; con {2}, la distanza dal centro della faccia ai suoi lati. Puoi anche scrivere {3} nella casella.

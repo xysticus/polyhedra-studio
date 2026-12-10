@@ -10,40 +10,40 @@ LIGHT::key_color = #ffffff
 face(3) {
   # le flocon prend la matière en cours : mat d'abord, verre ensuite
   material(satin)
-  engrave(motif: spread(snowflake_1, snowflake_2, snowflake_3, snowflake_4, snowflake_5, snowflake_6), mode: relief, depth: 0.0175, scale: 0.8766, rotate: rand(0, 60), color: spread(#FFFFFF, #D6ECF7))
+  engrave(motif: spread(snowflake_1, snowflake_2, snowflake_3, snowflake_4, snowflake_5, snowflake_6), mode: relief, depth: 0.0175e, scale: 0.8766, rotate: rand(0, 60), color: spread(#FFFFFF, #D6ECF7))
   material(vitre)
   color(#B9DDF2)
-  extrude(height: 0.01, anchor: center)
+  extrude(height: 0.01e, anchor: center)
 }
 
 face(4) {
   # le flocon prend la matière en cours : mat d'abord, verre ensuite
   material(satin)
-  engrave(motif: spread(snowflake_1, snowflake_2, snowflake_3, snowflake_4, snowflake_5, snowflake_6), mode: relief, depth: 0.0175, scale: 0.9196, rotate: rand(0, 60), color: spread(#FFFFFF, #D6ECF7))
+  engrave(motif: spread(snowflake_1, snowflake_2, snowflake_3, snowflake_4, snowflake_5, snowflake_6), mode: relief, depth: 0.0175e, scale: 0.9196, rotate: rand(0, 60), color: spread(#FFFFFF, #D6ECF7))
   material(vitre)
   color(#B9DDF2)
-  extrude(height: 0.01, anchor: center)
+  extrude(height: 0.01e, anchor: center)
 }
 
 edges {
   material(glace)
-  tube(radius: 0.03, segments: 12, color: #9CCBE8)
+  tube(radius: 0.03e, segments: 12, color: #9CCBE8)
 }
 
 edges(up) {
   material(glace)
-  tube(radius: 0.03, segments: 12, color: #9CCBE8)
+  tube(radius: 0.03e, segments: 12, color: #9CCBE8)
   material(neige)
-  tube(radius: 0.045, segments: 16, outset: 0.0435, direction: up, color: #F4F7FA)
+  tube(radius: 0.045e, segments: 16, outset: 0.0435e, direction: up, color: #F4F7FA)
 }
 
 edges(down) {
   material(glace)
-  tube(radius: 0.03, segments: 12, color: #9CCBE8)
-  spikes(count: rand(1, 3), radius: 0.06, height: 0.5, vary: 0.6, direction: down, color: #9CCBE8)
+  tube(radius: 0.03e, segments: 12, color: #9CCBE8)
+  spikes(count: rand(1, 3), radius: 0.06e, height: 0.5e, vary: 0.6, direction: down, color: #9CCBE8)
 }
 
 vertices {
   material(glace)
-  sphere(radius: 0.03, segments: 12, color: #9CCBE8)
+  sphere(radius: 0.03e, segments: 12, color: #9CCBE8)
 }

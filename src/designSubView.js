@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildRepresentativeSample, triangulateFaces } from './polyEngine.js';
+import { lengthToNumber, numberToLength } from './lengths.js';
 import { getManifoldModule, resolveCutsNow } from './manifoldBuilder.js';
 import { faceRuleKey } from './orientation.js';
 import { EDGE_OP_SCHEMAS, FACE_OP_SCHEMAS, VERTEX_OP_SCHEMAS } from './visualSchema.js';
@@ -15,6 +16,24 @@ import { tr, t, tFieldLabel, tFieldTip } from './i18n.js';
 
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
+}
+
+/** Copy of an operation where relative lengths (0.2e) are replaced by numbers, for the handles and sliders. */
+function plainOp(kind, op, lengths) {
+  if (!op || !lengths) return op;
+  const out = { ...op };
+  for (const [k, v] of Object.entries(op)) {
+    if (v?.expr === 'length') out[k] = lengthToNumber(out, k, v.value, v.unit, lengths, kind);
+  }
+  return out;
+}
+
+/** Sets a parameter to a number, written in the unit it had. */
+function setParam(kind, op, key, number, lengths) {
+  const old = op[key];
+  op[key] = old?.expr === 'length' && lengths
+    ? { ...old, value: Number(numberToLength(plainOp(kind, op, lengths), key, number, old.unit, lengths, kind).toFixed(4)) }
+    : number;
 }
 
 function roundTo(v, step) {
@@ -676,7 +695,7 @@ export class DesignSubView {
     }
 
     // 3. Build interactive 3D gizmos for activeOp
-    const specs = buildGizmoSpecs(sample.kind, activeOp, sample);
+    const specs = buildGizmoSpecs(sample.kind, plainOp(sample.kind, activeOp, sample.lengths), sample);
     const handleSize = Math.max(0.032, (sample.extent || 0.5) * 0.085);
 
     for (const spec of specs) {
@@ -844,7 +863,7 @@ export class DesignSubView {
         });
         row.appendChild(sel);
       } else {
-        const curVal = op[field.key] ?? field.default ?? 0;
+        const curVal = plainOp(kind, op, this.currentSample?.lengths)[field.key] ?? field.default ?? 0;
         const minVal = field.min ?? 0;
         const maxVal = field.max ?? 1;
         const stepVal = field.step ?? 0.01;
@@ -872,7 +891,7 @@ export class DesignSubView {
           const parsed = Number(rawVal);
           if (Number.isNaN(parsed)) return;
           const clamped = clamp(parsed, minVal, maxVal);
-          liveOp[field.key] = clamped;
+          setParam(kind, liveOp, field.key, clamped, this.currentSample?.lengths);
           range.value = String(clamped);
           if (document.activeElement !== numIn) {
             numIn.value = fmt(clamped);
@@ -984,7 +1003,7 @@ export class DesignSubView {
 
       const op = this._getActiveOp();
       if (op && op[spec.key] !== nextVal) {
-        op[spec.key] = nextVal;
+        setParam(this.target.kind, op, spec.key, nextVal, this.currentSample?.lengths);
         if (op.type === 'frame' && spec.key === 'ratio' && op.holeScale !== undefined) {
           op.holeScale = undefined;
         }
@@ -1062,7 +1081,7 @@ export class DesignSubView {
       spec,
       startClientX: e.clientX,
       startClientY: e.clientY,
-      startValue: op[spec.key] ?? spec.def,
+      startValue: plainOp(this.target.kind, op, this.currentSample?.lengths)[spec.key] ?? spec.def,
       screenAxisX,
       screenAxisY,
       pixelsPerUnit,
@@ -1089,7 +1108,7 @@ export class DesignSubView {
     const spec = hit.object.userData.gizmoSpec;
     const op = this._getActiveOp();
     if (!op) return;
-    op[spec.key] = spec.def;
+    setParam(this.target.kind, op, spec.key, spec.def, this.currentSample?.lengths);
     this._showTooltip(spec, spec.def);
     this._rebuildScene();
     this.onParamChange(structuredClone(this.program), { commit: true });

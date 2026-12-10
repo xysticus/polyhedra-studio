@@ -7,7 +7,8 @@
 import { computePolygonCentroid, computePolygonNormal } from './mccooey.js';
 import { buildEngraveSolidsOnFace, tryCarveMotifIntoFaceCap } from './engraveMotifs.js';
 import { directionVector, faceRuleKey, perpendicular, selectMatchingFaceRules, standPolyhedron, zoneMatches } from './orientation.js';
-import { resolveOpParams, seededUnitFloat, spreadIndices } from './rng.js';
+import { faceApothem, meanEdge } from './lengths.js';
+import { isRandomExpr, resolveOpParams, seededUnitFloat, spreadIndices } from './rng.js';
 import { encodeInlineMaterial } from './materials.js';
 import { colorPainter, DEFAULT_STRIPES, splitAtMidSides } from './stepColors.js';
 
@@ -310,7 +311,10 @@ export function summarizePolyhedron(poly) {
   }
   const faceTypes = [...counts.entries()]
     .sort((a, b) => a[0] - b[0])
-    .map(([sides, count]) => ({ sides, count }));
+    .map(([sides, count]) => {
+      // apothem of the first face of this type (radius of the polyhedron = 1)
+      return { sides, count, apothem: faceApothem(poly.vertices, poly.faces.find((f) => f.length === sides)) };
+    });
 
   const { edges, lengthClassCount } = extractEdgeTopology(poly.vertices, poly.faces);
   const edgeCounts = new Map();
@@ -371,6 +375,7 @@ export function summarizePolyhedron(poly) {
     vertexCount: poly.vertices.length,
     edgeCount: edges.length,
     faceCount: poly.faces.length,
+    edgeLength: meanEdge(poly.vertices, poly.faces),
     faceTypes,
     edgeTypes,
     vertexTypes,
@@ -399,6 +404,8 @@ export function buildPolyhedronMesh(basePoly, program) {
     workingPoly = computeDual(workingPoly);
   }
   workingPoly = standPolyhedron(workingPoly, program.stand);
+  // what the unit `e` stands for; a lone sample face keeps the one of its polyhedron
+  program = { ...program, edgeUnit: program.edgeUnit ?? meanEdge(workingPoly.vertices, workingPoly.faces) };
 
   const baseVertices = workingPoly.vertices.map((v) => [...v]);
   const baseEdgeTopo = extractEdgeTopology(workingPoly.vertices, workingPoly.faces);
@@ -419,7 +426,11 @@ export function buildPolyhedronMesh(basePoly, program) {
   // (missing/hidden rule, open(), frame, corners, or detached extrude/pyramid).
   // When the base shell is already open, standalone extrude/pyramid ops on other face types
   // automatically emit closed watertight solids instead of open-bottomed shell caps.
-  const opIsInherentlyDetached = (op) => {
+  const opIsInherentlyDetached = (rawOp) => {
+    // a draw or a relative length: its value is not known yet, count it as different from the default
+    const op = Object.values(rawOp).some(isRandomExpr)
+      ? Object.fromEntries(Object.entries(rawOp).map(([k, v]) => [k, isRandomExpr(v) ? (k === 'baseScale' ? 2 : 1) : v]))
+      : rawOp;
     if (op.type === 'frame' || op.type === 'corners') return true;
     if (op.type === 'extrude' || op.type === 'twist') {
       return (
@@ -597,6 +608,7 @@ export function buildPolyhedronMesh(basePoly, program) {
         elemIdx: faceIdx,
         opIdx,
         spread: (n) => spreadFace(faceIdx, n),
+        lengths: () => ({ e: program.edgeUnit, a: faceApothem(vertices, origFace), ring: faceApothem(vertices, currentRing) }),
       });
       const stepPaint = colorPainter(op.stepColor, {
         seed: progSeed,
@@ -2013,6 +2025,7 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
           elemIdx: edgeIdx,
           opIdx,
           spread: (n) => spreadEdge(edgeIdx, n),
+          lengths: { e: program.edgeUnit },
         });
         if (op.type === 'color') {
           currentColor = op.value;
@@ -2768,6 +2781,7 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
           elemIdx: vertIdx,
           opIdx,
           spread: (n) => spreadVertex(vertIdx, n),
+          lengths: { e: program.edgeUnit },
         });
         if (op.type === 'color') {
           currentColor = op.value;
@@ -2991,6 +3005,7 @@ export function buildRepresentativeSample(basePoly, program, target) {
   const faces = working.faces;
   if (!verts?.length || !faces?.length) return null;
 
+  const edgeUnit = meanEdge(verts, faces);
   const vecLen = (v) => Math.hypot(v[0], v[1], v[2]);
   const vecNorm = (v) => {
     const l = vecLen(v) || 1;
@@ -3036,6 +3051,7 @@ export function buildRepresentativeSample(basePoly, program, target) {
     };
     const miniProgram = {
       ...program,
+      edgeUnit,
       dual: false,
       stand: null,
       faceRules: rule.zone
@@ -3071,6 +3087,7 @@ export function buildRepresentativeSample(basePoly, program, target) {
       ghostPolygons,
       extent: faceRadius || 0.5,
       faceRadius: faceRadius || 0.5,
+      lengths: { e: edgeUnit, a: faceApothem(verts, face) },
     };
   }
 
@@ -3103,6 +3120,7 @@ export function buildRepresentativeSample(basePoly, program, target) {
     const singleRule = { ...rule, zone: undefined, hidden: false, scope: rule.scope === 'all' ? 'base' : rule.scope };
     const miniProgram = {
       ...program,
+      edgeUnit,
       dual: false,
       stand: null,
       vertical: [axisX[1], axisY[1], axisZ[1]],
@@ -3136,6 +3154,7 @@ export function buildRepresentativeSample(basePoly, program, target) {
       ghostPolygons,
       extent: edgeLength * 0.55,
       edgeLength,
+      lengths: { e: edgeUnit },
     };
   }
 
@@ -3162,6 +3181,7 @@ export function buildRepresentativeSample(basePoly, program, target) {
     const singleRule = { ...rule, zone: undefined, hidden: false, scope: rule.scope === 'all' ? 'base' : rule.scope };
     const miniProgram = {
       ...program,
+      edgeUnit,
       dual: false,
       stand: null,
       vertical: [axisX[1], axisY[1], axisZ[1]],
@@ -3195,6 +3215,7 @@ export function buildRepresentativeSample(basePoly, program, target) {
       ghostPolygons,
       extent: 0.35,
       faceRadius: 0.2,
+      lengths: { e: edgeUnit },
     };
   }
 

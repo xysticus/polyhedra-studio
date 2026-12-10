@@ -10,5 +10,5 @@ MATERIAL::verni = roughness: 0.3, metalness: 0, clearcoat: 1
 face(*) {
   material(pick(mat, doux, lisse, verni))
   color(spread(cuirs))
-  extrude(height: 0.0204)
+  extrude(height: 0.03e)
 }

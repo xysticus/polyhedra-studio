@@ -4,6 +4,8 @@
  * gets its own independent deterministic stream — editing one parameter never shifts another's random values.
  */
 
+import { isDependentKey, lengthToNumber } from './lengths.js';
+
 export function hashString32(str) {
   let h = 0x811c9dc5;
   const s = String(str ?? '0');
@@ -31,6 +33,7 @@ export function seededUnitFloat({ seed = 0, scope = 'element', kind = 'face', el
   return splitmix32((base ^ Math.imul(keyHash, 0x9e3779b1)) >>> 0);
 }
 
+/** Not a plain value: a draw, or a relative length (`0.2e`, see lengths.js). */
 export function isRandomExpr(val) {
   return Boolean(val && typeof val === 'object' && typeof val.expr === 'string');
 }
@@ -115,7 +118,10 @@ export function evalRandomExpr(val, ctx, { clamp = null, integer = false, fallba
   });
 
   let out;
-  if (val.expr === 'rand') {
+  let unit = val.unit;
+  if (val.expr === 'length') {
+    out = Number(val.value);
+  } else if (val.expr === 'rand') {
     const lo = Number(val.min);
     const hi = Number(val.max);
     out = lo + u * (hi - lo);
@@ -135,6 +141,12 @@ export function evalRandomExpr(val, ctx, { clamp = null, integer = false, fallba
   } else {
     return fallback;
   }
+
+  if (out?.expr === 'length') {
+    unit = out.unit;
+    out = Number(out.value);
+  }
+  if (unit && typeof out === 'number') out = ctx.toNumber ? ctx.toNumber(out, unit) : out;
 
   if (typeof out === 'number') {
     if (integer) out = Math.round(out);
@@ -184,7 +196,7 @@ const PARAM_CLAMPS = {
  * Resolve all random expressions inside an operation object for a specific (kind, elemIdx, opIdx).
  * Fast-path: returns the original `op` untouched if no field contains a random expression.
  */
-export function resolveOpParams(op, { seed = 0, palettes = null, kind = 'face', elemIdx = 0, opIdx = 0, spread = null }) {
+export function resolveOpParams(op, { seed = 0, palettes = null, kind = 'face', elemIdx = 0, opIdx = 0, spread = null, lengths = null }) {
   if (!op || typeof op !== 'object') return op;
   let hasRand = false;
   for (const v of Object.values(op)) {
@@ -196,14 +208,28 @@ export function resolveOpParams(op, { seed = 0, palettes = null, kind = 'face', 
   if (!hasRand) return op;
 
   const resolved = { ...op };
-  for (const [k, v] of Object.entries(op)) {
+  const entries = Object.entries(op);
+  if (op.type === 'frame' || op.type === 'hollow') {
+    entries.sort(([a], [b]) => Number(isDependentKey(op.type, a)) - Number(isDependentKey(op.type, b)));
+  }
+  let units = null;
+  for (const [k, v] of entries) {
     // several colours, resolved by the engine (see stepColors.js)
     if (!isRandomExpr(v) || k === 'stepColor' || k === 'cornerColor') continue;
-    resolved[k] = evalRandomExpr(
-      v,
-      { seed, palettes, kind, elemIdx, opIdx, spread, key: k },
-      { clamp: PARAM_CLAMPS[k] || null, integer: INT_KEYS.has(k) }
-    );
+    let relative = false;
+    const toNumber = (value, unit) => {
+      relative = true;
+      units ||= typeof lengths === 'function' ? lengths() : lengths;
+      return units ? lengthToNumber(resolved, k, value, unit, units, kind) : value;
+    };
+    const ctx = { seed, palettes, kind, elemIdx, opIdx, spread, key: k, toNumber };
+    const clamp = PARAM_CLAMPS[k] || null;
+    resolved[k] = evalRandomExpr(v, ctx, { integer: INT_KEYS.has(k) });
+    if (clamp && typeof resolved[k] === 'number') {
+      // a relative length on a big face may well exceed the usual bounds
+      const free = relative && k !== 'scale' && k !== 'ratio' && op.type !== 'engrave';
+      resolved[k] = Math.max(clamp[0], Math.min(free ? Infinity : clamp[1], resolved[k]));
+    }
   }
   return resolved;
 }
@@ -215,6 +241,11 @@ export function formatRandomExpr(val, fmtNum = (n) => String(Math.round(n * 1000
   if (!isRandomExpr(val)) {
     return typeof val === 'number' ? fmtNum(val) : String(val);
   }
+  if (val.unit) {
+    const { unit } = val;
+    return formatRandomExpr({ ...val, unit: undefined }, (n) => `${fmtNum(n)}${unit}`);
+  }
+  if (val.expr === 'length') return fmtNum(val.value);
   const isGlobal = val.scope === 'global';
   if (val.expr === 'rand') {
     const fn = isGlobal ? 'rand_all' : 'rand';

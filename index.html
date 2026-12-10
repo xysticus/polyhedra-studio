@@ -196,6 +196,7 @@ face(5) {         # face(3), face(4), face(*)
   extrude(height: 0.3, scale: 0.6, outset: 0, anchor: out|center|in, twist: 30, steps: 8, stepColor: cycle(#c2327a, #f7bdd3)|gradient(#c2327a, #f9c450))
   hollow(ratio: 0.2, depth: 0.15, scale: 0.85)
   pyramid(height: 0.25, outset: 0, anchor: out|center|in)
+  pyramid(height: 0.8a)  # 0.2e : fraction de l’arête, 0.8a : de l’apothème
   engrave(motif: rosette|star|snowflake_1|weave_warp|svg:…, fit: face, mode: relief|carve, depth: 0.03, scale: 0.72, rotate: 0, outset: 0, color: #f59e0b)
   corners(radius: 0.032, outset: 0, color: #fde047)
   begin(subtract)  # repart de la face : la suite est retranchée

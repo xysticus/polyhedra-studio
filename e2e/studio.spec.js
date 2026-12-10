@@ -560,3 +560,39 @@ test('E2E 16: begin(subtract) from the designer shows the real hole', async ({ p
   await expect(page.locator('#error-box')).toBeHidden();
   await expect(page.locator('#printability-badge')).not.toHaveClass(/is-fail/);
 });
+
+test('E2E 17: units of a length from the designer', async ({ page }) => {
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  extrude(height: 0.2, scale: 0.8)\n}', 'Cube');
+  const code = page.locator('#code-editor');
+  const row = page.locator('#visual-editor-left .ve-field-row', { hasText: /Hauteur|Height/ }).first();
+  if (!(await row.isVisible())) await openOp(page, 'extrude');
+  await expect(row).toBeVisible();
+  await page.waitForTimeout(300); // the editor learns that the card is open (toggle event)
+  await row.locator('.ve-unit-select').selectOption('e'); // edge of the cube: 1.1547
+  await expect(code).toHaveValue(/height: 0\.1732e/);
+  await expect(row.locator('.ve-val-input')).toHaveValue('0.173'); // the panel is redrawn
+  await row.locator('.ve-val-input').fill('0.3');
+  await row.locator('.ve-val-input').press('Enter');
+  await expect(code).toHaveValue(/height: 0\.3e/);
+  await row.locator('.ve-val-input').fill('0.5a');
+  await row.locator('.ve-val-input').press('Enter');
+  await expect(code).toHaveValue(/height: 0\.5a/);
+  await expect(row.locator('.ve-unit-select')).toHaveValue('a');
+  await row.locator('.ve-unit-select').selectOption('');
+  await expect(code).toHaveValue(/height: 0\.2887/);
+
+  await expect(row.locator('.ve-unit-select')).toHaveValue('');
+  const scale = page.locator('#visual-editor-left .ve-field-row', { hasText: /chelle|[Ss]cale/ }).first();
+  await scale.locator('.ve-unit-select').selectOption('e');
+  await expect(code).toHaveValue(/scale: -0\.1e/);
+  await expect(page.locator('#error-box')).toBeHidden();
+
+  // the handles of the tuning window understand it
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.locator('#visual-editor-left .ve-subview-btn, #visual-editor-left button', { hasText: '◫' }).first().click();
+  await expect(page.locator('.subview-panel').first()).toBeVisible();
+  await page.waitForTimeout(400);
+  expect(errors).toEqual([]);
+});

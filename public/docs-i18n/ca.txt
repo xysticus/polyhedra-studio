@@ -200,3 +200,14 @@ r135 Per travessar, la forma restada ha de sobresortir pels dos costats: per aix
 r136 Les parets del forat prenen el color i el material de la forma restada.
 r137 Després d’un {1}, cada operació dona un sòlid a part, i {2} no té efecte.
 r138 Amagar un {1} desactiva totes les operacions fins al següent.
+r139 Longituds relatives
+r140 Una longitud sol ser una fracció del radi del políedre. Amb una unitat, segueix la mida de les cares: el model conserva les proporcions quan es canvia de políedre.
+r141 Unitat
+r142 Fracció de l’aresta (la mitjana, si són desiguals). Regles de cares, d’arestes i de vèrtexs.
+r143 Fracció de l’apotema, la distància del centre de la cara als seus costats. Només en les regles de cares.
+r144 Per a una longitud ({1}): el seu valor.
+r145 Per a l’escala d’una cara ({1}), quant avancen els seus costats: {2}, o retrocedeixen: {3}. No a {4}.
+r146 Per al {1} d’un {2}: l’amplada de la vora.
+r147 També en un sorteig: {1}.
+r148 Una sola regla per a totes les cares, amb la mateixa vora pertot i el mateix pendent:
+m65 **Conservar les proporcions d’un políedre a l’altre**: el petit menú a la dreta d’un nombre en canvia la unitat. Amb {1}, el valor segueix la longitud de l’aresta; amb {2}, la distància del centre de la cara als seus costats. També pots escriure {3} a la casella.

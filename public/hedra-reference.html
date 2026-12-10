@@ -120,6 +120,7 @@
         <a href="#vertices" data-t="r116">Règles de sommets</a>
         <a href="#orientation" data-t="r82">Haut, bas et côtés</a>
         <a href="#hasard" data-t="r117">Hasard et répartition</a>
+        <a href="#longueurs" data-t="r139">Longueurs relatives</a>
         <a href="#begin" data-t="r131">Percer et combiner des formes</a>
         <a href="#couleurs" data-t="r120">Plusieurs couleurs sur une opération</a>
         <a href="#exemple" data-t="r118">Exemples</a>
@@ -320,6 +321,31 @@ edges(down) {
   engrave(motif: heart, color: spread(#e7a99f, #a3b1d8, #b9cf9f))   # <span data-t="r102">la version claire de la face</span>
 }</pre>
         <p class="muted" data-t="r103">Tous les tirages dépendent de <code>POLYHEDRA::seed</code> : une même graine redonne le même résultat.</p>
+      </section>
+
+      <section id="longueurs">
+        <h2 data-t="r139">Longueurs relatives</h2>
+        <p data-t="r140">
+          Une longueur est d'habitude une fraction du rayon du polyèdre. Avec une unité, elle suit la taille des faces : le modèle garde ses proportions quand on change de polyèdre.
+        </p>
+        <table>
+          <thead><tr><th data-t="r141">Unité</th><th data-t="r29">Effet</th></tr></thead>
+          <tbody>
+            <tr><td><code>0.2e</code></td><td data-t="r142">Fraction de l'arête (la moyenne, si elles sont inégales). Règles de faces, d'arêtes et de sommets.</td></tr>
+            <tr><td><code>0.8a</code></td><td data-t="r143">Fraction de l'apothème, la distance du centre de la face à ses côtés. Règles de faces seulement.</td></tr>
+          </tbody>
+        </table>
+        <ul>
+          <li data-t="r144">Pour une longueur (<code>height</code>, <code>depth</code>, <code>thickness</code>, <code>outset</code>, <code>radius</code>, <code>bevel</code>, <code>spacing</code>, <code>major</code>, <code>minor</code>, <code>arc</code>, <code>extend</code>) : sa valeur.</li>
+          <li data-t="r145">Pour l'échelle d'une face (<code>scale</code>, <code>baseScale</code>, <code>holeScale</code>), de combien ses côtés avancent : <code>+0.1e</code>, ou reculent : <code>-0.1e</code>. Pas dans <code>engrave</code>.</li>
+          <li data-t="r146">Pour le <code>ratio</code> d'un <code>inset</code>, <code>hollow</code>, <code>frame</code> : la largeur de la bordure.</li>
+          <li data-t="r147">Dans un tirage aussi : <code>rand(0.1e, 0.2e)</code>, <code>0.2e +- 0.05e</code>, <code>pick(0.1e, 0.3a)</code>.</li>
+        </ul>
+        <p data-t="r148">Une seule règle pour toutes les faces, avec la même bordure partout et la même pente :</p>
+        <pre>face(*) {
+  inset(0.1e)
+  pyramid(height: 0.8a)
+}</pre>
       </section>
 
       <section id="begin">

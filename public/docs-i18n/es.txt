@@ -200,3 +200,14 @@ r135 Para atravesar, la forma restada debe sobresalir por ambos lados: para eso 
 r136 Las paredes del agujero toman el color y el material de la forma restada.
 r137 Después de un {1}, cada operación da un sólido aparte, y {2} no tiene efecto.
 r138 Ocultar un {1} desactiva todas las operaciones hasta el siguiente.
+r139 Longitudes relativas
+r140 Una longitud suele ser una fracción del radio del poliedro. Con una unidad, sigue el tamaño de las caras: el modelo conserva sus proporciones al cambiar de poliedro.
+r141 Unidad
+r142 Fracción de la arista (la media, si son desiguales). Reglas de caras, aristas y vértices.
+r143 Fracción de la apotema, la distancia del centro de la cara a sus lados. Solo en las reglas de caras.
+r144 Para una longitud ({1}): su valor.
+r145 Para la escala de una cara ({1}), cuánto avanzan sus lados: {2}, o retroceden: {3}. No en {4}.
+r146 Para el {1} de un {2}: el ancho del borde.
+r147 También en un sorteo: {1}.
+r148 Una sola regla para todas las caras, con el mismo borde en todas y la misma pendiente:
+m65 **Conservar las proporciones de un poliedro a otro**: el pequeño menú a la derecha de un número cambia su unidad. Con {1}, el valor sigue la longitud de la arista; con {2}, la distancia del centro de la cara a sus lados. También puedes escribir {3} en la casilla.

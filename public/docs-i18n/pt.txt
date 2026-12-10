@@ -200,3 +200,14 @@ r135 Para atravessar, a forma subtraída deve ultrapassar os dois lados: é para
 r136 As paredes do furo assumem a cor e o material da forma subtraída.
 r137 Depois de um {1}, cada operação dá um sólido à parte, e {2} não tem efeito.
 r138 Ocultar um {1} desativa todas as operações até o próximo.
+r139 Comprimentos relativos
+r140 Um comprimento é normalmente uma fração do raio do poliedro. Com uma unidade, ele acompanha o tamanho das faces: o modelo mantém as proporções quando se muda de poliedro.
+r141 Unidade
+r142 Fração da aresta (a média, se forem desiguais). Regras de faces, arestas e vértices.
+r143 Fração do apótema, a distância do centro da face aos seus lados. Somente nas regras de faces.
+r144 Para um comprimento ({1}): o seu valor.
+r145 Para a escala de uma face ({1}), quanto os seus lados avançam: {2}, ou recuam: {3}. Não em {4}.
+r146 Para o {1} de um {2}: a largura da borda.
+r147 Também num sorteio: {1}.
+r148 Uma única regra para todas as faces, com a mesma borda em todas e a mesma inclinação:
+m65 **Manter as proporções de um poliedro para outro**: o pequeno menu à direita de um número muda a sua unidade. Com {1}, o valor acompanha o comprimento da aresta; com {2}, a distância do centro da face aos seus lados. Também é possível digitar {3} na caixa.

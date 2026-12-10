@@ -5,8 +5,8 @@ MATERIAL::abs = metalness: 0, roughness: 0.15
 face(*) {
   color(#2a2a2a)
   material(abs)
-  engrave(motif: bricks_a, mode: relief, depth: 0.0786, scale: 0.7143, outset: -0.0571, color: #C91A09)
-  engrave(motif: bricks_b, mode: relief, depth: 0.15, scale: 0.7143, outset: -0.0571, color: #FE8A18)
-  engrave(motif: bricks_c, mode: relief, depth: 0.1143, scale: 0.7143, outset: -0.0571, color: #F2CD37)
-  engrave(motif: bricks_d, mode: relief, depth: 0.1857, scale: 0.7143, outset: -0.0571, color: #582A12)
+  engrave(motif: bricks_a, mode: relief, depth: 0.0786e, scale: 0.7143, outset: -0.0571e, color: #C91A09)
+  engrave(motif: bricks_b, mode: relief, depth: 0.15e, scale: 0.7143, outset: -0.0571e, color: #FE8A18)
+  engrave(motif: bricks_c, mode: relief, depth: 0.1143e, scale: 0.7143, outset: -0.0571e, color: #F2CD37)
+  engrave(motif: bricks_d, mode: relief, depth: 0.1857e, scale: 0.7143, outset: -0.0571e, color: #582A12)
 }

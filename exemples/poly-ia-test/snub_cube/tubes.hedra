@@ -10,11 +10,11 @@ face(*) {
 edges {
   material(inox)
   color(#D4D4D1)
-  tube(radius: 0.0744, segments: 32)
+  tube(radius: 0.1e, segments: 32)
 }
 
 vertices {
   material(inox)
   color(#D4D4D1)
-  sphere(radius: 0.0744, segments: 32)
+  sphere(radius: 0.1e, segments: 32)
 }

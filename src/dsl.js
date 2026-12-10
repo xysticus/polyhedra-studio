@@ -2,6 +2,7 @@
  * Mini-DSL parser for per-face-type polyhedron modeling.
  */
 
+import { lengthRole } from './lengths.js';
 import { isRandomExpr } from './rng.js';
 import { DEFAULT_STRIPES, isStepExpr } from './stepColors.js';
 import { STANDS, takeZone, ZONE_SPECIFICITY } from './orientation.js';
@@ -737,6 +738,7 @@ vertices {
     label: 'Printemps (fleurs aux sommets, trous droits)',
     code: `# Fleurs : chaque face porte une extrusion vrillée qui déborde sur ses voisines, percée d'un trou droit.
 # Il n'en reste que les coins : autour d'un sommet, ils font les pétales d'une fleur, d'une seule couleur.
+# Les longueurs en « e » sont des fractions de l'arête : les proportions suivent le polyèdre.
 POLYHEDRA::base = LsnubCube
 PALETTE::vives = #C9427F, #8A68C8, #4A86C8, #DD7A58, #DCD3DC
 PALETTE::claires = #dc84ac, #b39ddb, #89b0db, #e9a992, #e8e2e8
@@ -744,56 +746,28 @@ MATERIAL::petale = metalness: 0, roughness: 0.45, clearcoat: 1
 
 face(3) {
   material(petale)
-  extrude(height: 0.134, scale: 1.1212, baseScale: 1.2944, roll: 11.25, twist: 33.75, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
+  extrude(height: 0.18e, scale: +0.035e, baseScale: +0.085e, roll: 11.25, twist: 33.75, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
   begin(subtract)
-  extrude(outset: -0.134, height: 0.4019, scale: 0.948, baseScale: 0.948, cornerColor: spread(vives))
+  extrude(outset: -0.18e, height: 0.54e, scale: -0.015e, baseScale: -0.015e, cornerColor: spread(vives))
 }
 
 face(4) {
   material(petale)
-  extrude(height: 0.134, scale: 1.07, baseScale: 1.17, roll: 8.75, twist: 26.25, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
+  extrude(height: 0.18e, scale: +0.035e, baseScale: +0.085e, roll: 8.75, twist: 26.25, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
   begin(subtract)
-  extrude(outset: -0.134, height: 0.4019, scale: 0.97, baseScale: 0.97, cornerColor: spread(vives))
-}
-
-face(5) {
-  material(petale)
-  extrude(height: 0.134, scale: 1.0509, baseScale: 1.1235, roll: 7.5, twist: 22.5, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
-  begin(subtract)
-  extrude(outset: -0.134, height: 0.4019, scale: 0.9782, baseScale: 0.9782, cornerColor: spread(vives))
-}
-
-face(6) {
-  material(petale)
-  extrude(height: 0.134, scale: 1.0404, baseScale: 1.0981, roll: 7.5, twist: 22.5, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
-  begin(subtract)
-  extrude(outset: -0.134, height: 0.4019, scale: 0.9827, baseScale: 0.9827, cornerColor: spread(vives))
-}
-
-face(8) {
-  material(petale)
-  extrude(height: 0.134, scale: 1.029, baseScale: 1.0704, roll: 7.5, twist: 22.5, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
-  begin(subtract)
-  extrude(outset: -0.134, height: 0.4019, scale: 0.9876, baseScale: 0.9876, cornerColor: spread(vives))
-}
-
-face(10) {
-  material(petale)
-  extrude(height: 0.134, scale: 1.0227, baseScale: 1.0552, roll: 7.5, twist: 22.5, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
-  begin(subtract)
-  extrude(outset: -0.134, height: 0.4019, scale: 0.9903, baseScale: 0.9903, cornerColor: spread(vives))
+  extrude(outset: -0.18e, height: 0.54e, scale: -0.015e, baseScale: -0.015e, cornerColor: spread(vives))
 }
 
 face(*) {
   material(petale)
-  extrude(height: 0.134, scale: 1.0337, baseScale: 1.0819, roll: 7.5, twist: 22.5, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
+  extrude(height: 0.18e, scale: +0.035e, baseScale: +0.085e, roll: 7.5, twist: 22.5, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
   begin(subtract)
-  extrude(outset: -0.134, height: 0.4019, scale: 0.9856, baseScale: 0.9856, cornerColor: spread(vives))
+  extrude(outset: -0.18e, height: 0.54e, scale: -0.015e, baseScale: -0.015e, cornerColor: spread(vives))
 }
 
 # le cœur de chaque fleur
 vertices {
-  extrude(sides: 24, radius: 0.0558, height: 0.0893, color: #F9C450)
+  extrude(sides: 24, radius: 0.075e, height: 0.12e, color: #F9C450)
 }`,
   },
 ];
@@ -1060,7 +1034,7 @@ export function parseDSL(source) {
       pos += faceMatch[0].length;
       const body = readBlock();
       const selector = parseFaceSelector(faceMatch[1]);
-      const rawOps = parseOps(body);
+      const rawOps = parseOps(body, 'face');
       const hidden = rawOps.some((o) => o.type === 'hide');
       program.faceRules.push({
         ...selector,
@@ -1076,7 +1050,7 @@ export function parseDSL(source) {
       pos += edgeMatch[0].length;
       const body = readBlock();
       const selector = parseEdgeSelector(edgeMatch[1] || '');
-      const rawOps = withoutBegin(parseOps(body));
+      const rawOps = withoutBegin(parseOps(body, 'edge'));
       const hidden = rawOps.some((o) => o.type === 'hide');
       program.edgeRules.push({
         ...selector,
@@ -1092,7 +1066,7 @@ export function parseDSL(source) {
       pos += vertMatch[0].length;
       const body = readBlock();
       const selector = parseVertexSelector(vertMatch[1] || '');
-      const rawOps = withoutBegin(parseOps(body));
+      const rawOps = withoutBegin(parseOps(body, 'vertex'));
       const hidden = rawOps.some((o) => o.type === 'hide');
       program.vertexRules.push({
         ...selector,
@@ -1113,6 +1087,21 @@ export function parseDSL(source) {
 function withoutBegin(ops) {
   if (ops.some((o) => o.type === 'begin')) throw new Error('begin(…) ne s’emploie que dans les règles de faces');
   return ops;
+}
+
+/** Units of the relative lengths in a value: 0.2e, rand(0.1e, 0.2e), pick(0.1e, 0.2a)… */
+function unitsOf(val) {
+  if (!isRandomExpr(val)) return [];
+  return [...(val.unit ? [val.unit] : []), ...(val.values || []).flatMap(unitsOf)];
+}
+
+function checkLengths(op, kind) {
+  for (const [key, val] of Object.entries(op)) {
+    const units = unitsOf(val);
+    if (!units.length) continue;
+    if (!lengthRole(kind, op.type, key)) throw new Error(`Une longueur relative (0.2e, 0.8a) ne s’emploie pas pour ${key} dans ${op.type}(…)`);
+    if (kind !== 'face' && units.includes('a')) throw new Error('L’unité a (apothème) ne s’emploie que dans les règles de faces');
+  }
 }
 
 function scanOpCalls(block) {
@@ -1150,7 +1139,7 @@ function toIntClamped(v, fallback, lo, hi) {
   return Math.max(lo, Math.min(hi, Math.round(toNum(v, fallback))));
 }
 
-function parseOps(block) {
+function parseOps(block, kind) {
   const ops = [];
   for (const { name, argsStr } of scanOpCalls(block)) {
     const { positional, named } = parseArgs(argsStr);
@@ -1168,6 +1157,7 @@ function parseOps(block) {
       if (['tube', 'prism', 'beads', 'rings'].includes(obj.type) && named.outset !== undefined) {
         obj.outset = toNum(named.outset, 0);
       }
+      checkLengths(obj, kind);
       ops.push(obj);
     };
 
@@ -1475,14 +1465,26 @@ function parseArgs(str) {
   return { positional, named };
 }
 
+const MIXED_UNITS = 'Les valeurs d’un même tirage doivent avoir la même unité';
+
 function parseVal(raw) {
   const trimmed = raw.trim();
+
+  // Relative length: 0.2e (edge), 0.8a (apothem)
+  const lengthMatch = trimmed.match(/^([+-]?(?:\d+\.?\d*|\.\d+))([ea])$/);
+  if (lengthMatch) return { expr: 'length', value: parseFloat(lengthMatch[1]), unit: lengthMatch[2] };
 
   // rand(min, max) or rand_all(min, max)
   const randMatch = trimmed.match(/^(rand|rand_all)\s*\((.+)\)$/i);
   if (randMatch) {
     const scope = randMatch[1].toLowerCase() === 'rand_all' ? 'global' : 'element';
     const items = splitTopLevelCommas(randMatch[2]).map(parseVal);
+    const units = items.map((v) => (v?.expr === 'length' ? v.unit : ''));
+    if (units.some(Boolean)) {
+      if (units.length !== 2 || units[0] !== units[1]) throw new Error(MIXED_UNITS);
+      const [a, b] = items.map((v) => v.value);
+      return { expr: 'rand', min: Math.min(a, b), max: Math.max(a, b), scope, unit: units[0] };
+    }
     const a = Number(items[0]);
     const b = Number(items[1] ?? items[0]);
     if (!Number.isNaN(a) && !Number.isNaN(b)) {
@@ -1525,6 +1527,15 @@ function parseVal(raw) {
       delta: Math.abs(parseFloat(jitterMatch[2])),
       scope: 'element',
     };
+  }
+
+  const unitJitter = trimmed.match(/^(.+?)\s*(?:\+-|±)\s*(.+)$/);
+  if (unitJitter) {
+    const [base, delta] = [parseVal(unitJitter[1]), parseVal(unitJitter[2])];
+    if (base?.expr === 'length' || delta?.expr === 'length') {
+      if (base?.unit !== delta?.unit) throw new Error(MIXED_UNITS);
+      return { expr: 'jitter', base: base.value, delta: Math.abs(delta.value), scope: 'element', unit: base.unit };
+    }
   }
 
   const unquoted = trimmed.replace(/^['"]|['"]$/g, '');
