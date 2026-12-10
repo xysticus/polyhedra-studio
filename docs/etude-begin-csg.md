@@ -1,5 +1,9 @@
 # Étude : Règle `begin(...)` — Réinitialisation de branche et opérations CSG par face
 
+> **Révision (décembre 2026).** Un essai sur les fleurs ([étude poly-ia-test](etude-poly-ia-test.md#les-trous-droits--comment-faire)) corrige
+> deux points : `begin(subtract)` ne doit retrancher qu'aux formes de **la même face** (et non à tout le modèle, § 4.1), et l'aperçu doit
+> montrer **le vrai trou** (et non un volume fantôme, § 4.2).
+
 ## 1. Objectif
 
 Dans une règle `face(N) { ... }`, les opérations s'enchaînent séquentiellement sur une même face active (`currentRing`) : chaque opération transforme l'anneau ou ferme la chaîne en un solide. Il est actuellement impossible de construire **plusieurs éléments géométriques indépendants** à partir de la même face de base (par exemple : une pyramide extrudée **plus** un évidement ou un second volume centré sur la face d'origine), puis de les unir ou de les soustraire entre eux.

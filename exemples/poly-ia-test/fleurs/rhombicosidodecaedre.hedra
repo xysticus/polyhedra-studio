@@ -1,42 +1,26 @@
 # Fleurs : chaque face porte un anneau vrillé qui déborde sur ses voisines.
-# Autour d'un sommet, les vrilles qui s'entrecroisent font les pétales d'une fleur.
+# Autour d'un sommet, les vrilles qui s'entrecroisent font les pétales d'une fleur, d'une seule couleur.
 POLYHEDRA::base = Rhombicosidodecahedron
+PALETTE::vives = #A9A0E0, #A8D0E8, #BFE3D0, #D3B8E0
+PALETTE::claires = #c7c1eb, #c6e0f0, #d5ede0, #e2d1eb
 MATERIAL::petale = metalness: 0, roughness: 0.45, clearcoat: 1
 
 face(3) {
   material(petale)
-  color(#6E7FD8)
-  frame(thickness: 0.0137, scale: 1.3811, holeSides: 32, holeScale: 0.391, round: 2, roundSize: 0.2, roll: 14.0625)
-  frame(thickness: 0.0137, outset: 0.0134, scale: 1.3464, holeSides: 32, holeScale: 0.4011, round: 2, roundSize: 0.2, roll: 19.6875, color: #E4DCFA)
-  frame(thickness: 0.0137, outset: 0.0269, scale: 1.3118, holeSides: 32, holeScale: 0.4117, round: 2, roundSize: 0.2, roll: 25.3125)
-  frame(thickness: 0.0137, outset: 0.0403, scale: 1.2771, holeSides: 32, holeScale: 0.4228, round: 2, roundSize: 0.2, roll: 30.9375, color: #E4DCFA)
-  frame(thickness: 0.0137, outset: 0.0537, scale: 1.2425, holeSides: 32, holeScale: 0.4346, round: 2, roundSize: 0.2, roll: 36.5625)
-  frame(thickness: 0.0137, outset: 0.0672, scale: 1.2078, holeSides: 32, holeScale: 0.4471, round: 2, roundSize: 0.2, roll: 42.1875, sideColor: #E4DCFA)
+  frame(thickness: 0.0806, scale: 1.2078, baseScale: 1.3811, holeSides: 32, holeScale: 0.4471, round: 2, roundSize: 0.2, roll: 11.25, twist: 33.75, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
 }
 
 face(4) {
   material(petale)
-  color(#6E7FD8)
-  frame(thickness: 0.0137, scale: 1.22, holeSides: 32, holeScale: 0.626, round: 2, roundSize: 0.2, roll: 10.9375)
-  frame(thickness: 0.0137, outset: 0.0134, scale: 1.2, holeSides: 32, holeScale: 0.6364, round: 2, roundSize: 0.2, roll: 15.3125, color: #E4DCFA)
-  frame(thickness: 0.0137, outset: 0.0269, scale: 1.18, holeSides: 32, holeScale: 0.6472, round: 2, roundSize: 0.2, roll: 19.6875)
-  frame(thickness: 0.0137, outset: 0.0403, scale: 1.16, holeSides: 32, holeScale: 0.6583, round: 2, roundSize: 0.2, roll: 24.0625, color: #E4DCFA)
-  frame(thickness: 0.0137, outset: 0.0537, scale: 1.14, holeSides: 32, holeScale: 0.6699, round: 2, roundSize: 0.2, roll: 28.4375)
-  frame(thickness: 0.0137, outset: 0.0672, scale: 1.12, holeSides: 32, holeScale: 0.6755, round: 2, roundSize: 0.2, roll: 32.8125, sideColor: #E4DCFA)
+  frame(thickness: 0.0806, scale: 1.12, baseScale: 1.22, holeSides: 32, holeScale: 0.6755, round: 2, roundSize: 0.2, roll: 8.75, twist: 26.25, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
 }
 
 face(5) {
   material(petale)
-  color(#6E7FD8)
-  frame(thickness: 0.0137, scale: 1.1598, holeSides: 32, holeScale: 0.7533, round: 2, roundSize: 0.2, roll: 9.375)
-  frame(thickness: 0.0137, outset: 0.0134, scale: 1.1453, holeSides: 32, holeScale: 0.7629, round: 2, roundSize: 0.2, roll: 13.125, color: #E4DCFA)
-  frame(thickness: 0.0137, outset: 0.0269, scale: 1.1308, holeSides: 32, holeScale: 0.7727, round: 2, roundSize: 0.2, roll: 16.875)
-  frame(thickness: 0.0137, outset: 0.0403, scale: 1.1162, holeSides: 32, holeScale: 0.7728, round: 2, roundSize: 0.2, roll: 20.625, color: #E4DCFA)
-  frame(thickness: 0.0137, outset: 0.0537, scale: 1.1017, holeSides: 32, holeScale: 0.7723, round: 2, roundSize: 0.2, roll: 24.375)
-  frame(thickness: 0.0137, outset: 0.0672, scale: 1.0872, holeSides: 32, holeScale: 0.7718, round: 2, roundSize: 0.2, roll: 28.125, sideColor: #E4DCFA)
+  frame(thickness: 0.0806, scale: 1.0872, baseScale: 1.1598, holeSides: 32, holeScale: 0.7718, round: 2, roundSize: 0.2, roll: 7.5, twist: 22.5, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
 }
 
 # le cœur de chaque fleur
 vertices {
-  extrude(sides: 24, radius: 0.0336, height: 0.0645, color: #4A3FD0)
+  extrude(sides: 24, radius: 0.0336, height: 0.0537, color: #4A3FD0)
 }

@@ -1,27 +1,21 @@
 # Fleurs : chaque face porte un anneau vrillé qui déborde sur ses voisines.
-# Autour d'un sommet, les vrilles qui s'entrecroisent font les pétales d'une fleur.
+# Autour d'un sommet, les vrilles qui s'entrecroisent font les pétales d'une fleur, d'une seule couleur.
 POLYHEDRA::base = Cuboctahedron
+PALETTE::vives = #D94A3A, #C2327A, #E8A823, #2F86D0, #6A3F9E
+PALETTE::claires = #e6897f, #d77aa9, #f0c670, #78b0e0, #9e82c0
 MATERIAL::petale = metalness: 0, roughness: 0.45, clearcoat: 1
 
 face(3) {
   material(petale)
-  color(#E8452C)
-  frame(thickness: 0.0459, scale: 1.2944, holeSides: 32, holeScale: 0.4172, round: 2, roundSize: 0.2, roll: 15.4688)
-  frame(thickness: 0.0459, outset: 0.045, scale: 1.2367, holeSides: 32, holeScale: 0.4366, round: 2, roundSize: 0.2, roll: 23.9063, color: #F9B233)
-  frame(thickness: 0.0459, outset: 0.09, scale: 1.179, holeSides: 32, holeScale: 0.458, round: 2, roundSize: 0.2, roll: 32.3438)
-  frame(thickness: 0.0459, outset: 0.135, scale: 1.1212, holeSides: 32, holeScale: 0.4777, round: 2, roundSize: 0.2, roll: 40.7813, sideColor: #F9B233)
+  frame(thickness: 0.18, scale: 1.1212, baseScale: 1.2944, holeSides: 32, holeScale: 0.4777, round: 2, roundSize: 0.2, roll: 11.25, twist: 33.75, steps: 4, cornerColor: cycle(spread(vives), spread(claires)))
 }
 
 face(4) {
   material(petale)
-  color(#E8452C)
-  frame(thickness: 0.0459, scale: 1.17, holeSides: 32, holeScale: 0.6527, round: 2, roundSize: 0.2, roll: 12.0313)
-  frame(thickness: 0.0459, outset: 0.045, scale: 1.1367, holeSides: 32, holeScale: 0.6719, round: 2, roundSize: 0.2, roll: 18.5938, color: #F9B233)
-  frame(thickness: 0.0459, outset: 0.09, scale: 1.1033, holeSides: 32, holeScale: 0.6751, round: 2, roundSize: 0.2, roll: 25.1563)
-  frame(thickness: 0.0459, outset: 0.135, scale: 1.07, holeSides: 32, holeScale: 0.6741, round: 2, roundSize: 0.2, roll: 31.7188, sideColor: #F9B233)
+  frame(thickness: 0.18, scale: 1.07, baseScale: 1.17, holeSides: 32, holeScale: 0.6741, round: 2, roundSize: 0.2, roll: 8.75, twist: 26.25, steps: 4, cornerColor: cycle(spread(vives), spread(claires)))
 }
 
 # le cœur de chaque fleur
 vertices {
-  extrude(sides: 24, radius: 0.075, height: 0.144, color: #2E1B10)
+  extrude(sides: 24, radius: 0.075, height: 0.12, color: #2E1B10)
 }

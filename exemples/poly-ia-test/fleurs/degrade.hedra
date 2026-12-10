@@ -1,0 +1,21 @@
+# Fleurs : chaque face porte un anneau vrillé qui déborde sur ses voisines.
+# Autour d'un sommet, les vrilles qui s'entrecroisent font les pétales d'une fleur, d'une seule couleur.
+POLYHEDRA::base = LsnubCube
+PALETTE::vives = #C9427F, #2F86D0, #6A3F9E, #1F9E7A
+PALETTE::claires = #dc84ac, #78b0e0, #9e82c0, #6dc0a9
+MATERIAL::petale = metalness: 0, roughness: 0.45, clearcoat: 1
+
+face(3) {
+  material(petale)
+  frame(thickness: 0.134, scale: 1.1212, baseScale: 1.2944, holeSides: 32, holeScale: 0.4777, round: 2, roundSize: 0.2, roll: 11.25, twist: 33.75, steps: 12, cornerColor: gradient(spread(vives), spread(claires)))
+}
+
+face(4) {
+  material(petale)
+  frame(thickness: 0.134, scale: 1.07, baseScale: 1.17, holeSides: 32, holeScale: 0.6741, round: 2, roundSize: 0.2, roll: 8.75, twist: 26.25, steps: 12, cornerColor: gradient(spread(vives), spread(claires)))
+}
+
+# le cœur de chaque fleur
+vertices {
+  extrude(sides: 24, radius: 0.0558, height: 0.0893, color: #F0A020)
+}

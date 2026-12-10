@@ -232,49 +232,50 @@ edges {
 // ---------- Fleurs (images 7 et 10) ----------
 
 function fleurs() {
-  // [nom, polyèdre, les deux couleurs des tranches, couleur du cœur, réglages]
+  // Une teinte par sommet, et sa version claire (35 % de blanc, comme dans poly-ia-test) pour les stries.
+  const clair = (c) => `#${[1, 3, 5].map((k) => Math.round(parseInt(c.slice(k, k + 2), 16) * 0.65 + 89.25).toString(16).padStart(2, '0')).join('')}`;
+  const vif = ['#D94A3A', '#C2327A', '#E8A823', '#2F86D0', '#6A3F9E'];
+  const pastel = ['#E8B4C0', '#EADFA6', '#B5D8C4', '#BFB0DC'];
+  // [nom, polyèdre, réglages]
   const liste = [
-    ['printemps', 'LsnubCube', '#C2327A', '#F7BDD3', '#F9C450'],
-    ['cuboctaedre', 'Cuboctahedron', '#E8452C', '#F9B233', '#2E1B10', { crans: 4 }],
-    ['vrille_lisse', 'LsnubCube', '#BFA3E6', '#F7C6D9', '#D88A33', { crans: 0 }],
-    ['icosidodecaedre', 'Icosidodecahedron', '#1F7FB8', '#7FE0D0', '#22343C'],
-    ['snub_dodecaedre', 'LsnubDodecahedron', '#6F52D9', '#D08BE0', '#F0D05D'],
-    ['rhombicuboctaedre', 'Rhombicuboctahedron', '#F08A5D', '#FFE0B8', '#C2327A'],
-    ['tres_vrillee', 'LsnubCube', '#662E9B', '#E4418C', '#F9C80E', { angles: { 3: 60, 4: 50 } }],
-    ['epaisse', 'LsnubCube', '#1F9E7A', '#A9DB8C', '#3F7FE0', { epaisseur: 0.7 }],
-    ['rhombicosidodecaedre', 'Rhombicosidodecahedron', '#6E7FD8', '#E4DCFA', '#4A3FD0', { base: 0.22 }],
+    ['printemps', 'LsnubCube', { teintes: ['#C9427F', '#8A68C8', '#4A86C8', '#DD7A58', '#DCD3DC'] }],
+    ['cuboctaedre', 'Cuboctahedron', { teintes: vif, coeur: '#2E1B10', crans: 4 }],
+    ['degrade', 'LsnubCube', { teintes: ['#C9427F', '#2F86D0', '#6A3F9E', '#1F9E7A'], mode: 'degrade', coeur: '#F0A020' }],
+    ['icosidodecaedre', 'Icosidodecahedron', { teintes: ['#1FA0B8', '#D8963A', '#7F983A', '#1FB89A'], coeur: '#22343C' }],
+    ['snub_dodecaedre', 'LsnubDodecahedron', { teintes: ['#6A4FC8', '#B8805A', '#E0D050', '#B58AD0', '#E8E2EA'], coeur: '#B0D020' }],
+    ['rhombicuboctaedre', 'Rhombicuboctahedron', { teintes: pastel, coeur: '#E88A20' }],
+    ['tres_vrillee', 'LsnubCube', { angles: { 3: 60, 4: 50 }, teintes: vif, coeur: '#2E1B10' }],
+    ['epaisse', 'LsnubCube', { epaisseur: 0.7, teintes: ['#2FB598', '#3FB8D0', '#86B45E', '#DDA245', '#CFE2E8'], coeur: '#3F7FE0' }],
+    ['rhombicosidodecaedre', 'Rhombicosidodecahedron', { base: 0.22, teintes: ['#A9A0E0', '#A8D0E8', '#BFE3D0', '#D3B8E0'], coeur: '#4A3FD0' }],
   ];
-  liste.forEach(([nom, base, une, deux, jaune, o = {}], i) => {
-    const { crans = 6, angles = { 4: 35, 3: 45 }, epaisseur = 0.48, base: lb = 0.17 } = o;
+  liste.forEach(([nom, base, o = {}], i) => {
+    const { crans = 6, angles = { 4: 35, 3: 45 }, epaisseur = 0.48, base: lb = 0.17, teintes, coeur = '#F9C450', mode } = o;
     const P = G.charger(base), s = G.unite(P);
     // un quart de la vrille est déjà fait au départ, comme dans poly-ia-test
     const hauteur = 0.75 * epaisseur * s;
+    const couleurs = `${mode ? 'gradient' : 'cycle'}(spread(vives), spread(claires))`;
     const regles = G.typesDeFaces(P).map((t) => {
-      const angle = angles[t.cotes] ?? 30, depart = angle / 4, reste = angle - depart;
-      const cadre = (retrait) => {
-        const ext = (t.inscrit + (lb - retrait) * s) / t.inscrit;
-        const trou = Math.min(1.08, ext - 0.05);
-        // trou rond : il ne tourne pas avec la vrille
-        return `scale: ${r4(ext)}, holeSides: 32, holeScale: ${r4((trou * t.inscrit) / (ext * t.circonscrit))}, round: 2, roundSize: 0.2`;
-      };
-      const ops = crans === 0
-        ? [`  frame(thickness: ${r4(hauteur)}, ${cadre(0)}, roll: ${r4(depart)}, twist: ${r4(reste)}, steps: 8, sideColor: ${deux})`]
-        : Array.from({ length: crans }, (_, c) => {
-          const h = hauteur / crans;
-          return `  frame(thickness: ${r4(h * 1.02)}${c ? `, outset: ${r4(c * h)}` : ''}, ${cadre((0.1 * c) / (crans - 1))}, roll: ${r4(depart + (reste * (c + 0.5)) / crans)}${c === crans - 1 ? `, sideColor: ${deux}` : c % 2 ? `, color: ${deux}` : ''})`;
-        });
-      return `face(${t.cotes}) {\n  material(petale)\n  color(${une})\n${ops.join('\n')}\n}`;
+      const angle = angles[t.cotes] ?? 30;
+      const ext = (l) => r4((t.inscrit + l * s) / t.inscrit);
+      const trou = Math.min(1.08, ext(lb - 0.1) - 0.05);
+      // trou rond : il ne tourne pas avec la vrille
+      return `face(${t.cotes}) {
+  material(petale)
+  frame(thickness: ${r4(hauteur)}, scale: ${ext(lb - 0.1)}, baseScale: ${ext(lb)}, holeSides: 32, holeScale: ${r4((trou * t.inscrit) / (ext(lb - 0.1) * t.circonscrit))}, round: 2, roundSize: 0.2, roll: ${r4(angle / 4)}, twist: ${r4(0.75 * angle)}, steps: ${mode ? 12 : crans}, cornerColor: ${couleurs})
+}`;
     });
     ecrire('fleurs', i, nom, base, `# Fleurs : chaque face porte un anneau vrillé qui déborde sur ses voisines.
-# Autour d'un sommet, les vrilles qui s'entrecroisent font les pétales d'une fleur.
+# Autour d'un sommet, les vrilles qui s'entrecroisent font les pétales d'une fleur, d'une seule couleur.
 POLYHEDRA::base = ${base}
+PALETTE::vives = ${teintes.join(', ')}
+PALETTE::claires = ${teintes.map(clair).join(', ')}
 MATERIAL::petale = metalness: 0, roughness: 0.45, clearcoat: 1
 
 ${regles.join('\n\n')}
 
 # le cœur de chaque fleur
 vertices {
-  extrude(sides: 24, radius: ${r4(0.15 * s)}, height: ${r4((epaisseur * 0.6) * s)}, color: ${jaune})
+  extrude(sides: 24, radius: ${r4(0.15 * s)}, height: ${r4((epaisseur * 0.5) * s)}, color: ${coeur})
 }`, { s });
   });
 }
