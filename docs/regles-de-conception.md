@@ -11,10 +11,11 @@ message, preset…), se poser ces questions avant de dire que c'est terminé :
    Penser aussi à l'aide-mémoire ([index.html](../index.html)) et au guide du serveur MCP ([mcp/server.js](../mcp/server.js)).
 2. **Manuel de l'utilisateur** ([public/user-manual.html](../public/user-manual.html)) : l'usage a-t-il changé ? Les noms de
    boutons et de menus cités sont-ils encore ceux de l'interface, dans chaque langue ?
-3. **Infobulles** : tout bouton sans texte, toute opération et tout paramètre en a une.
-4. **Traductions** : tout texte affiché existe dans les 10 langues (fr, en, es, ca, pt, it, ru, uk, zh, ja), y compris les
+3. **Tutoriel** ([public/tutorial.html](../public/tutorial.html)) : ses codes et ses captures sont-ils encore justes ?
+4. **Infobulles** : tout bouton sans texte, toute opération et tout paramètre en a une.
+5. **Traductions** : tout texte affiché existe dans les 10 langues (fr, en, es, ca, pt, it, ru, uk, zh, ja), y compris les
    messages d'erreur, les états, les infobulles, les noms de presets, le manuel et la référence.
-5. **Présentation du dépôt** : [README.md](../README.md) (anglais) et [LISEZMOI.md](../LISEZMOI.md) (français) disent la même
+6. **Présentation du dépôt** : [README.md](../README.md) (anglais) et [LISEZMOI.md](../LISEZMOI.md) (français) disent la même
    chose. Toute modification de l'un se fait aussi dans l'autre, dans le même commit.
 
 ## Où mettre les textes
@@ -25,7 +26,7 @@ message, preset…), se poser ces questions avant de dire que c'est terminé :
 | Textes écrits en français dans le code (`tr('…')`, `data-tr-title`) : presets, matières, options, messages, erreurs | [src/i18n-ui.js](../src/i18n-ui.js), une ligne par texte, `{x}` pour une valeur |
 | Noms des opérations et des paramètres | `OP_LABELS_I18N` et `FIELD_LABELS_I18N`, dans [src/i18n.js](../src/i18n.js) |
 | Infobulles des opérations et des paramètres | français et anglais : `OP_TIPS_I18N` et `FIELD_TIPS_I18N`, dans [src/i18n.js](../src/i18n.js) ; autres langues : [src/i18n-tips.js](../src/i18n-tips.js) |
-| Manuel et référence | le français dans le HTML, chaque texte portant un identifiant `data-t` ; les autres langues dans [public/docs-i18n/](../public/docs-i18n/), une ligne par identifiant (format décrit dans [docs-i18n.js](../public/docs-i18n.js)) |
+| Manuel, référence et tutoriel | le français dans le HTML, chaque texte portant un identifiant `data-t` ; les autres langues dans [public/docs-i18n/](../public/docs-i18n/), une ligne par identifiant (format décrit dans [docs-i18n.js](../public/docs-i18n.js)) |
 
 ## Ce que les tests voient, et ce qu'ils ne voient pas
 

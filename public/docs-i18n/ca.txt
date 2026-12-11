@@ -236,3 +236,38 @@ c4 Les coordenades, els noms i la classificació dels políedres provenen del ll
 c5 Els seus autors
 c6 Molts d’aquests políedres van ser descoberts o estudiats per altres persones. Aquests són els treballs citats al seu lloc, seguits dels políedres o les categories corresponents.
 c7 Crèdits
+t1 Tutorial — Polyhedra Studio
+t2 Primers passos: tres flors
+t3 Partim d'un políedre nu i, en pocs passos, arribem a aquests tres models. Cada pas només afegeix una mica de codi.
+t4 Pètals llisos
+t5 Centres en relleu
+t6 Centres enfonsats
+t7 On s'escriu el codi
+t8 A l'[estudi](./), clica **Codi**, a dalt a la dreta de la vista 3D. Substitueix el contingut del panell pel codi d'un pas: el model canvia a l'instant. En el codi de cada pas, la novetat és en color.
+t9 1. Un políedre
+t10 La primera línia tria el políedre: el cub xato, amb els seus 6 quadrats i 32 triangles. Després ve una regla: {1} designa totes les cares, i les claus contenen el que es fa a cadascuna. Aquí, acolorir-la.
+t11 2. Cares gruixudes
+t12 {1} dona gruix a cada cara. {2} és el gruix. {3} i {4} eixamplen la cara, a baix i a dalt: sobresurt una mica sobre les veïnes.
+t13 La {1} designa l'aresta: {2} és el 18 % de la seva longitud. Si canvies de políedre, les proporcions es mantenen.
+t14 3. Una torsió
+t15 {1} fa girar la cara mentre puja, en sis etapes ({2}). {3} la gira una mica des del principi. Les seves cantonades passen ara per sobre de les cares veïnes.
+t16 4. Un forat
+t17 {1} resta el que ve després. Aquí es treu la mateixa cara, una mica més petita i sense torsió. Comença més avall ({2}) i puja més amunt, per travessar.
+t18 Només queden les cantonades. Al voltant de cada vèrtex n'hi ha cinc: són els pètals d'una flor.
+t19 5. Colors
+t20 {1} dona un color a cada vèrtex, i per tant a cada flor. {2} el tria en una paleta, evitant el de les flors veïnes. {3} alterna els tons vius i clars, etapa rere etapa.
+t21 {1} i {2} donen nom a uns colors i a un material, per tornar-los a fer servir.
+t22 6. Un centre: els pètals llisos
+t23 La regla {1} s'aplica als vèrtexs: posa un botó groc a cadascun.
+t24 {1} i {2} substitueixen {3}, perquè els triangles girin més que els quadrats. Ja tenim la primera flor!
+t25 7. Esglaons: els centres en relleu
+t26 {1} converteix el pendent dels pètals en una escala, amb un esglaó per etapa.
+t27 Els angles canvien una mica: cada esglaó pren el del mig del pendent que substitueix.
+t28 8. Un pou: els centres enfonsats
+t29 Amb {1}, es resta de tot el model: aquí s'excava un pou als pètals, a cada vèrtex. El {2} que segueix hi posa fi, i el botó, una mica més ample, es col·loca al fons.
+t30 9. Et toca a tu!
+t31 Les tres flors són al menú **Preajustos** de l'estudi. Marca **conservar el políedre** abans de triar-ne una, i florirà al teu políedre.
+t32 També pots canviar la primera línia del codi. Aquest és el pas 5 amb {1}.
+t33 Per anar més lluny, a la referència: [longituds relatives](./hedra-reference.html#longueurs), [foradar i combinar formes](./hedra-reference.html#begin), [diversos colors en una operació](./hedra-reference.html#couleurs).
+t34 Copiar
+t35 Tutorial

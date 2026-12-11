@@ -236,3 +236,38 @@ c4 The coordinates, names and classification of the polyhedra come from the [Vis
 c5 Their authors
 c6 Many of these polyhedra were discovered or studied by other people. Here are the works cited on his site, each followed by the polyhedra or categories concerned.
 c7 Credits
+t1 Tutorial — Polyhedra Studio
+t2 First steps: three flowers
+t3 Starting from a bare polyhedron, a few steps lead to these three models. Each step adds only a little code.
+t4 Smooth petals
+t5 Raised hearts
+t6 Sunken hearts
+t7 Where to write the code
+t8 In the [studio](./), click **Code** at the top right of the 3D view. Replace what the drawer contains with the code of a step: the model changes at once. In the code of each step, what is new is in color.
+t9 1. A polyhedron
+t10 The first line chooses the polyhedron: the snub cube, with its 6 squares and 32 triangles. Then comes a rule: {1} means all the faces, and the braces hold what is done to each one. Here, it is colored.
+t11 2. Thick faces
+t12 {1} thickens each face. {2} is the thickness. {3} and {4} widen the face, at the bottom and at the top: it spills a little over its neighbors.
+t13 The {1} stands for the edge: {2} is 18% of its length. If you change the polyhedron, the proportions stay the same.
+t14 3. A twist
+t15 {1} turns the face as it rises, in six steps ({2}). {3} turns it a little from the start. Its corners now pass over the neighboring faces.
+t16 4. A hole
+t17 {1} cuts away what follows. Here, the same face is removed, slightly smaller and without the twist. It starts lower ({2}) and rises higher, to go right through.
+t18 Only the corners are left. Around each vertex there are five of them: the petals of a flower.
+t19 5. Colors
+t20 {1} gives a color to each vertex, so to each flower. {2} picks it from a palette, avoiding the color of the neighboring flowers. {3} alternates bright and light shades, step after step.
+t21 {1} and {2} name some colors and a material, to use them again.
+t22 6. A heart: the smooth petals
+t23 The {1} rule applies to the vertices: it puts a yellow button on each of them.
+t24 {1} and {2} replace {3}, so that the triangles turn more than the squares. That's the first flower!
+t25 7. Stairs: the raised hearts
+t26 {1} turns the slope of the petals into a staircase, with one stair per step.
+t27 The angles change slightly: each stair takes the angle at the middle of the slope it replaces.
+t28 8. A well: the sunken hearts
+t29 With {1}, the cut goes through the whole model: here, a well is dug into the petals at each vertex. The {2} that follows ends it, and the button, a little wider, sits at the bottom.
+t30 9. Your turn!
+t31 The three flowers are in the **Presets** menu of the studio. Tick **keep polyhedron** before choosing one, and it blooms on your own polyhedron.
+t32 You can also change the first line of the code. Here is step 5 with {1}.
+t33 To go further, in the reference: [relative lengths](./hedra-reference.html#longueurs), [piercing and combining shapes](./hedra-reference.html#begin), [several colors on one operation](./hedra-reference.html#couleurs).
+t34 Copy
+t35 Tutorial

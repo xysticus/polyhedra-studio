@@ -482,7 +482,7 @@ test('E2E 13: the language change reaches presets, tooltips, errors, the manual 
   await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  engrave(motif: svg:absent)\n}', 'Cube');
   await expect(page.locator('#error-box')).toContainText('Motivo desconocido');
 
-  for (const [file, title] of [['user-manual', 'Manual del usuario'], ['hedra-reference', 'Referencia del lenguaje Hedra']]) {
+  for (const [file, title] of [['user-manual', 'Manual del usuario'], ['tutorial', 'Tutorial'], ['hedra-reference', 'Referencia del lenguaje Hedra']]) {
     await page.goto(`/${file}.html`);
     await expect(page.locator('h1')).toContainText(title);
     await expect(page).toHaveTitle(new RegExp(title));

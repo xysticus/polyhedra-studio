@@ -236,3 +236,38 @@ c4 Las coordenadas, los nombres y la clasificación de los poliedros proceden de
 c5 Sus autores
 c6 Muchos de estos poliedros fueron descubiertos o estudiados por otras personas. Estos son los trabajos citados en su sitio, seguidos de los poliedros o categorías correspondientes.
 c7 Créditos
+t1 Tutorial — Polyhedra Studio
+t2 Primeros pasos: tres flores
+t3 Partimos de un poliedro desnudo y, en unos pocos pasos, llegamos a estos tres modelos. Cada paso añade solo un poco de código.
+t4 Pétalos lisos
+t5 Centros en relieve
+t6 Centros hundidos
+t7 Dónde escribir el código
+t8 En el [estudio](./), pulsa **Código**, arriba a la derecha de la vista 3D. Sustituye el contenido del panel por el código de un paso: el modelo cambia al instante. En el código de cada paso, lo nuevo aparece en color.
+t9 1. Un poliedro
+t10 La primera línea elige el poliedro: el cubo romo, con sus 6 cuadrados y sus 32 triángulos. Después viene una regla: {1} designa todas las caras, y las llaves contienen lo que se hace con cada una. Aquí, colorearla.
+t11 2. Caras gruesas
+t12 {1} da grosor a cada cara. {2} es el grosor. {3} y {4} ensanchan la cara, abajo y arriba: sobresale un poco sobre sus vecinas.
+t13 La {1} designa la arista: {2} es el 18 % de su longitud. Si cambias de poliedro, las proporciones se mantienen.
+t14 3. Una torsión
+t15 {1} hace girar la cara mientras sube, en seis etapas ({2}). {3} la gira un poco desde el principio. Sus esquinas pasan ahora por encima de las caras vecinas.
+t16 4. Un hueco
+t17 {1} resta lo que viene después. Aquí se quita la misma cara, un poco más pequeña y sin torsión. Empieza más abajo ({2}) y sube más arriba, para atravesar.
+t18 Solo quedan las esquinas. Alrededor de cada vértice hay cinco: son los pétalos de una flor.
+t19 5. Colores
+t20 {1} da un color a cada vértice, y por tanto a cada flor. {2} lo elige en una paleta, evitando el de las flores vecinas. {3} alterna los tonos vivos y claros, etapa tras etapa.
+t21 {1} y {2} dan nombre a unos colores y a un material, para volver a usarlos.
+t22 6. Un centro: los pétalos lisos
+t23 La regla {1} se aplica a los vértices: pone un botón amarillo en cada uno.
+t24 {1} y {2} sustituyen a {3}, para que los triángulos giren más que los cuadrados. ¡Ya está la primera flor!
+t25 7. Escalones: los centros en relieve
+t26 {1} convierte la pendiente de los pétalos en una escalera, con un escalón por etapa.
+t27 Los ángulos cambian un poco: cada escalón toma el del centro de la pendiente que sustituye.
+t28 8. Un pozo: los centros hundidos
+t29 Con {1}, se resta de todo el modelo: aquí se cava un pozo en los pétalos, en cada vértice. El {2} que sigue le pone fin, y el botón, un poco más ancho, se coloca en el fondo.
+t30 9. ¡Te toca!
+t31 Las tres flores están en el menú **Preajustes** del estudio. Marca **conservar el poliedro** antes de elegir una, y florecerá en tu poliedro.
+t32 También puedes cambiar la primera línea del código. Este es el paso 5 con {1}.
+t33 Para ir más lejos, en la referencia: [longitudes relativas](./hedra-reference.html#longueurs), [perforar y combinar formas](./hedra-reference.html#begin), [varios colores en una operación](./hedra-reference.html#couleurs).
+t34 Copiar
+t35 Tutorial

@@ -72,7 +72,7 @@ test('16.5 No French text left out: every tr(…) literal and every thrown error
 test('16.6 The manual and the Hedra reference are translated in every language', async () => {
   const { LANGS, codesOf, parseTexts, renderText } = await import('../public/docs-i18n.js');
   assert.deepEqual(LANGS.map(([code]) => code), SUPPORTED_LANGS.map((l) => l.code));
-  const html = ['user-manual', 'hedra-reference', 'credits'].map((f) => fs.readFileSync(`public/${f}.html`, 'utf8')).join('\n');
+  const html = ['user-manual', 'hedra-reference', 'credits', 'tutorial'].map((f) => fs.readFileSync(`public/${f}.html`, 'utf8')).join('\n');
   const french = new Map();
   for (const [, , id, inner] of html.matchAll(/<(\w+)[^>]* data-t="(\w+)"[^>]*>([^]*?)<\/\1>/g)) french.set(id, inner);
 
@@ -92,7 +92,7 @@ test('16.6 The manual and the Hedra reference are translated in every language',
 });
 
 test('16.7 No text of the documentation is left without translation', () => {
-  for (const f of ['user-manual', 'hedra-reference', 'credits']) {
+  for (const f of ['user-manual', 'hedra-reference', 'credits', 'tutorial']) {
     const body = fs.readFileSync(`public/${f}.html`, 'utf8').split('<body>')[1];
     const rest = body
       .replace(/<(\w+)[^>]* data-t="\w+"[^>]*>[^]*?<\/\1>/g, '')

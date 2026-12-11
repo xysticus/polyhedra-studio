@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tutoriel — Polyhedra Studio</title>
+    <style>
+      :root {
+        --bg: #0b1120;
+        --panel: #111827;
+        --border: #1f2937;
+        --text: #e2e8f0;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+        --code-bg: #090e1a;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --bg: #f1f5f9;
+          --panel: #ffffff;
+          --border: #cbd5e1;
+          --text: #0f172a;
+          --muted: #475569;
+          --accent: #2563eb;
+          --code-bg: #f8fafc;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: Inter, system-ui, -apple-system, sans-serif;
+        line-height: 1.65;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background: var(--panel);
+        border-bottom: 1px solid var(--border);
+        padding: 12px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      header h1 { margin: 0; font-size: 1.1rem; }
+      nav a {
+        color: var(--accent);
+        text-decoration: none;
+        font-size: 0.88rem;
+        margin-left: 14px;
+      }
+      nav a:hover { text-decoration: underline; }
+      main {
+        max-width: 1080px;
+        margin: 24px auto 64px;
+        padding: 0 20px;
+      }
+      section {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 20px 24px;
+        margin-bottom: 20px;
+      }
+      h2 { margin-top: 0; font-size: 1.2rem; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+      ul { padding-left: 20px; }
+      li { margin-bottom: 6px; }
+      code {
+        font-family: 'JetBrains Mono', ui-monospace, monospace;
+        background: var(--code-bg);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 1px 5px;
+        font-size: 0.86em;
+      }
+      .tip {
+        border-left: 3px solid var(--accent);
+        background: var(--code-bg);
+        padding: 10px 14px;
+        border-radius: 6px;
+        margin-top: 12px;
+        font-size: 0.9rem;
+      }
+      .flowers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+      .step { display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; align-items: start; }
+      @media (max-width: 760px) { .flowers, .step { grid-template-columns: 1fr; } }
+      .step > img { position: sticky; top: 72px; }
+      main a { color: var(--accent); }
+      figure { margin: 0; }
+      figcaption { text-align: center; color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+      img { display: block; width: 100%; height: auto; border-radius: 8px; }
+      .code { position: relative; min-width: 0; }
+      pre {
+        margin: 0;
+        background: var(--code-bg);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 42px 14px 12px;
+        overflow-x: auto;
+        font-family: 'JetBrains Mono', ui-monospace, monospace;
+        font-size: 0.8rem;
+        line-height: 1.5;
+      }
+      pre b { color: var(--accent); }
+      .copy {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        padding: 3px 10px;
+        font: inherit;
+        font-size: 0.78rem;
+        color: var(--text);
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        cursor: pointer;
+      }
+      .copy:hover { border-color: var(--accent); }
+      .copy.done::after { content: ' ✓'; color: var(--accent); }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1 data-t="t1">Tutoriel — Polyhedra Studio</h1>
+      <nav>
+        <a href="./user-manual.html" data-t="r110">Manuel de l'utilisateur</a>
+        <a href="./hedra-reference.html" data-t="m61">Référence Hedra</a>
+      </nav>
+    </header>
+
+    <main>
+      <section>
+        <h2 data-t="t2">Premiers pas : trois fleurs</h2>
+        <p data-t="t3">On part d'un polyèdre nu et, en quelques étapes, on arrive à ces trois modèles. Chaque étape n'ajoute qu'un peu de code.</p>
+        <div class="flowers">
+          <figure><img src="./tutorial/step6.webp" width="800" height="800" alt="" /><figcaption data-t="t4">Pétales lisses</figcaption></figure>
+          <figure><img src="./tutorial/step7.webp" width="800" height="800" alt="" /><figcaption data-t="t5">Cœurs en relief</figcaption></figure>
+          <figure><img src="./tutorial/step8.webp" width="800" height="800" alt="" /><figcaption data-t="t6">Cœurs en creux</figcaption></figure>
+        </div>
+      </section>
+
+      <section>
+        <h2 data-t="t7">Où écrire le code</h2>
+        <p data-t="t8">Dans le <a href="./">studio</a>, clique sur <strong>Code</strong>, en haut à droite de la vue 3D. Remplace ce que contient le volet par le code d'une étape : le modèle change aussitôt. Dans le code de chaque étape, la nouveauté est en couleur.</p>
+        <img src="./tutorial/studio-fr.webp" data-lang-src="./tutorial/studio-{lang}.webp" width="1600" height="800" alt="" />
+      </section>
+
+      <section>
+        <h2 data-t="t9">1. Un polyèdre</h2>
+        <p data-t="t10">La première ligne choisit le polyèdre : le cube adouci, avec ses 6 carrés et ses 32 triangles. Vient ensuite une règle : <code>face(*)</code> désigne toutes les faces, et les accolades contiennent ce qu'on fait à chacune. Ici, on la colore.</p>
+        <div class="step">
+          <div class="code">
+            <button type="button" class="copy" data-t="t34">Copier</button>
+            <pre><b>POLYHEDRA::base = LsnubCube
+
+face(*) {
+  color(#8fb3e8)
+}</b></pre>
+          </div>
+          <img src="./tutorial/step1.webp" width="800" height="800" alt="" loading="lazy" />
+        </div>
+      </section>
+
+      <section>
+        <h2 data-t="t11">2. Des faces épaisses</h2>
+        <p data-t="t12"><code>extrude</code> épaissit chaque face. <code>height</code> est l'épaisseur. <code>baseScale</code> et <code>scale</code> élargissent la face, en bas et en haut : elle déborde un peu sur ses voisines.</p>
+        <p data-t="t13">Le <code>e</code> désigne l'arête : <code>0.18e</code>, c'est 18 % de sa longueur. Si on change de polyèdre, les proportions restent.</p>
+        <div class="step">
+          <div class="code">
+            <button type="button" class="copy" data-t="t34">Copier</button>
+            <pre>POLYHEDRA::base = LsnubCube
+
+face(*) {
+  color(#8fb3e8)
+  <b>extrude(height: 0.18e, scale: +0.035e, baseScale: +0.085e)</b>
+}</pre>
+          </div>
+          <img src="./tutorial/step2.webp" width="800" height="800" alt="" loading="lazy" />
+        </div>
+      </section>
+
+      <section>
+        <h2 data-t="t14">3. Une vrille</h2>
+        <p data-t="t15"><code>twist</code> fait tourner la face pendant qu'elle monte, en six étapes (<code>steps</code>). <code>roll</code> la tourne un peu dès le départ. Ses coins passent maintenant par-dessus les faces voisines.</p>
+        <div class="step">
+          <div class="code">
+            <button type="button" class="copy" data-t="t34">Copier</button>
+            <pre>POLYHEDRA::base = LsnubCube
+
+face(*) {
+  color(#8fb3e8)
+  extrude(
+    height: 0.18e, scale: +0.035e, baseScale: +0.085e,
+    <b>roll: 8.75, twist: 26.25, steps: 6</b>
+  )
+}</pre>
+          </div>
+          <img src="./tutorial/step3.webp" width="800" height="800" alt="" loading="lazy" />
+        </div>
+      </section>
+
+      <section>
+        <h2 data-t="t16">4. Un trou</h2>
+        <p data-t="t17"><code>begin(subtract)</code> retranche ce qui suit. On retire ici la même face, un peu plus petite et sans vrille. Elle part de plus bas (<code>outset</code>) et monte plus haut, pour traverser.</p>
+        <p data-t="t18">Il ne reste que les coins. Autour de chaque sommet, il y en a cinq : ce sont les pétales d'une fleur.</p>
+        <div class="step">
+          <div class="code">
+            <button type="button" class="copy" data-t="t34">Copier</button>
+            <pre>POLYHEDRA::base = LsnubCube
+
+face(*) {
+  color(#8fb3e8)
+  extrude(
+    height: 0.18e, scale: +0.035e, baseScale: +0.085e,
+    roll: 8.75, twist: 26.25, steps: 6
+  )
+  <b>begin(subtract)
+  extrude(
+    outset: -0.18e, height: 0.54e,
+    scale: -0.015e, baseScale: -0.015e
+  )</b>
+}</pre>
+          </div>
+          <img src="./tutorial/step4.webp" width="800" height="800" alt="" loading="lazy" />
+        </div>
+      </section>
+
+      <section>
+        <h2 data-t="t19">5. Des couleurs</h2>
+        <p data-t="t20"><code>cornerColor</code> donne une couleur à chaque sommet, donc à chaque fleur. <code>spread</code> la choisit dans une palette, en évitant celle des fleurs voisines. <code>cycle</code> alterne les teintes vives et claires, étape après étape.</p>
+        <p data-t="t21"><code>PALETTE</code> et <code>MATERIAL</code> donnent un nom à des couleurs et à une matière, pour s'en resservir.</p>
+        <div class="step">
+          <div class="code">
+            <button type="button" class="copy" data-t="t34">Copier</button>
+            <pre>POLYHEDRA::base = LsnubCube
+<b>PALETTE::vives = #C9427F, #8A68C8, #4A86C8, #DD7A58, #DCD3DC
+PALETTE::claires = #dc84ac, #b39ddb, #89b0db, #e9a992, #e8e2e8
+MATERIAL::petale = metalness: 0, roughness: 0.45, clearcoat: 1</b>
+
+face(*) {
+  <b>material(petale)</b>
+  extrude(
+    height: 0.18e, scale: +0.035e, baseScale: +0.085e,
+    roll: 8.75, twist: 26.25, steps: 6,
+    <b>cornerColor: cycle(spread(vives), spread(claires))</b>
+  )
+  begin(subtract)
+  extrude(
+    outset: -0.18e, height: 0.54e,
+    scale: -0.015e, baseScale: -0.015e,
+    <b>cornerColor: spread(vives)</b>
+  )
+}</pre>
+          </div>
+          <img src="./tutorial/step5.webp" width="800" height="800" alt="" loading="lazy" />
+        </div>
+      </section>
+
+      <section>
+        <h2 data-t="t22">6. Un cœur : les pétales lisses</h2>
+        <p data-t="t23">La règle <code>vertices</code> s'applique aux sommets : elle pose un bouton jaune sur chacun.</p>
+        <p data-t="t24"><code>face(3)</code> et <code>face(4)</code> remplacent <code>face(*)</code>, pour que les triangles tournent plus que les carrés. Voilà la première fleur !</p>
+        <div class="step">
+          <div class="code">
+            <button type="button" class="copy" data-t="t34">Copier</button>
+            <pre>POLYHEDRA::base = LsnubCube
+PALETTE::vives = #C9427F, #8A68C8, #4A86C8, #DD7A58, #DCD3DC
+PALETTE::claires = #dc84ac, #b39ddb, #89b0db, #e9a992, #e8e2e8
+MATERIAL::petale = metalness: 0, roughness: 0.45, clearcoat: 1
+
+<b>face(3)</b> {
+  material(petale)
+  extrude(
+    height: 0.18e, scale: +0.035e, baseScale: +0.085e,
+    <b>roll: 11.25, twist: 33.75</b>, steps: 6,
+    cornerColor: cycle(spread(vives), spread(claires))
+  )
+  begin(subtract)
+  extrude(
+    outset: -0.18e, height: 0.54e,
+    scale: -0.015e, baseScale: -0.015e,
+    cornerColor: spread(vives)
+  )
+}
+
+<b>face(4)</b> {
+  material(petale)
+  extrude(
+    height: 0.18e, scale: +0.035e, baseScale: +0.085e,
+    roll: 8.75, twist: 26.25, steps: 6,
+    cornerColor: cycle(spread(vives), spread(claires))
+  )
+  begin(subtract)
+  extrude(
+    outset: -0.18e, height: 0.54e,
+    scale: -0.015e, baseScale: -0.015e,
+    cornerColor: spread(vives)
+  )
+}
+
+<b>vertices {
+  extrude(
+    sides: 24, radius: 0.075e, height: 0.12e,
+    color: #F9C450
+  )
+}</b></pre>
+          </div>
+          <img src="./tutorial/step6.webp" width="800" height="800" alt="" loading="lazy" />
+        </div>
+      </section>
+
+      <section>
+        <h2 data-t="t25">7. Des marches : les cœurs en relief</h2>
+        <p data-t="t26"><code>stepped: true</code> change la pente des pétales en escalier, une marche par étape.</p>
+        <p data-t="t27">Les angles changent un peu : chaque marche prend celui du milieu de la pente qu'elle remplace.</p>
+        <div class="step">
+          <div class="code">
+            <button type="button" class="copy" data-t="t34">Copier</button>
+            <pre>POLYHEDRA::base = LsnubCube
+PALETTE::vives = #C9427F, #8A68C8, #4A86C8, #DD7A58, #DCD3DC
+PALETTE::claires = #dc84ac, #b39ddb, #89b0db, #e9a992, #e8e2e8
+MATERIAL::petale = metalness: 0, roughness: 0.45, clearcoat: 1
+
+face(3) {
+  material(petale)
+  extrude(
+    height: 0.18e, scale: +0.035e, baseScale: +0.085e,
+    <b>roll: 14.0625, twist: 28.125</b>, steps: 6, <b>stepped: true</b>,
+    cornerColor: cycle(spread(vives), spread(claires))
+  )
+  begin(subtract)
+  extrude(
+    outset: -0.18e, height: 0.54e,
+    scale: -0.015e, baseScale: -0.015e,
+    cornerColor: spread(vives)
+  )
+}
+
+face(4) {
+  material(petale)
+  extrude(
+    height: 0.18e, scale: +0.035e, baseScale: +0.085e,
+    <b>roll: 10.9375, twist: 21.875</b>, steps: 6, <b>stepped: true</b>,
+    cornerColor: cycle(spread(vives), spread(claires))
+  )
+  begin(subtract)
+  extrude(
+    outset: -0.18e, height: 0.54e,
+    scale: -0.015e, baseScale: -0.015e,
+    cornerColor: spread(vives)
+  )
+}
+
+vertices {
+  extrude(
+    sides: 24, radius: 0.075e, height: 0.12e,
+    color: #F9C450
+  )
+}</pre>
+          </div>
+          <img src="./tutorial/step7.webp" width="800" height="800" alt="" loading="lazy" />
+        </div>
+      </section>
+
+      <section>
+        <h2 data-t="t28">8. Un puits : les cœurs en creux</h2>
+        <p data-t="t29">Avec <code>from: all</code>, on retranche à tout le modèle : ici, on creuse un puits dans les pétales, à chaque sommet. Le <code>begin()</code> qui suit y met fin, et le bouton, un peu plus large, se pose au fond.</p>
+        <div class="step">
+          <div class="code">
+            <button type="button" class="copy" data-t="t34">Copier</button>
+            <pre>POLYHEDRA::base = LsnubCube
+PALETTE::vives = #C9427F, #8A68C8, #4A86C8, #DD7A58, #DCD3DC
+PALETTE::claires = #dc84ac, #b39ddb, #89b0db, #e9a992, #e8e2e8
+MATERIAL::petale = metalness: 0, roughness: 0.45, clearcoat: 1
+
+face(3) {
+  material(petale)
+  extrude(
+    height: 0.18e, scale: +0.035e, baseScale: +0.085e,
+    roll: 14.0625, twist: 28.125, steps: 6, stepped: true,
+    cornerColor: cycle(spread(vives), spread(claires))
+  )
+  begin(subtract)
+  extrude(
+    outset: -0.18e, height: 0.54e,
+    scale: -0.015e, baseScale: -0.015e,
+    cornerColor: spread(vives)
+  )
+}
+
+face(4) {
+  material(petale)
+  extrude(
+    height: 0.18e, scale: +0.035e, baseScale: +0.085e,
+    roll: 10.9375, twist: 21.875, steps: 6, stepped: true,
+    cornerColor: cycle(spread(vives), spread(claires))
+  )
+  begin(subtract)
+  extrude(
+    outset: -0.18e, height: 0.54e,
+    scale: -0.015e, baseScale: -0.015e,
+    cornerColor: spread(vives)
+  )
+}
+
+vertices {
+<b>  material(petale)
+  begin(subtract, from: all)
+  extrude(
+    sides: 12, radius: 0.13e, outset: 0.02e, height: 1e,
+    color: spread(vives)
+  )
+  begin()</b>
+  extrude(
+    sides: 24, radius: <b>0.095e</b>, height: <b>0.0816e</b>,
+    color: #F9C450
+  )
+}</pre>
+          </div>
+          <img src="./tutorial/step8.webp" width="800" height="800" alt="" loading="lazy" />
+        </div>
+      </section>
+
+      <section>
+        <h2 data-t="t30">9. À toi !</h2>
+        <div class="step">
+          <div>
+            <p data-t="t31">Les trois fleurs sont dans le menu <strong>Presets</strong> du studio. Coche <strong>garder le polyèdre</strong> avant d'en choisir une, et elle fleurit sur ton polyèdre.</p>
+            <p data-t="t32">Tu peux aussi changer la première ligne du code. Voici l'étape 5 avec <code>POLYHEDRA::base = LsnubDodecahedron</code>.</p>
+            <p data-t="t33">Pour aller plus loin, dans la référence : <a href="./hedra-reference.html#longueurs">les longueurs relatives</a>, <a href="./hedra-reference.html#begin">percer et combiner des formes</a>, <a href="./hedra-reference.html#couleurs">plusieurs couleurs sur une opération</a>.</p>
+          </div>
+          <img src="./tutorial/step9.webp" width="800" height="800" alt="" loading="lazy" />
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./docs-i18n.js"></script>
+    <script type="module" src="./tutorial.js"></script>
+  </body>
+</html>

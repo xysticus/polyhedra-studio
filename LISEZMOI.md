@@ -10,6 +10,7 @@ Studio web en JavaScript (`Three.js` + `manifold-3d` WASM) pour concevoir et scu
 
 ## Documentation
 
+- **Tutoriel** : [public/tutorial.html](public/tutorial.html) (premiers pas avec Hedra, sur un exemple ; accessible depuis l'interface via `🌼 Tutoriel ↗` et sur GitHub Pages : `tutorial.html`)
 - **Manuel de l'utilisateur** : [public/user-manual.html](public/user-manual.html) (accessible directement depuis l'interface via `📖 Manuel ↗` et sur GitHub Pages : `user-manual.html`)
 - **Référence du langage Hedra** : [public/hedra-reference.html](public/hedra-reference.html) (accessible dans le volet Code à côté de l'Aide-mémoire via `Référence ↗` et sur GitHub Pages : `hedra-reference.html`)
 - **Règles de conception** (pour faire évoluer le studio) : [docs/regles-de-conception.md](docs/regles-de-conception.md)

@@ -236,3 +236,38 @@ c4 Le coordinate, i nomi e la classificazione dei poliedri provengono dal sito [
 c5 I loro autori
 c6 Molti di questi poliedri sono stati scoperti o studiati da altri. Ecco i lavori citati sul suo sito, seguiti dai poliedri o dalle categorie corrispondenti.
 c7 Crediti
+t1 Tutorial — Polyhedra Studio
+t2 Primi passi: tre fiori
+t3 Si parte da un poliedro nudo e, in pochi passi, si arriva a questi tre modelli. Ogni passo aggiunge solo un po' di codice.
+t4 Petali lisci
+t5 Cuori in rilievo
+t6 Cuori incavati
+t7 Dove scrivere il codice
+t8 Nello [studio](./), fai clic su **Codice**, in alto a destra nella vista 3D. Sostituisci il contenuto del pannello con il codice di un passo: il modello cambia subito. Nel codice di ogni passo, la novità è colorata.
+t9 1. Un poliedro
+t10 La prima riga sceglie il poliedro: il cubo camuso, con i suoi 6 quadrati e 32 triangoli. Poi viene una regola: {1} indica tutte le facce, e le parentesi graffe contengono ciò che si fa a ciascuna. Qui, la si colora.
+t11 2. Facce spesse
+t12 {1} dà spessore a ogni faccia. {2} è lo spessore. {3} e {4} allargano la faccia, in basso e in alto: sporge un po' sulle vicine.
+t13 La {1} indica lo spigolo: {2} è il 18% della sua lunghezza. Se si cambia poliedro, le proporzioni restano.
+t14 3. Una torsione
+t15 {1} fa ruotare la faccia mentre sale, in sei tappe ({2}). {3} la ruota un po' già dall'inizio. I suoi angoli passano ora sopra le facce vicine.
+t16 4. Un foro
+t17 {1} sottrae ciò che segue. Qui si toglie la stessa faccia, un po' più piccola e senza torsione. Parte più in basso ({2}) e sale più in alto, per attraversare.
+t18 Restano solo gli angoli. Intorno a ogni vertice ce ne sono cinque: sono i petali di un fiore.
+t19 5. Colori
+t20 {1} dà un colore a ogni vertice, quindi a ogni fiore. {2} lo sceglie in una tavolozza, evitando quello dei fiori vicini. {3} alterna le tinte vivaci e chiare, tappa dopo tappa.
+t21 {1} e {2} danno un nome ad alcuni colori e a un materiale, per riutilizzarli.
+t22 6. Un cuore: i petali lisci
+t23 La regola {1} si applica ai vertici: mette un bottone giallo su ciascuno.
+t24 {1} e {2} sostituiscono {3}, perché i triangoli ruotino più dei quadrati. Ecco il primo fiore!
+t25 7. Gradini: i cuori in rilievo
+t26 {1} trasforma la pendenza dei petali in una scala, con un gradino per tappa.
+t27 Gli angoli di rotazione cambiano un po': ogni gradino prende quello a metà della pendenza che sostituisce.
+t28 8. Un pozzo: i cuori incavati
+t29 Con {1}, si sottrae a tutto il modello: qui si scava un pozzo nei petali, a ogni vertice. Il {2} che segue vi pone fine, e il bottone, un po' più largo, si posa sul fondo.
+t30 9. Tocca a te!
+t31 I tre fiori sono nel menu **Preset** dello studio. Spunta **mantieni il poliedro** prima di sceglierne uno, e fiorirà sul tuo poliedro.
+t32 Puoi anche cambiare la prima riga del codice. Ecco il passo 5 con {1}.
+t33 Per approfondire, nel riferimento: [lunghezze relative](./hedra-reference.html#longueurs), [forare e combinare forme](./hedra-reference.html#begin), [più colori su un’operazione](./hedra-reference.html#couleurs).
+t34 Copia
+t35 Tutorial
