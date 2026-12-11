@@ -193,6 +193,11 @@ const PARAM_CLAMPS = {
   grain: [0, 1],
   chips: [0, 1],
   rust: [0, 1],
+  wood: [0, 1],
+  figure: [0, 1],
+  knots: [0, 1],
+  aged: [0, 1],
+  textureAngle: [0, 180],
   textureScale: [0.2, 5],
 };
 

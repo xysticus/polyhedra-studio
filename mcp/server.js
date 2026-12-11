@@ -195,6 +195,7 @@ POLYHEDRA::seed = 42                     # Optional: deterministic PRNG seed (in
 PALETTE::noel = #1e3a5f, #fbbf24, #f43f5e # Optional: named reusable color palette
 MATERIAL::or = metalness: 0.96, roughness: 0.12 # Optional: custom PBR material (also built-ins: matte|satin|ceramic|metal|brushed|glass|frosted|emissive)
 MATERIAL::paint = roughness: 0.3, chips: 0.1, rust: 0.3 # Optional surface textures, also on material(...): grain 0-1 (polystyrene beads), chips 0-1 (chipped paint over metal), rust 0-1, textureScale 0.2-5. Kept in GLB/Blender, not in STL/OBJ.
+MATERIAL::oak = roughness: 0.5, wood: 0.7, figure: 0.4 # Optional wood, tinted by color(...): wood 0-1 (veins), figure 0-1 (straight to wavy), knots 0-1, aged 0-1 (splits, worm holes), textureAngle 0-180; on wood, grain carves the veins.
 SOCLE::material = matte                  # Optional: socle PBR finish (also SOCLE::color, SOCLE::diameter, SOCLE::thickness)
 VIEW::hide_body = true                   # Optional: hide faces (view & export)
 VIEW::hide_edges = true                  # Optional: hide edges (view & export)

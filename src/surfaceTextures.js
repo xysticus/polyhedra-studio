@@ -1,5 +1,5 @@
 /**
- * Surface textures: polystyrene beads (grain), chipped paint (chips, rust).
+ * Surface textures: polystyrene beads (grain), chipped paint (chips, rust), wood (wood, figure, knots, aged).
  * They are real images, made here without a DOM, that a .glb can carry, and that repeat seamlessly.
  */
 
@@ -9,6 +9,7 @@ const PIXELS = 512; // per repeat of the grain, which is one unit of the model w
 const BEADS = 25; // across one unit
 const CHIPS = 20; // across one unit
 const METAL = [195, 195, 193];
+const DARK_WOOD = [0.5, 0.36, 0.25]; // multiplies the colour of the wood
 const RUST = [0x6a, 0x3a, 0x1c];
 
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
@@ -26,23 +27,23 @@ function hash(x, y, seed) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-/** Fractal noise on size × size pixels that repeats; `cells` across at the coarsest. */
-function noise(size, cells, seed) {
+/** Fractal noise on size × size pixels that repeats; `cells` across (and `cellsY` down) at the coarsest. */
+function noise(size, cells, seed, cellsY = cells, octaves = 9) {
   const out = new Float32Array(size * size);
   let amp = 1;
-  for (let n = cells, s = seed; n <= size / 3; n *= 2, s++, amp *= 0.65) {
-    const gx = new Float32Array(n * n), gy = new Float32Array(n * n);
-    for (let i = 0; i < n * n; i++) {
+  for (let n = cells, m = cellsY, s = seed, o = 0; o < octaves && Math.max(n, m) <= size / 2; n *= 2, m *= 2, s++, o++, amp *= 0.65) {
+    const gx = new Float32Array(n * m), gy = new Float32Array(n * m);
+    for (let i = 0; i < n * m; i++) {
       const a = 2 * Math.PI * hash(i % n, Math.floor(i / n), s);
       gx[i] = Math.cos(a);
       gy[i] = Math.sin(a);
     }
     const corner = (i, j, fx, fy) => {
-      const k = (j % n) * n + (i % n);
+      const k = (j % m) * n + (i % n);
       return gx[k] * fx + gy[k] * fy;
     };
     for (let y = 0; y < size; y++) {
-      const v = (y * n) / size, j = Math.floor(v), fy = v - j, wy = fy * fy * (3 - 2 * fy);
+      const v = (y * m) / size, j = Math.floor(v), fy = v - j, wy = fy * fy * (3 - 2 * fy);
       for (let x = 0; x < size; x++) {
         const u = (x * n) / size, i = Math.floor(u), fx = u - i, wx = fx * fx * (3 - 2 * fx);
         const top = corner(i, j, fx, fy) * (1 - wx) + corner(i + 1, j, fx - 1, fy) * wx;
@@ -90,6 +91,75 @@ function beads(size, cells) {
   return { height, shade };
 }
 
+/**
+ * Wood, its fibres down the image: the rings of the tree, cut lengthwise, are level lines (straight if figure is 0,
+ * flames if it is 1), that go round the knots. `dark` from 0 to 1, `depth` of the relief.
+ */
+function wood(size, figure, knots) {
+  const bend = noise(size, 2, 100, 1, 3); // the shape of the flames
+  const wave = noise(size, 8, 110, 2, 3);
+  const streak = noise(size, 48, 120, 2, 3);
+  const pore = noise(size, 300, 130, 14, 1);
+  const spots = [];
+  for (let k = 0; k < Math.round(knots * 9); k++) {
+    spots.push({ x: hash(k, 1, 7), y: (k * 0.382 + 0.2 * hash(k, 2, 7)) % 1, r: 0.016 + 0.03 * hash(k, 3, 7) });
+  }
+  const RINGS = 22;
+  const dark = new Float32Array(size * size), depth = new Float32Array(size * size);
+  const near = (d) => d - Math.round(d); // the image repeats
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const i = y * size + x;
+      let phase = RINGS * (x / size) + (0.5 + 13 * figure) * bend[i] + (0.35 + 0.9 * figure) * wave[i];
+      let knot = 0;
+      for (const { x: kx, y: ky, r } of spots) {
+        const dx = near(x / size - kx) / r, dy = near(y / size - ky) / (r * 1.25);
+        const d = dx * dx + dy * dy;
+        if (d > 160) continue;
+        phase += 5 * Math.sign(dx || 1) * Math.exp(-d / 5) * smoothstep(0, 2, Math.abs(dx)); // the fibres go round it
+        const inside = 1 - smoothstep(0.75, 1.15, d + 0.25 * wave[i]);
+        if (inside > 0) phase = phase * (1 - inside) + 3.5 * Math.sqrt(d) * inside;
+        knot = Math.max(knot, inside, 0.45 * Math.exp(-d / 3));
+      }
+      const t = phase - Math.floor(phase);
+      const ring = t ** 2.2 * (1 - smoothstep(0.88, 1, t)); // slowly darker, then a sharp line
+      const p = smoothstep(0.22, 0.45, pore[i]) * (0.35 + 0.65 * ring) * (1 - knot);
+      const s = clamp01(0.5 + 0.7 * streak[i]);
+      dark[i] = clamp01(0.62 * ring + 0.45 * p + 0.22 * s + 0.75 * knot);
+      depth[i] = 0.7 * ring + p;
+    }
+  }
+  return { dark, depth };
+}
+
+/** Old wood: splits along the fibres, and woodworm holes, in clusters. 1 in the hollows, 0 elsewhere. */
+function wear(size, aged) {
+  const out = new Float32Array(size * size);
+  const dig = (x, y, r) => {
+    for (let j = Math.floor(y - r - 1); j <= y + r + 1; j++) {
+      for (let i = Math.floor(x - r - 1); i <= x + r + 1; i++) {
+        const at = ((j + size) % size) * size + ((i + size) % size);
+        out[at] = Math.max(out[at], clamp01(r + 0.5 - Math.hypot(i - x, j - y)));
+      }
+    }
+  };
+  for (let k = 0; k < Math.round(aged * 18); k++) {
+    const [x, y, length, width, bend] = [1, 2, 3, 4, 5].map((n) => hash(k, n, 8));
+    const long = size * (0.06 + 0.3 * length ** 2), wide = 0.8 + 2.2 * width * aged;
+    for (let t = 0; t < long; t++) {
+      const sway = 4 * Math.sin((t / size) * 9 + 6 * bend) + 1.5 * Math.sin((t / size) * 60 + 9 * bend);
+      dig(x * size + sway, (y * size + t) % size, wide * Math.sin((Math.PI * t) / long) ** 0.6);
+    }
+  }
+  for (let k = 0; k < Math.round(aged * 110); k++) {
+    const group = k % 9; // each around one of nine places
+    const turn = 2 * Math.PI * hash(k, 1, 9), away = size * 0.16 * hash(k, 2, 9);
+    const x = size * hash(group, 3, 9) + away * Math.cos(turn), y = size * hash(group, 4, 9) + away * Math.sin(turn);
+    dig((x + size) % size, (y + size) % size, 1.6 + 2 * hash(k, 5, 9));
+  }
+  return out;
+}
+
 // ---------- Cache ----------
 
 const cache = new Map();
@@ -120,6 +190,13 @@ function makeTexture(data, size, colorSpace = THREE.NoColorSpace) {
   return tex;
 }
 
+/** An RGBA image at the size of the fields. */
+function fullImage(size, pixel) {
+  const data = new Uint8Array(size * size * 4).fill(255);
+  for (let i = 0; i < size * size; i++) data.set(pixel(i), 4 * i);
+  return [data, size];
+}
+
 /** An RGBA image at half the size of the fields: `pixel(index)` gives [r, g, b] for a field point, averaged by four. */
 function halfImage(size, pixel) {
   const half = size / 2, data = new Uint8Array(half * half * 4);
@@ -139,19 +216,24 @@ function halfImage(size, pixel) {
 }
 
 const beadsOf = (tile) => cached(`beads ${tile}`, () => beads(PIXELS * tile, BEADS * tile));
+const woodOf = (tile, figure, knots) => cached(`wood ${tile} ${figure} ${knots}`, () => wood(PIXELS * tile, figure, knots));
+const wearOf = (tile, aged) => cached(`wear ${tile} ${aged}`, () => wear(PIXELS * tile, aged));
 const noiseOf = (tile, cells, seed) => cached(`noise ${tile} ${cells}`, () => noise(PIXELS * tile, cells * tile, seed));
 const chipsOf = (tile, chips) => cached(`chips ${tile} ${chips}`, () => mask(noiseOf(tile, CHIPS, 10), chips));
 const rustOf = (tile, rust) => cached(`rust ${tile} ${rust}`, () => mask(noiseOf(tile, CHIPS / 2, 40), rust));
 
 /** The relief, as a glTF normal map (green towards the top of the image). */
-function normalMap(tile, grain, chips) {
-  return cached(`normal ${tile} ${grain} ${chips}`, () => {
+function normalMap(tile, grain, chips, plank) {
+  return cached(`normal ${tile} ${grain} ${chips} ${plank.key}`, () => {
     const size = PIXELS * tile;
-    const bead = grain > 0 ? beadsOf(tile).height : null;
+    const groove = plank.wood > 0 ? woodOf(tile, plank.figure, plank.knots).depth : null;
+    const hollow = groove && plank.aged > 0 ? wearOf(tile, plank.aged) : null;
+    const grooveDepth = 0.08 + 4 * grain; // in pixels
+    const bead = grain > 0 && !groove ? beadsOf(tile).height : null;
     const bare = chips > 0 ? chipsOf(tile, chips) : null;
     const beadHeight = (0.25 * PIXELS * grain) / BEADS; // in pixels
     const h = new Float32Array(size * size);
-    for (let i = 0; i < h.length; i++) h[i] = (bead ? beadHeight * bead[i] : 0) - (bare ? 1.2 * bare[i] : 0);
+    for (let i = 0; i < h.length; i++) h[i] = (bead ? beadHeight * bead[i] : 0) - (groove ? grooveDepth * groove[i] : 0) - (hollow ? 4 * hollow[i] : 0) - (bare ? 1.2 * bare[i] : 0);
     const data = new Uint8Array(size * size * 4);
     for (let y = 0; y < size; y++) {
       const up = ((y + size - 1) % size) * size, down = ((y + 1) % size) * size;
@@ -170,15 +252,19 @@ function normalMap(tile, grain, chips) {
 }
 
 /** With chips, the colours themselves; with the grain alone, a shade that multiplies the colour of the material. */
-function colorMap(tile, grain, chips, rust, hex) {
-  return cached(`color ${tile} ${grain} ${chips} ${rust} ${chips > 0 ? hex : ''}`, () => {
-    const shade = grain > 0 ? beadsOf(tile).shade : null;
+function colorMap(tile, grain, chips, rust, hex, plank) {
+  return cached(`color ${tile} ${grain} ${chips} ${rust} ${plank.key} ${chips > 0 ? hex : ''}`, () => {
+    const vein = plank.wood > 0 ? woodOf(tile, plank.figure, plank.knots).dark : null;
+    const hollow = vein && plank.aged > 0 ? wearOf(tile, plank.aged) : null;
+    const shade = grain > 0 && !vein ? beadsOf(tile).shade : null;
     const bare = chips > 0 ? chipsOf(tile, chips) : null;
     const rusty = bare && rustOf(tile, rust);
     const worn = bare && noiseOf(tile, CHIPS / 4, 70);
     const paint = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-    return makeTexture(...halfImage(PIXELS * tile, (i) => {
-      const s = shade ? 1 - (1 - shade[i]) * grain : 1;
+    return makeTexture(...(vein ? fullImage : halfImage)(PIXELS * tile, (i) => {
+      const pit = hollow ? 1 - 0.85 * hollow[i] : 1;
+      if (vein && !bare) return DARK_WOOD.map((c) => 255 * pit * (1 - (1 - c) * plank.wood * vein[i]));
+      const s = vein ? pit * (1 - 0.6 * plank.wood * vein[i]) : shade ? 1 - (1 - shade[i]) * grain : 1;
       if (!bare) return [255 * s, 255 * s, 255 * s];
       const dull = 0.88 + 0.12 * clamp01(0.5 + worn[i]);
       return paint.map((c, k) => s * (c * dull * (1 - bare[i]) + (METAL[k] * (1 - rusty[i]) + RUST[k] * rusty[i]) * bare[i]));
@@ -200,19 +286,22 @@ export function addSurfaceTextures(mat, props) {
   // rounded, so that rand() does not make an image per face
   const grain = round(clamp01(props.grain || 0), 0.05);
   const chips = round(clamp01(props.chips || 0), 0.02);
-  if (grain <= 0 && chips <= 0) return;
+  const plank = { wood: round(clamp01(props.wood || 0), 0.05), figure: round(clamp01(props.figure ?? 0.4), 0.05), knots: round(clamp01(props.knots || 0), 0.1), aged: round(clamp01(props.aged || 0), 0.05) };
+  plank.key = plank.wood > 0 ? `${plank.wood} ${plank.figure} ${plank.knots} ${plank.aged}` : '';
+  if (grain <= 0 && chips <= 0 && plank.wood <= 0) return;
   const rust = round(clamp01(props.rust ?? 0.3), 0.05);
-  const tile = chips > 0 ? 2 : 1; // chips show that they repeat: further apart
+  const tile = chips > 0 || plank.wood > 0 ? 2 : 1; // chips and wood show that they repeat: further apart
   const hex = `#${mat.color.getHexString()}`;
-  mat.normalMap = normalMap(tile, grain, chips);
+  mat.normalMap = normalMap(tile, grain, chips, plank);
   mat.normalScale.set(1, -1); // glTF normal map, without tangents: as GLTFLoader does
-  mat.map = colorMap(tile, grain, chips, rust, hex);
+  mat.map = colorMap(tile, grain, chips, rust, hex, plank);
   if (chips > 0) {
     mat.metalnessMap = mat.roughnessMap = roughMetalMap(tile, chips, rust, round(props.roughness, 0.01), round(props.metalness, 0.01));
     mat.metalness = mat.roughness = 1;
     mat.userData.paint = hex; // the colour is in the image
     mat.color.set('#ffffff');
   }
+  mat.userData.textureAngle = props.textureAngle || 0;
   mat.userData.textureSize = tile * (props.textureScale || 1);
 }
 
@@ -243,6 +332,7 @@ for (let x = -1; x <= 1; x++) {
 export function withSurfaceUVs(geometry, mat) {
   const size = mat.userData?.textureSize;
   if (!size) return geometry;
+  const angle = ((mat.userData.textureAngle || 0) * Math.PI) / 180, cos = Math.cos(angle), sin = Math.sin(angle);
   const geom = geometry.index ? geometry.toNonIndexed() : geometry;
   const pos = geom.getAttribute('position');
   const uv = new Float32Array(pos.count * 2);
@@ -260,8 +350,9 @@ export function withSurfaceUVs(geometry, mat) {
       }
     }
     p.forEach((v, k) => {
-      uv[2 * (i + k)] = v.dot(dir.s) / size + dir.du;
-      uv[2 * (i + k) + 1] = -v.dot(dir.t) / size + dir.dv; // the image goes down
+      const a = v.dot(dir.s) / size, b = v.dot(dir.t) / size;
+      uv[2 * (i + k)] = cos * a - sin * b + dir.du;
+      uv[2 * (i + k) + 1] = -(sin * a + cos * b) + dir.dv; // the image goes down
     });
   }
   geom.setAttribute('uv', new THREE.BufferAttribute(uv, 2));

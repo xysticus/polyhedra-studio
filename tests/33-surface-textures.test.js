@@ -88,3 +88,18 @@ test('33.6 the .glb carries the images, and where they go', () => {
   for (const mesh of json.meshes) assert.ok('TEXCOORD_0' in mesh.primitives[0].attributes);
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('33.7 wood darkens the colour, and aged wood has holes; aged does nothing without wood', () => {
+  const darkest = (props) => make(props).map.image.data.filter((_, i) => i % 4 === 0).reduce((a, b) => Math.min(a, b));
+  assert.equal(make({ wood: 0.7 }).color.getHexString(), '9e2b25');
+  assert.ok(darkest({ wood: 0.7 }) > 100);
+  assert.ok(darkest({ wood: 0.7, aged: 0.5 }) < 60);
+  assert.equal(make({ aged: 1 }).map, null);
+});
+
+test('33.8 textureAngle turns the image', () => {
+  const uvs = (a) => withSurfaceUVs(new THREE.PlaneGeometry(1, 1), make({ wood: 1, textureAngle: a })).getAttribute('uv');
+  const step = (uv) => [uv.getX(1) - uv.getX(0), uv.getY(1) - uv.getY(0)];
+  const [a, b] = [step(uvs(0)), step(uvs(90))];
+  assert.ok(Math.abs(a[0] * b[0] + a[1] * b[1]) < 1e-6);
+});

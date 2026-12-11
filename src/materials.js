@@ -176,6 +176,11 @@ export const PBR_PROP_DEFS = [
   { key: 'grain', short: 'g', label: 'Grain', min: 0, max: 1, step: 0.05, default: 0 },
   { key: 'chips', short: 'ch', label: 'Éclats', min: 0, max: 1, step: 0.02, default: 0 },
   { key: 'rust', short: 'ru', label: 'Rouille', min: 0, max: 1, step: 0.05, default: 0.3 },
+  { key: 'wood', short: 'w', label: 'Bois', min: 0, max: 1, step: 0.05, default: 0 },
+  { key: 'figure', short: 'fi', label: 'Flammé', min: 0, max: 1, step: 0.05, default: 0.4 },
+  { key: 'knots', short: 'k', label: 'Nœuds', min: 0, max: 1, step: 0.1, default: 0 },
+  { key: 'aged', short: 'ag', label: 'Vieilli', min: 0, max: 1, step: 0.05, default: 0 },
+  { key: 'textureAngle', short: 'ta', label: 'Sens du fil (°)', min: 0, max: 180, step: 5, default: 0 },
   { key: 'textureScale', short: 'ts', label: 'Taille texture', min: 0.2, max: 5, step: 0.05, default: 1 },
 ];
 

@@ -1699,7 +1699,12 @@ const FIELD_TIPS_I18N = {
     grain: 'Relief de petites billes, comme du polystyrène (0 = lisse). Visible dans le studio, le GLB et Blender, pas à l’impression.',
     chips: 'Part de la peinture partie en éclats, qui laisse voir le métal (0 = intacte). Visible dans le studio, le GLB et Blender, pas à l’impression.',
     rust: 'Part rouillée du métal que les éclats laissent voir.',
-    textureScale: 'Taille du grain et des éclats (1 = normale).',
+    textureScale: 'Taille du motif de la texture (1 = normale).',
+    wood: 'Force des veines du bois (0 = pas de bois). Sur du bois, Grain creuse les veines. Visible dans le studio, le GLB et Blender, pas à l’impression.',
+    figure: 'Dessin des veines du bois : de droites (0) à très ondulées (1).',
+    knots: 'Quantité de nœuds dans le bois.',
+    aged: 'Vieux bois : des fentes et de petits trous de vers (0 = neuf).',
+    textureAngle: 'Tourne la texture, par exemple le fil du bois, en degrés.',
   },
   en: {
     place: 'At the centre of the face, at each corner, or along the sides.',
@@ -1772,7 +1777,12 @@ const FIELD_TIPS_I18N = {
     grain: 'Relief of small beads, like polystyrene foam (0 = smooth). Shown in the studio, the GLB and Blender, not in prints.',
     chips: 'Share of the paint that has chipped off, showing the metal (0 = intact). Shown in the studio, the GLB and Blender, not in prints.',
     rust: 'Share of the metal under the chips that is rusty.',
-    textureScale: 'Size of the grain and of the chips (1 = normal).',
+    textureScale: 'Size of the texture pattern (1 = normal).',
+    wood: 'Strength of the wood veins (0 = not wood). On wood, Grain carves the veins. Shown in the studio, the GLB and Blender, not in prints.',
+    figure: 'Pattern of the wood veins: from straight (0) to very wavy (1).',
+    knots: 'Amount of knots in the wood.',
+    aged: 'Old wood: splits and small woodworm holes (0 = new).',
+    textureAngle: 'Turns the texture, for instance the grain of the wood, in degrees.',
   },
 };
 

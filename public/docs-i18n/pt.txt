@@ -65,6 +65,7 @@ m63 **Flores nos vértices**: em todas as faces, ponha uma moldura torcida que t
 m64 **Furar uma face**: em uma regra de faces, adicione *Voltar à face*, em *Subtrair (−)*, e depois uma forma, por exemplo uma extrusão. Ela é retirada das formas colocadas antes. Na janela de ajuste ({1}), aparece em rosa transparente.
 m71 **Furar onde quiser**: em uma regra de faces, arestas ou vértices, adicione uma *Gravação vetorial*, escolha um motivo, por exemplo *Círculo*, e ponha *Modo* em *Furado de lado a lado*. *Posição x* e *Posição y* o deslocam. Em uma aresta ou vértice, coloque-a depois da forma a furar.
 m72 **Dar grão ou desgaste a um material**: em **✨ Materiais**, adicione *Isopor* ou *Tinta descascada*, ou ajuste *Grão*, *Lascas* e *Ferrugem* em um material. Essas texturas são imagens: vão no {1} e no Blender, mas não são impressas.
+m73 **Fazer madeira**: as predefinições do grupo *Madeira* mostram seis madeiras. Para a sua, adicione *Madeira* em **✨ Materiais**, dê a cor à regra e ajuste *Madeira*, *Figurado*, *Nós*, *Envelhecido* e *Sentido do veio (°)*.
 m69 **Furar os vértices**: em uma regra de vértices, adicione *Somar ou subtrair* e depois uma forma. Ela é retirada de todo o modelo. Para pôr outra forma no furo, adicione em seguida um segundo *Somar ou subtrair*, em *Somar (+)*.
 r1 Referência da linguagem Hedra ({1})
 r2 1. Estrutura geral
@@ -213,6 +214,7 @@ r166 Um furo redondo em cada canto de uma placa:
 r167 Grava, fura ou põe em relevo um motivo nas formas anteriores, {1} vezes ao longo da aresta. Sem {2}, fica voltado para fora; com {3}, para o lado.
 r168 Grava, fura ou põe em relevo um motivo nas formas anteriores. {1} é o seu tamanho.
 r169 Texturas de superfície: {1} dá um relevo de bolinhas (isopor), {2} descasca uma parte da tinta sobre metal, {3} é a parte enferrujada desse metal, {4} muda o tamanho do padrão. Também em {5}. O {6} e o Blender as conservam (são imagens); o STL e o OBJ, não.
+r170 Madeira: {1} é a força dos veios, {2} os torna retos (0) ou muito ondulados (1), {3} acrescenta nós, {4} a envelhece (fendas e furinhos de caruncho), {5} gira o veio, em graus. A cor é a de {6}. Na madeira, {7} escava os veios e {8} a enverniza.
 r139 Comprimentos relativos
 r140 Um comprimento é normalmente uma fração do raio do poliedro. Com uma unidade, ele acompanha o tamanho das faces: o modelo mantém as proporções quando se muda de poliedro.
 r141 Unidade

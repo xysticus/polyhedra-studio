@@ -27,6 +27,12 @@ Printemps (pétales lisses) | Spring (smooth petals) | Primavera (pétalos lisos
 Plaques à tenons | Studded plates | Placas con tetones | Plaques amb tetons | Placas com pinos | Piastre con bottoncini | Пластины с шипами | Пластини з шипами | 带凸点的板 | 突起付きプレート
 Polystyrène (facettes) | Polystyrene foam (facets) | Poliestireno (facetas) | Poliestirè (facetes) | Isopor (facetas) | Polistirolo (faccette) | Пенопласт (грани) | Пінопласт (грані) | 泡沫塑料（切面） | 発泡スチロール（面取り）
 Meccano (peinture écaillée) | Meccano (chipped paint) | Meccano (pintura desconchada) | Meccano (pintura escrostonada) | Meccano (tinta descascada) | Meccano (vernice scrostata) | Конструктор «Меккано» (облупившаяся краска) | Конструктор «Мекано» (облуплена фарба) | 麦卡诺（剥落的油漆） | メカノ（剥げた塗装）
+Marqueterie : érable et palissandre | Marquetry: maple and rosewood | Marquetería: arce y palisandro | Marqueteria: auró i palissandre | Marchetaria: bordo e jacarandá | Intarsio: acero e palissandro | Маркетри: клён и палисандр | Маркетрі: клен і палісандр | 镶嵌：枫木与红木 | 寄木：メープルとローズウッド
+Marqueterie : ronce de noyer | Marquetry: burl walnut | Marquetería: raíz de nogal | Marqueteria: arrel de noguera | Marchetaria: raiz de nogueira | Intarsio: radica di noce | Маркетри: капа ореха | Маркетрі: кап горіха | 镶嵌：胡桃木瘤 | 寄木：ウォールナットの瘤杢
+Meuble : chêne clair ciré | Furniture: waxed light oak | Mueble: roble claro encerado | Moble: roure clar encerat | Móvel: carvalho claro encerado | Mobile: rovere chiaro cerato | Мебель: светлый вощёный дуб | Меблі: світлий вощений дуб | 家具：上蜡浅色橡木 | 家具：ワックス仕上げの明るいオーク
+Meuble : acajou verni | Furniture: varnished mahogany | Mueble: caoba barnizada | Moble: caoba envernissada | Móvel: mogno envernizado | Mobile: mogano verniciato | Мебель: лакированное красное дерево | Меблі: лаковане червоне дерево | 家具：清漆桃花心木 | 家具：ニス仕上げのマホガニー
+Rustique : pin noueux | Rustic: knotty pine | Rústico: pino nudoso | Rústic: pi nuós | Rústico: pinho nodoso | Rustico: pino nodoso | Деревенский стиль: сучковатая сосна | Сільський стиль: сучкувата сосна | 乡村：多节松木 | 素朴：節のあるパイン
+Rustique : vieux chêne | Rustic: old oak | Rústico: roble viejo | Rústic: roure vell | Rústico: carvalho velho | Rustico: vecchia quercia | Деревенский стиль: старый дуб | Сільський стиль: старий дуб | 乡村：老橡木 | 素朴：古いオーク
 Poutres percées et axes | Pierced beams and axles | Vigas perforadas y ejes | Bigues foradades i eixos | Vigas furadas e eixos | Travi forate e assi | Балки с отверстиями и оси | Балки з отворами та осі | 带孔梁与轴 | 穴あきビームと軸
 Plateau : étoiles en métal | Round table: metal stars | Mesa redonda: estrellas de metal | Taula rodona: estels de metall | Mesa redonda: estrelas de metal | Tavolo tondo: stelle di metallo | Круглый стол: металлические звёзды | Круглий стіл: металеві зірки | 圆台：金属星形 | 丸テーブル：金属の星
 Plateau : duaux versi-quasi-réguliers | Round table: versi-quasi-regular duals | Mesa redonda: duales versi-cuasirregulares | Taula rodona: duals versi-quasiregulars | Mesa redonda: duais versi-quase-regulares | Tavolo tondo: duali versi-quasiregolari | Круглый стол: верси-квазиправильные двойственные | Круглий стіл: версі-квазіправильні двоїсті | 圆台：逆拟正则对偶 | 丸テーブル：ヴァーシ準正双対
@@ -66,6 +72,11 @@ Grain | Grain | Grano | Gra | Grão | Grana | Зернистость | Зерн�
 Éclats | Chips | Desconchones | Escrostonats | Lascas | Scheggiature | Сколы | Сколи | 剥落 | 剥がれ
 Rouille | Rust | Óxido | Rovell | Ferrugem | Ruggine | Ржавчина | Іржа | 锈迹 | 錆
 Taille texture | Texture size | Tamaño de textura | Mida de la textura | Tamanho da textura | Dimensione texture | Размер текстуры | Розмір текстури | 纹理大小 | 模様の大きさ
+Bois | Wood | Madera | Fusta | Madeira | Legno | Дерево | Дерево | 木材 | 木材
+Flammé | Figure | Veteado | Vetejat | Figurado | Fiammatura | Свилеватость | Звилястість | 花纹 | 木目の揺れ
+Nœuds | Knots | Nudos | Nusos | Nós | Nodi | Сучки | Сучки | 木节 | 節
+Vieilli | Aged | Envejecido | Envellit | Envelhecido | Invecchiato | Старение | Старіння | 做旧 | 古び
+Sens du fil (°) | Grain direction (°) | Sentido de la veta (°) | Sentit de la veta (°) | Sentido do veio (°) | Verso della vena (°) | Направление волокон (°) | Напрямок волокон (°) | 木纹方向 (°) | 木目の向き (°)
 Or satiné | Satin gold | Oro satinado | Or setinat | Ouro acetinado | Oro satinato | Сатиновое золото | Сатинове золото | 缎面金 | サテンゴールド
 Cuivre brossé | Brushed copper | Cobre cepillado | Coure raspallat | Cobre escovado | Rame spazzolato | Шлифованная медь | Шліфована мідь | 拉丝铜 | ヘアライン銅
 Polystyrène | Polystyrene foam | Poliestireno | Poliestirè | Isopor | Polistirolo | Пенопласт | Пінопласт | 泡沫塑料 | 発泡スチロール

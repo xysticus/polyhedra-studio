@@ -845,6 +845,11 @@ export class VisualEditor {
         props: { metalness: 0, roughness: 0.3, chips: 0.1, rust: 0.3 },
       },
       {
+        name: 'bois',
+        label: 'Bois',
+        props: { metalness: 0, roughness: 0.5, wood: 0.7, figure: 0.4 },
+      },
+      {
         name: 'verre_lagon',
         label: 'Verre lagon',
         props: { metalness: 0, roughness: 0.08, transmission: 0.88, ior: 1.52 },

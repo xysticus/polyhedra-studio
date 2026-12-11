@@ -65,6 +65,7 @@ m63 **Fiori sui vertici**: su tutte le facce, metti una cornice ritorta che spor
 m64 **Forare una faccia**: in una regola di facce, aggiungi *Ripartire dalla faccia*, su *Sottrarre (−)*, poi una forma, per esempio un’estrusione. Viene tolta dalle forme messe prima. Nella finestra di regolazione ({1}) appare in rosa trasparente.
 m71 **Forare dove vuoi**: in una regola di facce, spigoli o vertici, aggiungi un'*Incisione vettoriale*, scegli un motivo, per esempio *Cerchio*, e metti *Modo* su *Forato da parte a parte*. *Posizione x* e *Posizione y* lo spostano. Su uno spigolo o un vertice, mettila dopo la forma da forare.
 m72 **Dare grana o usura a un materiale**: in **✨ Materiali**, aggiungi *Polistirolo* o *Vernice scrostata*, oppure regola *Grana*, *Scheggiature* e *Ruggine* su un materiale. Queste texture sono immagini: vanno nel {1} e in Blender, ma non si stampano.
+m73 **Fare il legno**: le preimpostazioni del gruppo *Legno* mostrano sei legni. Per il tuo, aggiungi *Legno* in **✨ Materiali**, dai il suo colore alla regola, poi regola *Legno*, *Fiammatura*, *Nodi*, *Invecchiato* e *Verso della vena (°)*.
 m69 **Forare i vertici**: in una regola di vertici, aggiungi *Aggiungere o sottrarre*, poi una forma. Viene tolta da tutto il modello. Per mettere un’altra forma nel foro, aggiungi dopo un secondo *Aggiungere o sottrarre*, su *Aggiungere (+)*.
 r1 Riferimento del linguaggio Hedra ({1})
 r2 1. Struttura generale
@@ -213,6 +214,7 @@ r166 Un foro rotondo a ogni angolo di una piastra:
 r167 Incide, fora o mette in rilievo un motivo sulle forme precedenti, {1} volte lungo lo spigolo. Senza {2}, è rivolto verso l'esterno; con {3}, di lato.
 r168 Incide, fora o mette in rilievo un motivo sulle forme precedenti. {1} è la sua dimensione.
 r169 Texture di superficie: {1} dà un rilievo di palline (polistirolo), {2} scrosta una parte della vernice su metallo, {3} è la parte arrugginita di quel metallo, {4} cambia la dimensione del motivo. Anche in {5}. Il {6} e Blender le conservano (sono immagini); STL e OBJ no.
+r170 Legno: {1} è la forza delle vene, {2} le rende dritte (0) o molto ondulate (1), {3} aggiunge nodi, {4} lo invecchia (fessure e piccoli fori di tarlo), {5} ruota la vena, in gradi. Il colore è quello di {6}. Sul legno, {7} scava le vene e {8} lo vernicia.
 r139 Lunghezze relative
 r140 Di solito una lunghezza è una frazione del raggio del poliedro. Con un’unità, segue la dimensione delle facce: il modello mantiene le proporzioni quando si cambia poliedro.
 r141 Unità

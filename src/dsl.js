@@ -924,6 +924,95 @@ face(*) {
   frame(thickness: 0.04e, anchor: center, scale: +0.125e, holeScale: -0.15e, round: 3, roundSize: 0.22)
 }`,
   },
+  {
+    id: 'wood_marquetry',
+    group: 'Bois',
+    label: 'Marqueterie : érable et palissandre',
+    code: `# Marqueterie : bois clair et bois sombre, vernis brillant
+POLYHEDRA::base = Cuboctahedron
+MATERIAL::erable = roughness: 0.25, metalness: 0, clearcoat: 1, wood: 0.35, figure: 0.3
+MATERIAL::palissandre = roughness: 0.25, metalness: 0, clearcoat: 1, wood: 1, figure: 0.6
+
+face(4) {
+  material(palissandre)
+  color(#8A4B2E)
+  extrude(height: 0.02e)
+}
+
+face(*) {
+  material(erable)
+  color(#EFD9AE)
+  extrude(height: 0.02e)
+}`,
+  },
+  {
+    id: 'wood_walnut_burl',
+    group: 'Bois',
+    label: 'Marqueterie : ronce de noyer',
+    code: `# Ronce de noyer : très flammée, vernie, le fil change de sens à chaque face
+POLYHEDRA::base = Octahedron
+MATERIAL::noyer = roughness: 0.2, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05, wood: 0.95, figure: 1
+
+face(*) {
+  material(noyer, textureAngle: pick(0, 45, 90, 135))
+  color(spread(#7E5232, #714728, #8A5C3A))
+  extrude(height: 0.02e)
+}`,
+  },
+  {
+    id: 'wood_oak',
+    group: 'Bois',
+    label: 'Meuble : chêne clair ciré',
+    code: `# Chêne clair ciré : veiné, satiné
+POLYHEDRA::base = Cube
+MATERIAL::chene = roughness: 0.5, metalness: 0, clearcoat: 0.2, clearcoatRoughness: 0.4, wood: 0.7, figure: 0.45
+
+face(*) {
+  material(chene)
+  color(#C08E52)
+}`,
+  },
+  {
+    id: 'wood_mahogany',
+    group: 'Bois',
+    label: 'Meuble : acajou verni',
+    code: `# Acajou verni : rouge, à peine veiné, brillant
+POLYHEDRA::base = Dodecahedron
+MATERIAL::acajou = roughness: 0.2, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05, wood: 0.5, figure: 0.15
+
+face(*) {
+  material(acajou)
+  color(#7A3220)
+  extrude(height: 0.03e)
+}`,
+  },
+  {
+    id: 'wood_pine',
+    group: 'Bois',
+    label: 'Rustique : pin noueux',
+    code: `# Pin noueux : blond, mat, plein de nœuds
+POLYHEDRA::base = TruncatedTetrahedron
+MATERIAL::pin = roughness: 0.8, metalness: 0, wood: 0.6, figure: 0.3, knots: 1, grain: 0.15
+
+face(*) {
+  material(pin)
+  color(#DDAC66)
+}`,
+  },
+  {
+    id: 'wood_old_oak',
+    group: 'Bois',
+    label: 'Rustique : vieux chêne',
+    code: `# Vieux chêne : sombre, mat, les veines en relief, fendu et piqué des vers
+POLYHEDRA::base = RhombicDodecahedron
+MATERIAL::vieux_chene = roughness: 0.75, metalness: 0, wood: 1, figure: 0.4, knots: 0.4, grain: 0.7, aged: 0.6
+
+face(*) {
+  material(vieux_chene)
+  color(spread(#7A5233, #6B4529, #86603E))
+  extrude(height: 0.03e)
+}`,
+  },
   ...TABLE_PRESETS,
 ];
 
