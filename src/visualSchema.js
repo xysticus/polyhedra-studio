@@ -378,6 +378,16 @@ export const FACE_OP_SCHEMAS = {
         default: 'subtract',
         tip: 'beginMode',
       },
+      {
+        key: 'from',
+        label: 'Retrancher à',
+        type: 'select',
+        options: [
+          { value: 'self', label: 'Formes précédentes' },
+          { value: 'all', label: 'Tout le modèle' },
+        ],
+        default: 'self',
+      },
     ],
   },
   open: {
@@ -408,6 +418,14 @@ const EDGE_SHIFT_FIELDS = [
 function withoutCorners(fields) {
   return fields.filter((f) => f !== CORNER_COLOR_FIELD);
 }
+
+// On an edge or a vertex, what one wants to cut is usually something else: the faces around
+const CUT_SCHEMA = {
+  ...FACE_OP_SCHEMAS.begin,
+  label: 'Ajouter ou retrancher (begin)',
+  labelKey: 'beginShape',
+  defaults: () => ({ type: 'begin', mode: 'subtract', from: 'all' }),
+};
 
 export const EDGE_OP_SCHEMAS = {
   prism: {
@@ -595,6 +613,7 @@ export const EDGE_OP_SCHEMAS = {
       { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#fde047' },
     ],
   },
+  begin: CUT_SCHEMA,
   open: {
     label: 'Masquer arêtes (none)',
     badge: '🚫',
@@ -691,6 +710,7 @@ export const VERTEX_OP_SCHEMAS = {
     fields: [{ key: 'value', label: 'Couleur', type: 'color' }],
   },
   material: MATERIAL_OP_SCHEMA,
+  begin: CUT_SCHEMA,
   open: {
     label: 'Masquer sommets (none)',
     badge: '🚫',
@@ -751,7 +771,7 @@ function serializeFaceOp(op) {
   }
   if (op.type === 'open') return op.hidden ? `open(hidden: 1)` : `open()`;
   if (op.type === 'begin') {
-    return `begin(${[op.mode === 'subtract' ? 'subtract' : '', op.hidden ? 'hidden: 1' : ''].filter(Boolean).join(', ')})`;
+    return `begin(${[op.mode === 'subtract' ? 'subtract' : '', op.mode === 'subtract' && op.from === 'all' ? 'from: all' : '', op.hidden ? 'hidden: 1' : ''].filter(Boolean).join(', ')})`;
   }
   if (op.type === 'inset') {
     const args = [['ratio', op.ratio]];
@@ -913,6 +933,7 @@ function serializeVertexOp(op) {
 
 function serializeEdgeOpArgs(op) {
   const h = op.hidden ? [['hidden', 1]] : [];
+  if (op.type === 'begin') return serializeFaceOp(op);
   if (op.type === 'shape') return serializeShapeCall(op);
   if (op.type === 'color') {
     const v = fmtVal(op.value);

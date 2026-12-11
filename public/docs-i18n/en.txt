@@ -62,6 +62,7 @@ m61 Hedra language reference
 m62 **Stripes and gradients**: in an extrusion, a frame, a pyramid or a prism, tick *Color per step* and choose *Alternating*, *Gradient*, *Random* or *Always different*. The more steps, the finer it gets.
 m63 **Flowers on the vertices**: on all faces, put a twisted frame that overflows (*Scale* above 1) and tick *Color per corner*. The faces intertwine around each vertex, which gives them its color.
 m64 **Pierce a face**: in a face rule, add *Restart from the face*, set to *Subtract (−)*, then a shape such as an extrusion. It is removed from the shapes placed before it. In the tuning window ({1}), it shows in transparent pink.
+m69 **Pierce the vertices**: in a vertex rule, add *Add or subtract*, then a shape. It is removed from the whole model. To place another shape in the hole, put a second *Add or subtract* after it, set to *Add (+)*.
 r1 Hedra language reference ({1})
 r2 1. General structure
 r3 **Hedra** is a declarative, dimensionless language (the base polyhedron is normalized to a sphere of radius {1}). Comments start with {2} (except before a hexadecimal color such as {3}) or with {4}.
@@ -195,11 +196,13 @@ r130 The next operations start again from the base face. {1} subtracts them from
 r131 Piercing and combining shapes
 r132 The operations of a face follow one another. {1} starts again from the base face, to place another shape on it. So does {2}, but to subtract the shapes that follow from those that precede.
 r133 A straight hole in a twisted extrusion, of which only the corners remain:
-r134 Only the shapes of the same face are carved, not those of its neighbors. If they are joined to the body of the polyhedron, the body itself is pierced.
+r134 Only the shapes of the same face are carved, not those of its neighbors (except with {1}, see below). If they are joined to the body of the polyhedron, the body itself is pierced.
 r135 To go right through, the subtracted shape must stick out on both sides: that is what {1} and {2} are for.
 r136 The walls of the hole take the color and material of the subtracted shape.
 r137 After a {1}, each operation makes a separate solid, and {2} has no effect.
 r138 Hiding a {1} disables every operation up to the next one.
+r161 {1} also works in {2} and {3} rules.
+r162 With {1}, the shapes are subtracted from the whole model: body, faces, edges and vertices. Only the shapes that come after the next {2}, on the same element, are spared. Here, a well at each vertex, with a button at the bottom:
 r139 Relative lengths
 r140 A length is usually a fraction of the polyhedron’s radius. With a unit, it follows the size of the faces: the model keeps its proportions when you change polyhedron.
 r141 Unit

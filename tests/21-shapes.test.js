@@ -52,7 +52,6 @@ test('21.5 Errors', () => {
   bad('shape a { b() }\nshape b { a() }\nface(3) { a() }', /elle-même/);
   bad('shape bud { inset(0.2) }\nface(3) { bud(0.4) }', /paramètres/);
   bad('shape frame { inset(0.2) }', /mot du langage/);
-  bad('shape bar { begin()\ntube(0.1) }\nedges { bar() }', /begin/);
   bad('shape bar { tube(radius: 0.1a) }\nedges { bar() }', /apothème/);
   bad(`shape s0 { inset(0.1) }\n${Array.from({ length: 12 }, (_, i) => `shape s${i + 1} { s${i}() s${i}() }`).join('\n')}`, /trop/);
   bad('shape bud(weight: -1) { }', /poids/);

@@ -100,6 +100,7 @@ function flatOpFlow(ops) {
     if (branch && t !== 'inset') {
       return {
         flow: 'solid',
+        wide: branch.from === 'all',
         subKind: branch.mode === 'subtract' ? 'subtract' : t === 'engrave' && op.mode === 'carve' ? 'carve' : null,
         closedAfter: closed,
         reasons: [],
@@ -354,7 +355,9 @@ export class VisualEditor {
         pill.textContent = info.subKind === 'subtract' ? tr('◇ Retranché') : info.subKind === 'carve' ? tr('◆ Gravé') : tr('◆ Solide');
         const reasonTxt = info.reasons?.length ? ` (${info.reasons.join(', ')})` : '';
         pill.title = info.subKind === 'subtract'
-          ? tr('Retranché aux formes précédentes de la même face.')
+          ? info.wide
+            ? tr('Retranché à tout le modèle, sauf aux formes qui suivent dans la règle.')
+            : tr('Retranché aux formes précédentes de la même face.')
           : tr(`Solide fermé indépendant${reasonTxt} — ne déplace pas la face active.`);
       } else if (info.flow === 'base') {
         pill.textContent = info.subKind === 'subtract' ? tr('↺ Base (−)') : tr('↺ Base (+)');
@@ -1602,7 +1605,7 @@ export class VisualEditor {
     const left = document.createElement('span');
     left.className = 've-op-title';
     const badge = op.type === 'shape' ? '🧩' : schema?.badge || '⚙️';
-    const label = op.type === 'shape' ? op.name : tOpLabel(op.type, schema?.label || op.type);
+    const label = op.type === 'shape' ? op.name : tOpLabel(schema?.labelKey || op.type, schema?.label || op.type);
     left.textContent = `${badge} ${label}`;
     const opTip = op.type === 'shape' ? tr('Forme réutilisable : elle se règle dans la section Formes') : tOpTip(op.type);
     if (opTip) left.title = opTip;
@@ -2538,7 +2541,7 @@ export class VisualEditor {
       if (schema.hiddenFromMenu) continue;
       const opt = document.createElement('option');
       opt.value = key;
-      opt.textContent = `${schema.badge} ${tOpLabel(key, schema.label)}`;
+      opt.textContent = `${schema.badge} ${tOpLabel(schema.labelKey || key, schema.label)}`;
       sel.appendChild(opt);
     }
 

@@ -1,13 +1,15 @@
 /**
- * begin(subtract): removes shapes from those that precede them on the same face.
+ * begin(subtract): removes shapes from those that precede them on the same face, edge or vertex, or from the whole model.
  * The engine only records the cutting shapes (`solid.cuts`, `meshData.bodyCuts`); Manifold-3D computes the result here,
  * as plain triangles that keep their colours and materials, for the screen as well as for the exports.
  */
 
 import { triangulateFaces } from './polyEngine.js';
 
+const LISTS = ['solids', 'edgeSolids', 'vertexSolids'];
+
 export function hasCuts(meshData) {
-  return Boolean(meshData?.bodyCuts?.length || meshData?.solids?.some((s) => s.cuts?.length));
+  return Boolean(meshData?.bodyCuts?.length || LISTS.some((l) => meshData?.[l]?.some((s) => s.cuts?.length)));
 }
 
 /**
@@ -59,6 +61,13 @@ export function applyCuts(meshData, { Manifold, Mesh }) {
     return null;
   };
 
+  // A shape may cut many others
+  const tools = new Map();
+  const toolOf = (c) => {
+    if (!tools.has(c)) tools.set(c, toManifold(c));
+    return tools.get(c);
+  };
+
   /** { vertices, faces } of `solid` minus `cuts`, or null if it cannot be computed. */
   const cut = (solid, cuts) => {
     const trash = [];
@@ -68,9 +77,9 @@ export function applyCuts(meshData, { Manifold, Mesh }) {
     };
     try {
       const from = keep(toManifold(solid));
-      const tools = cuts.map((c) => keep(toManifold(c)));
-      if (!from || tools.some((t) => !t)) return null;
-      const tool = tools.length > 1 ? keep(Manifold.union(tools)) : tools[0];
+      const parts = cuts.map(toolOf);
+      if (!from || parts.some((p) => !p)) return null;
+      const tool = parts.length > 1 ? keep(Manifold.union(parts)) : parts[0];
       const mesh = keep(from.subtract(tool)).getMesh();
       const vertices = [];
       for (let i = 0; i < mesh.vertProperties.length; i += mesh.numProp) {
@@ -93,20 +102,24 @@ export function applyCuts(meshData, { Manifold, Mesh }) {
 
   let cutFailed = false;
   const result = { ...meshData, bodyCuts: [] };
-  result.solids = meshData.solids
-    .map((solid) => {
-      if (!solid.cuts?.length) return solid;
-      const { cuts, ...plain } = solid;
-      const done = cut(plain, cuts);
-      if (!done) cutFailed = true;
-      return done ? { ...plain, ...done } : plain;
-    })
-    .filter((s) => s.faces.length > 0);
+  for (const list of LISTS) {
+    if (!meshData[list]?.some((s) => s.cuts?.length)) continue;
+    result[list] = meshData[list]
+      .map((solid) => {
+        if (!solid.cuts?.length) return solid;
+        const { cuts, ...plain } = solid;
+        const done = cut(plain, cuts);
+        if (!done) cutFailed = true;
+        return done ? { ...plain, ...done } : plain;
+      })
+      .filter((s) => s.faces.length > 0);
+  }
 
   if (meshData.bodyCuts?.length) {
     const done = meshData.isOpen ? null : cut(meshData, meshData.bodyCuts);
     if (done) Object.assign(result, done);
     else cutFailed = true;
   }
+  for (const t of tools.values()) t?.delete();
   return { ...result, cutFailed };
 }

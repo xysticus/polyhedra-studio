@@ -1,9 +1,9 @@
 # Étude : refaire les modèles de poly-ia-test en Hedra
 
 **Conclusion.** 6 des 8 familles sont refaites presque à l'identique, 1 est très proche (fleurs) et 1 n'est qu'une évocation
-(briques). Quinze manques ont été relevés en chemin. Neuf (1, 3, 4, 5, 8, 11, 12, 13 et 14) ont depuis été ajoutés à Hedra et les modèles
-refaits avec : **les 72 sont maintenant imprimables** (45 avant), en 1 102 lignes au lieu de 1 198. Les plus utiles de ceux
-qui restent : la découpe d'un élément par un autre (15) et la répétition (6).
+(briques). Quinze manques ont été relevés en chemin. Dix (1, 3, 4, 5, 8 et 11 à 15) ont depuis été ajoutés à Hedra et les modèles
+refaits avec : **les 72 sont maintenant imprimables** (45 avant), en 1 138 lignes au lieu de 1 198. Le plus utile de ceux
+qui restent : la répétition (6).
 
 Les 72 modèles (9 par famille) sont dans [exemples/poly-ia-test](../exemples/poly-ia-test/).
 
@@ -20,13 +20,14 @@ Les 72 modèles (9 par famille) sont dans [exemples/poly-ia-test](../exemples/po
 | **12. `cornerColor`** : une couleur par sommet | une couleur par fleur, sur toutes les faces qui l'entourent |
 | **13. `begin(subtract)`** : retrancher une forme aux précédentes | le trou droit des fleurs, qui en détache les pétales |
 | **14. `stepped: true`** : des marches au lieu d'une pente | les crans des fleurs, en relief comme dans l'original |
+| **15. `begin(subtract, from: all)`** : retrancher une forme à tout le modèle | le puits autour du cœur des fleurs, et des perçages aux sommets |
 | **Motifs standard** : 26, dans une galerie du concepteur | plus aucun fichier SVG, au lieu de 147 (les fleurs s'en passent depuis qu'elles sont vrillées) |
 
 | Famille | Lignes Hedra | SVG | Imprimables | À l'œil |
 |---|---|---|---|---|
 | Vannerie | 198 → 126 | 26 → 0 | 0 → 9 | identique, sans voile dans le studio |
 | Briques | 174 → 90 | 56 → 0 | 0 → 9 | équivalent, toujours loin de l'original |
-| Fleurs | 182 → 177 | 57 → 0 | 0 → 9 | vraies vrilles entrecroisées, une couleur par fleur, crans en relief, pétales détachés ; plus de SVG ni de dual |
+| Fleurs | 182 → 213 | 57 → 0 | 0 → 9 | vraies vrilles entrecroisées, une couleur par fleur, crans en relief, pétales détachés, cœurs au fond d'un puits ; plus de SVG ni de dual |
 | Hiver | 223 → 317 | 8 → 0 | 9 → 9 | neige et stalactites comme l'original, flocons mieux variés |
 | Les quatre autres | 421 → 417 | 0 | 36 → 36 | inchangé, teintes mieux réparties |
 
@@ -46,7 +47,7 @@ caméra viennent de poly-ia-test ; formes, couleurs et matières des boules vien
 | Meccano | [voir](../exemples/poly-ia-test/rendus/meccano.jpg) | formes identiques | la peinture écaillée | 9/9 |
 | Vannerie | [voir](../exemples/poly-ia-test/rendus/vannerie.jpg) | presque identique | rien de visible | 9/9 |
 | Hiver | [voir](../exemples/poly-ia-test/rendus/hiver.jpg) | presque identique | la taille des flocons et leur transparence | 9/9 |
-| Fleurs | [voir](../exemples/poly-ia-test/rendus/fleurs.jpg) | très proche | les stries du dessus des pétales, le puits autour des cœurs | 9/9 |
+| Fleurs | [voir](../exemples/poly-ia-test/rendus/fleurs.jpg) | très proche | les stries du dessus des pétales | 9/9 |
 | Briques | [voir](../exemples/poly-ia-test/rendus/briques.jpg) | faible | l'empilement horizontal en gradins et les tenons | 9/9 |
 
 « Imprimable » est le verdict du studio : étanche et d'un seul bloc.
@@ -62,10 +63,11 @@ s'entrecroisent autour des sommets et font les pétales : **la fleur naît au so
 | `scale` et `baseScale` (`+0.035e` et `+0.085e`) | le débordement, donc la largeur des pétales |
 | `roll` et `twist` | le départ de la vrille, puis la vrille elle-même |
 | `begin(subtract)` | le trou droit, à peine plus petit que la face : il détache les pétales |
+| `vertices { begin(subtract, from: all) … }` | le puits où se loge le cœur de chaque fleur |
 | `cornerColor: cycle(spread(vives), spread(claires))` | une couleur par fleur, striée de sa version claire à chaque étape |
 | `steps: 6, stepped: true` | six crans en relief : chaque tranche est droite, et tournée d'un coup |
 
-Restent deux différences : l'original strie aussi le dessus des pétales, de petites marches, et creuse un puits autour de chaque cœur.
+Reste une différence : l'original strie aussi le dessus des pétales, de petites marches.
 
 ## Les contournements qui restent
 
@@ -86,7 +88,6 @@ Les syntaxes sont des propositions. L'effort est une estimation, pas un chiffrag
 | 7 | Textures de surface | `MATERIAL::x = …, grain: 0.3, stripes: 8, chips: 0.2` | polystyrène, peinture écaillée | moyen |
 | 9 | Motif posé sur un sommet | `vertices(*) { engrave(…) }` dans le plan du sommet | rien ici : les fleurs s'en passent | moyen |
 | 10 | Découpage du volume | `voxelize(cell: 0.1, stud: true)` | briques | élevé |
-| 15 | Découpe d'un élément par un autre | `vertices { begin(subtract, from: all) … }` | un puits autour du cœur des fleurs, des perçages aux sommets | faible |
 
 Le 10 ne sert qu'à une famille.
 

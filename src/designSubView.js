@@ -687,7 +687,8 @@ export class DesignSubView {
     for (const s of meshData.vertexSolids || []) addSolids(s.vertices, s.faces, Boolean(s.smoothHint));
 
     // The shapes removed by begin(subtract), as ghosts
-    const cutters = new Set([...(sample.meshData.bodyCuts || []), ...sample.meshData.solids.flatMap((s) => s.cuts || [])]);
+    const { bodyCuts = [], wideCutters = [], solids = [], edgeSolids = [], vertexSolids = [] } = sample.meshData;
+    const cutters = new Set([...bodyCuts, ...wideCutters, ...[...solids, ...edgeSolids, ...vertexSolids].flatMap((s) => s.cuts || [])]);
     for (const c of cutters) {
       const pos = triangulateFaces(c.vertices, c.faces).flatMap((t) => [...c.vertices[t.a], ...c.vertices[t.b], ...c.vertices[t.c]]);
       const geom = new THREE.BufferGeometry();

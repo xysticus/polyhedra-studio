@@ -27,7 +27,7 @@ A JavaScript web studio (`Three.js` + `manifold-3d` WASM) for designing and scul
   - **Seeded randomness**: `rand`, `pick`, and `spread`, which distributes colors so that two neighbors always differ if the list is long enough. A selector written several times (`face(4)` twice, with a `weight` if needed) gives several ways to dress an element, drawn at random.
   - **Reusable shapes**: `shape bud { … }` names a list of operations, then `bud()` reuses it in any rule.
   - **Relative lengths**: `0.2e` (a fraction of the edge) or `0.8a` (of the apothem of the face) keep the proportions of a model when the polyhedron changes.
-  - **Cutting and combining shapes**: `begin(subtract)` starts again from the face and removes the next shapes from the previous ones, on screen as well as in exports.
+  - **Cutting and combining shapes**: `begin(subtract)` starts again from the face and removes the next shapes from the previous ones, on screen as well as in exports. With `from: all`, they are removed from the whole model, for instance to pierce the vertices.
   - **Several colors on one operation**: stripes, gradients or random layers along the steps (`stepColor`), or one color per vertex, shared by all faces around it (`cornerColor`).
   - **Global and export directives** (CFDG3 syntax `NAMESPACE::key = value`): `POLYHEDRA::base`, `POLYHEDRA::dual`, `VIEW::hide_body/hide_edges/hide_vertices`, `STL::size = 80` (target diameter in mm) and `BLENDER::smooth = true` (smooth normals).
   - **Inactive rules**: automatically folded and dimmed when the base polyhedron changes, then reactivated as soon as they apply again. In the Code drawer, they wait in an “In reserve” panel. Presets cover all faces and can optionally be applied while keeping the current polyhedron.

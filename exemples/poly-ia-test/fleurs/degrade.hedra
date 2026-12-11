@@ -19,7 +19,11 @@ face(4) {
   extrude(outset: -0.18e, height: 0.54e, scale: -0.015e, baseScale: -0.015e, cornerColor: spread(vives))
 }
 
-# le cœur de chaque fleur
+# le cœur de chaque fleur, au fond d'un puits creusé dans les pétales, de leur couleur
 vertices {
-  extrude(sides: 24, radius: 0.075e, height: 0.12e, color: #F0A020)
+  material(petale)
+  begin(subtract, from: all)
+  extrude(sides: 12, radius: 0.13e, outset: 0.02e, height: 1e, color: spread(vives))
+  begin()
+  extrude(sides: 24, radius: 0.095e, height: 0.0408e, color: #F0A020)
 }

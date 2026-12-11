@@ -229,9 +229,11 @@ BLENDER::smooth = true                   # Smooth normals for GLB/OBJ export
     # Also in draws: rand(0.1e, 0.2e), 0.2e +- 0.05e, pick(0.1e, 0.3a). Same unit on both ends
     # One face(*) rule is then enough for all faces: face(*) { inset(0.1e) pyramid(height: 0.8a) }
 
-## Cutting and combining (face rules only)
-  begin()           # the next operations start again from the base face and add separate solids
+## Cutting and combining (face, edge and vertex rules)
+  begin()           # the next operations start again from the base face (edge, vertex) and add separate solids
   begin(subtract)   # same, but the shapes that follow are removed (real boolean cut) from the shapes before it on the same face; if those are joined to the body, the body is cut
+  begin(subtract, from: all)   # the shapes that follow are removed from the whole model (body, faces, edges, vertices), except from the shapes placed after the next begin() on the same element
+    # e.g. a button in a well at each vertex: vertices { begin(subtract, from: all) extrude(sides: 24, radius: 0.15e, outset: -0.15e, height: 1e) begin() extrude(sides: 24, radius: 0.1e, outset: -0.2e, height: 0.2e) }
     # To cut right through, the cutter must stick out on both sides, e.g. extrude(outset: -0.1, height: 0.4, scale: 0.7, baseScale: 0.7). The walls of the hole take the colour of the cutter
 
 ## Several colors on one operation

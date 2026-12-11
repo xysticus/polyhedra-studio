@@ -766,9 +766,13 @@ face(*) {
   extrude(outset: -0.18e, height: 0.54e, scale: -0.015e, baseScale: -0.015e, cornerColor: spread(vives))
 }
 
-# le cœur de chaque fleur
+# le cœur de chaque fleur, au fond d'un puits creusé dans les pétales, de leur couleur
 vertices {
-  extrude(sides: 24, radius: 0.075e, height: 0.12e, color: #F9C450)
+  material(petale)
+  begin(subtract, from: all)
+  extrude(sides: 12, radius: 0.13e, outset: 0.02e, height: 1e, color: spread(vives))
+  begin()
+  extrude(sides: 24, radius: 0.095e, height: 0.0816e, color: #F9C450)
 }`,
   },
 ];
@@ -1068,7 +1072,7 @@ export function parseDSL(source) {
       pos += edgeMatch[0].length;
       const body = readBlock();
       const selector = parseEdgeSelector(edgeMatch[1] || '');
-      const rawOps = withoutBegin(parseOps(body, 'edge'));
+      const rawOps = parseOps(body, 'edge');
       const hidden = rawOps.some((o) => o.type === 'hide');
       program.edgeRules.push({
         ...selector,
@@ -1084,7 +1088,7 @@ export function parseDSL(source) {
       pos += vertMatch[0].length;
       const body = readBlock();
       const selector = parseVertexSelector(vertMatch[1] || '');
-      const rawOps = withoutBegin(parseOps(body, 'vertex'));
+      const rawOps = parseOps(body, 'vertex');
       const hidden = rawOps.some((o) => o.type === 'hide');
       program.vertexRules.push({
         ...selector,
@@ -1099,16 +1103,8 @@ export function parseDSL(source) {
     throw new Error(`Instruction inconnue : "${bad}"`);
   }
 
-  checkShapes(program, (op, kind) => {
-    checkLengths(op, kind);
-    if (kind !== 'face') withoutBegin([op]);
-  });
+  checkShapes(program, checkLengths);
   return program;
-}
-
-function withoutBegin(ops) {
-  if (ops.some((o) => o.type === 'begin')) throw new Error('begin(…) ne s’emploie que dans les règles de faces');
-  return ops;
 }
 
 /** Units of the relative lengths in a value: 0.2e, rand(0.1e, 0.2e), pick(0.1e, 0.2a)… */
@@ -1205,7 +1201,10 @@ function parseOps(block, kind) {
     } else if (name === 'begin') {
       const mode = String(named.mode ?? positional[0] ?? 'union').toLowerCase();
       if (!['union', 'subtract', 'carve'].includes(mode)) throw new Error(`begin(…) : mode inconnu "${mode}" (union ou subtract)`);
-      pushOp({ type: 'begin', mode: mode === 'union' ? 'union' : 'subtract' });
+      const from = String(named.from ?? 'self').toLowerCase();
+      if (!['self', 'all'].includes(from)) throw new Error(`begin(…) : from inconnu "${from}" (self ou all)`);
+      const cuts = mode !== 'union';
+      pushOp({ type: 'begin', mode: cuts ? 'subtract' : 'union', ...(cuts && from === 'all' ? { from } : {}) });
     } else if (name === 'inset') {
       pushOp({
         type: 'inset',

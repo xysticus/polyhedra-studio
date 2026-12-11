@@ -186,7 +186,7 @@
             <tr><td><code>inset(...)</code></td><td><code>ratio</code>, <code>outset</code>, <code>roll</code>, <code>color</code></td><td data-t="r38">Crée un retrait concentrique dans le plan de la face.</td></tr>
             <tr><td><code>engrave(...)</code></td><td data-t="r39"><code>motif</code> (<code>rosette</code>|<code>star</code>|<code>sun</code>|<code>rings</code>|<code>spiral</code>|<code>flower</code>|motif standard|<code>svg:&lt;nom&gt;</code>), <code>mode</code> (<code>relief</code>|<code>carve</code>), <code>depth</code>, <code>scale</code>, <code>fit: face</code>, <code>rotate</code>, <code>outset</code>, <code>color</code></td><td data-t="r40">Grave un motif vectoriel adapté à la symétrie de la face (ou importé depuis un <code>.svg</code>) : <code>relief</code> ajoute du volume 3D, <code>carve</code> creuse la face par soustraction booléenne lors de l'export STL Manifold. Voir <a href="#motifs">Motifs et textures</a>.</td></tr>
             <tr><td><code>corners(...)</code></td><td><code>radius</code>, <code>outset</code>, <code>stretch</code>, <code>segments</code>, <code>color</code></td><td data-t="r41">Place une perle/sphère sur chaque coin de l'anneau courant de la face.</td></tr>
-            <tr><td><code>begin()</code>, <code>begin(subtract)</code></td><td><code>mode</code> (<code>union</code>|<code>subtract</code>)</td><td data-t="r130">Les opérations suivantes repartent de la face de base. <code>begin(subtract)</code> les retranche aux précédentes. Voir <a href="#begin">Percer et combiner des formes</a>.</td></tr>
+            <tr><td><code>begin()</code>, <code>begin(subtract)</code></td><td><code>mode</code> (<code>union</code>|<code>subtract</code>), <code>from</code> (<code>self</code>|<code>all</code>)</td><td data-t="r130">Les opérations suivantes repartent de la face de base. <code>begin(subtract)</code> les retranche aux précédentes. Voir <a href="#begin">Percer et combiner des formes</a>.</td></tr>
             <tr><td><code>open()</code></td><td>—</td><td data-t="r42">Supprime le capuchon final de la face (laisse une ouverture).</td></tr>
           </tbody>
         </table>
@@ -398,12 +398,26 @@ face(4) { color(#e8556d) bourgeon() }</pre>
   extrude(outset: -0.1, height: 0.4, scale: 0.95, baseScale: 0.95)
 }</pre>
         <ul>
-          <li data-t="r134">Seules les formes de la même face sont entamées, pas celles des voisines. Si elles sont soudées au corps du polyèdre, c'est lui qui est percé.</li>
+          <li data-t="r134">Seules les formes de la même face sont entamées, pas celles des voisines (sauf avec <code>from: all</code>, voir plus bas). Si elles sont soudées au corps du polyèdre, c'est lui qui est percé.</li>
           <li data-t="r135">Pour traverser, la forme retranchée doit dépasser des deux côtés : c'est le rôle de <code>outset</code> et <code>height</code>.</li>
           <li data-t="r136">Les parois du trou prennent la couleur et la matière de la forme retranchée.</li>
           <li data-t="r137">Après un <code>begin</code>, chaque opération donne un solide à part, et <code>open()</code> est sans effet.</li>
           <li data-t="r138">Masquer un <code>begin</code> désactive toutes les opérations jusqu'au suivant.</li>
+          <li data-t="r161"><code>begin</code> s'emploie aussi dans les règles <code>edges</code> et <code>vertices</code>.</li>
         </ul>
+        <p data-t="r162">
+          Avec <code>begin(subtract, from: all)</code>, les formes sont retranchées à tout le modèle : corps, faces, arêtes et sommets. Seules sont épargnées les formes qui suivent le prochain <code>begin</code>, sur le même élément. Ici, un puits à chaque sommet, avec un bouton au fond :
+        </p>
+        <pre>face(*) {
+  color(#4f6fc0)
+}
+
+vertices {
+  begin(subtract, from: all)
+  extrude(sides: 24, radius: 0.15e, outset: -0.15e, height: 1e)
+  begin()
+  extrude(sides: 24, radius: 0.1e, outset: -0.2e, height: 0.2e)
+}</pre>
       </section>
 
       <section id="couleurs">

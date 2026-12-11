@@ -279,9 +279,13 @@ MATERIAL::petale = metalness: 0, roughness: 0.45, clearcoat: 1
 
 ${regles.join('\n\n')}
 
-# le cœur de chaque fleur
+# le cœur de chaque fleur, au fond d'un puits creusé dans les pétales, de leur couleur
 vertices {
-  extrude(sides: 24, radius: 0.075e, height: ${e(epaisseur * 0.5)}, color: ${coeur})
+  material(petale)
+  begin(subtract, from: all)
+  extrude(sides: 12, radius: 0.13e, outset: 0.02e, height: 1e, color: spread(vives))
+  begin()
+  extrude(sides: 24, radius: 0.095e, height: ${e(epaisseur * 0.17)}, color: ${coeur})
 }`, { s });
   });
 }

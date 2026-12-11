@@ -417,6 +417,7 @@ export function buildPolyhedronMesh(basePoly, program) {
   const outFaces = [];
   const solids = [];
   const bodyCuts = []; // solids to remove from the closed body (see cuts.js)
+  const wideCuts = []; // those of begin(subtract, from: all)
   let isOpen = false;
 
   const defaultColor = '#5b8def';
@@ -591,6 +592,7 @@ export function buildPolyhedronMesh(basePoly, program) {
     let branch = null; // { mode, hidden, start: index of its first solid }
     let mainState = null; // state of the first branch, found again at the end
     const faceCuts = [];
+    const faceWideCuts = []; // { cutters, start: index of the first solid made after them }
     const endBranch = () => {
       if (branch?.mode !== 'subtract') return;
       const made = solids.splice(branch.start);
@@ -598,6 +600,10 @@ export function buildPolyhedronMesh(basePoly, program) {
       solids.push(...made.filter((s) => s.booleanOp === 'subtract'));
       for (const c of cutters) stretchCutter(c, computePolygonNormal(vertices, origFace));
       if (!cutters.length) return;
+      if (branch.from === 'all') {
+        faceWideCuts.push({ cutters, start: branch.start });
+        return;
+      }
       for (let k = solidStartIdx; k < branch.start; k++) {
         if (solids[k].booleanOp !== 'subtract') solids[k].cuts = [...(solids[k].cuts || []), ...cutters];
       }
@@ -609,7 +615,7 @@ export function buildPolyhedronMesh(basePoly, program) {
       if (rawOp.type === 'begin') {
         endBranch();
         mainState ||= { currentRing, closed, hasDetachedSolid, hasSurfaceOp, currentColor, currentMat, vertexCount: vertices.length };
-        branch = { mode: rawOp.mode, hidden: Boolean(rawOp.hidden), start: solids.length };
+        branch = { mode: rawOp.mode, from: rawOp.from, hidden: Boolean(rawOp.hidden), start: solids.length };
         currentRing = [...origFace];
         closed = false;
         continue;
@@ -962,6 +968,10 @@ export function buildPolyhedronMesh(basePoly, program) {
     }
 
     endBranch();
+    for (const { cutters, start } of faceWideCuts) {
+      for (const c of cutters) c.ruleKey = ruleKey;
+      wideCuts.push({ cutters, spared: new Set(solids.slice(start)) });
+    }
     if (mainState) {
       ({ currentRing, closed, hasDetachedSolid, hasSurfaceOp, currentColor, currentMat } = mainState);
       vertices.length = mainState.vertexCount;
@@ -1021,15 +1031,19 @@ export function buildPolyhedronMesh(basePoly, program) {
     baseVertices,
     baseEdgeTopo.edges,
     vertices,
-    outFaces
+    outFaces,
+    wideCuts
   );
   const vertexSolids = buildVertexSolidsForProgram(
     program,
     baseVertexTopo,
     vertices,
     outFaces,
-    baseEdgeTopo.edges
+    baseEdgeTopo.edges,
+    wideCuts
   );
+  const body = program.hideBody || !outFaces.length ? null : { vertices, cuts: bodyCuts };
+  shareWideCuts(wideCuts, [...(program.hideBody ? [] : solids), ...edgeSolids, ...vertexSolids], body);
 
   return {
     name: workingPoly.name,
@@ -1037,6 +1051,7 @@ export function buildPolyhedronMesh(basePoly, program) {
     faces: outFaces,
     solids,
     bodyCuts,
+    wideCutters: wideCuts.flatMap((w) => w.cutters),
     edgeSolids,
     vertexSolids,
     baseVertices,
@@ -1057,6 +1072,75 @@ function stretchCutter(solid, normal) {
   const hi = Math.max(...z);
   if (hi - lo < 1e-9) return;
   solid.vertices = solid.vertices.map((v, i) => add(v, scaleVec(normal, EPS * ((2 * (z[i] - lo)) / (hi - lo) - 1))));
+}
+
+/** Operations to run: neither the hidden ones, nor those of a hidden begin(...). */
+function runningOps(ops) {
+  let off = false;
+  return ops.filter((op) => {
+    if (op.type === 'begin') off = Boolean(op.hidden);
+    return !off && !op.hidden;
+  });
+}
+
+/**
+ * begin(...) in the rule of an edge or a vertex, whose solids are added to the end of `list`.
+ * `begin(op)` starts a branch; `end()` closes the last one, once the element is done.
+ */
+function trackBranches(list, normal, ruleKey, wideCuts) {
+  const first = list.length;
+  const wide = [];
+  let branch = null;
+  const close = () => {
+    if (branch?.mode !== 'subtract') return;
+    const cutters = list.splice(branch.start);
+    if (!cutters.length) return;
+    for (const c of cutters) {
+      c.ruleKey = ruleKey;
+      stretchCutter(c, normal);
+    }
+    if (branch.from === 'all') wide.push({ cutters, start: branch.start });
+    else for (let k = first; k < branch.start; k++) list[k].cuts = [...(list[k].cuts || []), ...cutters];
+  };
+  return {
+    begin(op) {
+      close();
+      branch = { mode: op.mode, from: op.from, start: list.length };
+    },
+    end() {
+      close();
+      for (const { cutters, start } of wide) wideCuts.push({ cutters, spared: new Set(list.slice(start)) });
+    },
+  };
+}
+
+function boundsOf(vertices) {
+  const lo = [Infinity, Infinity, Infinity];
+  const hi = [-Infinity, -Infinity, -Infinity];
+  for (const v of vertices) {
+    for (let k = 0; k < 3; k++) {
+      lo[k] = Math.min(lo[k], v[k]);
+      hi[k] = Math.max(hi[k], v[k]);
+    }
+  }
+  return { lo, hi };
+}
+
+/** Give the shapes of begin(subtract, from: all) to everything they may touch: each solid, and the body { vertices, cuts }. */
+function shareWideCuts(wideCuts, solids, body = null) {
+  if (!wideCuts.length) return;
+  const targets = solids.filter((s) => s.booleanOp !== 'subtract').map((s) => ({ solid: s, ...boundsOf(s.vertices) }));
+  const bodyBounds = body && boundsOf(body.vertices);
+  for (const { cutters, spared } of wideCuts) {
+    for (const c of cutters) {
+      const { lo, hi } = boundsOf(c.vertices);
+      const touches = (t) => [0, 1, 2].every((k) => t.lo[k] <= hi[k] && t.hi[k] >= lo[k]);
+      for (const t of targets) {
+        if (!spared.has(t.solid) && touches(t)) t.solid.cuts = [...(t.solid.cuts || []), c];
+      }
+      if (body && touches(bodyBounds)) body.cuts.push(c);
+    }
+  }
 }
 
 /**
@@ -2023,7 +2107,7 @@ function makeSpreader(kind, seed, items, groupOf, keysOf) {
 /**
  * Evaluate program.edgeRules against base or all edges and generate closed watertight solids.
  */
-function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVertices, outFaces) {
+function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVertices, outFaces, wideCuts = []) {
   if (program.hideEdges) return [];
   const rules = program.edgeRules || [];
   if (rules.length === 0) return [];
@@ -2053,9 +2137,10 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
       const edgeRuleIdx = rules.indexOf(activeMatched[0]);
       const edgeRuleKey = `edge:${edgeRuleIdx}`;
       const edgeStartIdx = edgeSolids.length;
+      const branches = trackBranches(edgeSolids, edge.normal, edgeRuleKey, wideCuts);
 
       const ops = activeMatched.flatMap((r) => expandOps(r.ops, program, { seed: progSeed, kind: 'edge', idx: edgeIdx }));
-      const visibleOps = ops.filter((o) => !o.hidden);
+      const visibleOps = runningOps(ops);
       if (visibleOps.some((o) => o.type === 'open' || o.type === 'hide')) continue;
 
       const vertA = verts[edge.a];
@@ -2066,6 +2151,10 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
       const hadGeomOp = ops.some((o) => o.type !== 'color' && o.type !== 'material');
 
       for (let opIdx = 0; opIdx < visibleOps.length; opIdx++) {
+        if (visibleOps[opIdx].type === 'begin') {
+          branches.begin(visibleOps[opIdx]);
+          continue;
+        }
         const op = resolveOpParams(visibleOps[opIdx], {
           seed: progSeed,
           palettes: progPalettes,
@@ -2194,6 +2283,7 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
         if (solid) edgeSolids.push(solid);
       }
 
+      branches.end();
       for (let k = edgeStartIdx; k < edgeSolids.length; k++) {
         edgeSolids[k].ruleKey = edgeRuleKey;
       }
@@ -2783,7 +2873,7 @@ function selectMatchingVertexRules(vm, ruleList) {
  * Evaluate program.vertexRules against base (or all) vertices and produce closed watertight solids
  * reusing sphere + tangent-plane face generators (frame, extrude, twist, pyramid).
  */
-function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFaces, baseEdges = []) {
+function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFaces, baseEdges = [], wideCuts = []) {
   if (program.hideVertices) return [];
   const rules = program.vertexRules || [];
   if (rules.length === 0) return [];
@@ -2812,9 +2902,10 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
       const vertRuleIdx = rules.indexOf(activeMatched[0]);
       const vertRuleKey = `vertex:${vertRuleIdx}`;
       const vertStartIdx = vertexSolids.length;
+      const branches = trackBranches(vertexSolids, vm.normal, vertRuleKey, wideCuts);
 
       const ops = activeMatched.flatMap((r) => expandOps(r.ops, program, { seed: progSeed, kind: 'vertex', idx: vertIdx }));
-      const visibleOps = ops.filter((o) => !o.hidden);
+      const visibleOps = runningOps(ops);
       if (visibleOps.some((o) => o.type === 'open' || o.type === 'hide')) continue;
 
       let currentColor = '#fbbf24';
@@ -2823,6 +2914,10 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
       const hadGeomOp = ops.some((o) => o.type !== 'color' && o.type !== 'material');
 
       for (let opIdx = 0; opIdx < visibleOps.length; opIdx++) {
+        if (visibleOps[opIdx].type === 'begin') {
+          branches.begin(visibleOps[opIdx]);
+          continue;
+        }
         const op = resolveOpParams(visibleOps[opIdx], {
           seed: progSeed,
           palettes: progPalettes,
@@ -2975,6 +3070,7 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
         if (solid) vertexSolids.push(solid);
       }
 
+      branches.end();
       for (let k = vertStartIdx; k < vertexSolids.length; k++) {
         vertexSolids[k].ruleKey = vertRuleKey;
       }
@@ -3201,7 +3297,9 @@ export function buildRepresentativeSample(basePoly, program, target) {
       edgeRules: [singleRule],
       vertexRules: [],
     };
-    const edgeSolids = buildEdgeSolidsForProgram(miniProgram, localVerts, [localEdge], localVerts, []);
+    const wideCuts = [];
+    const edgeSolids = buildEdgeSolidsForProgram(miniProgram, localVerts, [localEdge], localVerts, [], wideCuts);
+    shareWideCuts(wideCuts, edgeSolids);
 
     const ghostPolygons = [];
     for (const f of faces) {
@@ -3217,6 +3315,7 @@ export function buildRepresentativeSample(basePoly, program, target) {
         vertices: [],
         faces: [],
         solids: [],
+        wideCutters: wideCuts.flatMap((w) => w.cutters),
         edgeSolids,
         vertexSolids: [],
         isOpen: false,
@@ -3262,7 +3361,9 @@ export function buildRepresentativeSample(basePoly, program, target) {
       edgeRules: [],
       vertexRules: [singleRule],
     };
-    const vertexSolids = buildVertexSolidsForProgram(miniProgram, [localVm], [[0, 0, 0]], []);
+    const wideCuts = [];
+    const vertexSolids = buildVertexSolidsForProgram(miniProgram, [localVm], [[0, 0, 0]], [], [], wideCuts);
+    shareWideCuts(wideCuts, vertexSolids);
 
     const ghostPolygons = [];
     for (const f of faces) {
@@ -3278,6 +3379,7 @@ export function buildRepresentativeSample(basePoly, program, target) {
         vertices: [],
         faces: [],
         solids: [],
+        wideCutters: wideCuts.flatMap((w) => w.cutters),
         edgeSolids: [],
         vertexSolids,
         isOpen: false,

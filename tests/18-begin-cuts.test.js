@@ -35,7 +35,6 @@ test('18.1 begin: parse, serialize, reject', () => {
   assert.deepEqual(parseDSL(serializeProgramToDSL(prog)), prog);
   assert.equal(parseDSL('face(*) { begin(mode: carve) }').faceRules[0].ops[0].mode, 'subtract');
   assert.throws(() => parseDSL('face(*) { begin(foo) }'), /mode inconnu "foo"/);
-  for (const sel of ['edges', 'vertices']) assert.throws(() => parseDSL(`${sel} { begin(subtract) }`), /règles de faces/);
 });
 
 test('18.2 a separate solid is cut by the shapes that follow, and only those of its face', async () => {

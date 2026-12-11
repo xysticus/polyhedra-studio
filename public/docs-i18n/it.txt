@@ -62,6 +62,7 @@ m61 Riferimento del linguaggio Hedra
 m62 **Righe e sfumature**: in un’estrusione, una cornice, una piramide o una barra, spunta *Colore per passo* e scegli *Alternanza*, *Sfumatura*, *Casuale* o *Sempre diversi*. Più passi ci sono, più è fine.
 m63 **Fiori sui vertici**: su tutte le facce, metti una cornice ritorta che sporge (*Scala* oltre 1) e spunta *Colore per angolo*. Le facce si intrecciano attorno a ogni vertice, che dà loro il suo colore.
 m64 **Forare una faccia**: in una regola di facce, aggiungi *Ripartire dalla faccia*, su *Sottrarre (−)*, poi una forma, per esempio un’estrusione. Viene tolta dalle forme messe prima. Nella finestra di regolazione ({1}) appare in rosa trasparente.
+m69 **Forare i vertici**: in una regola di vertici, aggiungi *Aggiungere o sottrarre*, poi una forma. Viene tolta da tutto il modello. Per mettere un’altra forma nel foro, aggiungi dopo un secondo *Aggiungere o sottrarre*, su *Aggiungere (+)*.
 r1 Riferimento del linguaggio Hedra ({1})
 r2 1. Struttura generale
 r3 **Hedra** è un linguaggio dichiarativo senza dimensioni (il poliedro di base è normalizzato su una sfera di raggio {1}). I commenti iniziano con {2} (tranne davanti a un colore esadecimale come {3}) o con {4}.
@@ -195,11 +196,13 @@ r130 Le operazioni successive ripartono dalla faccia di base. {1} le sottrae all
 r131 Forare e combinare forme
 r132 Le operazioni di una faccia si concatenano. {1} riparte dalla faccia di base, per posarvi un’altra forma. Anche {2}, ma per sottrarre le forme che seguono a quelle che precedono.
 r133 Un foro dritto in un’estrusione ritorta, di cui restano solo gli angoli:
-r134 Vengono scavate solo le forme della stessa faccia, non quelle vicine. Se sono unite al corpo del poliedro, è il corpo a essere forato.
+r134 Vengono scavate solo le forme della stessa faccia, non quelle vicine (tranne con {1}, vedi sotto). Se sono unite al corpo del poliedro, è il corpo a essere forato.
 r135 Per attraversare, la forma sottratta deve sporgere da entrambi i lati: a questo servono {1} e {2}.
 r136 Le pareti del foro prendono il colore e il materiale della forma sottratta.
 r137 Dopo un {1}, ogni operazione dà un solido a sé, e {2} non ha effetto.
 r138 Nascondere un {1} disattiva tutte le operazioni fino al successivo.
+r161 {1} si usa anche nelle regole {2} e {3}.
+r162 Con {1}, le forme vengono sottratte a tutto il modello: corpo, facce, spigoli e vertici. Si salvano solo le forme che seguono il prossimo {2}, sullo stesso elemento. Qui, un pozzo in ogni vertice, con un bottone sul fondo:
 r139 Lunghezze relative
 r140 Di solito una lunghezza è una frazione del raggio del poliedro. Con un’unità, segue la dimensione delle facce: il modello mantiene le proporzioni quando si cambia poliedro.
 r141 Unità

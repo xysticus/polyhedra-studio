@@ -654,3 +654,29 @@ test('E2E 19: reusable shapes from the designer', async ({ page }) => {
   await expect(code).not.toHaveValue(/bourgeon/);
   await expect(page.locator('#error-box')).toBeHidden();
 });
+
+test('E2E: begin(subtract, from: all) from the designer pierces the vertices', async ({ page }) => {
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  extrude(outset: 0.01, height: 0.2)\n}\nvertices {\n  color(#ff0000)\n}', 'Cube');
+  const code = page.locator('#code-editor');
+  const add = page.locator('#visual-editor-left select:has(option[value="sphere"]), #visual-editor-right select:has(option[value="sphere"])').first();
+  await expect(add.locator('option[value="begin"]')).toHaveText(/Ajouter ou retrancher|Add or subtract/);
+  await add.selectOption('begin');
+  await expect(code).toHaveValue(/begin\(subtract, from: all\)/);
+  await add.selectOption('sphere');
+  await expect(page.locator('#error-box')).toBeHidden();
+
+  const row = page.locator('.ve-field-row', { hasText: /Retrancher à|Subtract from/ }).first();
+  if (!(await row.isVisible())) await page.locator('.ve-op-card', { hasText: '(begin)' }).first().locator('.ve-op-header').click();
+  await row.locator('select').selectOption('self');
+  await expect(code).toHaveValue(/begin\(subtract\)/);
+  await row.locator('select').selectOption('all');
+  await expect(code).toHaveValue(/begin\(subtract, from: all\)/);
+  await expect(page.locator('#error-box')).toBeHidden();
+
+  // the Spring preset: each flower has its heart in a well
+  await page.locator('#preset-select').selectOption('spring_flowers');
+  await expect(page.locator('#status-bar')).toContainText('24');
+  await expect(page.locator('#error-box')).toBeHidden();
+  await expect(page.locator('#printability-badge')).toHaveClass(/is-ok/, { timeout: 15000 });
+});
