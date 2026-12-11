@@ -73,11 +73,21 @@ test('30.6 Shading: smooth over a slight fold, sharp over a big one', () => {
   assert.deepEqual([...fold(2).slice(3, 6)], [0, 0, 1]);
 });
 
-test('30.7 A bevelled extrusion sunk into its face has no bevel underneath: sunk neighbours still meet', async () => {
+test('30.7 A bevelled extrusion sunk into its face, or standing on it, stays joined to its neighbours', async () => {
   const program = parseDSL('POLYHEDRA::base = Cube\nface(*) { extrude(outset: -0.03e, height: 0.2e, bevel: 0.08e) }');
   const mesh = buildPolyhedronMesh(loadPoly('Cube'), program);
   const check = await analyzePrintability(mesh, program);
   assert.ok(check.printable, JSON.stringify(check));
+  // standing right on the face, rounded or bevelled: the face stays closed under it and holds it
+  for (const op of ['bevel: 0.08e', 'round: 2', 'fillet: 0.05e']) {
+    const prog = parseDSL(`POLYHEDRA::base = Cube\nface(*) { extrude(height: 0.2e, ${op}) }`);
+    assert.ok((await analyzePrintability(buildPolyhedronMesh(loadPoly('Cube'), prog), prog)).printable, op);
+  }
+  // floating above it, or with a base resized, it still takes the place of the face
+  const floating = parseDSL('POLYHEDRA::base = Cube\nface(*) { extrude(outset: 0.05e, height: 0.2e, bevel: 0.05e) }');
+  assert.ok(buildPolyhedronMesh(loadPoly('Cube'), floating).isOpen);
+  const wider = parseDSL('POLYHEDRA::base = Cube\nface(*) { extrude(height: 0.2e, baseScale: 1.1, bevel: 0.05e) }');
+  assert.ok(buildPolyhedronMesh(loadPoly('Cube'), wider).isOpen);
   // resting on the face, the bottom keeps its bevel
   const resting = buildPolyhedronMesh(loadPoly('Cube'), parseDSL('POLYHEDRA::base = Cube\nface(4) { extrude(height: 0.2, bevel: 0.05) }'));
   const sunk = buildPolyhedronMesh(loadPoly('Cube'), parseDSL('POLYHEDRA::base = Cube\nface(4) { extrude(outset: -0.05, height: 0.25, bevel: 0.05) }'));

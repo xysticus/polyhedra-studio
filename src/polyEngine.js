@@ -492,8 +492,20 @@ export function buildPolyhedronMesh(basePoly, program) {
     return false;
   };
 
-  // Plain stairs rise from the face, which stays in place under them
-  const restsOnFace = (rawOp) => isStepped(rawOp) && !(rawOp.height <= 0) && !opIsInherentlyDetached({ ...rawOp, stepped: false });
+  // An extrusion made apart only for its outline (bevel, round, fillet, corner colours) that starts right on the
+  // face, outwards. A base resized or turned (baseScale, roll) takes the place of the face instead.
+  const standsOnFace = (op) => {
+    if (op.type !== 'extrude' && op.type !== 'twist') return false;
+    if ((op.anchor ?? 'out') !== 'out' || (op.outset ?? 0) !== 0) return false;
+    if ((op.baseScale ?? 1) !== 1 || (op.roll ?? 0) !== 0) return false;
+    const h = op.height ?? 0.2;
+    return (typeof h === 'number' ? h : h?.expr === 'length' ? h.value : NaN) > 0;
+  };
+  // Plain stairs rise from the face, and so does an extrusion standing on it: the face stays in place under
+  // them, closed, and holds them to the body
+  const restsOnFace = (rawOp) =>
+    (isStepped(rawOp) && !(rawOp.height <= 0) && !opIsInherentlyDetached({ ...rawOp, stepped: false })) ||
+    (opIsInherentlyDetached(rawOp) && standsOnFace(rawOp));
 
   // Operations that build the shell of the polyhedron: those that follow a begin(...) only add or remove solids
   const mainBranch = (ops) => {
@@ -844,7 +856,7 @@ export function buildPolyhedronMesh(basePoly, program) {
           });
           if (made) {
             solids.push(...[made].flat());
-            if (shellWillBeOpen || !restsOnFace(rawOp)) hasDetachedSolid = true;
+            if (shellWillBeOpen || branch || !restsOnFace(rawOp)) hasDetachedSolid = true;
           }
           continue;
         }
