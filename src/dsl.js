@@ -1099,6 +1099,195 @@ face(*) {
   extrude(height: 0.03e)
 }`,
   },
+  {
+    id: 'stone_white_marble',
+    group: 'Pierre',
+    label: 'Marbre blanc de Carrare',
+    code: `# Marbre blanc de Carrare : veines grises, poli
+POLYHEDRA::base = Dodecahedron
+MATERIAL::pierre = metalness: 0, roughness: 0.15, clearcoat: 0.4, marble: 0.6
+
+face(*) {
+  material(pierre)
+  color(#EDEBE6)
+}`,
+  },
+  {
+    id: 'stone_black_marble',
+    group: 'Pierre',
+    label: 'Marbre noir',
+    code: `# Marbre noir (Nero Marquina) : veines blanches, poli miroir
+POLYHEDRA::base = Octahedron
+MATERIAL::pierre = metalness: 0, roughness: 0.12, clearcoat: 0.6, marble: 0.8
+
+face(*) {
+  material(pierre)
+  color(#1C1C1E)
+}`,
+  },
+  {
+    id: 'stone_pink_marble',
+    group: 'Pierre',
+    label: 'Marbre rose',
+    code: `# Marbre rose : veines brunes, poli
+POLYHEDRA::base = Icosahedron
+MATERIAL::pierre = metalness: 0, roughness: 0.18, clearcoat: 0.4, marble: 0.5
+
+face(*) {
+  material(pierre)
+  color(#E2B4A6)
+}`,
+  },
+  {
+    id: 'stone_granite',
+    group: 'Pierre',
+    label: 'Granit gris',
+    code: `# Granit gris : cristaux noirs, blancs et gris, poli ; le quartz brille
+POLYHEDRA::base = Cube
+MATERIAL::pierre = metalness: 0, roughness: 0.3, granite: 0.8
+
+face(*) {
+  material(pierre)
+  color(#A3A19C)
+}`,
+  },
+  {
+    id: 'stone_pink_granite',
+    group: 'Pierre',
+    label: 'Granit rose',
+    code: `# Granit rose : feldspath rose, mica noir, quartz
+POLYHEDRA::base = TruncatedOctahedron
+MATERIAL::pierre = metalness: 0, roughness: 0.3, granite: 0.85
+
+face(*) {
+  material(pierre)
+  color(#C98B78)
+}`,
+  },
+  {
+    id: 'stone_basalt',
+    group: 'Pierre',
+    label: 'Basalte',
+    code: `# Basalte : une colonne, sombre, au grain fin, mate
+POLYHEDRA::base = HexagonalPrism
+MATERIAL::pierre = metalness: 0, roughness: 0.75, granite: 0.25, textureScale: 0.5
+
+face(*) {
+  material(pierre)
+  color(#3B3D40)
+}`,
+  },
+  {
+    id: 'stone_quartzite',
+    group: 'Pierre',
+    label: 'Quartzite',
+    code: `# Quartzite : grain de sucre qui scintille, à peine veinée
+POLYHEDRA::base = RhombicDodecahedron
+MATERIAL::pierre = metalness: 0, roughness: 0.35, granite: 0.3, marble: 0.2, textureScale: 0.6
+
+face(*) {
+  material(pierre)
+  color(#E3D7C4)
+}`,
+  },
+  {
+    id: 'fabric_linen',
+    group: 'Tissu',
+    label: 'Coussins de lin',
+    code: `# Coussins de lin : toile écrue, fils irréguliers
+POLYHEDRA::base = Cube
+MATERIAL::tissu = metalness: 0, roughness: 0.9, weave: 0.8, sheen: 0.3, textureScale: 0.7
+
+face(*) {
+  material(tissu)
+  color(#CDBEA2)
+  extrude(anchor: center, height: 0.2e, round: 3, roundSize: 0.3, bevel: 0.08e, bevelSteps: 4)
+}`,
+  },
+  {
+    id: 'fabric_denim',
+    group: 'Tissu',
+    label: 'Coussins en jean',
+    code: `# Jean : sergé bleu, trame blanche, lignes en biais
+POLYHEDRA::base = TruncatedOctahedron
+MATERIAL::tissu = metalness: 0, roughness: 0.85, twill: 0.8, textureScale: 0.5
+
+face(*) {
+  material(tissu)
+  color(#2A4570)
+  extrude(anchor: center, height: 0.2e, round: 3, roundSize: 0.3, bevel: 0.08e, bevelSteps: 4)
+}`,
+  },
+  {
+    id: 'fabric_velvet',
+    group: 'Tissu',
+    label: 'Velours',
+    code: `# Velours : la lumière glisse sur le poil, aux bords des coussins
+POLYHEDRA::base = Rhombicuboctahedron
+MATERIAL::tissu = metalness: 0, roughness: 0.95, weave: 0.15, sheen: 1, textureScale: 0.4
+
+face(*) {
+  material(tissu)
+  color(#7A1E3A)
+  extrude(anchor: center, height: 0.2e, round: 3, roundSize: 0.3, bevel: 0.08e, bevelSteps: 4)
+}`,
+  },
+  {
+    id: 'fabric_silk',
+    group: 'Tissu',
+    label: 'Satin de soie',
+    code: `# Satin de soie : lisse et lustré, deux couleurs qui alternent
+POLYHEDRA::base = Icosidodecahedron
+MATERIAL::soie = metalness: 0, roughness: 0.35, weave: 0.2, sheen: 0.7, textureScale: 0.3
+
+face(*) {
+  material(soie)
+  color(spread(#C9A24A, #1F5C5B))
+  extrude(anchor: center, height: 0.2e, round: 3, roundSize: 0.3, bevel: 0.08e, bevelSteps: 4)
+}`,
+  },
+  {
+    id: 'paper_kraft',
+    group: 'Papier',
+    label: 'Papier kraft plié',
+    code: `# Papier kraft : brun, mat, fibres sombres ; chaque face pliée en pointe
+POLYHEDRA::base = Icosahedron
+MATERIAL::papier = metalness: 0, roughness: 0.9, paper: 0.6
+
+face(*) {
+  material(papier)
+  color(#B88A5A)
+  pyramid(height: 0.3e)
+}`,
+  },
+  {
+    id: 'paper_washi',
+    group: 'Papier',
+    label: 'Papier japonais (washi)',
+    code: `# Washi : papier japonais, longues fibres visibles
+POLYHEDRA::base = Dodecahedron
+MATERIAL::papier = metalness: 0, roughness: 0.9, paper: 1, textureScale: 2
+
+face(*) {
+  material(papier)
+  color(#F0E9DA)
+  pyramid(height: 0.5e)
+}`,
+  },
+  {
+    id: 'paper_origami',
+    group: 'Papier',
+    label: 'Origami',
+    code: `# Origami : papier de couleur, une couleur par face, plié en étoile
+POLYHEDRA::base = Cuboctahedron
+MATERIAL::papier = metalness: 0, roughness: 0.8, paper: 0.4
+
+face(*) {
+  material(papier)
+  color(spread(#D64545, #F2B134, #2F8F83, #3A5BA0))
+  pyramid(height: 0.6e)
+}`,
+  },
   ...TABLE_PRESETS,
 ];
 

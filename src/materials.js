@@ -180,6 +180,12 @@ export const PBR_PROP_DEFS = [
   { key: 'figure', short: 'fi', label: 'Flammé', min: 0, max: 1, step: 0.05, default: 0.4 },
   { key: 'knots', short: 'k', label: 'Nœuds', min: 0, max: 1, step: 0.1, default: 0 },
   { key: 'aged', short: 'ag', label: 'Vieilli', min: 0, max: 1, step: 0.05, default: 0 },
+  { key: 'marble', short: 'ma', label: 'Marbre (veines)', min: 0, max: 1, step: 0.05, default: 0 },
+  { key: 'granite', short: 'gr', label: 'Granit (cristaux)', min: 0, max: 1, step: 0.05, default: 0 },
+  { key: 'weave', short: 'wv', label: 'Tissage (toile)', min: 0, max: 1, step: 0.05, default: 0 },
+  { key: 'twill', short: 'tw', label: 'Sergé (jean)', min: 0, max: 1, step: 0.05, default: 0 },
+  { key: 'sheen', short: 'sh', label: 'Lustre (tissu)', min: 0, max: 1, step: 0.05, default: 0 },
+  { key: 'paper', short: 'pa', label: 'Papier (fibres)', min: 0, max: 1, step: 0.05, default: 0 },
   { key: 'textureAngle', short: 'ta', label: 'Sens du fil (°)', min: 0, max: 180, step: 5, default: 0 },
   { key: 'textureScale', short: 'ts', label: 'Taille texture', min: 0.2, max: 5, step: 0.05, default: 1 },
 ];
@@ -279,7 +285,7 @@ export function createThreeMaterial(
 ) {
   const props = resolveMaterialProps(matName, customMaterials, fallback);
   const col = new THREE.Color(props.color || colorHex || '#cbd5e1');
-  const needsPhysical = props.clearcoat > 0 || props.transmission > 0;
+  const needsPhysical = props.clearcoat > 0 || props.transmission > 0 || props.sheen > 0;
 
   const opts = {
     color: col,
@@ -304,6 +310,12 @@ export function createThreeMaterial(
       opts.thickness = 0.25;
       opts.transparent = true;
     }
+    if (props.sheen > 0) {
+      // the soft light that fibres scatter at grazing angles: velvet, satin
+      opts.sheen = props.sheen;
+      opts.sheenColor = col.clone();
+      opts.sheenRoughness = 0.5;
+    }
     mat = new THREE.MeshPhysicalMaterial(opts);
   } else {
     mat = new THREE.MeshStandardMaterial(opts);
@@ -316,26 +328,27 @@ export function createThreeMaterial(
   return mat;
 }
 
-/** Does every face of the model let light through, some of them behind others? */
+/** Does every face of the model let light through? Its far side, or other glass, is then seen through it. */
 export function isStackedGlass(meshData, customMaterials = null) {
   const lists = [meshData, ...(meshData.solids || []), ...(meshData.edgeSolids || []), ...(meshData.vertexSolids || [])];
   const names = new Set(lists.flatMap((l) => (l.faces || []).map((f) => f.material)));
-  return (meshData.solids?.length ?? 0) > 1 && [...names].every((m) => resolveMaterialProps(m, customMaterials).transmission > 0);
+  return names.size > 0 && [...names].every((m) => resolveMaterialProps(m, customMaterials).transmission > 0);
 }
 
 /**
  * Glass seen through other glass: three.js leaves it out of what real glass lets through, and only the dark background
- * would remain. A lit, tinted veil shows every layer instead, denser where it is seen at a slant.
+ * would remain. A lit, tinted veil shows every layer instead, both sides of it, denser where it is seen at a slant.
  */
 export function createVeilMaterial(glass) {
   const veil = glass.clone();
   veil.transmission = 0;
   veil.transparent = true;
   veil.depthWrite = false;
+  veil.side = THREE.DoubleSide;
   // the light goes through several layers: deeper colours
   veil.color.setRGB(veil.color.r ** VEIL_DEPTH, veil.color.g ** VEIL_DEPTH, veil.color.b ** VEIL_DEPTH);
   veil.roughness = Math.min(veil.roughness, 0.15);
-  veil.envMapIntensity = 2.5;
+  veil.envMapIntensity = 1;
   veil.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
       float slant = 1.0 - abs(dot(normalize(normal), normalize(vViewPosition)));
@@ -350,5 +363,5 @@ export function createVeilMaterial(glass) {
 export const realGlass = (material) => glassOfVeil.get(material);
 
 const glassOfVeil = new WeakMap();
-const VEIL_OPACITY = 0.14;
+const VEIL_OPACITY = 0.3;
 const VEIL_DEPTH = 2.2;

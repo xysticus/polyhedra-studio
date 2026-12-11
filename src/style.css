@@ -1171,6 +1171,38 @@ input[type="search"]:focus, select:focus {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
 }
 
+/* Examples window: shares the polyhedron catalogue styles, with bigger pictures */
+.example-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  font-size: 0.76rem;
+  white-space: nowrap;
+}
+
+.example-trigger-icon {
+  color: var(--accent);
+}
+
+.example-grid {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+
+.example-card .example-thumb {
+  width: 100%;
+  max-width: 140px;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  background: #0f172a;
+  object-fit: cover;
+}
+
+.example-card .example-thumb.is-missing {
+  visibility: hidden;
+}
+
 .lang-select {
   max-width: 112px !important;
   padding: 4px 6px !important;

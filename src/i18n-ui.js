@@ -74,6 +74,38 @@ Grain | Grain | Grano | Gra | Grão | Grana | Зернистость | Зерн�
 Éclats | Chips | Desconchones | Escrostonats | Lascas | Scheggiature | Сколы | Сколи | 剥落 | 剥がれ
 Rouille | Rust | Óxido | Rovell | Ferrugem | Ruggine | Ржавчина | Іржа | 锈迹 | 錆
 Taille texture | Texture size | Tamaño de textura | Mida de la textura | Tamanho da textura | Dimensione texture | Размер текстуры | Розмір текстури | 纹理大小 | 模様の大きさ
+Pierre | Stone | Piedra | Pedra | Pedra | Pietra | Камень | Камінь | 石材 | 石
+Tissu | Fabric | Tela | Teixit | Tecido | Tessuto | Ткань | Тканина | 织物 | 布
+Papier | Paper | Papel | Paper | Papel | Carta | Бумага | Папір | 纸 | 紙
+Marbre | Marble | Mármol | Marbre | Mármore | Marmo | Мрамор | Мармур | 大理石 | 大理石
+Granit | Granite | Granito | Granit | Granito | Granito | Гранит | Граніт | 花岗岩 | 花崗岩
+Marbre blanc de Carrare | White Carrara marble | Mármol blanco de Carrara | Marbre blanc de Carrara | Mármore branco de Carrara | Marmo bianco di Carrara | Белый каррарский мрамор | Білий каррарський мармур | 卡拉拉白色大理石 | カラーラの白大理石
+Marbre noir | Black marble | Mármol negro | Marbre negre | Mármore preto | Marmo nero | Чёрный мрамор | Чорний мармур | 黑色大理石 | 黒大理石
+Marbre rose | Pink marble | Mármol rosa | Marbre rosa | Mármore rosa | Marmo rosa | Розовый мрамор | Рожевий мармур | 粉色大理石 | ピンクの大理石
+Granit gris | Grey granite | Granito gris | Granit gris | Granito cinza | Granito grigio | Серый гранит | Сірий граніт | 灰色花岗岩 | グレーの花崗岩
+Granit rose | Pink granite | Granito rosa | Granit rosa | Granito rosa | Granito rosa | Розовый гранит | Рожевий граніт | 粉色花岗岩 | ピンクの花崗岩
+Basalte | Basalt | Basalto | Basalt | Basalto | Basalto | Базальт | Базальт | 玄武岩 | 玄武岩
+Quartzite | Quartzite | Cuarcita | Quarsita | Quartzito | Quarzite | Кварцит | Кварцит | 石英岩 | 珪岩
+Coussins de lin | Linen cushions | Cojines de lino | Coixins de lli | Almofadas de linho | Cuscini di lino | Льняные подушки | Лляні подушки | 亚麻靠垫 | 麻のクッション
+Coussins en jean | Denim cushions | Cojines vaqueros | Coixins texans | Almofadas de jeans | Cuscini di jeans | Джинсовые подушки | Джинсові подушки | 牛仔布靠垫 | デニムのクッション
+Velours | Velvet | Terciopelo | Vellut | Veludo | Velluto | Бархат | Оксамит | 天鹅绒 | ベルベット
+Satin de soie | Silk satin | Satén de seda | Setí de seda | Cetim de seda | Raso di seta | Шёлковый атлас | Шовковий атлас | 真丝缎 | シルクサテン
+Papier kraft plié | Folded kraft paper | Papel kraft plegado | Paper kraft plegat | Papel kraft dobrado | Carta kraft piegata | Сложенная крафт-бумага | Складений крафтовий папір | 折叠牛皮纸 | 折ったクラフト紙
+Papier japonais (washi) | Japanese paper (washi) | Papel japonés (washi) | Paper japonès (washi) | Papel japonês (washi) | Carta giapponese (washi) | Японская бумага (васи) | Японський папір (васі) | 日本和纸 | 和紙
+Origami | Origami | Origami | Origami | Origami | Origami | Оригами | Орігамі | 折纸 | 折り紙
+Marbre (veines) | Marble (veins) | Mármol (vetas) | Marbre (vetes) | Mármore (veios) | Marmo (venature) | Мрамор (прожилки) | Мармур (прожилки) | 大理石（纹理） | 大理石（筋）
+Granit (cristaux) | Granite (crystals) | Granito (cristales) | Granit (cristalls) | Granito (cristais) | Granito (cristalli) | Гранит (кристаллы) | Граніт (кристали) | 花岗岩（晶粒） | 花崗岩（結晶）
+Tissage (toile) | Weave (plain) | Tejido (tafetán) | Teixit (plana) | Tecelagem (tela) | Tessitura (tela) | Плетение (полотно) | Плетіння (полотно) | 织纹（平纹） | 織り（平織り）
+Sergé (jean) | Twill (denim) | Sarga (vaquero) | Sarja (texà) | Sarja (jeans) | Saia (jeans) | Саржа (джинса) | Саржа (джинс) | 斜纹（牛仔） | 綾織り（デニム）
+Lustre (tissu) | Sheen (fabric) | Brillo (tela) | Lluentor (teixit) | Brilho (tecido) | Lucentezza (tessuto) | Блеск (ткань) | Полиск (тканина) | 光泽（织物） | 光沢（布）
+Papier (fibres) | Paper (fibres) | Papel (fibras) | Paper (fibres) | Papel (fibras) | Carta (fibre) | Бумага (волокна) | Папір (волокна) | 纸（纤维） | 紙（繊維）
+Exemples | Examples | Ejemplos | Exemples | Exemplos | Esempi | Примеры | Приклади | 示例 | 作例
+{n} exemples | {n} examples | {n} ejemplos | {n} exemples | {n} exemplos | {n} esempi | примеров: {n} | прикладів: {n} | {n} 个示例 | 作例 {n} 件
+Ouvrir la fenêtre des exemples | Open the examples window | Abrir la ventana de ejemplos | Obrir la finestra d’exemples | Abrir a janela de exemplos | Apri la finestra degli esempi | Открыть окно примеров | Відкрити вікно прикладів | 打开示例窗口 | 作例ウィンドウを開く
+Chercher un exemple… | Search an example… | Buscar un ejemplo… | Cercar un exemple… | Procurar um exemplo… | Cerca un esempio… | Найти пример… | Шукати приклад… | 搜索示例… | 作例を検索…
+Tous les exemples | All examples | Todos los ejemplos | Tots els exemples | Todos os exemplos | Tutti gli esempi | Все примеры | Усі приклади | 全部示例 | すべての作例
+Classiques | Classics | Clásicos | Clàssics | Clássicos | Classici | Классика | Класика | 经典 | 定番
+Fermer | Close | Cerrar | Tancar | Fechar | Chiudi | Закрыть | Закрити | 关闭 | 閉じる
 Bois | Wood | Madera | Fusta | Madeira | Legno | Дерево | Дерево | 木材 | 木材
 Flammé | Figure | Veteado | Vetejat | Figurado | Fiammatura | Свилеватость | Звилястість | 花纹 | 木目の揺れ
 Nœuds | Knots | Nudos | Nusos | Nós | Nodi | Сучки | Сучки | 木节 | 節

@@ -78,7 +78,8 @@ const TRUNCATED_CATALAN = [
 // ---------- Colours ----------
 
 const PLASTIC = 'metalness: 0, roughness: 0.25';
-const GLASS = 'metalness: 0, roughness: 0.35, transmission: 1';
+const GLASS = 'metalness: 0, roughness: 0.04, transmission: 1';
+const FROSTED = 'metalness: 0, roughness: 0.35, transmission: 1';
 const POLISHED = 'metalness: 1, roughness: 0.12';
 const BRUSHED = 'metalness: 1, roughness: 0.3';
 
@@ -94,6 +95,8 @@ const COLD = ['#00A3AD', '#0057B8', '#00843D', '#F2F0EB'];
 
 const PALE = { 4: '#D4E4F7', 6: '#F9E9C9', 8: '#F8D5DE', 10: '#D6F0E2', '*': '#D4E4F7' };
 const STAINED = { 4: '#9FC3EE', 6: '#F2CF86', 8: '#EFA2B6', 10: '#A3DDBF', '*': '#9FC3EE' };
+// the glass of church windows: deep colours, which light makes glow
+const CHURCH = { 4: '#2F6BD6', 6: '#F2A922', 8: '#D2304F', 10: '#1E9E63', '*': '#2F6BD6' };
 const PASTEL = { 3: '#C7B0EC', 5: '#F5B98E', 6: '#F2CF86', 8: '#EFA2B6', 10: '#A3DDBF', '*': '#C7B0EC' };
 
 const FRANK = {
@@ -154,9 +157,9 @@ export const TABLE_PRESETS = [
   ].map(([b, l, f]) => [b, l, f(b)])),
 
   ...truncated('frosted', 'Plateau : verre dépoli', 'Verre dépoli : une plaque par face, une teinte par nombre de côtés',
-    TRUNCATED_QUASI_REGULAR, GLASS, PALE),
+    TRUNCATED_QUASI_REGULAR, FROSTED, PALE),
   ...truncated('stained_glass', 'Plateau : vitrail', 'Vitrail : une plaque de verre par face, une teinte par nombre de côtés',
-    TRUNCATED_QUASI_REGULAR, GLASS, STAINED),
+    TRUNCATED_QUASI_REGULAR, GLASS, CHURCH),
   ...truncated('crossed_plastic', 'Plateau : plastique pastel', SERIES_PLASTIC, TRUNCATED_QUASI_REGULAR, PLASTIC, STAINED),
   ...truncated('truncated_stars', 'Plateau : étoilés tronqués', SERIES_PLASTIC, TRUNCATED_REGULAR, PLASTIC, PASTEL),
 

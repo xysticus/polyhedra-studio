@@ -850,6 +850,26 @@ export class VisualEditor {
         props: { metalness: 0, roughness: 0.5, wood: 0.7, figure: 0.4 },
       },
       {
+        name: 'marbre',
+        label: 'Marbre',
+        props: { metalness: 0, roughness: 0.15, clearcoat: 0.4, marble: 0.6 },
+      },
+      {
+        name: 'granit',
+        label: 'Granit',
+        props: { metalness: 0, roughness: 0.3, granite: 0.8 },
+      },
+      {
+        name: 'tissu',
+        label: 'Tissu',
+        props: { metalness: 0, roughness: 0.9, weave: 0.8, sheen: 0.3 },
+      },
+      {
+        name: 'papier',
+        label: 'Papier',
+        props: { metalness: 0, roughness: 0.9, paper: 0.6 },
+      },
+      {
         name: 'verre_lagon',
         label: 'Verre lagon',
         props: { metalness: 0, roughness: 0.08, transmission: 0.88, ior: 1.52 },

@@ -1,5 +1,6 @@
 /**
- * Surface textures: polystyrene beads (grain), chipped paint (chips, rust), wood (wood, figure, knots, aged).
+ * Surface textures: polystyrene beads (grain), chipped paint (chips, rust), wood (wood, figure, knots, aged), stone
+ * (marble, granite), fabric (weave, twill) and paper (paper).
  * They are real images, made here without a DOM, that a .glb can carry, and that repeat seamlessly.
  */
 
@@ -160,6 +161,105 @@ function wear(size, aged) {
   return out;
 }
 
+/**
+ * Marble: veins, thin and winding, in two families that cross, over a cloudy ground. `vein` from 0 to 1, and `cloud`,
+ * the slow changes of the ground (about 0).
+ */
+function marble(size) {
+  const warp = noise(size, 2, 200, 2, 4), fine = noise(size, 6, 210, 6, 4), fade = noise(size, 3, 230, 3, 3);
+  const cloud = noise(size, 2, 220, 2, 5);
+  const vein = new Float32Array(size * size);
+  // a thin dark line in a faint halo
+  const line = (phase, width) => {
+    const d = (phase - Math.round(phase)) / width;
+    return Math.exp(-d * d) + 0.3 * Math.exp(-d * d / 16);
+  };
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const i = y * size + x, u = x / size, v = y / size;
+      // whole numbers of waves across the image, so that it repeats; long veins, slanting, that come and go
+      const main = line(2 * u + v + 0.7 * warp[i] + 0.06 * fine[i], 0.02) * smoothstep(-0.25, 0.2, fade[i]);
+      const branch = line(u - 2 * v + 0.9 * warp[i] + 0.12 * fine[i], 0.008) * smoothstep(0, 0.35, -fade[i] + 0.15);
+      vein[i] = clamp01(main + 0.7 * branch);
+    }
+  }
+  return { vein, cloud };
+}
+
+/** Crystals side by side (Voronoi cells): `id` of each, from 0 to 1, and `edge`, the distance to the next one, in cells. */
+function crystals(size, cells, seed) {
+  const id = new Float32Array(size * size), edge = new Float32Array(size * size);
+  const wrap = (k) => ((k % cells) + cells) % cells;
+  const px = new Float32Array(9), py = new Float32Array(9), d = new Float32Array(9);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const u = (x * cells) / size, v = (y * cells) / size, i = Math.floor(u), j = Math.floor(v);
+      let best = 0;
+      for (let k = 0; k < 9; k++) {
+        const a = i - 1 + (k % 3), b = j - 1 + Math.floor(k / 3);
+        px[k] = a + hash(wrap(a), wrap(b), seed) - u;
+        py[k] = b + hash(wrap(a), wrap(b), seed + 1) - v;
+        d[k] = px[k] ** 2 + py[k] ** 2;
+        if (d[k] < d[best]) best = k;
+      }
+      let e = 9;
+      for (let k = 0; k < 9; k++) {
+        if (k !== best) e = Math.min(e, (d[k] - d[best]) / (2 * Math.hypot(px[k] - px[best], py[k] - py[best])));
+      }
+      id[y * size + x] = hash(wrap(i - 1 + (best % 3)), wrap(j - 1 + Math.floor(best / 3)), seed + 2);
+      edge[y * size + x] = e;
+    }
+  }
+  return { id, edge };
+}
+
+/**
+ * Woven threads, `threads` across: plain weave (over one, under one), or twill (over two, under two, the lines going
+ * slantwise, as in jeans). `height` of the threads, `weft` 1 where the weft is on top, `shade` darker between them.
+ */
+function weaving(size, threads, twill) {
+  const height = new Float32Array(size * size), weft = new Float32Array(size * size), shade = new Float32Array(size * size);
+  const slub = noise(size, threads / 4, 300, 2, 3), slub2 = noise(size, 2, 310, threads / 4, 3);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const i = y * size + x;
+      const u = (x * threads) / size, v = (y * threads) / size, a = Math.floor(u), b = Math.floor(v);
+      const fu = u - a, fv = v - b;
+      const overWeft = twill ? (((a + b) % 4) + 4) % 4 < 2 : (a + b) % 2 === 0;
+      // a thread is round across, and dips where it goes under the other one
+      const across = overWeft ? fv : fu, along = overWeft ? fu : fv;
+      const thick = 0.42 + 0.08 * (overWeft ? slub2[i] : slub[i]);
+      const r = Math.abs(across - 0.5) / thick;
+      const round = r < 1 ? Math.sqrt(1 - r * r) : 0;
+      height[i] = round * (0.6 + 0.4 * Math.sin(Math.PI * along));
+      weft[i] = overWeft ? 1 : 0;
+      shade[i] = 0.72 + 0.28 * round;
+    }
+  }
+  return { height, weft, shade };
+}
+
+/** Paper: pulp, and fibres lying every which way. `height` of the fibres, `fleck`, some darker, others lighter. */
+function pulp(size, length) {
+  const height = new Float32Array(size * size), fleck = new Float32Array(size * size);
+  const base = noise(size, 64, 400, 64, 2);
+  for (let i = 0; i < height.length; i++) height[i] = 0.25 * base[i];
+  const fibres = Math.round(size * size / 90);
+  for (let k = 0; k < fibres; k++) {
+    const [x0, y0, turn, long, tone] = [1, 2, 3, 4, 5].map((n) => hash(k, n, 41));
+    const a = 2 * Math.PI * turn, len = size * length * (0.3 + long), ca = Math.cos(a), sa = Math.sin(a);
+    const t = tone < 0.12 ? -1 : tone > 0.94 ? 1 : 0; // a few coloured fibres
+    for (let s = 0; s < len; s++) {
+      const bend = 0.04 * Math.sin((s / len) * 6 + 9 * long) * s;
+      const x = Math.round(x0 * size + ca * s - sa * bend), y = Math.round(y0 * size + sa * s + ca * bend);
+      const at = (((y % size) + size) % size) * size + (((x % size) + size) % size);
+      height[at] += 0.5;
+      if (t) fleck[at] = t;
+    }
+  }
+  return { height, fleck };
+}
+
 // ---------- Cache ----------
 
 const cache = new Map();
@@ -234,21 +334,26 @@ function normalMap(tile, grain, chips, plank) {
     const beadHeight = (0.25 * PIXELS * grain) / BEADS; // in pixels
     const h = new Float32Array(size * size);
     for (let i = 0; i < h.length; i++) h[i] = (bead ? beadHeight * bead[i] : 0) - (groove ? grooveDepth * groove[i] : 0) - (hollow ? 4 * hollow[i] : 0) - (bare ? 1.2 * bare[i] : 0);
-    const data = new Uint8Array(size * size * 4);
-    for (let y = 0; y < size; y++) {
-      const up = ((y + size - 1) % size) * size, down = ((y + 1) % size) * size;
-      for (let x = 0; x < size; x++) {
-        const dx = (h[y * size + ((x + 1) % size)] - h[y * size + ((x + size - 1) % size)]) / 2;
-        const dy = (h[down + x] - h[up + x]) / 2;
-        const len = Math.hypot(dx, dy, 1), at = (y * size + x) * 4;
-        data[at] = Math.round(127.5 * (1 - dx / len));
-        data[at + 1] = Math.round(127.5 * (1 + dy / len));
-        data[at + 2] = Math.round(127.5 * (1 + 1 / len));
-        data[at + 3] = 255;
-      }
-    }
-    return makeTexture(data, size);
+    return heightToNormals(h, size);
   });
+}
+
+/** A field of heights, in pixels, as a glTF normal map. */
+function heightToNormals(h, size) {
+  const data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    const up = ((y + size - 1) % size) * size, down = ((y + 1) % size) * size;
+    for (let x = 0; x < size; x++) {
+      const dx = (h[y * size + ((x + 1) % size)] - h[y * size + ((x + size - 1) % size)]) / 2;
+      const dy = (h[down + x] - h[up + x]) / 2;
+      const len = Math.hypot(dx, dy, 1), at = (y * size + x) * 4;
+      data[at] = Math.round(127.5 * (1 - dx / len));
+      data[at + 1] = Math.round(127.5 * (1 + dy / len));
+      data[at + 2] = Math.round(127.5 * (1 + 1 / len));
+      data[at + 3] = 255;
+    }
+  }
+  return makeTexture(data, size);
 }
 
 /** With chips, the colours themselves; with the grain alone, a shade that multiplies the colour of the material. */
@@ -281,8 +386,84 @@ function roughMetalMap(tile, chips, rust, roughness, metalness) {
   });
 }
 
+// ---------- Stone, fabric and paper ----------
+
+const MARBLE_LIGHT_VEIN = [236, 229, 216]; // the white veins of a dark marble
+const QUARTZ = [232, 232, 228];
+const marbleOf = (tile) => cached(`marble ${tile}`, () => marble(PIXELS * tile));
+const crystalsOf = (tile) => cached(`crystals ${tile}`, () => crystals(PIXELS * tile, 60 * tile, 500));
+const weavingOf = (tile, twill) => cached(`weaving ${tile} ${twill}`, () => weaving(PIXELS * tile, 48 * tile, twill));
+const pulpOf = (tile) => cached(`pulp ${tile}`, () => pulp(PIXELS * tile, 0.035));
+const mixRGB = (a, b, t) => a.map((c, k) => c + (b[k] - c) * t);
+
+/**
+ * The textures of stone, fabric and paper: their colours are in the image (the veins of a dark marble are lighter than
+ * it), a relief where there is one, and the roughness of each crystal of a granite (the quartz shines).
+ */
+function addNaturalTextures(mat, props) {
+  const r = (key, step = 0.05) => round(clamp01(props[key] || 0), step);
+  const m = r('marble'), g = r('granite'), w = r('weave'), tw = r('twill'), p = r('paper');
+  const hex = `#${mat.color.getHexString()}`, base = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const tile = m > 0 ? 2 : 1; // the veins are wide: further apart
+  const size = PIXELS * tile;
+  const key = `${tile} ${m} ${g} ${w} ${tw} ${p} ${hex}`;
+  const veins = m > 0 ? marbleOf(tile) : null;
+  const rock = g > 0 ? crystalsOf(tile) : null;
+  const cloth = w > 0 || tw > 0 ? weavingOf(tile, tw > 0) : null;
+  const sheet = p > 0 ? pulpOf(tile) : null;
+  const light = (0.299 * base[0] + 0.587 * base[1] + 0.114 * base[2]) / 255;
+  const veinColor = light > 0.45 ? mixRGB(base.map((c) => c * 0.4), [70, 70, 72], 0.4) : MARBLE_LIGHT_VEIN;
+  const thread = Math.max(w, tw);
+  mat.map = cached(`natural color ${key}`, () => makeTexture(...fullImage(size, (i) => {
+    let c = base;
+    if (veins) c = mixRGB(c.map((v) => v * (1 + 0.07 * veins.cloud[i])), veinColor, m * veins.vein[i]);
+    if (rock) {
+      const id = rock.id[i];
+      if (id < 0.25) c = c.map((v) => v * (1 - 0.85 * g)); // black mica and hornblende
+      else if (id < 0.5) c = mixRGB(c, QUARTZ, 0.7 * g);
+      else c = c.map((v) => v * (0.9 + 0.2 * hash(Math.round(id * 1e6), 0, 3)));
+      c = c.map((v) => v * (1 - 0.25 * g * (1 - smoothstep(0, 0.05, rock.edge[i]))));
+    }
+    if (cloth) {
+      if (tw > 0 && cloth.weft[i]) c = mixRGB(c, [240, 238, 232], 0.35 * tw); // the weft of jeans is white
+      c = c.map((v) => v * (1 - thread * (1 - cloth.shade[i])));
+    }
+    if (sheet) {
+      if (sheet.fleck[i] < 0) c = c.map((v) => v * (1 - 0.45 * p));
+      else if (sheet.fleck[i] > 0) c = mixRGB(c, [250, 248, 240], 0.5 * p);
+    }
+    return c.map((v) => Math.max(0, Math.min(255, v)));
+  }), THREE.SRGBColorSpace));
+  mat.userData.paint = hex; // the colour is in the image
+  mat.color.set('#ffffff');
+  if (rock || cloth || sheet) {
+    mat.normalMap = cached(`natural normal ${key}`, () => {
+      const h = new Float32Array(size * size);
+      for (let i = 0; i < h.length; i++) {
+        h[i] = (rock ? -0.8 * g * (1 - smoothstep(0, 0.06, rock.edge[i])) : 0) + (cloth ? 3 * thread * cloth.height[i] : 0) + (sheet ? 1.2 * p * sheet.height[i] : 0);
+      }
+      return heightToNormals(h, size);
+    });
+    mat.normalScale.set(1, -1);
+  }
+  if (rock) {
+    const rough = round(props.roughness ?? 0.4, 0.01), metal = round(props.metalness || 0, 0.01);
+    mat.metalnessMap = mat.roughnessMap = cached(`natural rough ${key} ${rough} ${metal}`, () => makeTexture(...halfImage(size, (i) => {
+      const id = rock.id[i];
+      return [255, 255 * rough * (id < 0.5 ? 1 - 0.6 * g : 1), 255 * metal];
+    })));
+    mat.metalness = mat.roughness = 1;
+  }
+  mat.userData.textureAngle = props.textureAngle || 0;
+  mat.userData.textureSize = tile * (props.textureScale || 1);
+}
+
 /** Give a Three.js material the textures that its Hedra properties ask for. */
 export function addSurfaceTextures(mat, props) {
+  if (['marble', 'granite', 'weave', 'twill', 'paper'].some((k) => props[k] > 0)) {
+    addNaturalTextures(mat, props);
+    return;
+  }
   // rounded, so that rand() does not make an image per face
   const grain = round(clamp01(props.grain || 0), 0.05);
   const chips = round(clamp01(props.chips || 0), 0.02);

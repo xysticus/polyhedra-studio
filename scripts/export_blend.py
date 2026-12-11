@@ -264,6 +264,36 @@ def main():
     add_area_light("KeyLight", key_pos, key_col, key_energy, 2.8)
     add_area_light("FillLight", fill_pos, fill_col, fill_energy, 3.6)
 
+    # Softboxes: bright panels seen only in reflections and through glass, as in a photo studio. Without them, glass and
+    # polished metal mirror a dark, empty world and look dull. They light nothing directly: exposure stays the same.
+    def add_softbox(name, pos_three, width, height, strength, color=(1.0, 1.0, 1.0)):
+        w, h = mesh_radius * width / 2, mesh_radius * height / 2
+        me = bpy.data.meshes.new(name)
+        me.from_pydata([(-w, -h, 0), (w, -h, 0), (w, h, 0), (-w, h, 0)], [], [(0, 1, 2, 3)])
+        mat = bpy.data.materials.new(name)
+        mat.use_nodes = True
+        mnodes = mat.node_tree.nodes
+        mnodes.clear()
+        emit = mnodes.new("ShaderNodeEmission")
+        emit.inputs["Color"].default_value = (*color, 1.0)
+        emit.inputs["Strength"].default_value = strength
+        mout = mnodes.new("ShaderNodeOutputMaterial")
+        mat.node_tree.links.new(emit.outputs["Emission"], mout.inputs["Surface"])
+        me.materials.append(mat)
+        ob = bpy.data.objects.new(name, me)
+        scene.collection.objects.link(ob)
+        ob.location = target_bl + three_to_blender(pos_three) * mesh_radius
+        look_at(ob, target_bl)
+        ob.visible_camera = False
+        ob.visible_shadow = False
+        ob.visible_diffuse = False
+        ob.visible_volume_scatter = False
+        return ob
+
+    add_softbox("SoftboxKey", key_pos, 5.0, 3.5, 6.0, (1.0, 0.97, 0.92))
+    add_softbox("SoftboxStrip", spherical_to_three(150.0, 25.0, 6.0), 1.2, 6.0, 9.0)
+    add_softbox("SoftboxTop", [0.0, 7.0, 0.5], 6.0, 6.0, 3.0, (0.85, 0.92, 1.0))
+
     # --- 3. Clean studio world background + studio reflection environment for PBR metals ---
     world = bpy.data.worlds.new("StudioWorld")
     scene.world = world

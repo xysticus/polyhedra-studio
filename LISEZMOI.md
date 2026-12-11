@@ -20,6 +20,7 @@ Studio web en JavaScript (`Three.js` + `manifold-3d` WASM) pour concevoir et scu
 ## Fonctionnalités principales
 
 - **Catalogue hiérarchique Visual Polyhedra (792 polyèdres)** : respecte la hiérarchie et l'ordre exact des 43 catégories de `dmccooey.com/polyhedra/`, avec **792 vignettes précalculées**, recherche instantanée et conservation des attributions/références d'auteurs. Import de polyèdres custom `.txt` / `.html` (y compris irréguliers).
+- **Plus de cent exemples** dans une fenêtre de vignettes rangées par groupe (bois, pierre, tissu, papier, plateaux de polyèdres…), avec une recherche. `node scripts/render-example-thumbs.mjs` refait les vignettes.
 - **Éditeur visuel bidirectionnel ↔ Langage Hedra (`.hedra`)** :
   - **Faces** (`face(n)`, `face(*)`, `dual`) : `frame`, `extrude`, `twist`, `pyramid`, `hollow`, `inset`, `engrave` (gravure vectorielle 3D en relief, en creux ou percée de part en part, aussi sur les arêtes et les sommets, galerie de motifs et textures standard, import / export `.svg`, pavage selon les 17 symétries du papier peint), `corners`, `open`, arrondis et chanfreins.
   - **Arêtes** (`edges`, `edges(a, b)`, `edges(len: k)`, `edges(all)`) : `prism`, `tube`, `beads`, `rings`, `chain`, `spikes` (piquants ou stalactites), `none`.
@@ -30,9 +31,9 @@ Studio web en JavaScript (`Three.js` + `manifold-3d` WASM) pour concevoir et scu
   - **Longueurs relatives** : `0.2e` (une fraction de l’arête) ou `0.8a` (de l’apothème de la face) gardent les proportions d’un modèle quand on change de polyèdre.
   - **Percer et combiner des formes** : `begin(subtract)` repart de la face et retranche les formes suivantes aux précédentes, à l’écran comme dans les exports. Avec `from: all`, elles sont retranchées à tout le modèle, par exemple pour percer les sommets.
   - **Plusieurs couleurs sur une opération** : rayures, dégradés ou strates au hasard le long des étapes (`stepColor`), ou une couleur par sommet, commune à toutes les faces qui l’entourent (`cornerColor`).
-  - **Textures de surface** : billes de polystyrène (`grain`), peinture écaillée ou rouillée (`chips`, `rust`) et bois (`wood`, avec ses nœuds, ses fentes et ses trous de vers) sur n’importe quelle matière. Elles sont gardées dans le `.glb` et dans Blender.
+  - **Textures de surface** : billes de polystyrène (`grain`), peinture écaillée ou rouillée (`chips`, `rust`), bois (`wood`, avec ses nœuds, ses fentes et ses trous de vers), pierre (`marble`, `granite`), tissu (`weave`, `twill`, `sheen`) et papier (`paper`) sur n’importe quelle matière. Elles sont gardées dans le `.glb` et dans Blender.
   - **Directives globales & d'export** (syntaxe CFDG3 `NAMESPACE::clé = valeur`) : `POLYHEDRA::base`, `POLYHEDRA::dual`, `VIEW::hide_body/hide_edges/hide_vertices`, `STL::size = 80` (diamètre cible en mm) et `BLENDER::smooth = true` (normales lissées).
-  - **Règles inactives** : repliées automatiquement en style léger quand on change de polyèdre de base, puis réactivées dès qu'elles redeviennent pertinentes. Dans le volet Code, elles attendent dans un panneau « En réserve ». Les presets couvrent toutes les faces et s'appliquent, au choix, en gardant le polyèdre courant.
+  - **Règles inactives** : repliées automatiquement en style léger quand on change de polyèdre de base, puis réactivées dès qu'elles redeviennent pertinentes. Dans le volet Code, elles attendent dans un panneau « En réserve ». Les exemples couvrent toutes les faces et s'appliquent, au choix, en gardant le polyèdre courant.
 - **Le plan à gauche, les réglages à droite** : la colonne de gauche liste les règles et leurs opérations, une par ligne. Un clic sur l’une d’elles, ou sur une pièce du modèle, montre ses réglages dans la colonne de droite.
 - **Surlignage bidirectionnel & multi-fenêtres de réglage 3D** :
   - **Mode Loupe bidirectionnel** (Concepteur ↔ Vue 3D) : clic sur la loupe d'une règle ou activation de la loupe dans la vue 3D (survol du modèle, clic simple pour verrouiller/déverrouiller, clic-glisser pour tourner).
@@ -77,6 +78,8 @@ npx hedra build modele.hedra --out-dir ./build --stl --glb --obj --blend --pose 
 npx hedra fmt modele.hedra -w
 npx hedra list snub
 ```
+
+La scène Blender est éclairée par deux lampes surfaciques et trois boîtes à lumière, invisibles à la caméra, que reflètent le verre et le métal poli.
 
 ### Tests & couverture
 

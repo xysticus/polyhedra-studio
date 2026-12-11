@@ -17,6 +17,7 @@ import { VisualEditor } from './visualEditor.js';
 import { serializeProgramToDSL } from './visualSchema.js';
 import { initMcpBridge } from './mcpBridge.js';
 import { initPanelResize } from './panelResize.js';
+import { ExamplePicker } from './examplePicker.js';
 
 const workspaceEl = document.querySelector('.workspace');
 initPanelResize(workspaceEl);
@@ -363,6 +364,7 @@ onLangChange(() => {
   if (lastPrintabilityResult) renderPrintabilityBadge(lastPrintabilityResult);
   refreshSavedSelect(activeSavedId);
   polyPicker.refreshI18n();
+  examplePicker.refreshI18n();
   designSubViews.refreshI18n();
   if (currentProgram && currentSummary) {
     visualEditor.render(currentProgram, currentSummary);
@@ -426,6 +428,9 @@ function refreshPresetLabels() {
   }
 }
 refreshPresetLabels();
+
+// The examples window: its choice goes through presetSelect, hidden
+const examplePicker = new ExamplePicker(document.getElementById('example-picker-host'), presetSelect);
 
 function refreshSavedSelect(selectedId = activeSavedId) {
   const saves = listSavedModels();

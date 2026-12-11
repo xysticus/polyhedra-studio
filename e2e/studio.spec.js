@@ -24,6 +24,14 @@ async function waitForStudioReady(page) {
   await expect(page.locator('#status-bar')).not.toHaveText('Chargement…', { timeout: 15_000 });
 }
 
+/** Loads an example through the examples window, as a user would. */
+async function chooseExample(page, id) {
+  await page.locator('#example-trigger').click();
+  await page.locator('.example-modal .em-search').fill(id);
+  await page.locator(`.example-card[data-example="${id}"]`).click();
+  await expect(page.locator('.example-modal')).toBeHidden();
+}
+
 test('E2E 1: App boots with zero console/page errors and active WebGL canvas', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
@@ -304,7 +312,7 @@ test('E2E: rules unused by the polyhedron wait in the reserve; presets can keep 
   const reserve = page.locator('#code-reserve');
 
   // Jewel on its own polyhedron: 3, 4, 5 shown; 6, 8, 10 and * in reserve
-  await page.locator('#preset-select').selectOption('rhombicosi_jewel');
+  await chooseExample(page, 'rhombicosi_jewel');
   await expect(main).toHaveValue(/base = Rhombicosidodecahedron/);
   await expect(main).toHaveValue(/face\(5\)/);
   await expect(main).not.toHaveValue(/face\(8\)/);
@@ -313,7 +321,7 @@ test('E2E: rules unused by the polyhedron wait in the reserve; presets can keep 
 
   // "Keep polyhedron": only the style changes, and rules come back from the reserve
   await page.locator('#preset-keep').check();
-  await page.locator('#preset-select').selectOption('soccer_twist');
+  await chooseExample(page, 'soccer_twist');
   await expect(main).toHaveValue(/base = Rhombicosidodecahedron/);
   await expect(main).toHaveValue(/face\(3\)[\s\S]*twist: 60/);
   await expect(page.locator('#doc-title')).not.toContainText('•');
@@ -337,6 +345,33 @@ test('E2E: rules unused by the polyhedron wait in the reserve; presets can keep 
   await expect(page.locator('#error-box')).toBeHidden();
 });
 
+test('E2E: the examples window shows groups of thumbnails, searches and loads an example', async ({ page }) => {
+  await waitForStudioReady(page);
+  await page.locator('#lang-select').selectOption('fr');
+  await page.locator('#example-trigger').click();
+  const modal = page.locator('.example-modal');
+  await expect(modal).toBeVisible();
+  // the stone group: seven cards, each with its picture
+  await modal.locator('.poly-cat-btn', { hasText: 'Pierre' }).click();
+  const cards = modal.locator('.example-card');
+  await expect(cards).toHaveCount(7);
+  await expect(modal.locator('.em-grid-header')).toContainText('Pierre (7)');
+  const img = cards.first().locator('img');
+  await img.scrollIntoViewIfNeeded();
+  await expect.poll(() => img.evaluate((el) => el.complete && el.naturalWidth)).toBeGreaterThan(0);
+  // the search goes through every group
+  await modal.locator('.em-search').fill('granit');
+  await expect(cards).toHaveCount(2);
+  await cards.filter({ hasText: 'Granit rose' }).click();
+  await expect(modal).toBeHidden();
+  await expect(page.locator('#doc-title')).toContainText('Granit rose');
+  // the example chosen is marked when the window opens again; Escape closes it
+  await page.locator('#example-trigger').click();
+  await expect(modal.locator('.example-card.is-selected')).toContainText('Granit rose');
+  await page.keyboard.press('Escape');
+  await expect(modal).toBeHidden();
+});
+
 test('E2E: a replaced program leaves nothing of its reserve behind', async ({ page }) => {
   await waitForStudioReady(page);
   await page.locator('#btn-toggle-code').click();
@@ -344,8 +379,8 @@ test('E2E: a replaced program leaves nothing of its reserve behind', async ({ pa
   const panel = page.locator('#code-reserve-panel');
   const cube = 'POLYHEDRA::base = Cube\nface(4) {\n  color(#ffffff)\n}\n';
   const load = async () => {
-    await page.locator('#preset-select').selectOption('soccer_twist');
-    await page.locator('#preset-select').selectOption('rhombicosi_jewel');
+    await chooseExample(page, 'soccer_twist');
+    await chooseExample(page, 'rhombicosi_jewel');
     await expect(main).toHaveValue(/base = Rhombicosidodecahedron/);
     await expect(panel).toBeVisible();
   };
@@ -472,12 +507,18 @@ test('E2E 12: snow and icicles from the designer (up / down rules, spikes, stand
 
 test('E2E 13: the language change reaches presets, tooltips, errors, the manual and the Hedra reference', async ({ page }) => {
   await waitForStudioReady(page);
-  const presets = page.locator('#preset-select');
+  const examples = page.locator('.example-modal');
   await page.locator('#lang-select').selectOption('en');
-  await expect(presets).toContainText('Basketry');
+  await expect(page.locator('#example-trigger')).toContainText('Examples');
+  await page.locator('#example-trigger').click();
+  await expect(examples).toContainText('Basketry');
+  await expect(examples).toContainText('All examples');
+  await page.keyboard.press('Escape');
   await page.locator('#lang-select').selectOption('ja');
-  await expect(presets).toContainText('かご細工');
-  await expect(presets).not.toContainText('Vannerie');
+  await page.locator('#example-trigger').click();
+  await expect(examples).toContainText('かご細工');
+  await expect(examples).not.toContainText('Vannerie');
+  await page.keyboard.press('Escape');
 
   await page.locator('#lang-select').selectOption('es');
   await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  engrave(motif: svg:absent)\n}', 'Cube');
@@ -681,7 +722,7 @@ test('E2E: begin(subtract, from: all) from the designer pierces the vertices', a
   await expect(page.locator('#error-box')).toBeHidden();
 
   // the Spring preset: each flower has its heart in a well
-  await page.locator('#preset-select').selectOption('spring_flowers');
+  await chooseExample(page, 'spring_flowers');
   await expect(page.locator('#status-bar')).toContainText('24');
   await expect(page.locator('#error-box')).toBeHidden();
   await expect(page.locator('#printability-badge')).toHaveClass(/is-ok/, { timeout: 15000 });

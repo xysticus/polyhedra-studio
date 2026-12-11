@@ -33,10 +33,11 @@
           <select id="saved-select" class="topbar-select" data-i18n-title="savedSelectTitle" title="Charger un modèle sauvegardé">
             <option value="" data-i18n="myModels">— Mes modèles —</option>
           </select>
-          <select id="preset-select" class="topbar-select" data-i18n-title="presetSelectTitle" title="Charger un exemple prédéfini">
-            <option value="" data-i18n="presets">— Presets —</option>
+          <span id="example-picker-host"></span>
+          <select id="preset-select" class="topbar-select" hidden data-i18n-title="presetSelectTitle" title="Charger un exemple prédéfini">
+            <option value="" data-i18n="presets">— Exemples —</option>
           </select>
-          <label class="preset-keep" data-i18n-title="presetKeepTitle" title="Appliquer le style du preset sans changer de polyèdre">
+          <label class="preset-keep" data-i18n-title="presetKeepTitle" title="Appliquer le style de l’exemple sans changer de polyèdre">
             <input type="checkbox" id="preset-keep" />
             <span data-i18n="presetKeep">garder le polyèdre</span>
           </label>
