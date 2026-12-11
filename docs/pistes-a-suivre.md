@@ -77,7 +77,7 @@ Phase 2 : UI graphique Pile + Sliders (schéma générique ↔ DSL)
 ## 4. Chantiers UI transverses à retravailler
 
 ### Sélecteur de polyèdre de base (catalogue McCooey) — *fait*
-- Sélecteur hiérarchique 2 colonnes (ordre exact de `dmccooey.com/polyhedra/`, 52 catégories) + 922 polyèdres en JSON pur avec attributions + 922 vignettes SVG précalculées (`public/polyhedra-data/`).
+- Sélecteur hiérarchique 2 colonnes (ordre exact de `dmccooey.com/polyhedra/`, 52 catégories) + 922 polyèdres en JSON pur avec attributions + 922 vignettes précalculées (`public/polyhedra-data/`).
 
 ### Passe de tooltips pédagogiques dans l'UI — *fait*
 - Tooltips natifs discrets sur `Dual`, `Faces lissées (vue seulement)`, toutes les opérations Hedra et tous les paramètres (concepteur + mini-fenêtres).

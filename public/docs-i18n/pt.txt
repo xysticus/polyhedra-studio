@@ -20,7 +20,7 @@ m19 **Coluna esquerda**: seletor hierárquico do poliedro de base, diretivas glo
 m20 **Centro (vista 3D)**: imagem interativa com Three.js, barra de visualização no estilo MeshLab e modos de pose física.
 m21 **Coluna direita**: regras de **arestas** e de **vértices**.
 m22 **Painel de código Hedra** (botão `Código` no alto à direita da vista 3D): sincronização bidirecional em tempo real entre o editor visual e o script {2}, com recolhimento automático dos blocos inativos.
-m23 Clique no botão **Poliedro** no alto à esquerda para abrir o **catálogo hierárquico Visual Polyhedra** (792 poliedros na ordem exata das 43 categorias de David I. McCooey, com miniaturas SVG e busca instantânea por nome ou código {1}…).
+m23 Clique no botão **Poliedro** no alto à esquerda para abrir o **catálogo hierárquico Visual Polyhedra** (792 poliedros na ordem exata das 43 categorias de David I. McCooey, com miniaturas e busca instantânea por nome ou código {1}…).
 m24 **Poliedro próprio**: use `⬆ Importar` para carregar qualquer arquivo {2} ou {3} no formato McCooey (mesmo irregular ou assimétrico).
 m25 **Botão `Dual`**: calcula na hora o dual topológico por centroides. Para um sólido de Catalan exato, com faces perfeitamente planas, escolha-o diretamente na categoria *Catalan Solids*.
 m26 **Filtragem de faces**: cada bloco {1} se aplica a todas as faces de {2} lados (ex. {3} para os pentágonos, {4} para os hexágonos). A regra genérica {5} é uma rede de segurança: só se aplica às faces sem regra específica {6}. Uma face sem regra ativa fica vazia (aberta).
@@ -229,3 +229,10 @@ r159 Uma cor ou um material definido numa forma vale também para o resto da reg
 m67 **Reutilizar um visual**: na seção *Formas*, à esquerda, *+ Nova forma…* cria uma série de operações. Adicione-a depois às suas regras: ela está no fim da lista de operações, marcada com {1}. Ajustá-la muda todas as regras que a usam; *+ Variante* dá a ela várias versões, sorteadas ao acaso.
 r160 Com {1}, uma extrusão sobe como uma escada em vez de uma rampa: um degrau por passo ({2}), o primeiro na escala {3}, o último na escala {4} e girado de {5}. Torna-se um sólido à parte. Exemplo, um zigurate:
 m68 **Degraus e entalhes**: numa extrusão, ajuste *Flancos* para *Em degraus* e o número de degraus com *Passos*. Com uma escala menor no topo, obtém-se uma pirâmide de degraus; com torção, uma escada em caracol.
+c1 Créditos — Polyhedra Studio
+c2 Manual
+c3 Os poliedros
+c4 As coordenadas, os nomes e a classificação dos poliedros vêm do site [Visual Polyhedra](https://dmccooey.com/polyhedra/) de **David I. McCooey**, com sua gentil autorização.
+c5 Seus autores
+c6 Muitos desses poliedros foram descobertos ou estudados por outras pessoas. Estes são os trabalhos citados em seu site, seguidos dos poliedros ou categorias correspondentes.
+c7 Créditos

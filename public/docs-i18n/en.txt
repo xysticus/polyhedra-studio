@@ -20,7 +20,7 @@ m19 **Left column**: hierarchical base polyhedron picker, global directives (`Du
 m20 **Center (3D view)**: interactive Three.js rendering, MeshLab-style view toolbar and physical pose modes.
 m21 **Right column**: **edge** and **vertex** rules.
 m22 **Hedra Code drawer** (`Code` button at the top right of the 3D view): real-time two-way sync between the visual designer and the {2} script, with inactive blocks folded automatically.
-m23 Click the **Polyhedron** button at the top left to open the **hierarchical Visual Polyhedra catalog** (792 polyhedra in the exact order of David I. McCooey's 43 categories, with precomputed SVG thumbnails and instant search by name or code {1}…).
+m23 Click the **Polyhedron** button at the top left to open the **hierarchical Visual Polyhedra catalog** (792 polyhedra in the exact order of David I. McCooey's 43 categories, with precomputed thumbnails and instant search by name or code {1}…).
 m24 **Custom polyhedron**: use `⬆ Import` to load any {2} or {3} file in McCooey format (even irregular or asymmetric).
 m25 **`Dual` button**: computes the topological dual on the fly from face centroids. For an exact Catalan solid with perfectly flat faces, pick it directly from the *Catalan Solids* category.
 m26 **Face filtering**: each {1} block targets all faces with {2} sides (e.g. {3} for pentagons, {4} for hexagons). The generic rule {5} is a safety net: it only applies to faces that have no specific {6} rule. A face with no active rule is left empty (open).
@@ -229,3 +229,10 @@ r159 A color or a material given in a shape also applies to the rest of the rule
 m67 **Reusing a design**: in the *Shapes* section, on the left, *+ New shape…* creates a list of operations. Then add it to your rules: it is at the bottom of the list of operations, marked {1}. Tuning it changes every rule that uses it; *+ Variant* gives it several versions, drawn at random.
 r160 With {1}, an extrusion rises like a staircase instead of a slope: one tread per step ({2}), the first one at scale {3}, the last one at scale {4} and turned by {5}. It becomes a separate solid. Example, a ziggurat:
 m68 **Treads and notches**: in an extrusion, set *Sides* to *Stepped*, then the number of treads with *Steps*. With a smaller scale at the top, this makes a step pyramid; with a twist, a spiral staircase.
+c1 Credits — Polyhedra Studio
+c2 Manual
+c3 The polyhedra
+c4 The coordinates, names and classification of the polyhedra come from the [Visual Polyhedra](https://dmccooey.com/polyhedra/) website by **David I. McCooey**, with his kind permission.
+c5 Their authors
+c6 Many of these polyhedra were discovered or studied by other people. Here are the works cited on his site, each followed by the polyhedra or categories concerned.
+c7 Credits

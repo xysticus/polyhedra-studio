@@ -3,6 +3,8 @@
  * Uses the local mirror in /dmccooey/polyhedra/
  */
 
+import { renderPolyThumb } from './polyThumb.js';
+
 export const FEATURED_IDS = [
   'TruncatedIcosahedron',
   'Rhombicosidodecahedron',
@@ -233,75 +235,21 @@ function getBaseUrl() {
   }
 }
 
-const THUMB_SIDE_RGB = {
-  3: [232, 118, 92],
-  4: [242, 178, 76],
-  5: [96, 165, 250],
-  6: [74, 212, 158],
-  8: [167, 139, 250],
-  10: [244, 114, 182],
-};
-
-/**
- * Generate an inline SVG data-URI thumbnail for built-in or user-imported polyhedra.
- */
+/** Thumbnail of a built-in or user-imported polyhedron, as a data URL ('' outside a browser). */
 export function renderPolyThumbDataURL(poly) {
-  if (!poly?.vertices?.length || !poly?.faces?.length) return '';
-  const yaw = (28 * Math.PI) / 180;
-  const pitch = (22 * Math.PI) / 180;
-  const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
-  const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
+  if (!poly?.vertices?.length || !poly?.faces?.length || typeof document === 'undefined') return '';
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  canvas.getContext('2d').putImageData(new ImageData(renderPolyThumb(poly, size), size), 0, 0);
+  return canvas.toDataURL('image/png');
+}
 
-  const proj = poly.vertices.map(([x, y, z]) => {
-    const x1 = x * cosY + z * sinY;
-    const z1 = -x * sinY + z * cosY;
-    return [x1, y * cosP - z1 * sinP, y * sinP + z1 * cosP];
-  });
-
-  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-  for (const [x, y] of proj) {
-    if (x < minX) minX = x;
-    if (x > maxX) maxX = x;
-    if (y < minY) minY = y;
-    if (y > maxY) maxY = y;
-  }
-  const span = Math.max(maxX - minX, maxY - minY, 1e-4);
-  const scale = 54 / span;
-  const cx = (minX + maxX) * 0.5;
-  const cy = (minY + maxY) * 0.5;
-  const lx = 0.42, ly = 0.62, lz = 0.66;
-
-  const drawFaces = [];
-  for (const face of poly.faces) {
-    if (face.length < 3) continue;
-    const v0 = proj[face[0]], v1 = proj[face[1]], v2 = proj[face[2]];
-    const ax = v1[0] - v0[0], ay = v1[1] - v0[1], az = v1[2] - v0[2];
-    const bx = v2[0] - v0[0], by = v2[1] - v0[1], bz = v2[2] - v0[2];
-    let nx = ay * bz - az * by;
-    let ny = az * bx - ax * bz;
-    let nz = ax * by - ay * bx;
-    const nLen = Math.hypot(nx, ny, nz) || 1;
-    nx /= nLen; ny /= nLen; nz /= nLen;
-    if (nz < -0.15) continue;
-
-    let zAvg = 0;
-    for (const idx of face) zAvg += proj[idx][2];
-    zAvg /= face.length;
-
-    const ndotl = Math.max(0.28, Math.min(1.05, 0.35 + Math.abs(nx * lx + ny * ly + nz * lz) * 0.72));
-    const [r0, g0, b0] = THUMB_SIDE_RGB[face.length] || [148, 163, 184];
-    const fill = `rgb(${Math.min(255, Math.round(r0 * ndotl))},${Math.min(255, Math.round(g0 * ndotl))},${Math.min(255, Math.round(b0 * ndotl))})`;
-    const pts = face
-      .map((idx) => `${(32 + (proj[idx][0] - cx) * scale).toFixed(1)},${(32 - (proj[idx][1] - cy) * scale).toFixed(1)}`)
-      .join(' ');
-    drawFaces.push({ zAvg, pts, fill });
-  }
-  drawFaces.sort((a, b) => a.zAvg - b.zAvg);
-  const body = drawFaces
-    .map((f) => `<polygon points="${f.pts}" fill="${f.fill}" stroke="#0f172a" stroke-width="0.55" stroke-linejoin="round"/>`)
-    .join('');
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${body}</svg>`;
-  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+/** References of a polyhedron, then those given for its whole category: [{ text, url? }] */
+export function referencesOf(catalog, id) {
+  const fromCategories = (catalog?.categories || []).filter((c) => c.items.includes(id)).flatMap((c) => c.references || []);
+  const all = [...(catalog?.entries?.[id]?.references || []), ...fromCategories];
+  return all.filter((r, i) => all.findIndex((o) => o.text === r.text) === i);
 }
 
 function normalizeCatalogPayload(data, isLocalMirror) {

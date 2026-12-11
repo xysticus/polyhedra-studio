@@ -20,7 +20,7 @@ m19 **Columna izquierda**: selector jerárquico del poliedro base, directivas gl
 m20 **Centro (vista 3D)**: imagen interactiva con Three.js, barra de vista al estilo MeshLab y modos de pose física.
 m21 **Columna derecha**: reglas de **aristas** y de **vértices**.
 m22 **Panel de código Hedra** (botón `Código` arriba a la derecha de la vista 3D): sincronización bidireccional en tiempo real entre el diseñador visual y el script {2}, con plegado automático de los bloques inactivos.
-m23 Pulsa el botón **Poliedro** arriba a la izquierda para abrir el **catálogo jerárquico Visual Polyhedra** (792 poliedros en el orden exacto de las 43 categorías de David I. McCooey, con miniaturas SVG y búsqueda instantánea por nombre o código {1}…).
+m23 Pulsa el botón **Poliedro** arriba a la izquierda para abrir el **catálogo jerárquico Visual Polyhedra** (792 poliedros en el orden exacto de las 43 categorías de David I. McCooey, con miniaturas y búsqueda instantánea por nombre o código {1}…).
 m24 **Poliedro propio**: usa `⬆ Importar` para cargar cualquier archivo {2} o {3} en formato McCooey (incluso irregular o asimétrico).
 m25 **Botón `Dual`**: calcula al vuelo el dual topológico por centroides. Para un sólido de Catalan exacto con caras perfectamente planas, elígelo directamente en la categoría *Catalan Solids*.
 m26 **Filtrado de caras**: cada bloque {1} se aplica a todas las caras de {2} lados (p. ej. {3} para los pentágonos, {4} para los hexágonos). La regla genérica {5} sirve de red de seguridad: solo se aplica a las caras sin regla específica {6}. Una cara sin regla activa queda vacía (abierta).
@@ -229,3 +229,10 @@ r159 Un color o un material dado en una forma vale también para el resto de la 
 m67 **Reutilizar un diseño**: en la sección *Formas*, a la izquierda, *+ Nueva forma…* crea una serie de operaciones. Añádela después a tus reglas: está al final de la lista de operaciones, marcada con {1}. Ajustarla cambia todas las reglas que la usan; *+ Variante* le da varias versiones, elegidas al azar.
 r160 Con {1}, una extrusión sube como una escalera en vez de en pendiente: un escalón por paso ({2}), el primero a escala {3}, el último a escala {4} y girado {5}. Pasa a ser un sólido aparte. Ejemplo, un zigurat:
 m68 **Escalones y muescas**: en una extrusión, pon *Flancos* en *En escalones* y elige el número de escalones con *Pasos*. Con una escala menor en la cima se obtiene una pirámide escalonada; con torsión, una escalera de caracol.
+c1 Créditos — Polyhedra Studio
+c2 Manual
+c3 Los poliedros
+c4 Las coordenadas, los nombres y la clasificación de los poliedros proceden del sitio [Visual Polyhedra](https://dmccooey.com/polyhedra/) de **David I. McCooey**, con su amable autorización.
+c5 Sus autores
+c6 Muchos de estos poliedros fueron descubiertos o estudiados por otras personas. Estos son los trabajos citados en su sitio, seguidos de los poliedros o categorías correspondientes.
+c7 Créditos

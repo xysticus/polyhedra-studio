@@ -45,14 +45,30 @@ test('9.1 Built-in fallback polyhedra (builtinPolyhedra.js) have valid closed to
   assert.equal(cat.length, entries.length);
 });
 
-test('9.2 Precomputed catalog SVG thumbnails are well-formed SVGs with geometry paths/polygons', () => {
-  const sampleIds = ['Cube', 'Dodecahedron', 'TruncatedIcosahedron', 'Rhombicosidodecahedron', 'LsnubDodecahedron'];
-  for (const id of sampleIds) {
-    const svg = fs.readFileSync(path.join(DATA_DIR, 'thumbs', `${id}.svg`), 'utf8');
-    assert.match(svg, /^<svg\b/i, `${id}.svg must start with <svg`);
-    assert.match(svg, /<\/svg>\s*$/i, `${id}.svg must end with </svg>`);
-    assert.match(svg, /<(polygon|path)\b/i, `${id}.svg must contain vector polygons or paths`);
+test('9.2 Thumbnails: a depth buffer gives every visible face, whatever its orientation', async () => {
+  const { renderPolyThumb } = await import('../src/polyThumb.js');
+  const size = 64;
+  const load = (id) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'geom', `${id}.json`), 'utf8'));
+  for (const id of ['Cube', 'SmallRhombihexahedron', 'SmallRhombidodecacron', 'Szilassi1', 'GreatIcosahedron']) {
+    const poly = load(id);
+    const a = renderPolyThumb(poly, size);
+    const b = renderPolyThumb({ ...poly, faces: poly.faces.map((f, i) => (i % 2 ? [...f].reverse() : f)) }, size);
+    let covered = 0;
+    let moved = 0;
+    for (let i = 0; i < a.length; i += 4) {
+      if (a[i + 3]) covered++;
+      if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 3] - b[i + 3]) > 40) moved++;
+    }
+    assert.ok(covered > size * size * 0.1, id);
+    assert.ok(moved < covered * 0.01, `${id}: ${moved}`);
   }
+  // the centre of a convex solid is its nearest face, not the far one
+  const px = (poly) => [...renderPolyThumb(poly, size).slice((32 * size + 24) * 4, (32 * size + 24) * 4 + 3)];
+  const near = { vertices: [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1], [-1, -1, -1], [1, -1, -1], [0, 1, -1]], faces: [[0, 1, 2, 3], [4, 5, 6]] };
+  assert.deepEqual(px(near), px({ ...near, faces: [...near.faces].reverse() }));
+
+  const png = fs.readFileSync(path.join(DATA_DIR, 'thumbs', 'Cube.png'));
+  assert.equal(png.readUInt32BE(16), 128);
 });
 
 test('9.3 Visual regression PNG verification (live WebGL viewport if open, else IHDR integrity)', async () => {

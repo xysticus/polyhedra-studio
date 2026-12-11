@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Crédits — Polyhedra Studio</title>
+    <style>
+      :root {
+        --bg: #0b1120;
+        --panel: #111827;
+        --border: #1f2937;
+        --text: #e2e8f0;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+        --code-bg: #090e1a;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --bg: #f1f5f9;
+          --panel: #ffffff;
+          --border: #cbd5e1;
+          --text: #0f172a;
+          --muted: #475569;
+          --accent: #2563eb;
+          --code-bg: #f8fafc;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: Inter, system-ui, -apple-system, sans-serif;
+        line-height: 1.65;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background: var(--panel);
+        border-bottom: 1px solid var(--border);
+        padding: 12px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      header h1 { margin: 0; font-size: 1.1rem; }
+      nav a {
+        color: var(--accent);
+        text-decoration: none;
+        font-size: 0.88rem;
+        margin-left: 14px;
+      }
+      nav a:hover { text-decoration: underline; }
+      main {
+        max-width: 940px;
+        margin: 24px auto 64px;
+        padding: 0 20px;
+      }
+      section {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 20px 24px;
+        margin-bottom: 20px;
+      }
+      h2 { margin-top: 0; font-size: 1.2rem; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+      ul { padding-left: 20px; }
+      li { margin-bottom: 6px; }
+      code {
+        font-family: 'JetBrains Mono', ui-monospace, monospace;
+        background: var(--code-bg);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 1px 5px;
+        font-size: 0.86em;
+      }
+      .tip {
+        border-left: 3px solid var(--accent);
+        background: var(--code-bg);
+        padding: 10px 14px;
+        border-radius: 6px;
+        margin-top: 12px;
+        font-size: 0.9rem;
+      }
+      .works { list-style: none; padding: 0; }
+      .works li { margin-bottom: 14px; }
+      .works p { margin: 2px 0 0; color: var(--muted); font-size: 0.85rem; }
+      .works p a { color: inherit; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1 data-t="c1">Crédits — Polyhedra Studio</h1>
+      <nav>
+        <a href="./user-manual.html" data-t="c2">Manuel</a>
+      </nav>
+    </header>
+
+    <main>
+      <section>
+        <h2 data-t="c3">Les polyèdres</h2>
+        <p data-t="c4">Les coordonnées, les noms et le classement des polyèdres viennent du site <a href="https://dmccooey.com/polyhedra/">Visual Polyhedra</a> de <strong>David I. McCooey</strong>, avec son aimable autorisation.</p>
+      </section>
+
+      <section>
+        <h2 data-t="c5">Leurs auteurs</h2>
+        <p data-t="c6">Beaucoup de ces polyèdres ont été découverts ou étudiés par d'autres. Voici les travaux cités sur son site, suivis des polyèdres ou des catégories concernés.</p>
+        <ul class="works" id="works"></ul>
+      </section>
+    </main>
+    <script type="module" src="./docs-i18n.js"></script>
+    <script type="module" src="./credits.js"></script>
+  </body>
+</html>

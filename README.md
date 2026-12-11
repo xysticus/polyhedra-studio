@@ -18,7 +18,7 @@ A JavaScript web studio (`Three.js` + `manifold-3d` WASM) for designing and scul
 
 ## Main features
 
-- **Hierarchical Visual Polyhedra catalog (792 polyhedra)**: follows the hierarchy and exact order of the 43 categories of `dmccooey.com/polyhedra/`, with **792 precomputed SVG thumbnails**, instant search, and author credits and references preserved. Imports custom `.txt` / `.html` polyhedra (including irregular ones).
+- **Hierarchical Visual Polyhedra catalog (792 polyhedra)**: follows the hierarchy and exact order of the 43 categories of `dmccooey.com/polyhedra/`, with **792 precomputed thumbnails**, instant search, and author credits and references preserved. Imports custom `.txt` / `.html` polyhedra (including irregular ones).
 - **Two-way visual editor ↔ Hedra language (`.hedra`)**:
   - **Faces** (`face(n)`, `face(*)`, `dual`): `frame`, `extrude`, `twist`, `pyramid`, `hollow`, `inset`, `engrave` (3D vector engraving, raised or carved, with a gallery of standard motifs and textures, `.svg` import / export), `corners`, `open`, rounding and bevels.
   - **Edges** (`edges`, `edges(a, b)`, `edges(len: k)`, `edges(all)`): `prism`, `tube`, `beads`, `rings`, `chain`, `spikes` (thorns or icicles), `none`.
@@ -112,4 +112,4 @@ node scripts/build-catalog.mjs
 
 ## Credits and geometric data
 
-The geometric coordinates of the 792 polyhedra included in `public/polyhedra-data/` come from the [Visual Polyhedra](https://dmccooey.com/polyhedra/) website by **David I. McCooey**, used with his kind permission. References to third-party authors are extracted and shown in the interface for each polyhedron concerned.
+The geometric coordinates of the 792 polyhedra included in `public/polyhedra-data/` come from the [Visual Polyhedra](https://dmccooey.com/polyhedra/) website by **David I. McCooey**, used with his kind permission. References to third-party authors are shown in the interface for each polyhedron concerned, with their links, and all gathered on a [credits page](public/credits.html).

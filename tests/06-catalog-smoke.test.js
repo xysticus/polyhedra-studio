@@ -13,7 +13,7 @@ import { DATA_DIR, loadPoly, assertMeshDataValid } from './helpers.js';
 const catalog = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'catalog.json'), 'utf8'));
 const allIds = Object.keys(catalog.entries);
 
-test('6.1 Catalog metadata: 43 categories, 792 polyhedra, every entry has geom .json & thumb .svg', () => {
+test('6.1 Catalog metadata: 43 categories, 792 polyhedra, every entry has geom .json & thumb .png', () => {
   assert.equal(catalog.categories.length, 43, `Expected 43 categories, got ${catalog.categories.length}`);
   assert.equal(allIds.length, 792, `Expected 792 entries, got ${allIds.length}`);
 
@@ -21,10 +21,10 @@ test('6.1 Catalog metadata: 43 categories, 792 polyhedra, every entry has geom .
   let missingThumb = 0;
   for (const id of allIds) {
     if (!fs.existsSync(path.join(DATA_DIR, 'geom', `${id}.json`))) missingGeom++;
-    if (!fs.existsSync(path.join(DATA_DIR, 'thumbs', `${id}.svg`))) missingThumb++;
+    if (!fs.existsSync(path.join(DATA_DIR, 'thumbs', `${id}.png`))) missingThumb++;
   }
   assert.equal(missingGeom, 0, `${missingGeom} missing geom JSON files`);
-  assert.equal(missingThumb, 0, `${missingThumb} missing thumb SVG files`);
+  assert.equal(missingThumb, 0, `${missingThumb} missing thumbnails`);
 });
 
 test('6.1b Catalog hygiene: one category per polyhedron (shared variants aside), no category page listed as a polyhedron, no symmetry tables', () => {
@@ -126,4 +126,19 @@ test('6.3 Representative sub-view samples (buildRepresentativeSample) for face, 
   const vertexSample = buildRepresentativeSample(poly, prog, { kind: 'vertex', ruleIdx: 0 });
   assert.ok(vertexSample && vertexSample.meshData, 'Vertex representative sample must be generated');
   assertMeshDataValid(vertexSample.meshData, { label: 'sample:vertices' });
+});
+
+test('6.9 References: readable, with their links, and those of the whole category', async () => {
+  const { referencesOf } = await import('../src/mccooey.js');
+  const all = [...Object.values(catalog.entries), ...catalog.categories].flatMap((o) => o.references || []);
+  for (const { text, url } of all) {
+    assert.doesNotMatch(text, /&\w+;|<|  /, text);
+    if (url) assert.match(url, /^https?:\/\//, text);
+  }
+  assert.ok(Object.values(catalog.entries).filter((e) => e.references).length >= 240);
+  assert.ok(referencesOf(catalog, 'KleinBasic').some((r) => /John Baez/.test(r.text) && r.url));
+  for (const [id, who] of [['ElongatedSquarePyramid', /Norman W. Johnson/], ['DualGeodesicIcosahedron16', /Goldberg/], ['GeodesicCube16', /George Hart/]]) {
+    assert.ok(referencesOf(catalog, id).some((r) => who.test(r.text)), id);
+  }
+  assert.deepEqual(referencesOf(catalog, 'Cube'), []);
 });

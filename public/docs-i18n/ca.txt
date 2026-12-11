@@ -20,7 +20,7 @@ m19 **Columna esquerra**: selector jeràrquic del políedre base, directives glo
 m20 **Centre (vista 3D)**: imatge interactiva amb Three.js, barra de vista a l'estil MeshLab i modes de posició física.
 m21 **Columna dreta**: regles d'**arestes** i de **vèrtexs**.
 m22 **Panell de codi Hedra** (botó `Codi` a dalt a la dreta de la vista 3D): sincronització bidireccional en temps real entre el dissenyador visual i l'script {2}, amb plegat automàtic dels blocs inactius.
-m23 Clica el botó **Políedre** a dalt a l'esquerra per obrir el **catàleg jeràrquic Visual Polyhedra** (792 políedres en l'ordre exacte de les 43 categories de David I. McCooey, amb miniatures SVG i cerca instantània per nom o codi {1}…).
+m23 Clica el botó **Políedre** a dalt a l'esquerra per obrir el **catàleg jeràrquic Visual Polyhedra** (792 políedres en l'ordre exacte de les 43 categories de David I. McCooey, amb miniatures i cerca instantània per nom o codi {1}…).
 m24 **Políedre propi**: fes servir `⬆ Importa` per carregar qualsevol fitxer {2} o {3} en format McCooey (fins i tot irregular o asimètric).
 m25 **Botó `Dual`**: calcula al vol el dual topològic per centroides. Per a un sòlid de Catalan exacte amb cares perfectament planes, tria'l directament a la categoria *Catalan Solids*.
 m26 **Filtratge de cares**: cada bloc {1} s'aplica a totes les cares de {2} costats (p. ex. {3} per als pentàgons, {4} per als hexàgons). La regla genèrica {5} fa de xarxa de seguretat: només s'aplica a les cares sense regla específica {6}. Una cara sense regla activa queda buida (oberta).
@@ -229,3 +229,10 @@ r159 Un color o un material donat en una forma val també per a la resta de la r
 m67 **Reutilitzar un disseny**: a la secció *Formes*, a l’esquerra, *+ Forma nova…* crea una sèrie d’operacions. Afegeix-la després a les teves regles: és al final de la llista d’operacions, marcada amb {1}. Ajustar-la canvia totes les regles que la fan servir; *+ Variant* li dona diverses versions, triades a l’atzar.
 r160 Amb {1}, una extrusió puja com una escala en lloc de fer pendent: un esglaó per pas ({2}), el primer a escala {3}, l’últim a escala {4} i girat {5}. Esdevé un sòlid a part. Exemple, un zigurat:
 m68 **Esglaons i osques**: en una extrusió, posa *Flancs* en *Esglaonats* i tria el nombre d’esglaons amb *Passos*. Amb una escala més petita al cim es fa una piràmide esglaonada; amb torsió, una escala de cargol.
+c1 Crèdits — Polyhedra Studio
+c2 Manual
+c3 Els políedres
+c4 Les coordenades, els noms i la classificació dels políedres provenen del lloc [Visual Polyhedra](https://dmccooey.com/polyhedra/) de **David I. McCooey**, amb la seva amable autorització.
+c5 Els seus autors
+c6 Molts d’aquests políedres van ser descoberts o estudiats per altres persones. Aquests són els treballs citats al seu lloc, seguits dels políedres o les categories corresponents.
+c7 Crèdits

@@ -1,5 +1,5 @@
 import './style.css';
-import { loadCatalog, loadLocalPolyhedron, parseMcCooey } from './mccooey.js';
+import { loadCatalog, loadLocalPolyhedron, parseMcCooey, referencesOf } from './mccooey.js';
 import { PolyPicker } from './polyPicker.js';
 import { resolveCuts, resolveCutsNow } from './manifoldBuilder.js';
 import { analyzeRuleActivity, buildPolyhedronMesh, computeDual, summarizePolyhedron } from './polyEngine.js';
@@ -603,6 +603,25 @@ async function resolvePolyhedron(id) {
   return loadLocalPolyhedron(id);
 }
 
+/** Works that a polyhedron comes from, with their links, under its description. */
+function showReferences(refs) {
+  if (!refs.length) return;
+  const box = document.createElement('div');
+  box.className = 'poly-refs';
+  box.append(`${tExtra('refPrefix')} :`);
+  const list = document.createElement('ul');
+  for (const { text, url } of refs) {
+    const item = document.createElement(url ? 'a' : 'span');
+    item.textContent = text;
+    if (url) Object.assign(item, { href: url, target: '_blank', rel: 'noreferrer', className: 'ext-link' });
+    const li = document.createElement('li');
+    li.append(item);
+    list.append(li);
+  }
+  box.append(list);
+  polyInfo.append(box);
+}
+
 async function applyProgramToScene(program, { syncVisual = true } = {}) {
   const t0 = performance.now();
   try {
@@ -631,16 +650,12 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
         return `<strong>${vt.count}× vertices(${sel})</strong>`;
       })
       .join(' · ');
-    const refsHtml =
-      basePoly.references && basePoly.references.length > 0
-        ? `<br/><span class="muted-inline" title="${basePoly.references.join(' | ').replace(/"/g, '&quot;')}">${tExtra('refPrefix')} : ${basePoly.references[0]}</span>`
-        : '';
     polyInfo.innerHTML =
       `${summary.name}<br/>` +
       `${faceBadges}` +
       (edgeBadges ? `<br/>${edgeBadges}` : ` · ${summary.edgeCount} ${tExtra('edgesUnit')}`) +
-      (vertexBadges ? `<br/>${vertexBadges}` : ` · ${summary.vertexCount} ${tExtra('verticesUnit')}`) +
-      refsHtml;
+      (vertexBadges ? `<br/>${vertexBadges}` : ` · ${summary.vertexCount} ${tExtra('verticesUnit')}`);
+    showReferences(referencesOf(fullCatalog, program.base));
 
     const mcLink = document.getElementById('mccooey-link');
     if (mcLink && fullCatalog.entries?.[program.base]) {

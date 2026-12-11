@@ -20,7 +20,7 @@ m19 **Colonna sinistra**: scelta gerarchica del poliedro di base, direttive glob
 m20 **Centro (vista 3D)**: immagine interattiva con Three.js, barra della vista in stile MeshLab e pose fisiche.
 m21 **Colonna destra**: regole di **spigoli** e **vertici**.
 m22 **Pannello del codice Hedra** (pulsante `Codice` in alto a destra nella vista 3D): sincronizzazione bidirezionale in tempo reale tra l'editor visuale e lo script {2}, con i blocchi inattivi ripiegati automaticamente.
-m23 Fai clic sul pulsante **Poliedro** in alto a sinistra per aprire il **catalogo gerarchico Visual Polyhedra** (792 poliedri nell'ordine esatto delle 43 categorie di David I. McCooey, con miniature SVG e ricerca immediata per nome o codice {1}…).
+m23 Fai clic sul pulsante **Poliedro** in alto a sinistra per aprire il **catalogo gerarchico Visual Polyhedra** (792 poliedri nell'ordine esatto delle 43 categorie di David I. McCooey, con miniature e ricerca immediata per nome o codice {1}…).
 m24 **Poliedro proprio**: usa `⬆ Importa` per caricare qualsiasi file {2} o {3} in formato McCooey (anche irregolare o asimmetrico).
 m25 **Pulsante `Duale`**: calcola al volo il duale topologico per centroidi. Per un solido di Catalan esatto, con facce perfettamente piane, sceglilo direttamente nella categoria *Catalan Solids*.
 m26 **Filtro delle facce**: ogni blocco {1} si applica a tutte le facce con {2} lati (es. {3} per i pentagoni, {4} per gli esagoni). La regola generica {5} fa da rete di sicurezza: vale solo per le facce senza regola specifica {6}. Una faccia senza regola attiva resta vuota (aperta).
@@ -229,3 +229,10 @@ r159 Un colore o un materiale indicato in una forma vale anche per il resto dell
 m67 **Riusare una decorazione**: nella sezione *Forme*, a sinistra, *+ Nuova forma…* crea una serie di operazioni. Aggiungila poi alle tue regole: è in fondo all’elenco delle operazioni, contrassegnata da {1}. Regolarla cambia tutte le regole che la usano; *+ Variante* le dà più versioni, estratte a caso.
 r160 Con {1}, un’estrusione sale come una scala invece che in pendenza: un gradino per passo ({2}), il primo in scala {3}, l’ultimo in scala {4} e ruotato di {5}. Diventa un solido a parte. Esempio, una ziggurat:
 m68 **Gradini e tacche**: in un’estrusione, imposta *Fianchi* su *A gradini*, poi il numero di gradini con *Passi*. Con una scala più piccola in cima si ottiene una piramide a gradoni; con una torsione, una scala a chiocciola.
+c1 Crediti — Polyhedra Studio
+c2 Manuale
+c3 I poliedri
+c4 Le coordinate, i nomi e la classificazione dei poliedri provengono dal sito [Visual Polyhedra](https://dmccooey.com/polyhedra/) di **David I. McCooey**, con la sua gentile autorizzazione.
+c5 I loro autori
+c6 Molti di questi poliedri sono stati scoperti o studiati da altri. Ecco i lavori citati sul suo sito, seguiti dai poliedri o dalle categorie corrispondenti.
+c7 Crediti
