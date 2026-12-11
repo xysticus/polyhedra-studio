@@ -71,7 +71,7 @@ vertices {
 function metaux(scene, bases, poly) {
   const blanc = '#F4F4EF';
   const entete = (titre, base, plus = '') =>
-    `# ${titre}\nPOLYHEDRA::base = ${base}\nBLENDER::smooth = false\n${poly ? 'MATERIAL::polystyrene = roughness: 0.85, metalness: 0\n' : ''}${plus}`;
+    `# ${titre}\nPOLYHEDRA::base = ${base}\nBLENDER::smooth = false\n${poly ? 'MATERIAL::polystyrene = roughness: 0.85, metalness: 0, grain: 0.35\n' : ''}${plus}`;
   const mat = (m, c) => (poly ? `material(polystyrene)\n  color(${blanc})` : `${m ? `material(${m})\n  ` : ''}color(${c})`);
   const nom = (n) => n;
   bases.forEach((base, i) => {
@@ -135,7 +135,7 @@ function meccano() {
       const taille = Math.min(0.98, tangente / ((t.arete * int) / t.inscrit) / 0.49);
       return `face(${t.cotes}) {\n  color(${couleur})\n  material(peinture)\n  frame(thickness: ${e(epaisseur)}, anchor: center, scale: ${bord(debord)}, holeScale: ${bord(-bande)}, round: 3, roundSize: ${r4(taille)})\n}`;
     }).join('\n\n');
-    ecrire('meccano', i, nom, base, `# Meccano : plaques évidées qui débordent et se croisent le long des arêtes\nPOLYHEDRA::base = ${base}\nMATERIAL::peinture = metalness: 0, roughness: 0.3\n\n${faces}`);
+    ecrire('meccano', i, nom, base, `# Meccano : plaques évidées qui débordent et se croisent le long des arêtes\nPOLYHEDRA::base = ${base}\nMATERIAL::peinture = ${couleur === '#D9CBA3' ? 'metalness: 0, roughness: 0.45, chips: 0.26, rust: 0.6' : 'metalness: 0, roughness: 0.3, chips: 0.04'}\n\n${faces}`);
   });
 }
 

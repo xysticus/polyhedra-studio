@@ -25,6 +25,8 @@ Printemps (cœurs en creux) | Spring (sunken hearts) | Primavera (centros hundid
 Printemps (cœurs en relief) | Spring (raised hearts) | Primavera (centros en relieve) | Primavera (centres en relleu) | Primavera (miolos em relevo) | Primavera (cuori in rilievo) | Весна (выпуклые сердцевины) | Весна (опуклі серцевини) | 春天（花心凸起） | 春（盛り上がった花芯）
 Printemps (pétales lisses) | Spring (smooth petals) | Primavera (pétalos lisos) | Primavera (pètals llisos) | Primavera (pétalas lisas) | Primavera (petali lisci) | Весна (гладкие лепестки) | Весна (гладкі пелюстки) | 春天（光滑花瓣） | 春（なめらかな花びら）
 Plaques à tenons | Studded plates | Placas con tetones | Plaques amb tetons | Placas com pinos | Piastre con bottoncini | Пластины с шипами | Пластини з шипами | 带凸点的板 | 突起付きプレート
+Polystyrène (facettes) | Polystyrene foam (facets) | Poliestireno (facetas) | Poliestirè (facetes) | Isopor (facetas) | Polistirolo (faccette) | Пенопласт (грани) | Пінопласт (грані) | 泡沫塑料（切面） | 発泡スチロール（面取り）
+Meccano (peinture écaillée) | Meccano (chipped paint) | Meccano (pintura desconchada) | Meccano (pintura escrostonada) | Meccano (tinta descascada) | Meccano (vernice scrostata) | Конструктор «Меккано» (облупившаяся краска) | Конструктор «Мекано» (облуплена фарба) | 麦卡诺（剥落的油漆） | メカノ（剥げた塗装）
 Poutres percées et axes | Pierced beams and axles | Vigas perforadas y ejes | Bigues foradades i eixos | Vigas furadas e eixos | Travi forate e assi | Балки с отверстиями и оси | Балки з отворами та осі | 带孔梁与轴 | 穴あきビームと軸
 Plateau : étoiles en métal | Round table: metal stars | Mesa redonda: estrellas de metal | Taula rodona: estels de metall | Mesa redonda: estrelas de metal | Tavolo tondo: stelle di metallo | Круглый стол: металлические звёзды | Круглий стіл: металеві зірки | 圆台：金属星形 | 丸テーブル：金属の星
 Plateau : duaux versi-quasi-réguliers | Round table: versi-quasi-regular duals | Mesa redonda: duales versi-cuasirregulares | Taula rodona: duals versi-quasiregulars | Mesa redonda: duais versi-quase-regulares | Tavolo tondo: duali versi-quasiregolari | Круглый стол: верси-квазиправильные двойственные | Круглий стіл: версі-квазіправильні двоїсті | 圆台：逆拟正则对偶 | 丸テーブル：ヴァーシ準正双対
@@ -60,8 +62,14 @@ Rugosité vernis | Clear coat roughness | Rugosidad del barniz | Rugositat del v
 Transparence | Transparency | Transparencia | Transparència | Transparência | Trasparenza | Прозрачность | Прозорість | 透明度 | 透明度
 Réfraction (IOR) | Refraction (IOR) | Refracción (IOR) | Refracció (IOR) | Refração (IOR) | Rifrazione (IOR) | Преломление (IOR) | Заломлення (IOR) | 折射率 (IOR) | 屈折率 (IOR)
 Émission | Emission | Emisión | Emissió | Emissão | Emissione | Свечение | Світіння | 发光 | 発光
+Grain | Grain | Grano | Gra | Grão | Grana | Зернистость | Зернистість | 颗粒 | 粒状感
+Éclats | Chips | Desconchones | Escrostonats | Lascas | Scheggiature | Сколы | Сколи | 剥落 | 剥がれ
+Rouille | Rust | Óxido | Rovell | Ferrugem | Ruggine | Ржавчина | Іржа | 锈迹 | 錆
+Taille texture | Texture size | Tamaño de textura | Mida de la textura | Tamanho da textura | Dimensione texture | Размер текстуры | Розмір текстури | 纹理大小 | 模様の大きさ
 Or satiné | Satin gold | Oro satinado | Or setinat | Ouro acetinado | Oro satinato | Сатиновое золото | Сатинове золото | 缎面金 | サテンゴールド
 Cuivre brossé | Brushed copper | Cobre cepillado | Coure raspallat | Cobre escovado | Rame spazzolato | Шлифованная медь | Шліфована мідь | 拉丝铜 | ヘアライン銅
+Polystyrène | Polystyrene foam | Poliestireno | Poliestirè | Isopor | Polistirolo | Пенопласт | Пінопласт | 泡沫塑料 | 発泡スチロール
+Peinture écaillée | Chipped paint | Pintura desconchada | Pintura escrostonada | Tinta descascada | Vernice scrostata | Облупившаяся краска | Облуплена фарба | 剥落的油漆 | 剥げた塗装
 Verre lagon | Lagoon glass | Vidrio laguna | Vidre llacuna | Vidro lagoa | Vetro laguna | Стекло «лагуна» | Скло «лагуна» | 潟湖玻璃 | ラグーンガラス
 Céramique laquée | Lacquered ceramic | Cerámica lacada | Ceràmica lacada | Cerâmica laqueada | Ceramica laccata | Лакированная керамика | Лакована кераміка | 漆面陶瓷 | 漆塗り陶器
 Lanterne douce (émissif) | Soft lantern (emissive) | Farol suave (emisivo) | Fanal suau (emissiu) | Lanterna suave (emissivo) | Lanterna soffusa (emissivo) | Мягкий фонарь (свечение) | М’який ліхтар (світіння) | 柔光灯笼（发光） | やわらかな灯籠（発光）

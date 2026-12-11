@@ -6,13 +6,27 @@ import path from 'node:path';
 import { parseDSL } from '../../../src/dsl.js';
 import { buildPolyhedronMesh, triangulateFaces } from '../../../src/polyEngine.js';
 import { resolveCuts } from '../../../src/manifoldBuilder.js';
-import { resolveMaterialProps } from '../../../src/materials.js';
+import * as THREE from 'three';
+import { createThreeMaterial, resolveMaterialProps } from '../../../src/materials.js';
+import { withSurfaceUVs } from '../../../src/surfaceTextures.js';
+import { encodePNG } from '../../../scripts/png.mjs';
 import { charger } from './geometrie.mjs';
 
 // SOURCES : un autre dossier, avec son manifeste (voir plateaux.mjs)
 const ici = process.env.SOURCES || path.resolve(import.meta.dirname, '..');
 const manifeste = JSON.parse(fs.readFileSync(process.env.SOURCES ? path.join(ici, 'manifeste.json') : path.join(import.meta.dirname, 'manifeste.json'), 'utf8'));
 const [sortie, ...familles] = process.argv.slice(2);
+
+const images = new Map();
+/** Écrit une seule fois l'image d'une texture ; son nom de fichier. */
+function image(texture) {
+  if (!images.has(texture)) {
+    images.set(texture, path.resolve(sortie, `texture_${images.size}.png`));
+    fs.mkdirSync(sortie, { recursive: true });
+    fs.writeFileSync(images.get(texture), encodePNG(texture.image.data, texture.image.width));
+  }
+  return images.get(texture);
+}
 
 for (const [famille, boules] of Object.entries(manifeste)) {
   if (familles.length && !familles.includes(famille)) continue;
@@ -34,8 +48,16 @@ for (const [famille, boules] of Object.entries(manifeste)) {
     const tete = [], donnees = [];
     for (const g of groupes.values()) {
       const props = resolveMaterialProps(g.materiau, programme.materials, { metalness: 0.15, roughness: 0.4 });
-      tete.push({ couleur: props.color || g.couleur, props, n: g.p.length / 3 });
-      donnees.push(Buffer.from(new Float32Array(g.p).buffer));
+      const points = new Float32Array(g.p);
+      donnees.push(Buffer.from(points.buffer));
+      // textures de surface : leurs images, et leur place (UV) à la suite des points
+      const images = {}, mat = createThreeMaterial(g.couleur, g.materiau, { customMaterials: programme.materials });
+      for (const role of ['map', 'normalMap', 'roughnessMap']) if (mat[role]) images[role] = image(mat[role]);
+      if (mat.map) {
+        const geometrie = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(points, 3));
+        donnees.push(Buffer.from(withSurfaceUVs(geometrie, mat).getAttribute('uv').array.buffer));
+      }
+      tete.push({ couleur: props.color || g.couleur, props, n: points.length / 3, images });
     }
     fs.writeFileSync(`${base}.json`, JSON.stringify(tete));
     fs.writeFileSync(`${base}.bin`, Buffer.concat(donnees));

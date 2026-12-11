@@ -62,6 +62,33 @@ def materiau(g):
     e["Transmission Weight"].default_value = p.get("transmission", 0)
     e["Coat Weight"].default_value = p.get("clearcoat", 0)
     e["Coat Roughness"].default_value = p.get("clearcoatRoughness", 0.1)
+    if g["images"]:
+        creer, lier = m.node_tree.nodes.new, m.node_tree.links.new
+
+        def image(role):
+            noeud = creer("ShaderNodeTexImage")
+            noeud.image = bpy.data.images.load(g["images"][role], check_existing=True)
+            if role != "map":
+                noeud.image.colorspace_settings.name = "Non-Color"
+            return noeud.outputs["Color"]
+
+        relief = creer("ShaderNodeNormalMap")
+        lier(image("normalMap"), relief.inputs["Color"])
+        lier(relief.outputs["Normal"], e["Normal"])
+        if "roughnessMap" in g["images"]:
+            lier(image("map"), e["Base Color"])
+            parts = creer("ShaderNodeSeparateColor")
+            lier(image("roughnessMap"), parts.inputs["Color"])
+            lier(parts.outputs["Green"], e["Roughness"])
+            lier(parts.outputs["Blue"], e["Metallic"])
+        else:
+            produit = creer("ShaderNodeMix")
+            produit.data_type, produit.blend_type = "RGBA", "MULTIPLY"
+            entrees = {p.identifier: p for p in produit.inputs}
+            entrees["Factor_Float"].default_value = 1
+            entrees["A_Color"].default_value = lineaire(g["couleur"])
+            lier(image("map"), entrees["B_Color"])
+            lier(next(s for s in produit.outputs if s.identifier == "Result_Color"), e["Base Color"])
     if teintees and p.get("transmission", 0) > 0:
         noeuds, lier = m.node_tree.nodes, m.node_tree.links.new
         transparent, melange = noeuds.new("ShaderNodeBsdfTransparent"), noeuds.new("ShaderNodeMixShader")
@@ -76,7 +103,7 @@ def materiau(g):
 for boule, (monde, sol) in zip(manifeste, places):
     base = Path(donnees) / boule["fichier"].removesuffix(".hedra")
     groupes = json.loads(base.with_suffix(".json").read_text())
-    points = np.fromfile(base.with_suffix(".bin"), dtype=np.float32).reshape(-1, 3)
+    donnees_brutes = np.fromfile(base.with_suffix(".bin"), dtype=np.float32)
     # coordonnées du studio -> posé -> place de la boule d'origine
     taille = monde.to_scale().x * 0.0025 / boule["unite"]
     tr, q, _ = monde.decompose()
@@ -85,14 +112,23 @@ for boule, (monde, sol) in zip(manifeste, places):
     reunis, debut = [], 0
     for g in groupes:
         n = g["n"]
-        pts = points[debut:debut + n]
-        debut += n
+        pts = donnees_brutes[debut:debut + 3 * n].reshape(-1, 3)
+        debut += 3 * n
+        uv = None
+        if g["images"]:
+            uv = donnees_brutes[debut:debut + 2 * n].reshape(-1, 2)
+            debut += 2 * n
         # sommets soudés, triangles plats retirés
         uniques, inverse = np.unique(np.round(pts, 6), axis=0, return_inverse=True)
         tri = inverse.reshape(-1, 3)
-        tri = tri[(tri[:, 0] != tri[:, 1]) & (tri[:, 1] != tri[:, 2]) & (tri[:, 2] != tri[:, 0])]
+        garde = (tri[:, 0] != tri[:, 1]) & (tri[:, 1] != tri[:, 2]) & (tri[:, 2] != tri[:, 0])
+        tri = tri[garde]
         mesh = bpy.data.meshes.new(boule["nom"])
         mesh.from_pydata(uniques.tolist(), [], tri.tolist())
+        if uv is not None:
+            coins = uv.reshape(-1, 3, 2)[garde].reshape(-1, 2).copy()
+            coins[:, 1] = 1 - coins[:, 1]  # l'image du studio se lit de haut en bas
+            mesh.uv_layers.new().data.foreach_set("uv", coins.ravel())
         mesh.transform(M)
         mesh.polygons.foreach_set("use_smooth", [True] * len(mesh.polygons))
         mesh.set_sharp_from_angle(angle=math.radians(20))

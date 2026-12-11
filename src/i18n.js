@@ -1696,6 +1696,10 @@ const FIELD_TIPS_I18N = {
     transmission: 'Transparence réfractive PBR (0 = opaque, 1 = verre/cristal).',
     ior: 'Indice de réfraction optique (1.46 plastique, 1.52 verre, 2.4 diamant).',
     emissive: 'Intensité lumineuse auto-émissive (0 = éteint, > 0 = néon/lanterne, supporte rand()).',
+    grain: 'Relief de petites billes, comme du polystyrène (0 = lisse). Visible dans le studio, le GLB et Blender, pas à l’impression.',
+    chips: 'Part de la peinture partie en éclats, qui laisse voir le métal (0 = intacte). Visible dans le studio, le GLB et Blender, pas à l’impression.',
+    rust: 'Part rouillée du métal que les éclats laissent voir.',
+    textureScale: 'Taille du grain et des éclats (1 = normale).',
   },
   en: {
     place: 'At the centre of the face, at each corner, or along the sides.',
@@ -1765,6 +1769,10 @@ const FIELD_TIPS_I18N = {
     transmission: 'PBR optical transmission (0 = opaque, 1 = clear glass/crystal).',
     ior: 'Index of refraction (1.46 plastic, 1.52 glass, 2.4 diamond).',
     emissive: 'Self-emissive glow intensity (0 = off, > 0 = neon/lantern, supports rand()).',
+    grain: 'Relief of small beads, like polystyrene foam (0 = smooth). Shown in the studio, the GLB and Blender, not in prints.',
+    chips: 'Share of the paint that has chipped off, showing the metal (0 = intact). Shown in the studio, the GLB and Blender, not in prints.',
+    rust: 'Share of the metal under the chips that is rusty.',
+    textureScale: 'Size of the grain and of the chips (1 = normal).',
   },
 };
 

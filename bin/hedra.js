@@ -27,6 +27,8 @@ import { parseMcCooey } from '../src/mccooey.js';
 import { buildGLBExportScene } from '../src/exporters.js';
 import { loadProgramMotifs, svgSearchDirs } from './svg-motifs.js';
 import { createThreeMaterial } from '../src/materials.js';
+import { paintColor, withSurfaceUVs } from '../src/surfaceTextures.js';
+import { encodePNG } from '../scripts/png.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -50,6 +52,21 @@ if (typeof globalThis.FileReader === 'undefined') {
         this.result = `data:${blob.type || 'application/octet-stream'};base64,${b64}`;
         if (this.onloadend) this.onloadend({ target: this });
       });
+    }
+  };
+}
+
+// The canvas with which GLTFExporter turns the textures into PNG files
+if (typeof globalThis.OffscreenCanvas === 'undefined') {
+  globalThis.ImageData ??= class NodeImageData {
+    constructor(data, width, height) { Object.assign(this, { data, width, height }); }
+  };
+  globalThis.OffscreenCanvas = class NodeCanvas {
+    getContext() {
+      return { translate() {}, scale() {}, putImageData: (image) => { this.image = image; } };
+    }
+    async convertToBlob() {
+      return new Blob([encodePNG(this.image.data, this.image.width)], { type: 'image/png' });
     }
   };
 }
@@ -186,7 +203,7 @@ function buildExportGroup(meshData, program, { smooth = false, poseData = null, 
       customMaterials: program?.materials || null,
       flatShading: !smooth,
     });
-    const mesh = new THREE.Mesh(geom, mat);
+    const mesh = new THREE.Mesh(withSurfaceUVs(geom, mat), mat);
     mesh.name = name;
     targetGroup.add(mesh);
   };
@@ -444,7 +461,7 @@ function encodeGroupToOBJString(group, { diameterMM = 80, referenceMaxRadius = 1
     const normAttr = geom.getAttribute('normal');
     const idxAttr = geom.getIndex();
     const mat = Array.isArray(child.material) ? child.material[0] : child.material;
-    const col = (mat?.color ? mat.color.clone() : defaultColor.clone()).convertLinearToSRGB();
+    const col = (mat?.color ? paintColor(mat).clone() : defaultColor.clone()).convertLinearToSRGB();
     const cr = col.r.toFixed(4);
     const cg = col.g.toFixed(4);
     const cb = col.b.toFixed(4);

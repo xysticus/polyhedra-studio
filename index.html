@@ -182,6 +182,7 @@ VIEW::hide_vertices = true # masque les sommets (vue & export)
 STL::size = 80            # diamètre cible (mm) pour l'export STL
 BLENDER::smooth = true    # normales lissées pour GLB/OBJ
 MATERIAL::or_satine = metalness: 0.94, roughness: 0.22, clearcoat: 0.25
+MATERIAL::peinture = roughness: 0.3, chips: 0.1, rust: 0.3  # éclats, rouille ; grain: 0.4 (polystyrène)
 
 shape bourgeon {  # forme à réutiliser dans les règles : bourgeon()
   inset(0.2)

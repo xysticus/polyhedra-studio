@@ -190,6 +190,10 @@ const PARAM_CLAMPS = {
   transmission: [0, 1],
   ior: [1.0, 2.5],
   emissive: [0, 20],
+  grain: [0, 1],
+  chips: [0, 1],
+  rust: [0, 1],
+  textureScale: [0.2, 5],
 };
 
 /**

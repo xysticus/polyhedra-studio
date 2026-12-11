@@ -3,6 +3,7 @@
  */
 
 import { TABLE_PRESETS } from './tablePresets.js';
+import { PBR_PROP_DEFS } from './materials.js';
 import { lengthRole } from './lengths.js';
 import { isRandomExpr } from './rng.js';
 import { checkShapes, isReservedName } from './shapes.js';
@@ -891,6 +892,38 @@ vertices {
   frame(sides: 24, radius: 0.325e, holeScale: 0.24, thickness: 0.57e, anchor: center, color: #C91A09)
 }`,
   },
+  {
+    id: 'polystyrene_facets',
+    label: 'Polystyrène (facettes)',
+    code: `# Polystyrène : une plaque par face, un creux en V le long des arêtes
+POLYHEDRA::base = LsnubCube
+MATERIAL::polystyrene = metalness: 0, roughness: 0.85, grain: 0.4
+
+face(*) {
+  material(polystyrene)
+  color(#F4F4EF)
+  extrude(height: 0.05e)
+}`,
+  },
+  {
+    id: 'meccano_plates',
+    label: 'Meccano (peinture écaillée)',
+    code: `# Meccano : plaques évidées qui débordent et se croisent le long des arêtes
+POLYHEDRA::base = LsnubCube
+MATERIAL::peinture = metalness: 0, roughness: 0.3, chips: 0.06, rust: 0.3
+
+face(3) {
+  material(peinture)
+  color(#9E2B25)
+  frame(thickness: 0.04e, anchor: center, scale: +0.125e, holeScale: -0.15e, round: 3, roundSize: 0.55)
+}
+
+face(*) {
+  material(peinture)
+  color(#9E2B25)
+  frame(thickness: 0.04e, anchor: center, scale: +0.125e, holeScale: -0.15e, round: 3, roundSize: 0.22)
+}`,
+  },
   ...TABLE_PRESETS,
 ];
 
@@ -985,13 +1018,9 @@ export function parseDSL(source) {
       const matName = matDefMatch[1].trim();
       const { named } = parseArgs(matDefMatch[2].trim());
       const def = {};
-      if (named.metalness !== undefined) def.metalness = clampVal(toNum(named.metalness, 0), 0, 1);
-      if (named.roughness !== undefined) def.roughness = clampVal(toNum(named.roughness, 0.4), 0.01, 1);
-      if (named.clearcoat !== undefined) def.clearcoat = clampVal(toNum(named.clearcoat, 0), 0, 1);
-      if (named.clearcoatRoughness !== undefined) def.clearcoatRoughness = clampVal(toNum(named.clearcoatRoughness, 0.1), 0.01, 1);
-      if (named.transmission !== undefined) def.transmission = clampVal(toNum(named.transmission, 0), 0, 1);
-      if (named.ior !== undefined) def.ior = clampVal(toNum(named.ior, 1.5), 1.0, 2.5);
-      if (named.emissive !== undefined) def.emissive = clampVal(toNum(named.emissive, 0), 0, 20);
+      for (const p of PBR_PROP_DEFS) {
+        if (named[p.key] !== undefined) def[p.key] = clampVal(toNum(named[p.key], p.default), p.min, p.dslMax ?? p.max);
+      }
       program.materials[matName] = def;
       pos += matDefMatch[0].length;
       continue;
@@ -1305,15 +1334,9 @@ function parseOps(block, kind) {
     } else if (name === 'material') {
       const rawMat = named.name ?? named.value ?? positional[0] ?? 'matte';
       const matOp = { type: 'material', value: isRandomExpr(rawMat) ? rawMat : String(rawMat) };
-      if (named.metalness !== undefined) matOp.metalness = clampVal(toNum(named.metalness, 0), 0, 1);
-      if (named.roughness !== undefined) matOp.roughness = clampVal(toNum(named.roughness, 0.4), 0.01, 1);
-      if (named.clearcoat !== undefined) matOp.clearcoat = clampVal(toNum(named.clearcoat, 0), 0, 1);
-      if (named.clearcoatRoughness !== undefined) {
-        matOp.clearcoatRoughness = clampVal(toNum(named.clearcoatRoughness, 0.1), 0.01, 1);
+      for (const p of PBR_PROP_DEFS) {
+        if (named[p.key] !== undefined) matOp[p.key] = clampVal(toNum(named[p.key], p.default), p.min, p.dslMax ?? p.max);
       }
-      if (named.transmission !== undefined) matOp.transmission = clampVal(toNum(named.transmission, 0), 0, 1);
-      if (named.ior !== undefined) matOp.ior = clampVal(toNum(named.ior, 1.5), 1.0, 2.5);
-      if (named.emissive !== undefined) matOp.emissive = clampVal(toNum(named.emissive, 0), 0, 20);
       pushOp(matOp);
     } else if (name === 'begin') {
       const mode = String(named.mode ?? positional[0] ?? 'union').toLowerCase();

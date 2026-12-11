@@ -1,6 +1,6 @@
 # Meccano : plaques évidées qui débordent et se croisent le long des arêtes
 POLYHEDRA::base = Icosidodecahedron
-MATERIAL::peinture = metalness: 0, roughness: 0.3
+MATERIAL::peinture = metalness: 0, roughness: 0.45, chips: 0.26, rust: 0.6
 
 face(3) {
   color(#D9CBA3)

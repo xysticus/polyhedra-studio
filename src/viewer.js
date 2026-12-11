@@ -8,11 +8,12 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { triangulateFaces } from './polyEngine.js';
 import { buildPoseAccessory } from './poseSolver.js';
 import { createThreeMaterial, createVeilMaterial, isStackedGlass, realGlass } from './materials.js';
+import { paintColor, withSurfaceUVs } from './surfaceTextures.js';
 import { softNormals } from './softNormals.js';
 
 /** The light that a material gives out by itself (neon), after an element was highlighted or dimmed. */
 function setGlow(material, glow) {
-  if (glow > 0) material.emissive.copy(material.color);
+  if (glow > 0) material.emissive.copy(paintColor(material));
   else material.emissive.set('#000000');
   material.emissiveIntensity = glow || 0;
 }
@@ -396,7 +397,7 @@ export class PolyViewer {
         } else if (isFocused) {
           obj.renderOrder = 2;
           mat.color.copy(obj.userData.baseColor);
-          mat.emissive.copy(obj.userData.baseColor);
+          mat.emissive.copy(paintColor(mat, obj.userData.baseColor));
           mat.emissiveIntensity = 0.35;
           mat.transparent = false;
           mat.opacity = 1;
@@ -545,7 +546,7 @@ export class PolyViewer {
         }
       );
 
-      const mesh = new THREE.Mesh(geom, mat);
+      const mesh = new THREE.Mesh(withSurfaceUVs(geom, mat), mat);
       mesh.name = mat.name;
       mesh.visible = this.faceMode !== 'none';
       this.accessoryGroup.add(mesh);
@@ -709,7 +710,7 @@ export class PolyViewer {
       }
 
       for (const group of byMat.values()) {
-        const geom = buildBatchGeometry(group);
+        let geom = buildBatchGeometry(group);
 
         const mat = createThreeMaterial(group.color, group.material, {
           customMaterials: program?.materials || null,
@@ -721,6 +722,7 @@ export class PolyViewer {
           },
         });
 
+        geom = withSurfaceUVs(geom, mat);
         const mesh = new THREE.Mesh(geom, stackedGlass ? createVeilMaterial(mat) : mat);
         mesh.name = group.material;
         mesh.userData.ruleKey = group.ruleKey;
@@ -765,7 +767,7 @@ export class PolyViewer {
       edgeGroup.name = 'EdgeSolids';
 
       for (const group of edgeByMat.values()) {
-        const geom = buildBatchGeometry(group);
+        let geom = buildBatchGeometry(group);
 
         const edgeMat = createThreeMaterial(group.color, group.material, {
           customMaterials: program?.materials || null,
@@ -773,6 +775,7 @@ export class PolyViewer {
           fallback: { roughness: group.smooth ? 0.3 : 0.34, metalness: 0.32 },
         });
 
+        geom = withSurfaceUVs(geom, edgeMat);
         const mesh = new THREE.Mesh(geom, edgeMat);
         mesh.name = group.material;
         mesh.userData.ruleKey = group.ruleKey;
@@ -819,7 +822,7 @@ export class PolyViewer {
       vertGroup.name = 'VertexSolids';
 
       for (const group of vertByMat.values()) {
-        const geom = buildBatchGeometry(group);
+        let geom = buildBatchGeometry(group);
 
         const vertMat = createThreeMaterial(group.color, group.material, {
           customMaterials: program?.materials || null,
@@ -827,6 +830,7 @@ export class PolyViewer {
           fallback: { roughness: group.smooth ? 0.28 : 0.34, metalness: 0.38 },
         });
 
+        geom = withSurfaceUVs(geom, vertMat);
         const mesh = new THREE.Mesh(geom, vertMat);
         mesh.name = group.material;
         mesh.userData.ruleKey = group.ruleKey;

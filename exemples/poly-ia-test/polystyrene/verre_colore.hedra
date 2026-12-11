@@ -1,7 +1,7 @@
 # Polyèdre plein en verre coloré, une teinte par face
 POLYHEDRA::base = LsnubCube
 BLENDER::smooth = false
-MATERIAL::polystyrene = roughness: 0.85, metalness: 0
+MATERIAL::polystyrene = roughness: 0.85, metalness: 0, grain: 0.35
 
 face(*) {
   material(polystyrene)

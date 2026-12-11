@@ -1,7 +1,7 @@
 # Étude : refaire les modèles de poly-ia-test en Hedra
 
 **Conclusion.** 6 des 8 familles sont refaites presque à l'identique, et 2 sont très proches (fleurs, tenons et poutres). Dix-neuf manques
-ont été relevés en chemin. Quatorze (1, 3, 4, 5, 8 et 11 à 19) ont depuis été ajoutés à Hedra et les modèles
+ont été relevés en chemin. Seize (1, 3, 4, 5, 7, 8, 9 et 11 à 19) ont depuis été ajoutés à Hedra et les modèles
 refaits avec : **les 72 sont maintenant imprimables** (45 avant), en 1 140 lignes. Le plus utile de ceux
 qui restent : la répétition (6).
 
@@ -17,6 +17,8 @@ Les 72 modèles (9 par famille) sont dans [exemples/poly-ia-test](../exemples/po
 | **1. Motif sur toute la face** : `fit: face`, `scale` jusqu'à 3, textures standard | plus de collerette ni de voile gris dans le studio ; une seule règle `face(*)` pour la vannerie et les plaques à tenons |
 | **3. Haut et bas** : `edges(up)`, `direction: down`, `spikes(…)`, `POLYHEDRA::stand` | neige sur les 8 boules qui en ont (4 avant), stalactites sur toutes celles de l'original (aucune avant) ; plus de graine à chercher pour la neige |
 | **4. `spread(…)`** : voisins toujours différents | plus de graine à chercher pour les couleurs |
+| **7. Textures de surface** : `grain`, `chips`, `rust`, `textureScale` | le grain du polystyrène, la peinture écaillée du meccano ; gardées dans le `.glb` |
+| **9. Motif posé sur un sommet** : `engrave(…)` dans `vertices` | rien dans ces modèles : les fleurs s'en passaient |
 | **5. Cotes relatives** : `0.2e` (arête), `0.8a` (apothème) | les cotes en clair au lieu de nombres calculés, les mêmes sur tous les polyèdres ; une règle `face(*)` pour les cages et l'essentiel du preset « Printemps » |
 | **8. SVG hors du navigateur** | la ligne de commande et le MCP lisent `svg/` à côté du script, et refusent un motif inconnu |
 | **11. `stepColor`** : une couleur par étape | stries et dégradés en une opération : un `frame` par type de face au lieu de six |
@@ -49,8 +51,8 @@ caméra viennent de poly-ia-test ; formes, couleurs et matières des boules vien
 |---|---|---|---|---|
 | Cube adouci | [voir](../exemples/poly-ia-test/rendus/snub_cube.jpg) | presque identique | teintes du verre coloré | 9/9 |
 | Archimède et Catalan | [voir](../exemples/poly-ia-test/rendus/archimede_catalan.jpg) | presque identique | teintes du verre coloré | 9/9 |
-| Polystyrène | [voir](../exemples/poly-ia-test/rendus/polystyrene.jpg) | formes identiques | le grain de surface | 9/9 |
-| Meccano | [voir](../exemples/poly-ia-test/rendus/meccano.jpg) | formes identiques | la peinture écaillée | 9/9 |
+| Polystyrène | [voir](../exemples/poly-ia-test/rendus/polystyrene.jpg) | formes identiques, grain très proche | rien | 9/9 |
+| Meccano | [voir](../exemples/poly-ia-test/rendus/meccano.jpg) | formes identiques, peinture écaillée très proche | rien | 9/9 |
 | Vannerie | [voir](../exemples/poly-ia-test/rendus/vannerie.jpg) | presque identique | rien de visible | 9/9 |
 | Hiver | [voir](../exemples/poly-ia-test/rendus/hiver.jpg) | presque identique | la taille des flocons et leur transparence | 9/9 |
 | Fleurs | [voir](../exemples/poly-ia-test/rendus/fleurs.jpg) | très proche | les stries du dessus des pétales | 9/9 |
@@ -149,10 +151,8 @@ Les syntaxes sont des propositions. L'effort est une estimation, pas un chiffrag
 
 | # | Manque | Proposition | Débloque | Effort |
 |---|---|---|---|---|
-| 2 | Pavage d'un SVG | `engrave(motif: svg:x, tile: 0.1)` : répéter sa propre maille (les textures standard le font déjà) | motifs personnels, éclats de peinture | moyen |
+| 2 | Pavage d'un SVG | `engrave(motif: svg:x, tile: 0.1)` : répéter sa propre maille (les textures standard le font déjà) | motifs personnels | moyen |
 | 6 | Répétition | `repeat(6) { … }` (le tirage partagé entre plusieurs paramètres se fait avec des règles au hasard) | éviter de recopier | moyen |
-| 7 | Textures de surface | `MATERIAL::x = …, grain: 0.3, stripes: 8, chips: 0.2` | polystyrène, peinture écaillée | moyen |
-| 9 | Motif posé sur un sommet | `vertices(*) { engrave(…) }` dans le plan du sommet | rien ici : les fleurs s'en passent | moyen |
 
 ### Le manque 13 : les trous droits
 

@@ -835,6 +835,16 @@ export class VisualEditor {
         props: { metalness: 0.92, roughness: 0.34 },
       },
       {
+        name: 'polystyrene',
+        label: 'Polystyrène',
+        props: { metalness: 0, roughness: 0.85, grain: 0.4 },
+      },
+      {
+        name: 'peinture_ecaillee',
+        label: 'Peinture écaillée',
+        props: { metalness: 0, roughness: 0.3, chips: 0.1, rust: 0.3 },
+      },
+      {
         name: 'verre_lagon',
         label: 'Verre lagon',
         props: { metalness: 0, roughness: 0.08, transmission: 0.88, ior: 1.52 },
@@ -946,6 +956,7 @@ export class VisualEditor {
       const lbl = document.createElement('label');
       lbl.className = 've-field-label';
       lbl.textContent = tr(propDef.label);
+      row.title = tFieldTip(propDef.key) || '';
 
       const ctrl = document.createElement('div');
       ctrl.className = 've-field-ctrl';
@@ -953,7 +964,7 @@ export class VisualEditor {
       const curNum =
         typeof def[propDef.key] === 'number' && Number.isFinite(def[propDef.key])
           ? def[propDef.key]
-          : MATERIAL_PRESETS.default[propDef.key];
+          : (MATERIAL_PRESETS.default[propDef.key] ?? propDef.default);
 
       const range = document.createElement('input');
       range.type = 'range';

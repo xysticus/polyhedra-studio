@@ -5,6 +5,7 @@
  */
 
 import * as THREE from 'three';
+import { addSurfaceTextures } from './surfaceTextures.js';
 
 export const MATERIAL_PRESETS = {
   default: {
@@ -171,6 +172,11 @@ export const PBR_PROP_DEFS = [
   { key: 'transmission', short: 't', label: 'Transparence', min: 0, max: 1, step: 0.01, default: 0 },
   { key: 'ior', short: 'ior', label: 'Réfraction (IOR)', min: 1.0, max: 2.5, step: 0.01, default: 1.5 },
   { key: 'emissive', short: 'e', label: 'Émission', min: 0, max: 10, dslMax: 20, step: 0.05, default: 0 },
+  // surface textures (surfaceTextures.js)
+  { key: 'grain', short: 'g', label: 'Grain', min: 0, max: 1, step: 0.05, default: 0 },
+  { key: 'chips', short: 'ch', label: 'Éclats', min: 0, max: 1, step: 0.02, default: 0 },
+  { key: 'rust', short: 'ru', label: 'Rouille', min: 0, max: 1, step: 0.05, default: 0.3 },
+  { key: 'textureScale', short: 'ts', label: 'Taille texture', min: 0.2, max: 5, step: 0.05, default: 1 },
 ];
 
 const SHORT_TO_PBR = Object.fromEntries(PBR_PROP_DEFS.map((d) => [d.short, d]));
@@ -301,6 +307,7 @@ export function createThreeMaterial(
   const safeMat = String(matName || 'default').replace(/[^a-zA-Z0-9_-]/g, '_');
   const safeCol = col.getHexString();
   mat.name = `${safeMat}_${safeCol}`;
+  addSurfaceTextures(mat, props);
   return mat;
 }
 

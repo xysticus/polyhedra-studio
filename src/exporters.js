@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
+import { paintColor } from './surfaceTextures.js';
 
 export function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
@@ -224,7 +225,7 @@ export function exportGroupToOBJ(group, filename = 'polyhedron.obj', { diameterM
     const idxAttr = geom.getIndex();
 
     const mat = Array.isArray(child.material) ? child.material[0] : child.material;
-    const col = (mat?.color ? mat.color.clone() : defaultColor.clone()).convertLinearToSRGB();
+    const col = (mat?.color ? paintColor(mat).clone() : defaultColor.clone()).convertLinearToSRGB();
     const cr = col.r.toFixed(4);
     const cg = col.g.toFixed(4);
     const cb = col.b.toFixed(4);

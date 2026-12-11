@@ -1,7 +1,7 @@
 # Atomium : tiges fines, grosses et petites boules
 POLYHEDRA::base = LsnubCube
 BLENDER::smooth = false
-MATERIAL::polystyrene = roughness: 0.85, metalness: 0
+MATERIAL::polystyrene = roughness: 0.85, metalness: 0, grain: 0.35
 POLYHEDRA::seed = 1673725
 MATERIAL::tige = roughness: 0.3, metalness: 0
 MATERIAL::boule = roughness: 0.25, metalness: 0
