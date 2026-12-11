@@ -128,7 +128,7 @@ r62 Uma esteira sobre qualquer poliedro, em uma só regra:
 r63 Um motivo desconhecido é sinalizado: mensagem no estúdio, erro na linha de comando e no servidor MCP.
 r64 4. Regras de arestas — {1}
 r65 Seletores disponíveis: {1} (todas as arestas de base), {2} (entre uma face de 5 lados e uma de 6), {3} (classe de comprimento), combinados ({4}) ou {5} (todas as arestas após esculpir as faces).
-r66 Tubo cilíndrico liso ao longo de cada aresta (reto ou em arco).
+r66 Tubo cilíndrico liso ao longo de cada aresta (reto ou em arco). Com {1}, tanto para {2} como para {3}, as barras que se encontram num vértice são cortadas em meia-esquadria, sem bola nem fresta. Sem efeito com {4} ou {5}.
 r67 Barra prismática esculpida (seção poligonal, estrelada ou canelada, torcida e afilada).
 r68 Fio de contas distribuídas ao longo da aresta.
 r69 Série de anéis ou elos de corrente entrelaçados.

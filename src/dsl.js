@@ -1469,6 +1469,7 @@ function parseOps(block, kind) {
         arc: toNum(named.arc, 0),
         steps: named.steps !== undefined ? toIntClamped(named.steps, 1, 1, 64) : undefined,
         color: named.color,
+        ...(String(named.joint).toLowerCase() === 'miter' ? { joint: 'miter' } : {}),
       });
     } else if (name === 'prism') {
       pushOp({
@@ -1488,6 +1489,7 @@ function parseOps(block, kind) {
         extend: toNum(named.extend, 0),
         color: named.color,
         stepColor,
+        ...(String(named.joint).toLowerCase() === 'miter' ? { joint: 'miter' } : {}),
       });
     } else if (name === 'beads') {
       pushOp({

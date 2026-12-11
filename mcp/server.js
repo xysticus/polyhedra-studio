@@ -265,7 +265,7 @@ BLENDER::smooth = true                   # Smooth normals for GLB/OBJ export
   open()
 
 ## Edge rules: edges { ... } | edges(5, 6) | edges(5, *) | edges(len: 1) | edges(all)
-  tube(radius: 0.022, segments: 10, arc: 0, extend: 0, color: #e2e8f0)
+  tube(radius: 0.022, segments: 10, arc: 0, extend: 0, color: #e2e8f0)   # joint: miter (tube, prism; not with arc or outset) cuts the bars cleanly where they meet, no vertex sphere needed
   prism(sides: 4, radius: 0.03, star: 0.65, aspect: 1.0, round: 0, roll: 0, twist: 180, steps: 14, midScale: 0.7, arc: 0.04, extend: 0.01, color: #f59e0b)
   beads(count: 5, spacing: 0.055, radius: 0.024, midScale: 1.35, stretch: 1.1, margin: 0.14, arc: 0, segments: 12, color: #fbbf24)
   rings(count: 5, major: 0.032, minor: 0.01, align: radial|chain|flat, roll: 0, altRoll: 90, arc: 0, color: #38bdf8)

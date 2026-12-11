@@ -43,13 +43,7 @@ function tubes(comment, base, material, colors) {
 edges {
   material(matiere)
   color(${color})
-  tube(radius: 0.06e, segments: 16)
-}
-
-vertices {
-  material(matiere)
-  color(${color})
-  sphere(radius: 0.06e, segments: 16)
+  tube(radius: 0.06e, segments: 16, joint: miter)
 }`);
 }
 

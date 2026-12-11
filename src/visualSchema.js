@@ -427,6 +427,17 @@ const CUT_SCHEMA = {
   defaults: () => ({ type: 'begin', mode: 'subtract', from: 'all' }),
 };
 
+const JOINT_FIELD = {
+  key: 'joint',
+  label: 'Raccord',
+  type: 'select',
+  options: [
+    { value: 'flat', label: 'Bouts droits' },
+    { value: 'miter', label: 'En onglet (miter)' },
+  ],
+  default: 'flat',
+};
+
 export const EDGE_OP_SCHEMAS = {
   prism: {
     label: 'Barreau sculpté (prism)',
@@ -461,6 +472,7 @@ export const EDGE_OP_SCHEMAS = {
       { key: 'midScale', label: 'Profil milieu', type: 'range', min: 0.25, max: 2.2, step: 0.05, default: 1.0 },
       { key: 'arc', label: 'Courbure (arc)', type: 'range', min: -0.2, max: 0.25, step: 0.005, default: 0 },
       { key: 'extend', label: 'Dépassement', type: 'range', min: -0.05, max: 0.15, step: 0.005, default: 0 },
+      JOINT_FIELD,
       ...EDGE_SHIFT_FIELDS,
       { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#f59e0b' },
       STEP_COLOR_FIELD,
@@ -482,6 +494,7 @@ export const EDGE_OP_SCHEMAS = {
       { key: 'segments', label: 'Segments', type: 'range', min: 4, max: 32, step: 1, default: 10 },
       { key: 'arc', label: 'Courbure (arc)', type: 'range', min: -0.2, max: 0.25, step: 0.005, default: 0 },
       { key: 'extend', label: 'Dépassement', type: 'range', min: -0.05, max: 0.15, step: 0.005, default: 0 },
+      JOINT_FIELD,
       ...EDGE_SHIFT_FIELDS,
       { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#f59e0b' },
     ],
@@ -953,6 +966,7 @@ function serializeEdgeOpArgs(op) {
     ];
     if (op.arc) args.push(['arc', op.arc]);
     if (op.extend) args.push(['extend', op.extend]);
+    if (op.joint === 'miter') args.push(['joint', 'miter']);
     if (op.steps !== undefined) args.push(['steps', op.steps]);
     if (op.color) args.push(['color', op.color]);
     args.push(...h);
@@ -976,6 +990,7 @@ function serializeEdgeOpArgs(op) {
     if (op.midScale !== undefined && op.midScale !== 1) args.push(['midScale', op.midScale]);
     if (op.arc) args.push(['arc', op.arc]);
     if (op.extend) args.push(['extend', op.extend]);
+    if (op.joint === 'miter') args.push(['joint', 'miter']);
     if (op.color) args.push(['color', op.color]);
     pushStepColors(args, op);
     args.push(...h);

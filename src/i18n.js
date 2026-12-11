@@ -1395,7 +1395,7 @@ const FIELD_LABELS_I18N = {
     midScale: 'Renflement milieu', arc: 'Arche', extend: 'Dépassement', count: 'Nombre',
     spacing: 'Espacement', margin: 'Marge', major: 'Rayon anneau', minor: 'Épaisseur fil',
     align: 'Alignement', altRoll: 'Alternance (°)', motif: 'Motif', mode: 'Mode', from: 'Retrancher à', rotate: 'Rotation (°)',
-    stepped: 'Flancs', stepColor: 'Couleur par étape', cornerColor: 'Couleur par coin',
+    joint: 'Raccord', stepped: 'Flancs', stepColor: 'Couleur par étape', cornerColor: 'Couleur par coin',
   },
   en: {
     direction: 'Direction', vary: 'Irregularity',
@@ -1410,7 +1410,7 @@ const FIELD_LABELS_I18N = {
     midScale: 'Mid scale', arc: 'Arc', extend: 'Extend', count: 'Count',
     spacing: 'Spacing', margin: 'Margin', major: 'Ring radius', minor: 'Wire radius',
     align: 'Alignment', altRoll: 'Alt roll (°)', motif: 'Motif', mode: 'Mode', from: 'Subtract from', rotate: 'Rotate (°)',
-    stepped: 'Sides', stepColor: 'Color per step', cornerColor: 'Color per corner',
+    joint: 'Joint', stepped: 'Sides', stepColor: 'Color per step', cornerColor: 'Color per corner',
   },
   es: {
     direction: 'Dirección', vary: 'Irregularidad',
@@ -1425,7 +1425,7 @@ const FIELD_LABELS_I18N = {
     midScale: 'Escala media', arc: 'Arco', extend: 'Extensión', count: 'Cantidad',
     spacing: 'Espaciado', margin: 'Margen', major: 'Radio anillo', minor: 'Grosor hilo',
     align: 'Alineación', altRoll: 'Alternancia (°)', motif: 'Motivo', mode: 'Modo', from: 'Restar de', rotate: 'Rotación (°)',
-    stepped: 'Flancos', stepColor: 'Color por paso', cornerColor: 'Color por esquina',
+    joint: 'Unión', stepped: 'Flancos', stepColor: 'Color por paso', cornerColor: 'Color por esquina',
   },
   ca: {
     direction: 'Direcció', vary: 'Irregularitat',
@@ -1440,7 +1440,7 @@ const FIELD_LABELS_I18N = {
     midScale: 'Escala mitjana', arc: 'Arc', extend: 'Extensió', count: 'Quantitat',
     spacing: 'Espaiat', margin: 'Marge', major: 'Radi anell', minor: 'Gruix fil',
     align: 'Alineació', altRoll: 'Alternança (°)', motif: 'Motiu', mode: 'Mode', from: 'Restar de', rotate: 'Rotació (°)',
-    stepped: 'Flancs', stepColor: 'Color per pas', cornerColor: 'Color per cantonada',
+    joint: 'Unió', stepped: 'Flancs', stepColor: 'Color per pas', cornerColor: 'Color per cantonada',
   },
   pt: {
     direction: 'Direção', vary: 'Irregularidade',
@@ -1455,7 +1455,7 @@ const FIELD_LABELS_I18N = {
     midScale: 'Escala média', arc: 'Arco', extend: 'Extensão', count: 'Quantidade',
     spacing: 'Espaçamento', margin: 'Margem', major: 'Raio anel', minor: 'Espessura fio',
     align: 'Alinhamento', altRoll: 'Alternância (°)', motif: 'Motivo', mode: 'Modo', from: 'Subtrair de', rotate: 'Rotação (°)',
-    stepped: 'Flancos', stepColor: 'Cor por passo', cornerColor: 'Cor por canto',
+    joint: 'Junção', stepped: 'Flancos', stepColor: 'Cor por passo', cornerColor: 'Cor por canto',
   },
   it: {
     direction: 'Direzione', vary: 'Irregolarità',
@@ -1470,7 +1470,7 @@ const FIELD_LABELS_I18N = {
     midScale: 'Scala centro', arc: 'Arco', extend: 'Estensione', count: 'Numero',
     spacing: 'Spaziatura', margin: 'Margine', major: 'Raggio anello', minor: 'Spessore filo',
     align: 'Allineamento', altRoll: 'Alternanza (°)', motif: 'Motivo', mode: 'Modalità', from: 'Sottrarre a', rotate: 'Rotazione (°)',
-    stepped: 'Fianchi', stepColor: 'Colore per passo', cornerColor: 'Colore per angolo',
+    joint: 'Giunto', stepped: 'Fianchi', stepColor: 'Colore per passo', cornerColor: 'Colore per angolo',
   },
   ru: {
     direction: 'Направление', vary: 'Неровность',
@@ -1485,7 +1485,7 @@ const FIELD_LABELS_I18N = {
     midScale: 'Середина', arc: 'Дуга', extend: 'Выступ', count: 'Количество',
     spacing: 'Интервал', margin: 'Отступ', major: 'Радиус кольца', minor: 'Толщина',
     align: 'Выравнивание', altRoll: 'Чередование (°)', motif: 'Узор', mode: 'Режим', from: 'Вычесть из', rotate: 'Поворот (°)',
-    stepped: 'Боковины', stepColor: 'Цвет по шагам', cornerColor: 'Цвет по углам',
+    joint: 'Стык', stepped: 'Боковины', stepColor: 'Цвет по шагам', cornerColor: 'Цвет по углам',
   },
   uk: {
     direction: 'Напрямок', vary: 'Нерівність',
@@ -1500,7 +1500,7 @@ const FIELD_LABELS_I18N = {
     midScale: 'Середина', arc: 'Дуга', extend: 'Виступ', count: 'Кількість',
     spacing: 'Інтервал', margin: 'Відступ', major: 'Радіус кільця', minor: 'Товщина дроту',
     align: 'Вирівнювання', altRoll: 'Чергування (°)', motif: 'Візерунок', mode: 'Режим', from: 'Відняти від', rotate: 'Поворот (°)',
-    stepped: 'Боковини', stepColor: 'Колір за кроками', cornerColor: 'Колір за кутами',
+    joint: 'Стик', stepped: 'Боковини', stepColor: 'Колір за кроками', cornerColor: 'Колір за кутами',
   },
   zh: {
     direction: '方向', vary: '不规则度',
@@ -1515,7 +1515,7 @@ const FIELD_LABELS_I18N = {
     midScale: '中部缩放', arc: '拱度', extend: '延伸', count: '数量',
     spacing: '间距', margin: '边距', major: '环半径', minor: '线径',
     align: '对齐', altRoll: '交替旋转 (°)', motif: '图案', mode: '模式', from: '减去自', rotate: '旋转 (°)',
-    stepped: '侧面形式', stepColor: '逐步颜色', cornerColor: '逐角颜色',
+    joint: '接合', stepped: '侧面形式', stepColor: '逐步颜色', cornerColor: '逐角颜色',
   },
   ja: {
     direction: '方向', vary: '不規則さ',
@@ -1530,7 +1530,7 @@ const FIELD_LABELS_I18N = {
     midScale: '中央スケール', arc: 'アーチ', extend: '延長', count: '個数',
     spacing: '間隔', margin: '余白', major: 'リング半径', minor: '線半径',
     align: '整列', altRoll: '交互回転 (°)', motif: '模様', mode: 'モード', from: '引く対象', rotate: '回転 (°)',
-    stepped: '側面の形', stepColor: '段ごとの色', cornerColor: '角ごとの色',
+    joint: '接合部', stepped: '側面の形', stepColor: '段ごとの色', cornerColor: '角ごとの色',
   },
 };
 
@@ -1640,6 +1640,7 @@ const FIELD_TIPS_I18N = {
     flutes: 'Nombre de cannelures autour de la section.',
     midScale: 'Facteur de taille au milieu de l’arête (> 1 = fuseau bombé, < 1 = pincé).',
     arc: 'Courbure en arche perpendiculaire à l’arête (+ vers l’extérieur).',
+    joint: 'En onglet : les barreaux qui se rejoignent à un sommet y sont coupés net, comme un cadre. Sans effet avec une arche ou un décalage.',
     extend: 'Prolonge (+ ) ou raccourcit (−) les extrémités de l’arête.',
     count: 'Nombre d’éléments répartis le long de l’arête.',
     spacing: 'Espacement relatif entre éléments (s’adapte à la longueur de l’arête).',
@@ -1701,6 +1702,7 @@ const FIELD_TIPS_I18N = {
     flutes: 'Number of flutes around the cross-section.',
     midScale: 'Scale multiplier at edge midpoint (> 1 = bulging, < 1 = pinched).',
     arc: 'Arch curvature perpendicular to the edge (+ outward).',
+    joint: 'Mitred: the bars that meet at a vertex are cut cleanly there, like a picture frame. No effect with an arc or an outset.',
     extend: 'Extends (+) or trims (−) both ends of the edge.',
     count: 'Number of elements distributed along the edge.',
     spacing: 'Relative spacing between elements (adapts to edge length).',

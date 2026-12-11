@@ -128,7 +128,7 @@ r62 Una stuoia su qualsiasi poliedro, in una sola regola:
 r63 Un motivo sconosciuto viene segnalato: messaggio nello studio, errore da riga di comando e nel server MCP.
 r64 4. Regole degli spigoli — {1}
 r65 Selettori disponibili: {1} (tutti gli spigoli di base), {2} (tra una faccia a 5 lati e una a 6), {3} (classe di lunghezza), combinati ({4}) o {5} (tutti gli spigoli dopo la scultura delle facce).
-r66 Tubo cilindrico liscio lungo ogni spigolo (dritto o ad arco).
+r66 Tubo cilindrico liscio lungo ogni spigolo (dritto o ad arco). Con {1}, sia per {2} sia per {3}, le barre che si incontrano in un vertice vi sono tagliate a quartabuono, senza sfera né fessura. Nessun effetto con {4} o {5}.
 r67 Barra prismatica scolpita (sezione poligonale, a stella o scanalata, ritorta e affusolata).
 r68 Filo di perle distribuite lungo lo spigolo.
 r69 Serie di anelli o maglie di catena intrecciate.

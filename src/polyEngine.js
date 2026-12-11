@@ -12,6 +12,7 @@ import { faceApothem, meanEdge } from './lengths.js';
 import { isRandomExpr, resolveOpParams, seededUnitFloat, spreadIndices } from './rng.js';
 import { encodeInlineMaterial } from './materials.js';
 import { expandOps, findShape, shapeUse } from './shapes.js';
+import { miterSection, miterSlopes } from './miter.js';
 import { fanFits, triangulateFace } from './triangulate.js';
 import { colorPainter, DEFAULT_STRIPES, extrudeSteps, isStepped, splitAtMidSides } from './stepColors.js';
 
@@ -2168,6 +2169,9 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
     const spreadEdge = makeSpreader('edge', progSeed, edgeList,
       (e, i) => rules.indexOf(rulesOf(e, i).find((r) => !r.hidden)),
       (e) => ({ hard: [e.a, e.b], soft: [] }));
+    const barsAt = mitredBars(edgeList, verts, (e, i) => rulesOf(e, i)
+      .filter((r) => !r.hidden)
+      .flatMap((r) => expandOps(r.ops, program, { seed: progSeed, kind: 'edge', idx: i })));
     for (let edgeIdx = 0; edgeIdx < edgeList.length; edgeIdx++) {
       const edge = edgeList[edgeIdx];
       const matched = rulesOf(edge, edgeIdx);
@@ -2222,6 +2226,10 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
         const shift = scaleVec(dir, op.outset ?? 0);
         const a = add(vertA, shift);
         const b = add(vertB, shift);
+        // bars that were moved or bent do not meet at the vertex any more
+        const miter = op.joint === 'miter' && !op.outset && !op.arc
+          ? { start: barsAt(edge.a, edge.b), end: barsAt(edge.b, edge.a) }
+          : null;
 
         if (op.type === 'spikes') {
           const ground = program.stand && op.direction === 'down' ? groundLevel : -Infinity;
@@ -2229,7 +2237,8 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
           edgeSolids.push(...buildEdgeSpikes(a, b, dir, op, { rnd, ground, material, color }));
           generatedAny = true;
         } else if (op.type === 'tube') {
-          const solid = buildEdgeSolid(a, b, edge.normal, {
+          // round: any direction will do, and this one mirrors that of the bars it meets
+          const solid = buildEdgeSolid(a, b, miter ? add(a, b) : edge.normal, {
             sides: op.segments ?? 10,
             radius: op.radius ?? 0.025,
             aspect: 1.0,
@@ -2242,6 +2251,7 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
             extend: op.extend ?? 0,
             material,
             color,
+            miter,
             smoothHint: true,
           });
           if (solid) edgeSolids.push(solid);
@@ -2263,6 +2273,7 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
             extend: op.extend ?? 0,
             material,
             color,
+            miter,
             stepPaint: colorPainter(op.stepColor, {
               seed: progSeed,
               palettes: progPalettes,
@@ -2344,6 +2355,23 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
   }
 
   return edgeSolids;
+}
+
+/** For the joint: miter, the directions of the other mitred bars that leave a vertex: (vertex, other end of the bar) => [...]. */
+function mitredBars(edges, verts, opsOf) {
+  const ends = new Map();
+  edges.forEach((e, i) => {
+    const ops = runningOps(opsOf(e, i));
+    if (!ops.some((op) => op.joint === 'miter') || ops.some((op) => op.type === 'open' || op.type === 'hide')) return;
+    for (const [from, to] of [[e.a, e.b], [e.b, e.a]]) {
+      if (!ends.has(from)) ends.set(from, []);
+      ends.get(from).push(to);
+    }
+  });
+  return (from, to) => (ends.get(from) || []).filter((v) => v !== to).map((v) => {
+    const d = sub(verts[v], verts[from]);
+    return scaleVec(d, 1 / (Math.hypot(...d) || 1));
+  });
 }
 
 function edgeMatchesRule(edge, rule) {
@@ -2475,13 +2503,28 @@ export function buildEdgeSolid(
     color = '#f59e0b',
     smoothHint = false,
     stepPaint = null,
+    miter = null, // { start, end }: directions of the other bars at both ends
   } = {}
 ) {
   const frame = computeEdgeFrame(a, b, refNormal);
   if (!frame) return null;
   const { T, U, W, len } = frame;
 
-  const section = buildEdgeSection2D({ sides, radius, aspect, star, flutes, round, roundSize });
+  let section = buildEdgeSection2D({ sides, radius, aspect, star, flutes, round, roundSize });
+  const rollRad = (roll * Math.PI) / 180;
+  const twistRad = (twist * Math.PI) / 180;
+  let cut = null;
+  if (miter) {
+    cut = miterSection(section, {
+      start: miterSlopes(T, miter.start, U, W),
+      end: miterSlopes(scaleVec(T, -1), miter.end, U, W),
+      turnStart: rollRad,
+      turnEnd: rollRad + twistRad,
+      length: len,
+    });
+    section = cut.section;
+    extend = 0;
+  }
   const m = section.length;
 
   // Auto-adapt step count when twist, arc, or midScale is used
@@ -2495,9 +2538,6 @@ export function buildEdgeSolid(
 
   const aExt = sub(a, scaleVec(T, extend));
   const Lext = Math.max(1e-5, len + 2 * extend);
-  const rollRad = (roll * Math.PI) / 180;
-  const twistRad = (twist * Math.PI) / 180;
-
   const localVerts = [];
   const rings = [];
 
@@ -2516,7 +2556,8 @@ export function buildEdgeSolid(
       const rx = sx * c - sy * sn;
       const ry = sx * sn + sy * c;
       ring.push(localVerts.length);
-      localVerts.push(add(pos, add(scaleVec(Uloc, rx), scaleVec(Wloc, ry))));
+      const along = cut ? cut.start.points[i] * (1 - t) - cut.end.points[i] * t : 0;
+      localVerts.push(add(add(pos, scaleVec(T, along)), add(scaleVec(Uloc, rx), scaleVec(Wloc, ry))));
     }
     rings.push(ring);
   }
@@ -2535,9 +2576,9 @@ export function buildEdgeSolid(
 
   // Center-fan end caps (works for both convex and star/concave cross-sections)
   const capACenterIdx = localVerts.length;
-  localVerts.push(sampleEdgeCurve(aExt, Lext, T, U, W, arc, 0).pos);
+  localVerts.push(add(sampleEdgeCurve(aExt, Lext, T, U, W, arc, 0).pos, scaleVec(T, cut ? cut.start.centre : 0)));
   const capBCenterIdx = localVerts.length;
-  localVerts.push(sampleEdgeCurve(aExt, Lext, T, U, W, arc, 1).pos);
+  localVerts.push(add(sampleEdgeCurve(aExt, Lext, T, U, W, arc, 1).pos, scaleVec(T, cut ? -cut.end.centre : 0)));
 
   const rStart = rings[0];
   const rEnd = rings[numSteps];
