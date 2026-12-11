@@ -1,0 +1,20 @@
+# Poutres percées : une par arête, et un axe à chaque sommet
+POLYHEDRA::base = TruncatedIcosahedron
+MATERIAL::abs = metalness: 0, roughness: 0.15
+
+edges {
+  material(abs)
+  color(spread(#C91A09, #0055BF, #F2CD37, #237841, #F4F4F4, #1B2A34))
+  prism(sides: 4, radius: 0.3182e, extend: 0.1e)
+  # les trous : des pointes si longues qu'elles sont presque droites
+  begin(subtract)
+  spikes(count: 1, margin: 0.25, vary: 0, sides: 24, radius: 0.155e, outset: -0.5e, height: 10e)
+}
+
+vertices {
+  material(abs)
+  # une étoile à quatre branches, dont on coupe les pointes : une croix
+  extrude(sides: 4, star: 0.15, radius: 0.53e, height: 0.95e, anchor: center, color: #A0A5A9)
+  begin(subtract)
+  frame(sides: 24, radius: 0.65e, holeScale: 0.24, thickness: 1.14e, anchor: center, color: #A0A5A9)
+}

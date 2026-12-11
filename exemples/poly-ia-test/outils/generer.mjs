@@ -290,33 +290,57 @@ vertices {
   });
 }
 
-// ---------- Briques (image 3) : repli en murs de briques ----------
+// ---------- Tenons et poutres percées ----------
 
-function briques() {
+function tenonsTechnic() {
   const bac = '#C91A09, #0055BF, #F2CD37, #237841, #F4F4F4, #1B2A34', primaires = '#C91A09, #0055BF, #F2CD37';
   const chaud = '#C91A09, #FE8A18, #F2CD37, #582A12', froid = '#0055BF, #5A93DB, #F4F4F4, #A0A5A9', meca = '#A0A5A9, #1B2A34, #F2CD37';
+  const gris = '#A0A5A9, #6C6E68, #1B2A34', rouge = '#C91A09', noir = '#1B2A34', jaune = '#F2CD37', gris1 = '#A0A5A9';
+  const poutres = { trous: 5, epaisseur: 0.9, saillie: 0.5 };
   const liste = [
-    ['cube_adouci', 'LsnubCube', bac, 5], ['cuboctaedre', 'Cuboctahedron', chaud, 7], ['dodecaedre_rhombique', 'RhombicDodecahedron', '#C91A09', 6],
-    ['icosaedre', 'Icosahedron', froid, 7], ['icosaedre_tronque', 'TruncatedIcosahedron', bac, 4], ['dodecaedre', 'Dodecahedron', meca, 5],
-    ['rhombicuboctaedre', 'Rhombicuboctahedron', froid, 5], ['octaedre', 'Octahedron', primaires, 9], ['tetraedre', 'Tetrahedron', '#F2CD37', 9],
+    ['cube_adouci', 'LsnubCube', gris, { ...poutres, axes: rouge }],
+    ['cuboctaedre', 'Cuboctahedron', chaud, { tenons: 4 }],
+    ['octaedre_poutres', 'Octahedron', rouge, { ...poutres, trous: 3, axes: noir }],
+    ['icosaedre', 'Icosahedron', froid, { tenons: 4 }],
+    ['icosaedre_tronque', 'TruncatedIcosahedron', bac, { ...poutres, trous: 3, axes: gris1 }],
+    ['dodecaedre', 'Dodecahedron', meca, { tenons: 4 }],
+    ['icosidodecaedre', 'Icosidodecahedron', froid, { ...poutres, trous: 7, axes: rouge }],
+    ['octaedre_plaques', 'Octahedron', primaires, { tenons: 6 }],
+    ['dodecaedre_poutres', 'Dodecahedron', jaune, { ...poutres, epaisseur: 0.5, saillie: 1, axes: noir }],
   ];
-  liste.forEach(([nom, base, teintes, nb], i) => {
-    const pas = 2 / nb;
-    const couleurs = teintes.split(', ');
-    // Quatre motifs. Au-delà de quatre teintes, chaque face en montre quatre, et spread() les fait tourner.
-    const lignes = ['a', 'b', 'c', 'd'].map((lot, j) => {
-      const tourne = [...couleurs.slice(j), ...couleurs.slice(0, j)].join(', ');
-      const couleur = couleurs.length > 4 ? `spread(${tourne})` : couleurs[j % couleurs.length];
-      return `  engrave(motif: bricks_${lot}, mode: relief, depth: ${e((0.4 + [0.15, 0.65, 0.4, 0.9][j]) * pas)}, scale: ${r4(5 / nb)}, outset: ${e(-0.4 * pas)}, color: ${couleur})`;
-    });
-    ecrire('briques', i, nom, base, `# Murs de briques : repli, car Hedra ne sait pas découper le volume en briques empilées
-POLYHEDRA::base = ${base}
-MATERIAL::abs = metalness: 0, roughness: 0.15
-
+  liste.forEach(([nom, base, teintes, o], i) => {
+    const couleur = teintes.includes(',') ? `spread(${teintes})` : teintes;
+    const entete = (titre) => `# ${titre}\nPOLYHEDRA::base = ${base}\nMATERIAL::abs = metalness: 0, roughness: 0.15\n`;
+    if (o.tenons) {
+      const pas = 1 / o.tenons; // écart des tenons, en arêtes
+      const f = (x) => `${r4(x * pas)}e`;
+      return ecrire('tenons_technic', i, nom, base, `${entete('Plaques à tenons : une plaque par face, et ses tenons ; sous la surface, les plaques se rejoignent')}
 face(*) {
-  color(#2a2a2a)
   material(abs)
-${lignes.join('\n')}
+  color(${couleur})
+  extrude(outset: -${f(0.4)}, height: ${f(0.8)}, scale: -${f(0.01)}, baseScale: -${f(0.01)}, bevel: ${f(0.03)})
+  engrave(motif: studs, scale: ${r4(5 / o.tenons)}, outset: ${f(0.4)}, depth: ${f(0.2125)})
+}`);
+    }
+    const pas = 1 / (o.trous - 1); // écart des trous, en arêtes
+    const f = (x) => `${r4(x * pas)}e`;
+    const plat = o.epaisseur / 0.9;
+    ecrire('tenons_technic', i, nom, base, `${entete('Poutres percées : une par arête, et un axe à chaque sommet')}
+edges {
+  material(abs)
+  color(${couleur})
+  prism(sides: 4, radius: ${f(0.45 * Math.SQRT2)}${plat === 1 ? '' : `, aspect: ${r4(plat)}`}, extend: ${f(0.2)})
+  # les trous : des pointes si longues qu'elles sont presque droites
+  begin(subtract)
+  spikes(count: ${o.trous - 2}, margin: ${r4(pas / 2)}, vary: 0, sides: 24, radius: ${f(0.31)}, outset: -${f(1)}, height: 10e)
+}
+
+vertices {
+  material(abs)
+  # une étoile à quatre branches, dont on coupe les pointes : une croix
+  extrude(sides: 4, star: 0.15, radius: ${f(1.06)}, height: ${f(o.epaisseur + 2 * o.saillie)}, anchor: center, color: ${o.axes})
+  begin(subtract)
+  frame(sides: 24, radius: ${f(1.3)}, holeScale: 0.24, thickness: ${f(1.2 * (o.epaisseur + 2 * o.saillie))}, anchor: center, color: ${o.axes})
 }`);
   });
 }
@@ -328,7 +352,7 @@ const familles = {
   snub_cube: () => metaux('snub_cube', Array(9).fill('LsnubCube'), false),
   archimede_catalan: () => metaux('archimede_catalan', ['DeltoidalIcositetrahedron', 'Icosidodecahedron', 'RhombicTriacontahedron', 'TruncatedIcosahedron', 'Rhombicuboctahedron', 'LpentagonalIcositetrahedron', 'TriakisIcosahedron', 'Cuboctahedron', 'TruncatedCuboctahedron'], false),
   polystyrene: () => metaux('polystyrene', Array(9).fill('LsnubCube'), true),
-  meccano, hiver, vannerie, fleurs, briques,
+  meccano, hiver, vannerie, fleurs, tenons_technic: tenonsTechnic,
 };
 const fManifeste = path.join(ICI, 'outils/manifeste.json');
 const ancien = fs.existsSync(fManifeste) ? JSON.parse(fs.readFileSync(fManifeste, 'utf8')) : {};

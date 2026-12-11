@@ -1,8 +1,8 @@
 # Étude : refaire les modèles de poly-ia-test en Hedra
 
-**Conclusion.** 6 des 8 familles sont refaites presque à l'identique, 1 est très proche (fleurs) et 1 n'est qu'une évocation
-(briques). Quinze manques ont été relevés en chemin. Dix (1, 3, 4, 5, 8 et 11 à 15) ont depuis été ajoutés à Hedra et les modèles
-refaits avec : **les 72 sont maintenant imprimables** (45 avant), en 1 138 lignes au lieu de 1 198. Le plus utile de ceux
+**Conclusion.** 6 des 8 familles sont refaites presque à l'identique, et 2 sont très proches (fleurs, tenons et poutres). Seize manques
+ont été relevés en chemin. Onze (1, 3, 4, 5, 8 et 11 à 16) ont depuis été ajoutés à Hedra et les modèles
+refaits avec : **les 72 sont maintenant imprimables** (45 avant), en 1 155 lignes. Le plus utile de ceux
 qui restent : la répétition (6).
 
 Les 72 modèles (9 par famille) sont dans [exemples/poly-ia-test](../exemples/poly-ia-test/).
@@ -11,7 +11,7 @@ Les 72 modèles (9 par famille) sont dans [exemples/poly-ia-test](../exemples/po
 
 | Ajout | Effet |
 |---|---|
-| **1. Motif sur toute la face** : `fit: face`, `scale` jusqu'à 3, textures standard | plus de collerette ni de voile gris dans le studio ; une seule règle `face(*)` pour la vannerie et les briques |
+| **1. Motif sur toute la face** : `fit: face`, `scale` jusqu'à 3, textures standard | plus de collerette ni de voile gris dans le studio ; une seule règle `face(*)` pour la vannerie et les plaques à tenons |
 | **3. Haut et bas** : `edges(up)`, `direction: down`, `spikes(…)`, `POLYHEDRA::stand` | neige sur les 8 boules qui en ont (4 avant), stalactites sur toutes celles de l'original (aucune avant) ; plus de graine à chercher pour la neige |
 | **4. `spread(…)`** : voisins toujours différents | plus de graine à chercher pour les couleurs |
 | **5. Cotes relatives** : `0.2e` (arête), `0.8a` (apothème) | les cotes en clair au lieu de nombres calculés, les mêmes sur tous les polyèdres ; une règle `face(*)` pour les cages et l'essentiel du preset « Printemps » |
@@ -21,12 +21,12 @@ Les 72 modèles (9 par famille) sont dans [exemples/poly-ia-test](../exemples/po
 | **13. `begin(subtract)`** : retrancher une forme aux précédentes | le trou droit des fleurs, qui en détache les pétales |
 | **14. `stepped: true`** : des marches au lieu d'une pente | les crans des fleurs, en relief comme dans l'original |
 | **15. `begin(subtract, from: all)`** : retrancher une forme à tout le modèle | le puits autour du cœur des fleurs, et des perçages aux sommets |
-| **Motifs standard** : 26, dans une galerie du concepteur | plus aucun fichier SVG, au lieu de 147 (les fleurs s'en passent depuis qu'elles sont vrillées) |
+| **16. `star` aux sommets** : une section en étoile | les axes en croix des poutres |
+| **Motifs standard** : 26, dans une galerie du concepteur | plus aucun fichier SVG, au lieu de 91 (les fleurs s'en passent depuis qu'elles sont vrillées) |
 
 | Famille | Lignes Hedra | SVG | Imprimables | À l'œil |
 |---|---|---|---|---|
 | Vannerie | 198 → 126 | 26 → 0 | 0 → 9 | identique, sans voile dans le studio |
-| Briques | 174 → 90 | 56 → 0 | 0 → 9 | équivalent, toujours loin de l'original |
 | Fleurs | 182 → 213 | 57 → 0 | 0 → 9 | vraies vrilles entrecroisées, une couleur par fleur, crans en relief, pétales détachés, cœurs au fond d'un puits ; plus de SVG ni de dual |
 | Hiver | 223 → 317 | 8 → 0 | 9 → 9 | neige et stalactites comme l'original, flocons mieux variés |
 | Les quatre autres | 421 → 417 | 0 | 36 → 36 | inchangé, teintes mieux réparties |
@@ -48,7 +48,7 @@ caméra viennent de poly-ia-test ; formes, couleurs et matières des boules vien
 | Vannerie | [voir](../exemples/poly-ia-test/rendus/vannerie.jpg) | presque identique | rien de visible | 9/9 |
 | Hiver | [voir](../exemples/poly-ia-test/rendus/hiver.jpg) | presque identique | la taille des flocons et leur transparence | 9/9 |
 | Fleurs | [voir](../exemples/poly-ia-test/rendus/fleurs.jpg) | très proche | les stries du dessus des pétales | 9/9 |
-| Briques | [voir](../exemples/poly-ia-test/rendus/briques.jpg) | faible | l'empilement horizontal en gradins et les tenons | 9/9 |
+| Tenons et poutres | [voir](../exemples/poly-ia-test/rendus/tenons_technic.jpg) | très proche | les bouts arrondis des poutres | 9/9 |
 
 « Imprimable » est le verdict du studio : étanche et d'un seul bloc.
 
@@ -69,13 +69,29 @@ s'entrecroisent autour des sommets et font les pétales : **la fleur naît au so
 
 Reste une différence : l'original strie aussi le dessus des pétales, de petites marches.
 
+## Les tenons et les poutres
+
+Cette famille remplace celle des briques empilées. Une seule règle suffit à chaque modèle, plus une pour les axes :
+
+| Élément | En Hedra |
+|---|---|
+| Plaque | `extrude` biseauté sur `face(*)` ; il descend un peu sous la surface, où les plaques se rejoignent en un seul bloc |
+| Tenons | `engrave(motif: studs, …)`, posé sur la plaque |
+| Poutre | `prism` carré, sur chaque arête |
+| Trous | `begin(subtract)`, puis `spikes(vary: 0, height: 10e)` |
+| Axe en croix | `extrude(sides: 4, star: 0.15, …)`, centré sur chaque sommet, dont un `frame` retranché coupe les pointes |
+
+Le motif `studs` a été amélioré pour l'occasion : sa grille se cale d'elle-même pour loger le plus de tenons possible, sans qu'ils
+touchent le bord de la face. La répartition des couleurs n'est pas celle de l'original : `spread` fait son propre tirage.
+
 ## Les contournements qui restent
 
 - **Atomium : choisir la graine.** `pick` tire au hasard, élément par élément. Un script essaie des millions de graines jusqu'à ce que
   le tirage tombe sur les bons sommets. Au-delà d'une vingtaine, il n'en trouve plus.
 - **Quelques cotes précalculées.** Presque toutes sont en fractions d'arête (`e`). Restent des nombres calculés pour leur polyèdre :
   l'épaisseur des cages (elle dépend de l'angle entre les faces), la taille des flocons, les arrondis du meccano, les pointes des oursins.
-- **Briques : un mur par face.** Les textures `bricks_a` à `bricks_d` se partagent un même mur, une teinte chacune.
+- **Les trous des poutres.** Rien ne perce une arête en travers. On retranche des pointes (`spikes`) si longues qu'elles sont
+  presque droites.
 
 ## Ce qu'il manque encore à Hedra
 
@@ -87,9 +103,6 @@ Les syntaxes sont des propositions. L'effort est une estimation, pas un chiffrag
 | 6 | Répétition | `repeat(6) { … }` (le tirage partagé entre plusieurs paramètres se fait avec des règles au hasard) | éviter de recopier | moyen |
 | 7 | Textures de surface | `MATERIAL::x = …, grain: 0.3, stripes: 8, chips: 0.2` | polystyrène, peinture écaillée | moyen |
 | 9 | Motif posé sur un sommet | `vertices(*) { engrave(…) }` dans le plan du sommet | rien ici : les fleurs s'en passent | moyen |
-| 10 | Découpage du volume | `voxelize(cell: 0.1, stud: true)` | briques | élevé |
-
-Le 10 ne sert qu'à une famille.
 
 ### Le manque 13 : les trous droits
 

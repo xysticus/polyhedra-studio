@@ -1,0 +1,10 @@
+# Plaques à tenons : une plaque par face, et ses tenons ; sous la surface, les plaques se rejoignent
+POLYHEDRA::base = Icosahedron
+MATERIAL::abs = metalness: 0, roughness: 0.15
+
+face(*) {
+  material(abs)
+  color(spread(#0055BF, #5A93DB, #F4F4F4, #A0A5A9))
+  extrude(outset: -0.1e, height: 0.2e, scale: -0.0025e, baseScale: -0.0025e, bevel: 0.0075e)
+  engrave(motif: studs, scale: 1.25, outset: 0.1e, depth: 0.0531e)
+}

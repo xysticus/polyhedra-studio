@@ -7,7 +7,7 @@ PYTHON=${PYTHON:-python3}
 ORIGINAUX=${ORIGINAUX:-../../../../poly-ia-test/render}
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 familles=("$@")
-[ $# -gt 0 ] || familles=(snub_cube archimede_catalan polystyrene meccano fleurs hiver vannerie briques)
+[ $# -gt 0 ] || familles=(snub_cube archimede_catalan polystyrene meccano fleurs hiver vannerie tenons_technic)
 node generer.mjs "${familles[@]}"
 node compiler.mjs "$tmp" "${familles[@]}"
 for f in "${familles[@]}"; do

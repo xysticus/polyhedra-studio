@@ -1,0 +1,20 @@
+# Poutres percées : une par arête, et un axe à chaque sommet
+POLYHEDRA::base = Dodecahedron
+MATERIAL::abs = metalness: 0, roughness: 0.15
+
+edges {
+  material(abs)
+  color(#F2CD37)
+  prism(sides: 4, radius: 0.1591e, aspect: 0.5556, extend: 0.05e)
+  # les trous : des pointes si longues qu'elles sont presque droites
+  begin(subtract)
+  spikes(count: 3, margin: 0.125, vary: 0, sides: 24, radius: 0.0775e, outset: -0.25e, height: 10e)
+}
+
+vertices {
+  material(abs)
+  # une étoile à quatre branches, dont on coupe les pointes : une croix
+  extrude(sides: 4, star: 0.15, radius: 0.265e, height: 0.625e, anchor: center, color: #1B2A34)
+  begin(subtract)
+  frame(sides: 24, radius: 0.325e, holeScale: 0.24, thickness: 0.75e, anchor: center, color: #1B2A34)
+}

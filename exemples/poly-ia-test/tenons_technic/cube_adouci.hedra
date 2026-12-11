@@ -1,0 +1,20 @@
+# Poutres percées : une par arête, et un axe à chaque sommet
+POLYHEDRA::base = LsnubCube
+MATERIAL::abs = metalness: 0, roughness: 0.15
+
+edges {
+  material(abs)
+  color(spread(#A0A5A9, #6C6E68, #1B2A34))
+  prism(sides: 4, radius: 0.1591e, extend: 0.05e)
+  # les trous : des pointes si longues qu'elles sont presque droites
+  begin(subtract)
+  spikes(count: 3, margin: 0.125, vary: 0, sides: 24, radius: 0.0775e, outset: -0.25e, height: 10e)
+}
+
+vertices {
+  material(abs)
+  # une étoile à quatre branches, dont on coupe les pointes : une croix
+  extrude(sides: 4, star: 0.15, radius: 0.265e, height: 0.475e, anchor: center, color: #C91A09)
+  begin(subtract)
+  frame(sides: 24, radius: 0.325e, holeScale: 0.24, thickness: 0.57e, anchor: center, color: #C91A09)
+}
