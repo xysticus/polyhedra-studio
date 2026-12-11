@@ -111,6 +111,8 @@ Faces:
   assert.equal(polyHtml.faces.length, 4);
 
   assert.throws(() => parseMcCooey('<HTML><BODY>empty</BODY></HTML>'), /Vertices introuvable/);
+  // a file that is not a polyhedron is refused, instead of giving an empty one
+  assert.throws(() => parseMcCooey('rien'), /Ni sommets ni faces/);
 });
 
 test('5.5 Engrave motifs: all 6 built-in motifs (relief & carve) on 3/4/5/6-gons', () => {

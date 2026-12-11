@@ -135,6 +135,7 @@ export function parseMcCooeyTXT(text, { normalizeRadius = 1.0 } = {}) {
     }
   }
 
+  if (verticesMap.size < 4 || faces.length < 4) throw new Error('Ni sommets ni faces dans ce fichier : ce n’est pas un polyèdre McCooey.');
   const maxIdx = Math.max(...verticesMap.keys());
   const vertices = [];
   for (let i = 0; i <= maxIdx; i++) {

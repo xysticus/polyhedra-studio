@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
  * Combined V8 line coverage report: Node.js unit/integration tests + Playwright E2E browser tests.
+ * With --uncovered, also lists the lines that no test runs.
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -204,9 +205,25 @@ try {
   console.log('-------------------------------------------------------------------');
   const pctTot = (h) => ((h / totExec) * 100).toFixed(1).padStart(7) + '%';
   console.log(
-    `${'ALL src/*.js (17 files)'.padEnd(24)} | ${pctTot(totNode)} | ${pctTot(totE2e)} | ${pctTot(totComb).padStart(10)} | ${String(totComb).padStart(4)}/${totExec}`
+    `${`ALL src/*.js (${fileInfo.size} files)`.padEnd(24)} | ${pctTot(totNode)} | ${pctTot(totE2e)} | ${pctTot(totComb).padStart(10)} | ${String(totComb).padStart(4)}/${totExec}`
   );
   console.log('-------------------------------------------------------------------');
+
+  // --uncovered: the lines that no test runs, in runs of consecutive lines, for each file
+  if (process.argv.includes('--uncovered')) {
+    for (const [name, info] of fileInfo.entries()) {
+      const hit = new Set([...info.nodeCovered, ...info.e2eCovered]);
+      const missed = [...info.executableLines].filter((i) => !hit.has(i)).sort((a, b) => a - b);
+      if (!missed.length) continue;
+      console.log(`\n${name}`);
+      for (let k = 0; k < missed.length;) {
+        let e = k;
+        while (e + 1 < missed.length && missed[e + 1] <= missed[e] + 3) e++;
+        console.log(`  ${missed[k] + 1}-${missed[e] + 1}: ${info.offsets[missed[k]].text.trim().slice(0, 100)}`);
+        k = e + 1;
+      }
+    }
+  }
 } finally {
   fs.rmSync(tmpRoot, { recursive: true, force: true });
 }

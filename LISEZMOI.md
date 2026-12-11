@@ -83,7 +83,7 @@ npx hedra list snub
 ```bash
 npm test                   # Tests Node (parser, règles, sliders, 792 polyèdres, exports, MCP, CLI, traductions)
 npm run test:e2e           # Tests E2E Playwright (DOM, WebGL, drag 3D des poignées, téléchargements réels)
-npm run test:coverage:all  # Couverture V8 combinée Node + Playwright (~90 % sur src/*.js)
+npm run test:coverage:all  # Couverture V8 combinée Node + Playwright (~93 % sur src/*.js ; avec -- --uncovered, liste les lignes non couvertes)
 ```
 
 ### Serveur MCP (pilotage par un agent IA)

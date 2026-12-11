@@ -776,3 +776,121 @@ test('E2E: the inspector shows the model, then the rule or the operation that wa
   await expect(page.locator('#error-box')).toBeHidden();
   await page.screenshot({ path: process.env.SHOT2 || 'test-results/inspector.png' });
 });
+
+test('E2E: models saved in the browser are listed, loaded again and deleted', async ({ page }) => {
+  await waitForStudioReady(page);
+  await page.locator('#lang-select').selectOption('fr');
+  const answers = ['Mon cube e2e', true];
+  page.on('dialog', (d) => {
+    const a = answers.shift();
+    if (typeof a === 'string') d.accept(a);
+    else d.accept();
+  });
+  const saved = 'POLYHEDRA::base = Cube\nface(4) {\n  color(#123456)\n}';
+  await setCode(page, saved, 'Cube');
+  await page.locator('#btn-save').click();
+  await expect(page.locator('#saved-select option', { hasText: 'Mon cube e2e' })).toHaveCount(1);
+  await expect(page.locator('#doc-title')).toContainText('Mon cube e2e');
+
+  await setCode(page, 'POLYHEDRA::base = Tetrahedron', 'Tetrahedron');
+  const id = await page.locator('#saved-select option', { hasText: 'Mon cube e2e' }).getAttribute('value');
+  await page.locator('#saved-select').selectOption(id);
+  await expect(page.locator('#code-editor')).toHaveValue(/#123456/);
+  await expect(page.locator('#status-bar')).toContainText('Cube');
+
+  await page.locator('#btn-delete-save').click();
+  await expect(page.locator('#saved-select option', { hasText: 'Mon cube e2e' })).toHaveCount(0);
+  await expect(page.locator('#btn-delete-save')).toBeDisabled();
+});
+
+test('E2E: a polyhedron of McCooey is imported from its file', async ({ page }) => {
+  await waitForStudioReady(page);
+  await page.locator('#lang-select').selectOption('fr');
+  await page.locator('#mccooey-file').setInputFiles({
+    name: 'Mon Cube.html', mimeType: 'text/html', buffer: fs.readFileSync('public/dmccooey/polyhedra/Cube.html'),
+  });
+  await expect(page.locator('#code-editor')).toHaveValue(/POLYHEDRA::base = Mon_Cube/);
+  await expect(page.locator('#status-bar')).toContainText('Cube');
+
+  await page.locator('#mccooey-file').setInputFiles({ name: 'faux.txt', mimeType: 'text/plain', buffer: Buffer.from('rien') });
+  await expect(page.locator('#error-box')).toContainText('McCooey');
+});
+
+test('E2E: hanging pose with its ring, a pose made stale by an edit, and the face layers', async ({ page }) => {
+  await waitForStudioReady(page);
+  await page.locator('#lang-select').selectOption('fr');
+  await setCode(page, 'POLYHEDRA::base = Octahedron\nface(3) {\n  extrude(height: 0.1)\n}', 'Octahedron');
+  await page.locator('#pose-hanging').check({ force: true });
+  await expect(page.locator('#pose-ring-label')).not.toHaveClass(/hidden/);
+  await expect(page.locator('#pose-socle-label')).toHaveClass(/hidden/);
+  await page.locator('#pose-ring').check({ force: true });
+  await expect(page.locator('#printability-badge')).toContainText('Imprimable', { timeout: 20_000 });
+
+  // a change of shape makes the pose stale: it is computed again on demand
+  await setCode(page, 'POLYHEDRA::base = Octahedron\nface(3) {\n  extrude(height: 0.2)\n}', 'Octahedron');
+  await expect(page.locator('#btn-pose-recalc')).toBeVisible();
+  await page.locator('#btn-pose-recalc').click();
+  await expect(page.locator('#btn-pose-recalc')).toBeHidden();
+
+  await page.locator('#pose-free').check({ force: true });
+  await expect(page.locator('#pose-ring-label')).toHaveClass(/hidden/);
+
+  // flat and smooth faces exclude each other; neither leaves the wireframe
+  await page.locator('#toggle-smooth').check({ force: true });
+  await expect(page.locator('#toggle-faces')).not.toBeChecked();
+  await page.locator('#toggle-faces').check({ force: true });
+  await expect(page.locator('#toggle-smooth')).not.toBeChecked();
+  await page.locator('#toggle-faces').uncheck({ force: true });
+  await expect(page.locator('#toggle-faces')).not.toBeChecked();
+  await expect(page.locator('#toggle-smooth')).not.toBeChecked();
+});
+
+test('E2E: palettes and materials are made, changed and removed in the designer', async ({ page }) => {
+  await waitForStudioReady(page);
+  await page.locator('#lang-select').selectOption('fr');
+  await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  color(#123456)\n}', 'Cube');
+  const names = ['ma_pal', 'ma_mat'];
+  page.on('dialog', (d) => d.accept(names.shift()));
+  const code = page.locator('#code-editor');
+  const left = page.locator('#visual-editor-left');
+
+  await left.locator('summary', { hasText: 'Palettes' }).click();
+  await left.locator('select', { has: page.locator('option', { hasText: 'Nouvelle palette' }) }).selectOption('__custom__');
+  await expect(code).toHaveValue(/PALETTE::ma_pal = #1e3a5f, #fbbf24, #f43f5e/);
+  const card = left.locator('.ve-palette-card', { hasText: 'ma_pal' });
+  await card.locator('.ve-icon-btn', { hasText: '+' }).click();
+  await expect(code).toHaveValue(/PALETTE::ma_pal = #1e3a5f, #fbbf24, #f43f5e, #38bdf8/);
+  await card.locator('.ve-swatch-rm').first().click();
+  await expect(code).toHaveValue(/PALETTE::ma_pal = #fbbf24, #f43f5e, #38bdf8/);
+  await card.locator('.ve-icon-btn.danger').click();
+  await expect(code).not.toHaveValue(/PALETTE::ma_pal/);
+
+  await left.locator('summary', { hasText: 'Matières' }).click();
+  await left.locator('select', { has: page.locator('option', { hasText: 'Nouvelle matière' }) }).selectOption('__custom__');
+  await expect(code).toHaveValue(/MATERIAL::ma_mat = metalness: 0.2, roughness: 0.35/);
+});
+
+test('E2E: random values, hidden and moved operations from the designer', async ({ page }) => {
+  await waitForStudioReady(page);
+  await page.locator('#lang-select').selectOption('fr');
+  await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  color(#123456)\n  extrude(height: 0.2)\n}', 'Cube');
+  const code = page.locator('#code-editor');
+
+  await openOp(page, 'Extru');
+  const height = page.locator('#visual-editor-right .ve-field-row', { hasText: 'Hauteur' }).first();
+  await height.locator('.ve-rand-btn').click();
+  await expect(code).toHaveValue(/height: rand\(/);
+  await page.locator('#visual-editor-right .ve-field-row', { hasText: 'Hauteur' }).first().locator('.ve-rand-btn').click();
+  await expect(code).not.toHaveValue(/rand\(/);
+
+  await openOp(page, 'Couleur');
+  await page.locator('#visual-editor-right .ve-field-row').first().locator('.ve-rand-btn').click();
+  await expect(code).toHaveValue(/color\((pick|rand)/);
+
+  // the colour goes below the extrusion, then is hidden
+  const colorCard = page.locator('#visual-editor-left .ve-op-card', { hasText: 'Couleur' }).first();
+  await colorCard.locator('button', { hasText: '▼' }).click();
+  await expect(code).toHaveValue(/extrude\([^)]*\)\n\s*color\(/);
+  await page.locator('#visual-editor-left .ve-op-card', { hasText: 'Couleur' }).first().locator('.ve-eye-btn, button[title*="asquer"]').first().click();
+  await expect(code).toHaveValue(/hidden: 1\)/);
+});

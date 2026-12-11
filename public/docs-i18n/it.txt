@@ -20,6 +20,7 @@ m19 **Colonna sinistra**, il piano del modello: scelta gerarchica del poliedro d
 m20 **Centro (vista 3D)**: immagine interattiva con Three.js, barra della vista in stile MeshLab e pose fisiche.
 m21 **Colonna destra**, le impostazioni: clicca su un'operazione a sinistra per regolarla qui. Clicca sul nome di una regola, o su un pezzo del modello, per vedere tutte le operazioni della regola. Quando non è scelto nulla (`✕`), si leggono le informazioni sul modello: numero di facce, dimensioni, stato di stampa.
 m22 **Pannello del codice Hedra** (pulsante `Codice` in alto a destra nella vista 3D): sincronizzazione bidirezionale in tempo reale tra l'editor visuale e lo script {2}, con i blocchi inattivi ripiegati automaticamente.
+m78 **Promemoria**: in fondo al pannello Codice, *Promemoria Hedra* apre tutta la sintassi in breve; *Riferimento ↗* apre il riferimento completo del linguaggio.
 m70 **Larghezza dei pannelli**: trascina il bordo di un pannello per allargarlo a scapito della vista 3D, o per restringerlo. Un doppio clic sul bordo ripristina la larghezza originale.
 m23 Fai clic sul pulsante **Poliedro** in alto a sinistra per aprire il **catalogo gerarchico Visual Polyhedra** (792 poliedri nell'ordine esatto delle 43 categorie di David I. McCooey, con miniature e ricerca immediata per nome o codice {1}…).
 m24 **Poliedro proprio**: usa `⬆ Importa` per caricare qualsiasi file {2} o {3} in formato McCooey (anche irregolare o asimmetrico).
@@ -32,6 +33,7 @@ m30 **Operazioni con solidi indipendenti** ({1}): invece di deformare la pelle d
 m31 Su {1} e {2}, aggiungere uno **smusso** ({3}), **angoli arrotondati** ({4}), {5}, {6}, {7} o {8} trasforma l'operazione in un **solido chiuso indipendente** (come {9}). In questa modalità il pezzo è smussato alle due estremità, ma **non sposta la faccia attiva**: un'operazione successiva (es. {10} o {11}) riparte dal contorno precedente e non dalla cima dell'estrusione.
 m32 Per concatenare bene (es. {1} o {2}), lascia il primo {3} senza {4}, così sposta la faccia attiva sul suo tappo.
 m33 Su {1}, il parametro {2} smussa il bordo d'ingresso dell'incavo e **sposta normalmente la faccia attiva** verso il fondo.
+m76 Nel designer, un'etichetta dice che cosa fa ogni operazione di faccia: *↳ Tappo*, sposta la faccia attiva, e la successiva riparte da lì; *◆ Solido* o *◆ Inciso*, aggiunge un pezzo a parte; *◇ Sottratto*, toglie materia; *↺ Base*, ciò che segue riparte dalla faccia di base; *⏹ Fine*, chiude la faccia attiva; *∅ Ignorato*, viene dopo una fine e non fa nulla. Passa il mouse su un'etichetta per leggerne il motivo.
 m34 **Nell'editor visuale**: fai clic sul pulsante **lente** di una regola per bloccarne l'evidenziazione nella vista 3D (passare il mouse sull'intestazione non fa più nulla); si attiva anche la modalità lente della vista 3D.
 m35 **Nella vista 3D**: attiva il pulsante **lente** (in alto a destra) per evidenziare l'elemento sotto il puntatore sul modello (e la sua scheda nell'editor), senza effetto fuori dal modello. **Trascinare** continua a ruotare la vista; un **clic singolo** blocca il pezzo, un altro clic lo sblocca. Senza la lente, un **clic singolo** su un pezzo mostra la sua regola nella colonna destra.
 m36 **Pulsante occhio**: nasconde temporaneamente una sezione, una regola o un'operazione (senza perderne i parametri).
@@ -55,6 +57,7 @@ m53 `Appoggiato` calcola l'appoggio statico più stabile (baricentro + inviluppo
 m54 `Appeso` allinea il baricentro sulla verticale del vertice più sporgente, con l'opzione **+ Anello**.
 m55 Se la geometria cambia, la posa diventa grigia e il pulsante `↻ Ricalcola` la aggiorna quando vuoi. Le modifiche di solo colore conservano la posa.
 m56 **{1}**: unione booleana stagna calcolata nel browser con **Manifold-3D (WASM)**. Se è attiva una posa `Appoggiato` o `Appeso`, l'orientamento e il supporto/anello sono fusi nel solido, con **Z verso l'alto** (pronto per il piatto dello slicer).
+m77 **L'etichetta sotto la vista 3D**: *Stagno*, *Connesso* e *Stampabile* dicono se il modello può andare in stampa così com'è: senza buchi e in un solo pezzo. Si aggiorna dopo ogni modifica; se segnala un errore, cliccaci sopra per rifare il controllo.
 m57 **{1}**: conserva materiali, colori per faccia e normali lisciate ({2}) per Blender e MeshLab.
 m58 **{1}**: cattura immediata della vista 3D corrente in PNG ({2}), fedele all'angolo della camera, al tema e ai livelli visibili.
 m59 **Dimensione `STL Ø mm`**: fissa il diametro della sfera che racchiude il poliedro (80 mm se la casella non è spuntata).

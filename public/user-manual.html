@@ -107,6 +107,7 @@
           <li data-t="m20"><strong>Centre (Vue 3D)</strong> : rendu Three.js interactif, barre d'outils de vue façon MeshLab et modes de pose physique.</li>
           <li data-t="m21"><strong>Colonne droite</strong>, les réglages : clique sur une opération à gauche pour la régler ici. Clique sur le nom d'une règle, ou sur une pièce du modèle, pour voir toutes les opérations de la règle. Quand rien n'est choisi (<code>✕</code>), on y lit les informations du modèle : nombre de faces, dimensions, état d'impression.</li>
           <li data-t="m22"><strong>Volet Code Hedra</strong> (bouton <code>Code</code> en haut à droite de la vue 3D) : synchronisation bidirectionnelle en temps réel entre le concepteur visuel et le script <code>.hedra</code>, avec repliement automatique des blocs inactifs.</li>
+          <li data-t="m78"><strong>Aide-mémoire</strong> : en bas du volet Code, <em>Aide-mémoire Hedra</em> déplie toute la syntaxe en bref ; <em>Référence ↗</em> ouvre la référence complète du langage.</li>
           <li data-t="m70"><strong>Largeur des panneaux</strong> : fais glisser le bord d'un panneau pour l'élargir aux dépens de la vue 3D, ou le rétrécir. Un double-clic sur ce bord rend la largeur d'origine.</li>
         </ul>
       </section>
@@ -143,6 +144,7 @@
               <li data-t="m31">Sur <code>extrude</code> et <code>pyramid</code>, l'ajout d'un <strong>chanfrein</strong> (<code>bevel &gt; 0</code>), d'un <strong>arrondi des coins</strong> (<code>round &gt; 0</code>), d'un <code>outset ≠ 0</code>, d'un <code>anchor: center|in</code>, d'un <code>baseScale ≠ 1</code> ou d'un <code>roll ≠ 0</code> bascule l'opération en <strong>solide fermé indépendant</strong> (comme <code>frame()</code>). Dans ce mode, la pièce générée est biseautée sur ses deux extrémités, mais <strong>elle ne déplace pas la face active</strong> : une opération placée ensuite (ex. <code>pyramid</code> ou <code>engrave</code>) repart donc du contour précédent et non du sommet de l'extrusion.</li>
               <li data-t="m32">Pour enchaîner proprement (par ex. <code>extrude</code> → <code>engrave</code> ou <code>extrude</code> → <code>hollow</code>), garde le premier <code>extrude</code> sans <code>bevel</code>/<code>round</code>/<code>outset</code> afin qu'il déplace la face active vers son capuchon.</li>
               <li data-t="m33">Sur <code>hollow</code>, le paramètre <code>bevel</code> biseaute la lèvre d'entrée du creusement tout en <strong>déplaçant normalement la face active</strong> vers le fond.</li>
+              <li data-t="m76">Dans le concepteur, un badge dit ce que fait chaque opération de face : <em>↳ Cap</em>, elle déplace la face active, et la suivante repart de là ; <em>◆ Solide</em> ou <em>◆ Gravé</em>, elle ajoute une pièce à part ; <em>◇ Retranché</em>, elle enlève de la matière ; <em>↺ Base</em>, la suite repart de la face de base ; <em>⏹ Fin</em>, elle ferme la face active ; <em>∅ Ignoré</em>, elle vient après une fin et ne fait rien. Survole un badge pour en lire la raison.</li>
             </ul>
           </li>
         </ul>
@@ -219,6 +221,7 @@
         <h2 data-t="m16">8. Exports : Impression 3D (STL), Blender (GLB / OBJ) &amp; Image (PNG)</h2>
         <ul>
           <li data-t="m56"><strong><code>⬇ STL</code></strong> : fusion booléenne étanche (<em>watertight</em>) calculée dans le navigateur via <strong>Manifold-3D (WASM)</strong>. Si une pose <code>Posé</code> ou <code>Suspendu</code> est active, l'orientation et le socle/anneau sont fusionnés dans le solide, orienté <strong>Z vers le haut</strong> (prêt à poser sur le plateau du slicer).</li>
+          <li data-t="m77"><strong>Le badge sous la vue 3D</strong> : <em>Étanche</em>, <em>Connexe</em> et <em>Imprimable</em> disent si le modèle part tel quel à l'impression : sans trou et d'un seul bloc. Il se met à jour après chaque modification ; s'il signale une erreur, clique dessus pour relancer la vérification.</li>
           <li data-t="m57"><strong><code>⬇ GLB</code> / <code>⬇ OBJ</code></strong> : conserve les matériaux, couleurs par face et normales lissées (<code>BLENDER::smooth = true</code>) pour Blender et MeshLab.</li>
           <li data-t="m58"><strong><code>⬇ PNG</code></strong> : capture instantanée de la vue 3D WebGL actuelle au format PNG (<code>&lt;base&gt;[_pose|_suspendu].png</code>), fidèle à l'angle de caméra, au thème et aux couches affichées.</li>
           <li data-t="m59"><strong>Taille <code>STL Ø mm</code></strong> : fixe le diamètre de la sphère englobante du polyèdre (80 mm par défaut si la case n'est pas cochée).</li>

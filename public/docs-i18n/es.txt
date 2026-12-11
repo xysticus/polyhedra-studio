@@ -20,6 +20,7 @@ m19 **Columna izquierda**, el plan del modelo: selector jerárquico del poliedro
 m20 **Centro (vista 3D)**: imagen interactiva con Three.js, barra de vista al estilo MeshLab y modos de pose física.
 m21 **Columna derecha**, los ajustes: haz clic en una operación a la izquierda para ajustarla aquí. Haz clic en el nombre de una regla, o en una pieza del modelo, para ver todas las operaciones de la regla. Cuando no hay nada elegido (`✕`), aparece la información del modelo: número de caras, dimensiones y estado de impresión.
 m22 **Panel de código Hedra** (botón `Código` arriba a la derecha de la vista 3D): sincronización bidireccional en tiempo real entre el diseñador visual y el script {2}, con plegado automático de los bloques inactivos.
+m78 **Guía rápida**: abajo del panel Código, *Guía rápida Hedra* despliega toda la sintaxis en breve; *Referencia ↗* abre la referencia completa del lenguaje.
 m70 **Ancho de los paneles**: arrastra el borde de un panel para ensancharlo a costa de la vista 3D, o para estrecharlo. Un doble clic en ese borde devuelve el ancho original.
 m23 Pulsa el botón **Poliedro** arriba a la izquierda para abrir el **catálogo jerárquico Visual Polyhedra** (792 poliedros en el orden exacto de las 43 categorías de David I. McCooey, con miniaturas y búsqueda instantánea por nombre o código {1}…).
 m24 **Poliedro propio**: usa `⬆ Importar` para cargar cualquier archivo {2} o {3} en formato McCooey (incluso irregular o asimétrico).
@@ -32,6 +33,7 @@ m30 **Operaciones con sólidos independientes** ({1}): en lugar de deformar la p
 m31 En {1} y {2}, añadir un **bisel** ({3}), **esquinas redondeadas** ({4}), {5}, {6}, {7} o {8} convierte la operación en un **sólido cerrado independiente** (como {9}). En este modo la pieza se bisela en ambos extremos, pero **no desplaza la cara activa**: una operación posterior (p. ej. {10} o {11}) parte del contorno anterior y no de la cima de la extrusión.
 m32 Para encadenar bien (p. ej. {1} o {2}), deja el primer {3} sin {4} para que desplace la cara activa a su tapa.
 m33 En {1}, el parámetro {2} bisela el borde de entrada del hueco y **desplaza normalmente la cara activa** hacia el fondo.
+m76 En el diseñador, una insignia dice lo que hace cada operación de cara: *↳ Tapa*, mueve la cara activa, y la siguiente parte de ahí; *◆ Sólido* o *◆ Grabado*, añade una pieza aparte; *◇ Restado*, quita material; *↺ Base*, lo que sigue vuelve a partir de la cara base; *⏹ Fin*, cierra la cara activa; *∅ Ignorado*, viene después de un fin y no hace nada. Pasa el ratón sobre una insignia para leer el motivo.
 m34 **En el diseñador**: pulsa el botón **lupa** de una regla para fijar su resaltado en la vista 3D (pasar el ratón por la cabecera ya no hace nada); esto activa también el modo lupa de la vista 3D.
 m35 **En la vista 3D**: activa el botón **lupa** (arriba a la derecha) para resaltar el elemento bajo el cursor en el modelo (y su tarjeta en el diseñador), sin efecto fuera del modelo. **Arrastrar** sigue girando la vista; un **clic simple** fija la pieza y otro clic la libera. Sin la lupa, un **clic simple** en una pieza muestra su regla en la columna derecha.
 m36 **Botón ojo**: oculta temporalmente una sección, una regla o una operación (sin perder sus parámetros).
@@ -55,6 +57,7 @@ m53 `Apoyado` calcula el apoyo estático más estable (centro de gravedad + envo
 m54 `Colgado` alinea el centro de gravedad en la vertical del vértice más saliente, con la opción **+ Anillo**.
 m55 Si cambia la geometría, la pose queda en gris y el botón `↻ Recalcular` la actualiza cuando quieras. Los cambios que son solo de color conservan la pose.
 m56 **{1}**: unión booleana estanca calculada en el navegador con **Manifold-3D (WASM)**. Si hay una pose `Apoyado` o `Colgado` activa, la orientación y el soporte/anillo se fusionan en el sólido, con **Z hacia arriba** (listo para la placa del laminador).
+m77 **La insignia bajo la vista 3D**: *Estanco*, *Conexo* e *Imprimible* dicen si el modelo puede ir tal cual a la impresora: sin agujeros y de una sola pieza. Se actualiza tras cada cambio; si señala un error, haz clic en ella para repetir la comprobación.
 m57 **{1}**: conserva materiales, colores por cara y normales suavizadas ({2}) para Blender y MeshLab.
 m58 **{1}**: captura instantánea de la vista 3D actual en PNG ({2}), fiel al ángulo de cámara, al tema y a las capas visibles.
 m59 **Tamaño `STL Ø mm`**: fija el diámetro de la esfera envolvente del poliedro (80 mm por defecto si la casilla no está marcada).

@@ -20,6 +20,7 @@ m19 **Left column**, the plan of the model: hierarchical base polyhedron picker,
 m20 **Center (3D view)**: interactive Three.js rendering, MeshLab-style view toolbar and physical pose modes.
 m21 **Right column**, the settings: click an operation on the left to tune it here. Click the name of a rule, or a part of the model, to see all the operations of the rule. When nothing is chosen (`✕`), you see the information about the model: number of faces, dimensions and print status.
 m22 **Hedra Code drawer** (`Code` button at the top right of the 3D view): real-time two-way sync between the visual designer and the {2} script, with inactive blocks folded automatically.
+m78 **Cheatsheet**: at the bottom of the Code drawer, *Hedra Cheatsheet* unfolds the whole syntax in short; *Reference ↗* opens the full language reference.
 m70 **Panel width**: drag the edge of a panel to widen it at the expense of the 3D view, or to narrow it. Double-click the edge to restore the original width.
 m23 Click the **Polyhedron** button at the top left to open the **hierarchical Visual Polyhedra catalog** (792 polyhedra in the exact order of David I. McCooey's 43 categories, with precomputed thumbnails and instant search by name or code {1}…).
 m24 **Custom polyhedron**: use `⬆ Import` to load any {2} or {3} file in McCooey format (even irregular or asymmetric).
@@ -32,6 +33,7 @@ m30 **Operations that create separate solids** ({1}): instead of reshaping the p
 m31 On {1} and {2}, adding a **bevel** ({3}), **rounded corners** ({4}), {5}, {6}, {7} or {8} turns the operation into a **separate closed solid** (like {9}). In this mode the part is beveled at both ends, but **it does not move the active face**: an operation placed after it (e.g. {10} or {11}) therefore starts from the previous outline, not from the top of the extrusion.
 m32 To chain cleanly (e.g. {1} or {2}), keep the first {3} without {4} so that it moves the active face to its cap.
 m33 On {1}, the {2} parameter bevels the rim of the recess while still **moving the active face** to the bottom as usual.
+m76 In the designer, a badge tells what each face operation does: *↳ Cap*, it moves the active face, and the next one starts from there; *◆ Solid* or *◆ Carved*, it adds a separate piece; *◇ Subtracted*, it removes material; *↺ Base*, what follows starts again from the base face; *⏹ End*, it closes the active face; *∅ Ignored*, it comes after an end and does nothing. Hover over a badge to read why.
 m34 **In the designer**: click a rule's **magnifier** button to lock its highlight in the 3D view (hovering the header no longer does anything); this also turns on magnifier mode in the 3D view.
 m35 **In the 3D view**: turn on the **magnifier** button (top right) to highlight the element under the pointer on the model (and its card in the designer); it has no effect outside the model. **Click and drag** still rotates the view; a **single click** locks the part, and another click unlocks it. Without the magnifier, a **single click** on a part shows its rule in the right column.
 m36 **Eye button**: temporarily hides a section, a rule or an operation (without losing its parameters).
@@ -55,6 +57,7 @@ m53 `Resting` computes the safest statically stable support (center of gravity +
 m54 `Hanging` aligns the center of gravity vertically below the most prominent vertex, with an optional **+ Ring**.
 m55 When the geometry changes, the pose is grayed out and the `↻ Recalculate` button updates it on demand. Color-only changes keep the active pose.
 m56 **{1}**: watertight boolean union computed in the browser with **Manifold-3D (WASM)**. If a `Resting` or `Hanging` pose is active, the orientation and the stand/ring are merged into the solid, **Z up** (ready to place on the slicer's build plate).
+m77 **The badge under the 3D view**: *Watertight*, *Connected* and *Printable* tell whether the model can go to the printer as it is: with no hole and in one piece. It updates after each change; if it reports an error, click it to run the check again.
 m57 **{1}**: keeps materials, per-face colors and smooth normals ({2}) for Blender and MeshLab.
 m58 **{1}**: instant capture of the current WebGL 3D view as PNG ({2}), matching the camera angle, theme and visible layers.
 m59 **`STL Ø mm` size**: sets the diameter of the polyhedron's bounding sphere (80 mm by default if unchecked).

@@ -20,6 +20,7 @@ m19 **Coluna esquerda**, o plano do modelo: seletor hierárquico do poliedro de 
 m20 **Centro (vista 3D)**: imagem interativa com Three.js, barra de visualização no estilo MeshLab e modos de pose física.
 m21 **Coluna direita**, os ajustes: clique numa operação à esquerda para ajustá-la aqui. Clique no nome de uma regra, ou numa peça do modelo, para ver todas as operações da regra. Quando nada está escolhido (`✕`), aparecem as informações do modelo: número de faces, dimensões e estado de impressão.
 m22 **Painel de código Hedra** (botão `Código` no alto à direita da vista 3D): sincronização bidirecional em tempo real entre o editor visual e o script {2}, com recolhimento automático dos blocos inativos.
+m78 **Cola**: no fundo do painel Código, *Cola Hedra* desdobra toda a sintaxe em resumo; *Referência ↗* abre a referência completa da linguagem.
 m70 **Largura dos painéis**: arraste a borda de um painel para alargá-lo à custa da vista 3D, ou para estreitá-lo. Um duplo clique nessa borda devolve a largura original.
 m23 Clique no botão **Poliedro** no alto à esquerda para abrir o **catálogo hierárquico Visual Polyhedra** (792 poliedros na ordem exata das 43 categorias de David I. McCooey, com miniaturas e busca instantânea por nome ou código {1}…).
 m24 **Poliedro próprio**: use `⬆ Importar` para carregar qualquer arquivo {2} ou {3} no formato McCooey (mesmo irregular ou assimétrico).
@@ -32,6 +33,7 @@ m30 **Operações com sólidos independentes** ({1}): em vez de deformar a pele 
 m31 Em {1} e {2}, adicionar um **chanfro** ({3}), **cantos arredondados** ({4}), {5}, {6}, {7} ou {8} transforma a operação em um **sólido fechado independente** (como {9}). Nesse modo a peça é chanfrada nas duas pontas, mas **não desloca a face ativa**: uma operação colocada depois (ex. {10} ou {11}) parte do contorno anterior, e não do topo da extrusão.
 m32 Para encadear bem (ex. {1} ou {2}), deixe o primeiro {3} sem {4}, para que ele desloque a face ativa até sua tampa.
 m33 Em {1}, o parâmetro {2} chanfra a borda de entrada da cavidade e **desloca normalmente a face ativa** para o fundo.
+m76 No designer, um selo diz o que faz cada operação de face: *↳ Tampa*, ela move a face ativa, e a seguinte parte dali; *◆ Sólido* ou *◆ Gravado*, ela acrescenta uma peça à parte; *◇ Subtraído*, ela retira material; *↺ Base*, o que segue recomeça da face de base; *⏹ Fim*, ela fecha a face ativa; *∅ Ignorado*, vem depois de um fim e não faz nada. Passe o mouse sobre um selo para ler o motivo.
 m34 **No editor visual**: clique no botão **lupa** de uma regra para fixar seu destaque na vista 3D (passar o mouse sobre o cabeçalho não faz mais nada); isso também ativa o modo lupa da vista 3D.
 m35 **Na vista 3D**: ative o botão **lupa** (no alto à direita) para destacar o elemento sob o cursor no modelo (e seu cartão no editor), sem efeito fora do modelo. **Arrastar** continua girando a vista; um **clique simples** fixa a peça e outro clique a libera. Sem a lupa, um **clique simples** numa peça mostra a regra dela na coluna direita.
 m36 **Botão olho**: oculta temporariamente uma seção, uma regra ou uma operação (sem perder os parâmetros).
@@ -55,6 +57,7 @@ m53 `Apoiado` calcula o apoio estático mais estável (centro de gravidade + env
 m54 `Suspenso` alinha o centro de gravidade na vertical do vértice mais saliente, com a opção **+ Argola**.
 m55 Se a geometria mudar, a pose fica cinza e o botão `↻ Recalcular` a atualiza quando você quiser. Mudanças só de cor mantêm a pose.
 m56 **{1}**: união booleana estanque calculada no navegador com **Manifold-3D (WASM)**. Se uma pose `Apoiado` ou `Suspenso` estiver ativa, a orientação e o suporte/anel são unidos ao sólido, com **Z para cima** (pronto para a mesa do fatiador).
+m77 **O selo sob a vista 3D**: *Estanque*, *Conexo* e *Imprimível* dizem se o modelo pode ir à impressora tal como está: sem furos e numa só peça. Ele se atualiza após cada mudança; se indicar um erro, clique nele para refazer a verificação.
 m57 **{1}**: conserva materiais, cores por face e normais suavizadas ({2}) para Blender e MeshLab.
 m58 **{1}**: captura instantânea da vista 3D atual em PNG ({2}), fiel ao ângulo da câmera, ao tema e às camadas exibidas.
 m59 **Tamanho `STL Ø mm`**: define o diâmetro da esfera envolvente do poliedro (80 mm por padrão se a caixa não estiver marcada).

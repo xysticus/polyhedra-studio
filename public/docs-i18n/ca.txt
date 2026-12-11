@@ -20,6 +20,7 @@ m19 **Columna esquerra**, el pla del model: selector jeràrquic del políedre ba
 m20 **Centre (vista 3D)**: imatge interactiva amb Three.js, barra de vista a l'estil MeshLab i modes de posició física.
 m21 **Columna dreta**, els paràmetres: clica una operació a l'esquerra per ajustar-la aquí. Clica el nom d'una regla, o una peça del model, per veure totes les operacions de la regla. Quan no hi ha res triat (`✕`), hi apareix la informació del model: nombre de cares, dimensions i estat d'impressió.
 m22 **Panell de codi Hedra** (botó `Codi` a dalt a la dreta de la vista 3D): sincronització bidireccional en temps real entre el dissenyador visual i l'script {2}, amb plegat automàtic dels blocs inactius.
+m78 **Xuleta**: a baix del plafó Codi, *Xuleta Hedra* desplega tota la sintaxi en breu; *Referència ↗* obre la referència completa del llenguatge.
 m70 **Amplada dels taulers**: arrossega la vora d'un tauler per eixamplar-lo a costa de la vista 3D, o per estrènyer-lo. Un doble clic en aquesta vora torna l'amplada original.
 m23 Clica el botó **Políedre** a dalt a l'esquerra per obrir el **catàleg jeràrquic Visual Polyhedra** (792 políedres en l'ordre exacte de les 43 categories de David I. McCooey, amb miniatures i cerca instantània per nom o codi {1}…).
 m24 **Políedre propi**: fes servir `⬆ Importa` per carregar qualsevol fitxer {2} o {3} en format McCooey (fins i tot irregular o asimètric).
@@ -32,6 +33,7 @@ m30 **Operacions amb sòlids independents** ({1}): en lloc de deformar la pell d
 m31 A {1} i {2}, afegir un **bisell** ({3}), **cantonades arrodonides** ({4}), {5}, {6}, {7} o {8} converteix l'operació en un **sòlid tancat independent** (com {9}). En aquest mode la peça es bisella als dos extrems, però **no desplaça la cara activa**: una operació posterior (p. ex. {10} o {11}) parteix del contorn anterior i no del cim de l'extrusió.
 m32 Per encadenar bé (p. ex. {1} o {2}), deixa el primer {3} sense {4} perquè desplaci la cara activa a la seva tapa.
 m33 A {1}, el paràmetre {2} bisella la vora d'entrada del clot i **desplaça normalment la cara activa** cap al fons.
+m76 Al dissenyador, una insígnia diu què fa cada operació de cara: *↳ Tapa*, mou la cara activa, i la següent parteix d'aquí; *◆ Sòlid* o *◆ Gravat*, afegeix una peça a part; *◇ Restat*, treu material; *↺ Base*, el que segueix torna a partir de la cara base; *⏹ Fi*, tanca la cara activa; *∅ Ignorat*, ve després d'un final i no fa res. Passa el ratolí per sobre d'una insígnia per llegir-ne el motiu.
 m34 **Al dissenyador**: clica el botó **lupa** d'una regla per fixar-ne el ressaltat a la vista 3D (passar el ratolí per la capçalera ja no fa res); això també activa el mode lupa de la vista 3D.
 m35 **A la vista 3D**: activa el botó **lupa** (a dalt a la dreta) per ressaltar l'element sota el cursor al model (i la seva targeta al dissenyador), sense efecte fora del model. **Arrossegar** continua girant la vista; un **clic simple** fixa la peça i un altre clic l'allibera. Sense la lupa, un **clic simple** en una peça mostra la seva regla a la columna dreta.
 m36 **Botó ull**: amaga temporalment una secció, una regla o una operació (sense perdre'n els paràmetres).
@@ -55,6 +57,7 @@ m53 `Recolzat` calcula el recolzament estàtic més estable (centre de gravetat 
 m54 `Penjat` alinea el centre de gravetat a la vertical del vèrtex més sortint, amb l'opció **+ Anella**.
 m55 Si canvia la geometria, la posició queda en gris i el botó `↻ Recalcula` l'actualitza quan vulguis. Els canvis només de color conserven la posició.
 m56 **{1}**: unió booleana estanca calculada al navegador amb **Manifold-3D (WASM)**. Si hi ha una posició `Recolzat` o `Penjat` activa, l'orientació i el suport/anell es fusionen al sòlid, amb **Z cap amunt** (a punt per a la placa del laminador).
+m77 **La insígnia sota la vista 3D**: *Estanc*, *Connex* i *Imprimible* diuen si el model pot anar tal qual a la impressora: sense forats i d'una sola peça. S'actualitza després de cada canvi; si indica un error, fes-hi clic per tornar a fer la comprovació.
 m57 **{1}**: conserva materials, colors per cara i normals suavitzades ({2}) per a Blender i MeshLab.
 m58 **{1}**: captura instantània de la vista 3D actual en PNG ({2}), fidel a l'angle de càmera, al tema i a les capes visibles.
 m59 **Mida `STL Ø mm`**: fixa el diàmetre de l'esfera envolupant del políedre (80 mm per defecte si la casella no està marcada).
