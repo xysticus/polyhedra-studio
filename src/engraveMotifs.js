@@ -133,6 +133,7 @@ function dedupRing(pts, eps = 1e-5) {
  * Parse an SVG string via Three.js SVGLoader into normalized 2D shapes [{ outer, holes }]
  * centered at (0,0) with max radius ~0.92. With `data-hedra-frame="viewbox"` on the <svg> element, the center and
  * the radius are those of the viewBox instead of the drawing: the author controls the placement.
+ * The first shape holds `cell`, [x, y, width, height] (its centre): the page of the SVG, what engrave(tile: …) repeats.
  */
 export function parseSVGToNormalizedShapes(svgText) {
   const loader = new SVGLoader();
@@ -170,10 +171,9 @@ export function parseSVGToNormalizedShapes(svgText) {
   let cy = (minY + maxY) * 0.5;
   let maxR = 1e-5;
   const root = data.xml;
-  const box = root?.getAttribute?.('data-hedra-frame') === 'viewbox'
-    ? (root.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number)
-    : [];
-  if (box.length === 4 && box.every(Number.isFinite) && box[2] > 0 && box[3] > 0) {
+  const page = svgPage(root);
+  const box = root?.getAttribute?.('data-hedra-frame') === 'viewbox' && page;
+  if (box) {
     cx = box[0] + box[2] / 2;
     cy = -(box[1] + box[3] / 2);
     maxR = Math.min(box[2], box[3]) / 2;
@@ -189,10 +189,20 @@ export function parseSVGToNormalizedShapes(svgText) {
     Math.round((y - cy) * scale * 1e5) / 1e5,
   ];
 
-  return rawShapes.map((s) => ({
+  const shapes = rawShapes.map((s) => ({
     outer: ensureWinding(s.outer.map(normPt), true),
     holes: s.holes.map((h) => ensureWinding(h.map(normPt), false)),
   }));
+  if (page) shapes[0].cell = [...normPt([page[0] + page[2] / 2, -page[1] - page[3] / 2]), page[2] * scale, page[3] * scale];
+  return shapes;
+}
+
+/** [x, y, width, height] of an SVG element, or null. */
+function svgPage(root) {
+  const get = (name) => root?.getAttribute?.(name) || '';
+  const size = [get('width'), get('height')].map((v) => (/^[\d.]+(px)?$/.test(v.trim()) ? parseFloat(v) : NaN));
+  const box = get('viewBox') ? get('viewBox').trim().split(/[\s,]+/).map(Number) : [0, 0, ...size];
+  return box.length === 4 && box.every(Number.isFinite) && box[2] > 0 && box[3] > 0 ? box : null;
 }
 
 function makeCircle(r, segs = 28, ccw = true) {
@@ -352,9 +362,9 @@ function motifSpots(op, face2D) {
   return [at([0, 0], [1, 0])];
 }
 
-/** Is the motif somewhere else than at the centre of the face? */
+/** Is the motif somewhere else than at the centre of the face, or repeated? */
 export function isMotifMoved(op) {
-  return op.place === 'corners' || op.place === 'sides' || Boolean(op.x) || Boolean(op.y);
+  return op.tile > 0 || op.place === 'corners' || op.place === 'sides' || Boolean(op.x) || Boolean(op.y);
 }
 
 /** Names offered by the designer. */
@@ -364,6 +374,7 @@ export const MOTIF_GROUPS = { symmetric: SYMMETRIC_MOTIFS, center: CENTER_MOTIFS
  * Motif shapes of an engrave() op in the face plane. `face2D`: face outline, CCW, around its centroid.
  *  - default: scaled on the inscribed radius, never cut;
  *  - `fit: face`: scaled to cover the whole face, and cut at its outline;
+ *  - `tile`: copies side by side, all over the face, cut at its outline;
  *  - fill motifs (textures) always cover the face.
  */
 /**
@@ -387,6 +398,42 @@ function bestWholeShapes(shapes, face2D, cell, rot) {
   return [];
 }
 
+const TILE_MAX_POINTS = 10000;
+
+/**
+ * engrave(tile: …): copies of a motif side by side, `tile` apart, all over a face. The first one is at the centre (moved by
+ * op.x, op.y), upright on the first side.
+ */
+function tileMotif(shapes, op, face2D) {
+  const [cx, cy, w, h] = shapes[0]?.cell || [0, 0, 1.84, 1.84]; // a motif has a radius of 0.92
+  const reach = Math.max(...face2D.map(([x, y]) => Math.hypot(x, y)));
+  const points = shapes.reduce((sum, s) => sum + s.outer.length + (s.holes || []).reduce((t, r) => t + r.length, 0), 0);
+  // not so many that the studio freezes
+  const step = Math.max(op.tile, reach / 30, reach * Math.sqrt((Math.PI * points * w) / (TILE_MAX_POINTS * h)));
+  const stepY = (step * h) / w;
+  // a trifle larger, so that drawings that run on from one copy to the next are joined
+  const k = (step / w) * Math.max(0.1, Math.min(3, op.scale ?? 1)) * 1.0005;
+  const extent = k * Math.max(...shapes.flatMap((s) => s.outer.map(([x, y]) => Math.hypot(x - cx, y - cy))));
+  const rot = Math.atan2(face2D[1][1] - face2D[0][1], face2D[1][0] - face2D[0][0]) + ((op.rotate ?? 0) * Math.PI) / 180;
+  const cos = Math.cos(rot), sin = Math.sin(rot);
+  const dx = op.x ?? 0, dy = op.y ?? 0;
+  const out = [];
+  const range = (middle, pitch) => [Math.ceil((-middle - reach - extent) / pitch), Math.floor((-middle + reach + extent) / pitch)];
+  const [i0, i1] = range(dx, step), [j0, j1] = range(dy, stepY);
+  for (let j = j0; j <= j1; j++) {
+    for (let i = i0; i <= i1; i++) {
+      const ox = dx + i * step, oy = dy + j * stepY;
+      if (Math.hypot(ox, oy) > reach + extent) continue;
+      const move = ([x, y]) => {
+        const px = ox + (x - cx) * k, py = oy + (y - cy) * k;
+        return [px * cos - py * sin, px * sin + py * cos];
+      };
+      for (const s of shapes) out.push({ outer: s.outer.map(move), holes: (s.holes || []).map((r) => r.map(move)) });
+    }
+  }
+  return out;
+}
+
 function placeMotif(op, face2D, margin = 0) {
   const n = face2D.length;
   const motif = op.motif || 'rosette';
@@ -394,6 +441,9 @@ function placeMotif(op, face2D, margin = 0) {
   let rot = ((op.rotate ?? 0) * Math.PI) / 180;
   const reach = Math.max(...face2D.map(([x, y]) => Math.hypot(x, y)));
   const fill = isFillMotif(motif);
+  if (op.tile > 0 && !fill) {
+    return signedArea2D(face2D) <= 1e-9 ? [] : clipShapes(tileMotif(getMotifShapes2D(motif, n), op, face2D), face2D, margin);
+  }
 
   let raw;
   let k = 1;

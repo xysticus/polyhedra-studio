@@ -66,6 +66,7 @@ m64 **Perforar una cara**: en una regla de caras, añade *Volver a la cara*, en 
 m71 **Perforar donde quieras**: en una regla de caras, aristas o vértices, añade un *Grabado vectorial*, elige un motivo, por ejemplo *Círculo*, y pon *Modo* en *Perforado de lado a lado*. *Posición x* y *Posición y* lo desplazan. En una arista o un vértice, colócalo después de la forma que se perfora.
 m72 **Dar grano o desgaste a un material**: en **✨ Materiales**, añade *Poliestireno* o *Pintura desconchada*, o ajusta *Grano*, *Desconchones* y *Óxido* en un material. Estas texturas son imágenes: van en el {1} y en Blender, pero no se imprimen.
 m73 **Hacer madera**: los preajustes del grupo *Madera* muestran seis maderas. Para la tuya, añade *Madera* en **✨ Materiales**, da su color a la regla y ajusta *Madera*, *Veteado*, *Nudos*, *Envejecido* y *Sentido de la veta (°)*.
+m74 **Repetir tu motivo**: en un grabado de cara, marca *Repetición*. El motivo se repite en toda la cara; el control ajusta la distancia entre dos copias. Para una textura sin costuras, dibuja un SVG que enlace de un borde de la página al otro.
 m69 **Perforar los vértices**: en una regla de vértices, añade *Añadir o restar* y luego una forma. Se quita de todo el modelo. Para poner otra forma en el hueco, añade después un segundo *Añadir o restar*, en *Añadir (+)*.
 r1 Referencia del lenguaje Hedra ({1})
 r2 1. Estructura general
@@ -215,6 +216,7 @@ r167 Graba, perfora o realza un motivo en las formas anteriores, {1} veces a lo 
 r168 Graba, perfora o realza un motivo en las formas anteriores. {1} es su tamaño.
 r169 Texturas de superficie: {1} da un relieve de bolitas (poliestireno), {2} desconcha una parte de la pintura sobre metal, {3} es la parte oxidada de ese metal, {4} cambia el tamaño del motivo. También en {5}. El {6} y Blender las conservan (son imágenes); el STL y el OBJ, no.
 r170 Madera: {1} es la fuerza de las vetas, {2} las hace rectas (0) o muy onduladas (1), {3} añade nudos, {4} la envejece (grietas y agujeritos de carcoma), {5} gira la veta, en grados. El color es el de {6}. En la madera, {7} ahonda las vetas y {8} la barniza.
+r171 Repetición: repite el motivo uno junto a otro en toda la cara, con esta distancia entre dos copias, y lo corta en el contorno. Con {1} (el valor por defecto aquí), las copias se tocan. Un SVG se repite página contra página (su {2}, o {3}): un dibujo que enlaza de un borde al otro da una textura sin costuras. {4} desplazan la repetición, {5} la gira. Sin efecto en las texturas, las aristas y los vértices.
 r139 Longitudes relativas
 r140 Una longitud suele ser una fracción del radio del poliedro. Con una unidad, sigue el tamaño de las caras: el modelo conserva sus proporciones al cambiar de poliedro.
 r141 Unidad

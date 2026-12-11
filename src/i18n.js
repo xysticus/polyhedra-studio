@@ -1385,6 +1385,7 @@ const FIELD_LABELS_I18N = {
   fr: {
     direction: 'Direction', vary: 'Irrégularité',
     fit: 'Étendue',
+    tile: 'Pavage',
     value: 'Couleur', thickness: 'Épaisseur', outset: 'Décalage', anchor: 'Ancrage', ratio: 'Bordure', scale: 'Échelle',
     color: 'Couleur', innerColor: 'Couleur int.', backScale: 'Échelle arrière', roll: 'Rotation (°)',
     holeScale: 'Échelle trou', holeSides: 'Côtés du trou', holeTwist: 'Rotation trou (°)',
@@ -1402,6 +1403,7 @@ const FIELD_LABELS_I18N = {
   en: {
     direction: 'Direction', vary: 'Irregularity',
     fit: 'Extent',
+    tile: 'Tiling',
     value: 'Color', thickness: 'Thickness', outset: 'Outset', anchor: 'Anchor', ratio: 'Border ratio', scale: 'Scale',
     color: 'Color', innerColor: 'Inner color', backScale: 'Back scale', roll: 'Roll (°)',
     holeScale: 'Hole scale', holeSides: 'Hole sides', holeTwist: 'Hole twist (°)',
@@ -1419,6 +1421,7 @@ const FIELD_LABELS_I18N = {
   es: {
     direction: 'Dirección', vary: 'Irregularidad',
     fit: 'Extensión',
+    tile: 'Repetición',
     value: 'Color', thickness: 'Grosor', outset: 'Desfase', anchor: 'Anclaje', ratio: 'Borde', scale: 'Escala',
     color: 'Color', innerColor: 'Color int.', backScale: 'Escala trasera', roll: 'Rotación (°)',
     holeScale: 'Escala hueco', holeSides: 'Lados hueco', holeTwist: 'Giro hueco (°)',
@@ -1436,6 +1439,7 @@ const FIELD_LABELS_I18N = {
   ca: {
     direction: 'Direcció', vary: 'Irregularitat',
     fit: 'Extensió',
+    tile: 'Repetició',
     value: 'Color', thickness: 'Gruix', outset: 'Desplaçament', anchor: 'Ancoratge', ratio: 'Vora', scale: 'Escala',
     color: 'Color', innerColor: 'Color int.', backScale: 'Escala posterior', roll: 'Rotació (°)',
     holeScale: 'Escala forat', holeSides: 'Costats forat', holeTwist: 'Gir forat (°)',
@@ -1453,6 +1457,7 @@ const FIELD_LABELS_I18N = {
   pt: {
     direction: 'Direção', vary: 'Irregularidade',
     fit: 'Extensão',
+    tile: 'Repetição',
     value: 'Cor', thickness: 'Espessura', outset: 'Deslocamento', anchor: 'Ancoragem', ratio: 'Borda', scale: 'Escala',
     color: 'Cor', innerColor: 'Cor int.', backScale: 'Escala traseira', roll: 'Rotação (°)',
     holeScale: 'Escala furo', holeSides: 'Lados furo', holeTwist: 'Giro furo (°)',
@@ -1470,6 +1475,7 @@ const FIELD_LABELS_I18N = {
   it: {
     direction: 'Direzione', vary: 'Irregolarità',
     fit: 'Estensione',
+    tile: 'Ripetizione',
     value: 'Colore', thickness: 'Spessore', outset: 'Spostamento', anchor: 'Ancoraggio', ratio: 'Bordo', scale: 'Scala',
     color: 'Colore', innerColor: 'Colore int.', backScale: 'Scala retro', roll: 'Rotazione (°)',
     holeScale: 'Scala foro', holeSides: 'Lati foro', holeTwist: 'Giro foro (°)',
@@ -1487,6 +1493,7 @@ const FIELD_LABELS_I18N = {
   ru: {
     direction: 'Направление', vary: 'Неровность',
     fit: 'Охват',
+    tile: 'Замощение',
     value: 'Цвет', thickness: 'Толщина', outset: 'Смещение', anchor: 'Привязка', ratio: 'Ширина рамки', scale: 'Масштаб',
     color: 'Цвет', innerColor: 'Внутр. цвет', backScale: 'Тыльный масштаб', roll: 'Поворот (°)',
     holeScale: 'Размер выреза', holeSides: 'Стороны выреза', holeTwist: 'Поворот выреза (°)',
@@ -1504,6 +1511,7 @@ const FIELD_LABELS_I18N = {
   uk: {
     direction: 'Напрямок', vary: 'Нерівність',
     fit: 'Охоплення',
+    tile: 'Замощення',
     value: 'Колір', thickness: 'Товщина', outset: 'Зміщення', anchor: 'Прив’язка', ratio: 'Ширина рамки', scale: 'Масштаб',
     color: 'Колір', innerColor: 'Внутр. колір', backScale: 'Тильний масштаб', roll: 'Поворот (°)',
     holeScale: 'Розмір вирізу', holeSides: 'Сторони вирізу', holeTwist: 'Поворот вирізу (°)',
@@ -1521,6 +1529,7 @@ const FIELD_LABELS_I18N = {
   zh: {
     direction: '方向', vary: '不规则度',
     fit: '范围',
+    tile: '平铺',
     value: '颜色', thickness: '厚度', outset: '外移', anchor: '锚点', ratio: '边框比例', scale: '缩放',
     color: '颜色', innerColor: '内部颜色', backScale: '背面缩放', roll: '旋转 (°)',
     holeScale: '孔缩放', holeSides: '孔边数', holeTwist: '孔旋转 (°)',
@@ -1538,6 +1547,7 @@ const FIELD_LABELS_I18N = {
   ja: {
     direction: '方向', vary: '不規則さ',
     fit: '範囲',
+    tile: '敷き詰め',
     value: '色', thickness: '厚み', outset: 'オフセット', anchor: 'アンカー', ratio: '枠幅比', scale: 'スケール',
     color: '色', innerColor: '内側色', backScale: '背面スケール', roll: '回転 (°)',
     holeScale: '穴スケール', holeSides: '穴の辺数', holeTwist: '穴回転 (°)',
@@ -1678,6 +1688,7 @@ const FIELD_TIPS_I18N = {
     align: 'Orientation des anneaux : radial, chaîne (alternée 90°) ou à plat.',
     altRoll: 'Rotation alternée (°) d’un anneau sur deux.',
     fit: 'Cercle inscrit : le motif reste dans la face. Toute la face : il la couvre et se coupe à son contour. Les textures couvrent toujours la face.',
+    tile: 'Répète le motif côte à côte sur toute la face : la distance entre deux copies. Un SVG se répète page contre page. Sans effet sur les textures.',
     motif: 'Motif vectoriel adapté à la symétrie de la face (ou fichier SVG importé).',
     mode: 'Relief (+) ajoute du volume ; Gravé (−) creuse la face par soustraction booléenne STL. Percé de part en part traverse la pièce.',
     rotate: 'Rotation angulaire (°) du motif dans le plan de la face.',
@@ -1757,6 +1768,7 @@ const FIELD_TIPS_I18N = {
     align: 'Ring alignment mode: radial, chain (alternating 90°), or flat.',
     altRoll: 'Alternating roll angle (°) on every other ring.',
     fit: 'Inscribed circle: the motif stays inside the face. Whole face: it covers the face and is cut at its outline. Textures always cover the face.',
+    tile: 'Repeats the motif side by side over the whole face: the distance between two copies. An SVG repeats page against page. No effect on textures.',
     motif: 'Vector motif adapted to the face symmetry (or imported SVG file).',
     mode: 'Relief (+) adds raised volume; Carve (−) cuts into the face via boolean STL difference. Pierced right through goes all the way.',
     rotate: 'Angular rotation (°) of the motif in the face plane.',

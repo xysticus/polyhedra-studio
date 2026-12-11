@@ -2202,6 +2202,8 @@ export class VisualEditor {
         } else {
           targetObj[field.key] = undefined;
         }
+        // the usual scale of a motif: the copies of a tiling touch one another
+        if (field.key === 'tile' && targetObj.scale === (optCb.checked ? 0.72 : 1)) targetObj.scale = optCb.checked ? 1 : 0.72;
         this._emit(true);
       });
       labelWrap.appendChild(optCb);

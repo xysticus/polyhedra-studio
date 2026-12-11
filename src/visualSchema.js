@@ -348,6 +348,7 @@ export const FACE_OP_SCHEMAS = {
       { key: 'depth', label: 'Profondeur', type: 'range', min: 0.005, max: 0.15, step: 0.002, default: 0.03 },
       { key: 'scale', label: 'Échelle', type: 'range', min: 0.15, max: 2.0, step: 0.01, default: 0.72 },
       { key: 'radius', label: 'Rayon', type: 'range', min: 0.005, max: 0.5, step: 0.005, optional: true, default: 0.1, tip: 'engraveRadius' },
+      { key: 'tile', label: 'Pavage', type: 'range', min: 0.05, max: 1, step: 0.01, optional: true, default: 0.25 },
       {
         key: 'place',
         label: 'Emplacement',
@@ -976,7 +977,8 @@ function serializeFaceOp(op) {
       ['mode', op.mode || 'relief'],
       ['depth', op.depth ?? 0.03],
     ];
-    if (op.scale !== undefined && op.scale !== 0.72) args.push(['scale', op.scale]);
+    if (op.scale !== undefined && op.scale !== (op.tile !== undefined ? 1 : 0.72)) args.push(['scale', op.scale]);
+    if (op.tile !== undefined) args.push(['tile', op.tile]);
     if (op.fit === 'face') args.push(['fit', 'face']);
     if (op.radius !== undefined) args.push(['radius', op.radius]);
     if (op.place !== undefined && op.place !== 'center') args.push(['place', op.place]);

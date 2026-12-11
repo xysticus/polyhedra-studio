@@ -925,6 +925,54 @@ face(*) {
 }`,
   },
   {
+    id: 'stained_glass_lead',
+    label: 'Vitrail (verre et plomb)',
+    code: `# Vitrail : des verres colorés sertis dans un réseau de plomb
+POLYHEDRA::base = TruncatedIcosahedron
+MATERIAL::verre = metalness: 0, roughness: 0.15, transmission: 0.7, ior: 1.5, emissive: 0.5
+MATERIAL::plomb = metalness: 0.8, roughness: 0.55
+
+face(5) {
+  material(plomb)
+  color(#2E3036)
+  extrude(anchor: center, height: 0.1e)
+  engrave(motif: circle, mode: through, tile: 0.36e, scale: 0.86)
+  begin()
+  material(verre)
+  color(#FFC247)
+  extrude(anchor: center, height: 0.03e)
+}
+
+face(*) {
+  material(plomb)
+  color(#2E3036)
+  extrude(anchor: center, height: 0.1e)
+  engrave(motif: hexagons, mode: through, scale: 1.6)
+  begin()
+  material(verre)
+  color(spread(#E8304A, #3B7BE0, #2FB676, #A452D6))
+  extrude(anchor: center, height: 0.03e)
+  # le médaillon : un verre d'une autre couleur, cerclé de plomb
+  color(spread(#5AB4E8, #F2A7B8, #F2D16B, #9ED67A))
+  extrude(anchor: center, height: 0.04e, scale: 0.5, baseScale: 0.5)
+  material(plomb)
+  color(#2E3036)
+  frame(anchor: center, thickness: 0.12e, scale: 0.54, holeScale: 0.87)
+}
+
+edges {
+  material(plomb)
+  color(#2E3036)
+  tube(radius: 0.06e, segments: 12)
+}
+
+vertices {
+  material(plomb)
+  color(#2E3036)
+  sphere(radius: 0.06e)
+}`,
+  },
+  {
     id: 'wood_marquetry',
     group: 'Bois',
     label: 'Marqueterie : érable et palissandre',
@@ -943,6 +991,43 @@ face(*) {
   material(erable)
   color(#EFD9AE)
   extrude(height: 0.02e)
+}`,
+  },
+  {
+    id: 'wood_inlay',
+    group: 'Bois',
+    label: 'Marqueterie : parquet et étoiles',
+    code: `# Marqueterie : placages de bois clair et sombre, filets et étoiles incrustés, vernis brillant
+POLYHEDRA::base = TruncatedOctahedron
+MATERIAL::placage = roughness: 0.4, metalness: 0, clearcoat: 0.5, wood: 0.8, figure: 0.4
+MATERIAL::placage_travers = roughness: 0.4, metalness: 0, clearcoat: 0.5, wood: 0.8, figure: 0.4, textureAngle: 90
+
+face(4) {
+  material(placage)
+  color(#4A2618)
+  inset(ratio: 0.1e)
+  color(#E9CB92)
+  inset(ratio: 0.03e)
+  color(#5C2E1C)
+  extrude(height: 0.004)
+  material(placage_travers)
+  engrave(motif: checker, scale: 0.85, depth: 0.006, color: #E3C088)
+}
+
+face(*) {
+  material(placage)
+  color(#4A2618)
+  inset(ratio: 0.1e)
+  color(#E9CB92)
+  inset(ratio: 0.03e)
+  color(#4A2618)
+  extrude(height: 0.004)
+  engrave(motif: weave_warp, scale: 0.8, depth: 0.006, color: #B9783F)
+  material(placage_travers)
+  engrave(motif: weave_weft, scale: 0.8, depth: 0.006, color: #8A4B2A)
+  material(placage)
+  engrave(motif: circle, scale: 0.66, depth: 0.010, color: #3A1C12)
+  engrave(motif: star, scale: 0.6, depth: 0.014, color: #EFD9AE)
 }`,
   },
   {
@@ -1679,7 +1764,8 @@ function parseOps(block, kind) {
         motif: isRandomExpr(rawMotif) ? rawMotif : String(rawMotif),
         mode: rawMode === 'carve' || rawMode === 'creux' ? 'carve' : ['through', 'pierce', 'perce'].includes(rawMode) ? 'through' : 'relief',
         depth: clampVal(toNum(named.depth ?? positional[1], 0.03), 0.004, 0.25),
-        scale: clampVal(toNum(named.scale, 0.72), 0.1, 3),
+        scale: clampVal(toNum(named.scale, named.tile !== undefined ? 1 : 0.72), 0.1, 3),
+        ...(named.tile !== undefined ? { tile: toNum(named.tile, 0.25) } : {}),
         ...(String(named.fit ?? '').toLowerCase() === 'face' ? { fit: 'face' } : {}),
         ...(named.radius !== undefined ? { radius: toNum(named.radius, 0.03) } : {}),
         ...(place !== undefined && place !== 'center' ? { place } : {}),

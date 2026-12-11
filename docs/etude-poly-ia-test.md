@@ -1,9 +1,9 @@
 # Étude : refaire les modèles de poly-ia-test en Hedra
 
 **Conclusion.** 7 des 8 familles sont refaites presque à l'identique, et une est très proche (fleurs). Dix-neuf manques
-ont été relevés en chemin. Seize (1, 3, 4, 5, 7, 8, 9 et 11 à 19) ont depuis été ajoutés à Hedra et les modèles
-refaits avec : **les 72 sont maintenant imprimables** (45 avant), en 1 140 lignes. Le plus utile de ceux
-qui restent : la répétition (6).
+ont été relevés en chemin. Dix-sept (1, 2, 3, 4, 5, 7, 8, 9 et 11 à 19) ont depuis été ajoutés à Hedra et les modèles
+refaits avec : **les 72 sont maintenant imprimables** (45 avant), en 1 140 lignes. Il ne manque
+plus que la répétition (6).
 
 S'y ajoutent **59 boules posées sur un plateau rond**, en onze séries, devenues des presets du studio : voir
 [Les plateaux](#les-plateaux). Elles sont toutes imprimables et très proches de l'original.
@@ -15,6 +15,7 @@ Les 72 modèles (9 par famille) sont dans [exemples/poly-ia-test](../exemples/po
 | Ajout | Effet |
 |---|---|
 | **1. Motif sur toute la face** : `fit: face`, `scale` jusqu'à 3, textures standard | plus de collerette ni de voile gris dans le studio ; une seule règle `face(*)` pour la vannerie et les plaques à tenons |
+| **2. Pavage d'un motif** : `engrave(motif: svg:x, tile: 0.25e)` | rien dans ces modèles : pour graver ses propres textures |
 | **3. Haut et bas** : `edges(up)`, `direction: down`, `spikes(…)`, `POLYHEDRA::stand` | neige sur les 8 boules qui en ont (4 avant), stalactites sur toutes celles de l'original (aucune avant) ; plus de graine à chercher pour la neige |
 | **4. `spread(…)`** : voisins toujours différents | plus de graine à chercher pour les couleurs |
 | **7. Textures de surface** : `grain`, `chips`, `rust`, `textureScale` | le grain du polystyrène, la peinture écaillée du meccano ; gardées dans le `.glb` |
@@ -151,7 +152,6 @@ Les syntaxes sont des propositions. L'effort est une estimation, pas un chiffrag
 
 | # | Manque | Proposition | Débloque | Effort |
 |---|---|---|---|---|
-| 2 | Pavage d'un SVG | `engrave(motif: svg:x, tile: 0.1)` : répéter sa propre maille (les textures standard le font déjà) | motifs personnels | moyen |
 | 6 | Répétition | `repeat(6) { … }` (le tirage partagé entre plusieurs paramètres se fait avec des règles au hasard) | éviter de recopier | moyen |
 
 ### Le manque 13 : les trous droits

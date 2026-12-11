@@ -66,6 +66,7 @@ m64 **Forare una faccia**: in una regola di facce, aggiungi *Ripartire dalla fac
 m71 **Forare dove vuoi**: in una regola di facce, spigoli o vertici, aggiungi un'*Incisione vettoriale*, scegli un motivo, per esempio *Cerchio*, e metti *Modo* su *Forato da parte a parte*. *Posizione x* e *Posizione y* lo spostano. Su uno spigolo o un vertice, mettila dopo la forma da forare.
 m72 **Dare grana o usura a un materiale**: in **✨ Materiali**, aggiungi *Polistirolo* o *Vernice scrostata*, oppure regola *Grana*, *Scheggiature* e *Ruggine* su un materiale. Queste texture sono immagini: vanno nel {1} e in Blender, ma non si stampano.
 m73 **Fare il legno**: le preimpostazioni del gruppo *Legno* mostrano sei legni. Per il tuo, aggiungi *Legno* in **✨ Materiali**, dai il suo colore alla regola, poi regola *Legno*, *Fiammatura*, *Nodi*, *Invecchiato* e *Verso della vena (°)*.
+m74 **Ripetere il tuo motivo**: in un'incisione di faccia, spunta *Ripetizione*. Il motivo si ripete su tutta la faccia; il cursore regola la distanza fra due copie. Per una texture senza giunture, disegna un SVG che combaci da un bordo della pagina all'altro.
 m69 **Forare i vertici**: in una regola di vertici, aggiungi *Aggiungere o sottrarre*, poi una forma. Viene tolta da tutto il modello. Per mettere un’altra forma nel foro, aggiungi dopo un secondo *Aggiungere o sottrarre*, su *Aggiungere (+)*.
 r1 Riferimento del linguaggio Hedra ({1})
 r2 1. Struttura generale
@@ -215,6 +216,7 @@ r167 Incide, fora o mette in rilievo un motivo sulle forme precedenti, {1} volte
 r168 Incide, fora o mette in rilievo un motivo sulle forme precedenti. {1} è la sua dimensione.
 r169 Texture di superficie: {1} dà un rilievo di palline (polistirolo), {2} scrosta una parte della vernice su metallo, {3} è la parte arrugginita di quel metallo, {4} cambia la dimensione del motivo. Anche in {5}. Il {6} e Blender le conservano (sono immagini); STL e OBJ no.
 r170 Legno: {1} è la forza delle vene, {2} le rende dritte (0) o molto ondulate (1), {3} aggiunge nodi, {4} lo invecchia (fessure e piccoli fori di tarlo), {5} ruota la vena, in gradi. Il colore è quello di {6}. Sul legno, {7} scava le vene e {8} lo vernicia.
+r171 Ripetizione: ripete il motivo fianco a fianco su tutta la faccia, con questa distanza fra due copie, e lo taglia al contorno. Con {1} (il valore predefinito qui), le copie si toccano. Un SVG si ripete pagina contro pagina (la sua {2}, o {3}): un disegno che combacia da un bordo all'altro dà una texture senza giunture. {4} spostano la ripetizione, {5} la ruota. Nessun effetto su texture, spigoli e vertici.
 r139 Lunghezze relative
 r140 Di solito una lunghezza è una frazione del raggio del poliedro. Con un’unità, segue la dimensione delle facce: il modello mantiene le proporzioni quando si cambia poliedro.
 r141 Unità

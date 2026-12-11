@@ -200,7 +200,7 @@ face(5) {         # face(3), face(4), face(*)
   hollow(ratio: 0.2, depth: 0.15, scale: 0.85)
   pyramid(height: 0.25, outset: 0, anchor: out|center|in)
   pyramid(height: 0.8a)  # 0.2e : fraction de l’arête, 0.8a : de l’apothème
-  engrave(motif: rosette|star|snowflake_1|weave_warp|svg:…, fit: face, mode: relief|carve|through, radius: 0.1e, place: center|corners|sides, count: 2, x: 0, y: 0, depth: 0.03, scale: 0.72, rotate: 0, outset: 0, color: #f59e0b)
+  engrave(motif: rosette|star|snowflake_1|weave_warp|svg:…, tile: 0.25e, fit: face, mode: relief|carve|through, radius: 0.1e, place: center|corners|sides, count: 2, x: 0, y: 0, depth: 0.03, scale: 0.72, rotate: 0, outset: 0, color: #f59e0b)
   corners(radius: 0.032, outset: 0, color: #fde047)
   begin(subtract)  # repart de la face : la suite est retranchée
   extrude(outset: -0.1, height: 0.4, scale: 0.7, baseScale: 0.7)
