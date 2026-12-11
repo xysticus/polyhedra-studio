@@ -210,3 +210,33 @@ test('12.6 Inline PBR overrides with rand()/jitter() parse, round-trip & vary co
   );
   assert.ok(emissiveIntensities.size >= 4, 'PolyViewer must emit distinct emissive intensities per panel');
 });
+
+test('12.7 A neon still shines after another element was highlighted, and in the exports', () => {
+  const program = parseDSL('POLYHEDRA::base = Cuboctahedron\nface(3) { material(emissive) color(#ff3366) }\nface(4) { material(matte) color(#336699) }');
+  const viewer = Object.assign(Object.create(PolyViewer.prototype), {
+    modelGroup: new THREE.Group(), accessoryGroup: new THREE.Group(), poseRoot: new THREE.Group(),
+    smoothOverride: null, faceMode: 'flat', focusRuleKey: null, wireframeOverlay: false, verticesOverlay: false, _addMeshOverlays() {},
+  });
+  viewer.poseRoot.add(viewer.modelGroup);
+  viewer.setModel(buildPolyhedronMesh(loadPoly('Cuboctahedron'), program), program);
+  const meshes = (group) => {
+    const found = [];
+    group.traverse((o) => o.isMesh && found.push(o));
+    return ['emissive', 'matte'].map((n) => found.find((m) => m.material.name.startsWith(n)).material);
+  };
+  const check = (group) => {
+    const [neon, matte] = meshes(group);
+    assert.equal(neon.emissive.getHexString(), 'ff3366');
+    assert.equal(neon.emissiveIntensity, MATERIAL_PRESETS.emissive.emissive);
+    assert.equal(matte.emissive.getHex(), 0);
+  };
+  check(viewer.modelGroup);
+  const [, matteMesh] = ['emissive', 'matte'].map((n) => viewer.modelGroup.children.find((m) => m.material.name.startsWith(n)));
+  viewer.focusRuleKey = matteMesh.userData.ruleKey;
+  viewer._syncRenderOverlays();
+  assert.notEqual(matteMesh.material.emissive.getHex(), 0);
+  check(viewer.getExportGroup());
+  viewer.focusRuleKey = null;
+  viewer._syncRenderOverlays();
+  check(viewer.modelGroup);
+});

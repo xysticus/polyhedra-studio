@@ -10,6 +10,13 @@ import { buildPoseAccessory } from './poseSolver.js';
 import { createThreeMaterial, createVeilMaterial, isStackedGlass, realGlass } from './materials.js';
 import { softNormals } from './softNormals.js';
 
+/** The light that a material gives out by itself (neon), after an element was highlighted or dimmed. */
+function setGlow(material, glow) {
+  if (glow > 0) material.emissive.copy(material.color);
+  else material.emissive.set('#000000');
+  material.emissiveIntensity = glow || 0;
+}
+
 export class PolyViewer {
   constructor(container) {
     this.container = container;
@@ -398,8 +405,7 @@ export class PolyViewer {
         } else {
           obj.renderOrder = 0;
           mat.color.copy(obj.userData.baseColor);
-          mat.emissive.set('#000000');
-          mat.emissiveIntensity = 0;
+          setGlow(mat, obj.userData.glow);
           const veil = Boolean(realGlass(mat));
           mat.transparent = veil;
           mat.opacity = 1;
@@ -719,6 +725,7 @@ export class PolyViewer {
         mesh.name = group.material;
         mesh.userData.ruleKey = group.ruleKey;
         mesh.userData.baseColor = mesh.material.color.clone();
+        mesh.userData.glow = mesh.material.emissive.getHex() ? mesh.material.emissiveIntensity : 0;
         mesh.visible = this.faceMode !== 'none';
         this.modelGroup.add(mesh);
 
@@ -770,6 +777,7 @@ export class PolyViewer {
         mesh.name = group.material;
         mesh.userData.ruleKey = group.ruleKey;
         mesh.userData.baseColor = edgeMat.color.clone();
+        mesh.userData.glow = edgeMat.emissive.getHex() ? edgeMat.emissiveIntensity : 0;
         mesh.visible = this.faceMode !== 'none';
         edgeGroup.add(mesh);
 
@@ -823,6 +831,7 @@ export class PolyViewer {
         mesh.name = group.material;
         mesh.userData.ruleKey = group.ruleKey;
         mesh.userData.baseColor = vertMat.color.clone();
+        mesh.userData.glow = vertMat.emissive.getHex() ? vertMat.emissiveIntensity : 0;
         mesh.visible = this.faceMode !== 'none';
         vertGroup.add(mesh);
 
@@ -856,8 +865,7 @@ export class PolyViewer {
             const glass = realGlass(obj.material);
             obj.material = (glass || obj.material).clone();
             if (!glass) obj.material.color.set(obj.userData.baseColor);
-            obj.material.emissive.set('#000000');
-            obj.material.emissiveIntensity = 0;
+            setGlow(obj.material, obj.userData.glow);
             obj.material.transparent = false;
             obj.material.opacity = 1;
             obj.material.depthWrite = true;
