@@ -481,6 +481,11 @@ const JOINT_FIELD = {
   ],
   default: 'flat',
 };
+const PRISM_JOINT_FIELD = {
+  ...JOINT_FIELD,
+  tip: 'prismJoint',
+  options: [...JOINT_FIELD.options, { value: 'round', label: 'Bouts arrondis (round)' }],
+};
 
 export const EDGE_OP_SCHEMAS = {
   prism: {
@@ -516,7 +521,7 @@ export const EDGE_OP_SCHEMAS = {
       { key: 'midScale', label: 'Profil milieu', type: 'range', min: 0.25, max: 2.2, step: 0.05, default: 1.0 },
       { key: 'arc', label: 'Courbure (arc)', type: 'range', min: -0.2, max: 0.25, step: 0.005, default: 0 },
       { key: 'extend', label: 'Dépassement', type: 'range', min: -0.05, max: 0.15, step: 0.005, default: 0 },
-      JOINT_FIELD,
+      PRISM_JOINT_FIELD,
       ...EDGE_SHIFT_FIELDS,
       { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#f59e0b' },
       STEP_COLOR_FIELD,
@@ -1045,7 +1050,7 @@ function serializeEdgeOpArgs(op) {
     if (op.midScale !== undefined && op.midScale !== 1) args.push(['midScale', op.midScale]);
     if (op.arc) args.push(['arc', op.arc]);
     if (op.extend) args.push(['extend', op.extend]);
-    if (op.joint === 'miter') args.push(['joint', 'miter']);
+    if (op.joint && op.joint !== 'flat') args.push(['joint', op.joint]);
     if (op.color) args.push(['color', op.color]);
     pushStepColors(args, op);
     args.push(...h);

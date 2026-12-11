@@ -133,7 +133,7 @@ r63 Un motiu desconegut s'assenyala: missatge a l'estudi, error a la línia d'or
 r64 4. Regles d'arestes — {1}
 r65 Selectors disponibles: {1} (totes les arestes base), {2} (entre una cara de 5 costats i una de 6), {3} (classe de longitud), combinats ({4}) o {5} (totes les arestes després d'esculpir les cares).
 r66 Tub cilíndric llis al llarg de cada aresta (recte o en arc). Amb {1}, tant per a {2} com per a {3}, les barres que es troben en un vèrtex s’hi tallen a biaix, sense bola ni escletxa. Sense efecte amb {4} o {5}.
-r67 Barra prismàtica esculpida (secció poligonal, estrellada o estriada, torçada i fusiforme).
+r67 Barra prismàtica esculpida (secció poligonal, estrellada o estriada, torçada i fusiforme). Amb {1}, els seus extrems són arrodonits.
 r68 Enfilall de perles repartides al llarg de l'aresta.
 r69 Sèrie d'anells o baules de cadena entrellaçades.
 r70 Puntes al llarg de l'aresta: punxes, o caramells amb {1}. {2} (0 a 1) les fa més o menys irregulars. Amb {3}, els caramells s'aturen abans del terra.

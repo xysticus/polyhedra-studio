@@ -133,7 +133,7 @@ r63 An unknown motif is reported: message in the studio, error on the command li
 r64 4. Edge rules — {1}
 r65 Available selectors: {1} (all base edges), {2} (between a 5-sided and a 6-sided face), {3} (length class), combined ({4}), or {5} (all edges after the faces are sculpted).
 r66 Smooth cylindrical tube along each edge (straight or arched). With {1}, for {2} as well as for {3}, the bars that meet at a vertex are mitred there, with no ball and no gap. No effect with {4} or {5}.
-r67 Sculpted prismatic bar (polygonal, star or fluted section, twisted and tapered).
+r67 Sculpted prismatic bar (polygonal, star or fluted section, twisted and tapered). With {1}, its ends are rounded.
 r68 String of beads spread along the edge.
 r69 Series of torus rings or interlocking chain links.
 r70 Spikes along the edge: thorns, or icicles with {1}. {2} (0 to 1) makes them more or less irregular. With {3}, icicles stop before the ground.

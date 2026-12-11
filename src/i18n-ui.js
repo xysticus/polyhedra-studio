@@ -119,6 +119,7 @@ Cercle inscrit | Inscribed circle | Círculo inscrito | Cercle inscrit | Círcul
 Continus | Smooth | Continuos | Continus | Contínuos | Continui | Ровные | Рівні | 连续 | なめらか
 Bouts droits | Flat ends | Extremos rectos | Extrems rectes | Pontas retas | Estremità dritte | Прямые концы | Прямі кінці | 平头 | 平らな端
 En onglet (miter) | Mitred (miter) | A inglete (miter) | A biaix (miter) | Meia-esquadria (miter) | A quartabuono (miter) | На ус (miter) | На вус (miter) | 斜接 (miter) | 留め継ぎ (miter)
+Bouts arrondis (round) | Rounded ends (round) | Extremos redondeados (round) | Extrems arrodonits (round) | Pontas arredondadas (round) | Estremità arrotondate (round) | Скруглённые концы (round) | Заокруглені кінці (round) | 圆头 (round) | 丸い端 (round)
 En marches | Stepped | En escalones | Esglaonats | Em degraus | A gradini | Ступенями | Сходинками | 阶梯式 | 階段状
 Toute la face (découpé) | Whole face (cut to fit) | Toda la cara (recortado) | Tota la cara (retallat) | Face inteira (recortado) | Tutta la faccia (ritagliato) | Вся грань (обрезка) | Уся грань (обрізка) | 整个面（裁切） | 面全体（切り抜き）
 Relief (+) | Relief (+) | Relieve (+) | Relleu (+) | Relevo (+) | Rilievo (+) | Рельеф (+) | Рельєф (+) | 浮雕 (+) | 浮き彫り (+)

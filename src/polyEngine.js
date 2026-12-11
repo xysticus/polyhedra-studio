@@ -55,11 +55,20 @@ function rotateAroundAxis(v, axis, angleRad) {
 }
 
 /**
- * Compute the topological dual of a closed polyhedron.
+ * Compute the dual of a closed polyhedron: by polarity, which makes its faces flat, as long as the centre sees every face
+ * from inside (the convex ones, most star ones). For the others (toroids…), its vertices are the middles of the faces.
  */
 export function computeDual(poly) {
   const { vertices, faces } = poly;
-  const dualVertices = faces.map((f) => computePolygonCentroid(vertices, f));
+  const planes = faces.map((f) => {
+    const middle = computePolygonCentroid(vertices, f);
+    const normal = computePolygonNormal(vertices, f);
+    const flat = f.every((vi) => Math.abs(dot(sub(vertices[vi], middle), normal)) < 1e-3); // not a crossed face
+    return { middle, normal, distance: flat ? dot(middle, normal) : 0 };
+  });
+  const farthest = Math.max(...planes.map((p) => p.distance));
+  const polar = planes.every((p) => p.distance > 0.1 * farthest);
+  const dualVertices = planes.map((p) => (polar ? scaleVec(p.normal, 1 / p.distance) : p.middle));
 
   // Normalize dual radius to match original max radius (~1)
   let maxR = 0;
@@ -85,6 +94,12 @@ export function computeDual(poly) {
   for (let vi = 0; vi < vertices.length; vi++) {
     const incident = vertexToFaces[vi];
     if (incident.length < 3) continue;
+
+    const turned = facesAround(vi, incident, faces);
+    if (turned) {
+      dualFaces.push(turned);
+      continue;
+    }
 
     const vPos = vertices[vi];
     const len = Math.hypot(vPos[0], vPos[1], vPos[2]) || 1;
@@ -114,6 +129,18 @@ export function computeDual(poly) {
     vertices: dualVertices,
     faces: dualFaces,
   };
+}
+
+/** The faces around a vertex, counterclockwise seen from outside, or null if they do not make a single loop. */
+function facesAround(vi, incident, faces) {
+  const sides = incident.map((fi) => {
+    const f = faces[fi], at = f.indexOf(vi);
+    return { fi, next: f[(at + 1) % f.length], prev: f.at(at - 1) };
+  });
+  const starting = new Map(sides.map((s) => [s.next, s]));
+  const loop = [];
+  for (let s = sides[0]; s && !loop.includes(s.fi); s = starting.get(s.prev)) loop.push(s.fi);
+  return loop.length === incident.length && starting.get(sides.find((s) => s.fi === loop.at(-1)).prev) === sides[0] ? loop : null;
 }
 
 /**
@@ -2384,6 +2411,7 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
             material,
             color,
             miter,
+            roundEnds: op.joint === 'round',
             stepPaint: colorPainter(op.stepColor, {
               seed: progSeed,
               palettes: progPalettes,
@@ -2603,6 +2631,35 @@ function buildEdgeSection2D({ sides = 4, radius = 0.03, aspect = 1.0, star, flut
   return finalPts.map((p) => [p[0], p[1]]);
 }
 
+/** The points of a section turned by an angle, with more of them along each side: [x, y, index of the corner it starts from]. */
+function refineSection(section, angle, count = 20) {
+  const turned = section.map(([x, y]) => [x * Math.cos(angle) - y * Math.sin(angle), x * Math.sin(angle) + y * Math.cos(angle)]);
+  const half = Math.max(...turned.map(([, w]) => Math.abs(w)));
+  const levels = Array.from({ length: count - 1 }, (_, k) => half * Math.cos((Math.PI * (k + 1)) / count));
+  return turned.flatMap((p, i) => {
+    const q = turned[(i + 1) % turned.length];
+    const inside = levels.map((w) => (w - p[1]) / (q[1] - p[1])).filter((t) => t > 1e-6 && t < 1 - 1e-6).sort((a, b) => a - b);
+    return [0, ...inside].map((t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, i]);
+  });
+}
+
+/** Triangles of a convex ring, as triples of its indices, each across the width `w` so as to follow a cap rounded along it. */
+function zipRing(w) {
+  const n = w.length;
+  const low = w.indexOf(Math.min(...w)), high = w.indexOf(Math.max(...w));
+  const triangles = [];
+  let i = low, j = low; // i goes up one side, j the other
+  while (i !== high || j !== high) {
+    const ni = (i + 1) % n, nj = (j + n - 1) % n;
+    const forward = j === high || (i !== high && w[ni] <= w[nj]);
+    const t = forward ? [i, ni, j] : [i, nj, j];
+    if (new Set(t).size === 3) triangles.push(t);
+    if (forward) i = ni;
+    else j = nj;
+  }
+  return triangles;
+}
+
 /**
  * Build a closed watertight sculpted edge bar (`prism` or `tube`) between A and B.
  */
@@ -2628,6 +2685,7 @@ export function buildEdgeSolid(
     color = '#f59e0b',
     smoothHint = false,
     stepPaint = null,
+    roundEnds = false,
     miter = null, // { start, end }: directions of the other bars at both ends
   } = {}
 ) {
@@ -2650,6 +2708,7 @@ export function buildEdgeSolid(
     section = cut.section;
     extend = 0;
   }
+  const rounded = roundEnds && !cut && star === undefined && flutes === undefined;
   const m = section.length;
 
   // Auto-adapt step count when twist, arc, or midScale is used
@@ -2697,6 +2756,35 @@ export function buildEdgeSolid(
       const j = (i + 1) % m;
       localFaces.push({ indices: [prev[i], prev[j], curr[j], curr[i]], material, color: stepPaint?.at(k, numSteps) || color });
     }
+  }
+
+  if (rounded) {
+    // half a cylinder at each end, its axis in the direction of the thickness
+    for (const end of [0, 1]) {
+      const ring = rings[end ? numSteps : 0];
+      const { pos, Uloc, Wloc, Tloc } = sampleEdgeCurve(aExt, Lext, T, U, W, arc, end);
+      const points = refineSection(section, rollRad + twistRad * end);
+      const widths = points.map(([, w]) => w);
+      const half = Math.max(...widths.map(Math.abs));
+      const tip = points.map(([x, w, corner], i) => {
+        const along = Math.sqrt(Math.max(0, half * half - w * w));
+        const isCorner = corner !== points.at(i - 1)[2];
+        if (isCorner && along < 1e-4 * half) return ring[corner];
+        localVerts.push(add(add(pos, scaleVec(Tloc, along * (end ? 1 : -1))), add(scaleVec(Uloc, x), scaleVec(Wloc, w))));
+        return localVerts.length - 1;
+      });
+      const paint = stepPaint?.at(end ? numSteps - 1 : 0, numSteps) || color;
+      const face = (indices) => localFaces.push({ indices: end ? indices : indices.reverse(), material, color: paint });
+      for (let c = 0; c < m; c++) {
+        const first = points.findIndex((p) => p[2] === c);
+        const side = tip.slice(first, points.findLastIndex((p) => p[2] === c) + 1);
+        side.push(tip[(first + side.length) % tip.length]);
+        const outline = [...new Set([ring[c], ring[(c + 1) % m], ...side.reverse()])];
+        if (outline.length >= 3) face(outline);
+      }
+      for (const t of zipRing(widths)) face([...t].sort((a, b) => a - b).map((i) => tip[i]));
+    }
+    return { vertices: localVerts, faces: localFaces, smoothHint };
   }
 
   // Center-fan end caps (works for both convex and star/concave cross-sections)

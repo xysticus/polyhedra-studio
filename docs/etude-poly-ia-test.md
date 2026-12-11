@@ -1,6 +1,6 @@
 # Étude : refaire les modèles de poly-ia-test en Hedra
 
-**Conclusion.** 6 des 8 familles sont refaites presque à l'identique, et 2 sont très proches (fleurs, tenons et poutres). Dix-neuf manques
+**Conclusion.** 7 des 8 familles sont refaites presque à l'identique, et une est très proche (fleurs). Dix-neuf manques
 ont été relevés en chemin. Seize (1, 3, 4, 5, 7, 8, 9 et 11 à 19) ont depuis été ajoutés à Hedra et les modèles
 refaits avec : **les 72 sont maintenant imprimables** (45 avant), en 1 140 lignes. Le plus utile de ceux
 qui restent : la répétition (6).
@@ -56,7 +56,7 @@ caméra viennent de poly-ia-test ; formes, couleurs et matières des boules vien
 | Vannerie | [voir](../exemples/poly-ia-test/rendus/vannerie.jpg) | presque identique | rien de visible | 9/9 |
 | Hiver | [voir](../exemples/poly-ia-test/rendus/hiver.jpg) | presque identique | la taille des flocons et leur transparence | 9/9 |
 | Fleurs | [voir](../exemples/poly-ia-test/rendus/fleurs.jpg) | très proche | les stries du dessus des pétales | 9/9 |
-| Tenons et poutres | [voir](../exemples/poly-ia-test/rendus/tenons_technic.jpg) | très proche | les bouts arrondis des poutres | 9/9 |
+| Tenons et poutres | [voir](../exemples/poly-ia-test/rendus/tenons_technic.jpg) | presque identique | rien de visible | 9/9 |
 
 « Imprimable » est le verdict du studio : étanche et d'un seul bloc.
 
@@ -85,7 +85,7 @@ Cette famille remplace celle des briques empilées. Une seule règle suffit à c
 |---|---|
 | Plaque | `extrude` biseauté sur `face(*)` ; il descend un peu sous la surface, où les plaques se rejoignent en un seul bloc |
 | Tenons | `engrave(motif: studs, …)`, posé sur la plaque |
-| Poutre | `prism` carré, sur chaque arête |
+| Poutre | `prism` carré aux bouts arrondis (`joint: round`), sur chaque arête |
 | Trous | `engrave(motif: circle, mode: through, …)` : une gravure qui traverse la poutre |
 | Axe en croix | `extrude(sides: 4, star: 0.15, …)`, centré sur chaque sommet, dont un `frame` retranché coupe les pointes |
 
@@ -177,10 +177,9 @@ Le vrai trou se voit à l'écran : Manifold le calcule avant l'affichage. Dans l
 ## Défauts rencontrés en chemin
 
 Corrigés : un motif inconnu devenait une rosace sans avertissement ; à l'export en ligne de commande, un solide à plusieurs couleurs n'en gardait
-qu'une ; `hedra check` acceptait des faces ouvertes ou plusieurs morceaux, que le studio refuse. Reste :
-
-1. **Duals du catalogue.** Le dual de `LsnubCube` s'appelle `RpentagonalIcositetrahedron` (R et non L) ; `POLYHEDRA::dual` donne des faces
-   non planes.
+qu'une ; `hedra check` acceptait des faces ouvertes ou plusieurs morceaux, que le studio refuse ;
+`POLYHEDRA::dual` donnait des faces non planes pour 239 polyèdres convexes du catalogue, dont `LsnubCube`. À savoir : dans le catalogue, le
+dual de `LsnubCube` s'appelle `RpentagonalIcositetrahedron` (R et non L).
 
 ## Utiliser les modèles
 

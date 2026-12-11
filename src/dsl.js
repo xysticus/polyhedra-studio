@@ -879,7 +879,7 @@ face(*) {
 edges {
   material(abs)
   color(spread(#A0A5A9, #6C6E68, #1B2A34))
-  prism(sides: 4, radius: 0.1591e, extend: 0.05e)
+  prism(sides: 4, radius: 0.1591e, joint: round)
   # les trous : une gravure qui traverse la poutre
   engrave(motif: circle, mode: through, radius: 0.0775e, count: 3, margin: 0.25)
 }
@@ -1602,7 +1602,7 @@ function parseOps(block, kind) {
         extend: toNum(named.extend, 0),
         color: named.color,
         stepColor,
-        ...(String(named.joint).toLowerCase() === 'miter' ? { joint: 'miter' } : {}),
+        ...(['miter', 'round'].includes(String(named.joint).toLowerCase()) ? { joint: String(named.joint).toLowerCase() } : {}),
       });
     } else if (name === 'beads') {
       pushOp({

@@ -5,7 +5,7 @@ MATERIAL::abs = metalness: 0, roughness: 0.15
 edges {
   material(abs)
   color(spread(#C91A09, #0055BF, #F2CD37, #237841, #F4F4F4, #1B2A34))
-  prism(sides: 4, radius: 0.3182e, extend: 0.1e)
+  prism(sides: 4, radius: 0.3182e, joint: round)
   # les trous : une gravure qui traverse la poutre
   engrave(motif: circle, mode: through, radius: 0.155e, count: 1, margin: 0.5)
 }

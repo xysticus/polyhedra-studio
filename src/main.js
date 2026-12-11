@@ -639,12 +639,14 @@ function showReferences(refs) {
 
 async function applyProgramToScene(program, { syncVisual = true } = {}) {
   const t0 = performance.now();
+  const seq = ++buildSeq;
   try {
     showError(null);
     const basePoly =
       currentBasePoly && currentProgram?.base === program.base
         ? currentBasePoly
         : await resolvePolyhedron(program.base);
+    if (seq !== buildSeq) return; // a newer build started while the polyhedron was loading
 
     const workingForSummary = program.dual ? computeDual(basePoly) : basePoly;
     const summary = summarizePolyhedron(workingForSummary);
@@ -680,7 +682,6 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
 
     polyPicker.setSelected(program.base);
 
-    const seq = ++buildSeq;
     const uncut = buildPolyhedronMesh(basePoly, program);
     const meshData = resolveCutsNow(uncut) ?? (await resolveCuts(uncut));
     if (seq !== buildSeq) return; // a newer build started while Manifold was loading
@@ -740,6 +741,7 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
     if (unknown.length) showError(`${tExtra('unknownMotif')} ${unknown.join(', ')}`);
     schedulePrintabilityCheck();
   } catch (err) {
+    if (seq !== buildSeq) return;
     showError(err.message || String(err));
     setStatus(t('statusBuildError'));
   }
@@ -768,6 +770,10 @@ function modelSize(meshData, program) {
 }
 
 async function rebuild() {
+  // the code is the latest: no build that was about to start, from the designer or from typing, must replace this one
+  clearTimeout(debounceTimer);
+  if (rafBuildId !== null) cancelAnimationFrame(rafBuildId);
+  rafBuildId = null;
   try {
     showError(null);
     const program = parseDSL(getCode());

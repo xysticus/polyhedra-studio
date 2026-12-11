@@ -133,7 +133,7 @@ r63 Un motivo desconocido se señala: mensaje en el estudio, error en la línea 
 r64 4. Reglas de aristas — {1}
 r65 Selectores disponibles: {1} (todas las aristas base), {2} (entre una cara de 5 lados y otra de 6), {3} (clase de longitud), combinados ({4}) o {5} (todas las aristas tras esculpir las caras).
 r66 Tubo cilíndrico liso a lo largo de cada arista (recto o en arco). Con {1}, tanto para {2} como para {3}, las barras que se unen en un vértice se cortan a inglete, sin bola ni hueco. Sin efecto con {4} o {5}.
-r67 Barra prismática esculpida (sección poligonal, estrellada o acanalada, torcida y ahusada).
+r67 Barra prismática esculpida (sección poligonal, estrellada o acanalada, torcida y ahusada). Con {1}, sus extremos son redondeados.
 r68 Sarta de perlas repartidas a lo largo de la arista.
 r69 Serie de anillos o eslabones de cadena entrelazados.
 r70 Puntas a lo largo de la arista: púas, o carámbanos con {1}. {2} (0 a 1) las hace más o menos irregulares. Con {3}, los carámbanos se detienen antes del suelo.
