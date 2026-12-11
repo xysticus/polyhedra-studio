@@ -1,0 +1,165 @@
+# Étude : animer les modèles et les rendre sous Blender
+
+**Conclusion.**
+
+- **Le MCP de Blender : non.** Il sert à piloter un Blender ouvert à la main. Notre rendu tourne sans fenêtre, par un script,
+  et il est reproductible. Le MCP n'y apporterait rien et ajouterait un risque (voir [plus bas](#1-le-mcp-de-blender)).
+- **L'USD à la place du glTF : non, pas comme format de base.** Le glTF porte déjà toutes nos matières (verre, velours, bois…),
+  et Three.js l'écrit. L'USD n'a pas d'écrivain côté Node, et il perd le lustre du tissu (`sheen`). On pourra l'ajouter plus
+  tard **comme sortie supplémentaire**, pour livrer un fichier animé.
+- **Pour animer : calculer chaque image avec le moteur Hedra, puis les rendre en boucle dans un seul Blender.** Cela marche
+  pour les quatre animations voulues (position, couleur, hauteur d'extrusion, vrille), même quand le nombre de triangles
+  change d'une image à l'autre. Une vidéo de 4 s (96 images) prend de 4 à 11 minutes selon le modèle.
+
+Toutes les mesures ci-dessous ont été faites avec Blender 5.2.1 (Cycles, GPU) et le moteur actuel.
+
+## Ce qu'il faut animer, et ce que ça demande
+
+| Animation | Ce qui change | Difficulté |
+|---|---|---|
+| Position, rotation | une transformation d'objet | faible, **si la pièce est un objet à part** (voir les questions ouvertes) |
+| Couleur | la matière d'un groupe de faces | faible, mais pas dans l'exporteur glTF de Three.js (voir ci-dessous) |
+| Vrille (`twist`) | les sommets bougent, **les triangles restent les mêmes** | moyenne : l'interpolation linéaire déforme |
+| Hauteur d'extrusion | les sommets bougent ; avec perçages ou gravures, **le nombre de triangles change** | la plus forte |
+
+## Ce que j'ai mesuré
+
+**Le glTF animé est bien importé par Blender 5.2.1.** J'ai fait un fichier de test à la main, avec quatre animations
+(`translation`, `rotation`, `weights` pour les formes, et `KHR_animation_pointer` pour la couleur de matière). Les quatre
+arrivent dans Blender, avec des valeurs justes aux images 1, 13, 25, 37 et 49. Blender range les formes en « shape keys ».
+Une matière sans nom fait échouer l'import de la couleur animée, mais les nôtres en ont un.
+
+**L'exporteur glTF de Three.js n'écrit pas la couleur animée.** Il ne sait animer que `scale`, `position`, `quaternion` et
+les poids de formes (`PATH_PROPERTIES` dans `GLTFExporter.js`). Pour la couleur, il faudrait compléter le fichier à la
+main, ou poser les clés dans le script Blender.
+
+**La topologie n'est pas toujours stable.**
+
+| Changement | Nombre de triangles |
+|---|---|
+| Cube, `extrude(height)` de 0,1e à 0,5e | 60, toujours |
+| Cube, `extrude` avec `bevel` | 504, toujours |
+| Cube, vrille de 0° à 50° | 300, toujours |
+| Gravure `relief` ou `carve`, profondeur variable | 204, toujours |
+| Fleurs, `twist` de 0° à 45° | 82 710, toujours |
+| **Fleurs, `height` de 0,10e à 0,26e** | **de 71 058 à 82 710** |
+| Jean, `height` de 0,10e à 0,25e | de 8 982 à 9 488 |
+
+Les perçages (`begin(subtract)`) et les gravures traversantes sont calculés par Manifold *après* le moteur : c'est là que le
+nombre de triangles peut changer. Les formes (morph targets) du glTF exigent un nombre de sommets constant.
+
+**L'interpolation linéaire déforme une vrille.** Entre deux images clés, chaque sommet va tout droit de sa position de
+départ à celle d'arrivée, alors qu'il devrait tourner. Écart maximal avec la vraie vrille, en pourcentage de la taille du
+modèle :
+
+| Vrille entre deux images clés | Écart maximal |
+|---|---|
+| 30° | 2,2 % |
+| 90° | 18,8 % |
+| 180° | 64,3 % |
+
+Pour une vrille qui tourne beaucoup, il faut donc une forme par image, ce qui revient à calculer chaque image.
+
+**L'USD gère la topologie variable.** Un fichier USD à la main, passant de 8 sommets et 6 faces à 6 sommets et 8 faces, est
+importé par Blender avec un modificateur « Mesh Sequence Cache » créé tout seul : l'image 3 a bien 6 sommets.
+
+**L'USD perd des matières.** J'ai importé trois GLB dans Blender, exporté chacun en USD par l'exporteur de Blender, puis
+réimporté :
+
+| Matière | Dans le GLB | Après l'USD |
+|---|---|---|
+| Verre (`transmission: 1`) | 1,0 | 1,0 |
+| Bois (texture et relief) | oui | oui |
+| **Velours (`sheen: 1`)** | **1,0** | **0,0** |
+
+Et ce n'est que l'exporteur de Blender. Nous n'avons aucun écrivain USD en Node : il faudrait écrire le nôtre, avec
+`UsdPreviewSurface`, qui n'a ni `sheen` ni `transmission`.
+
+**Les coûts.**
+
+| Étape | Temps par image |
+|---|---|
+| Moteur + Manifold, jean (9 000 triangles) | 0,07 s |
+| Moteur + Manifold, fleurs (83 000 triangles) | 2 s |
+| Moteur + Manifold, vitrail au plomb (188 000 triangles) | 4,5 s |
+| Rendu Cycles, 1024², 32 échantillons, démarrage de Blender compris | 2,5 s |
+
+Pour 96 images : 4 minutes (jean), 7 minutes (fleurs), 11 minutes (vitrail). Le rendu a été mesuré sur deux modèles simples (granit
+et velours) : un modèle de 188 000 triangles sera plus long à rendre.
+
+Blender sait écrire la vidéo lui-même (`FFMPEG` est compilé dedans), et `ffmpeg` est installé sur cette machine.
+
+## 1. Le MCP de Blender
+
+Il en existe plusieurs, dont [ahujasid/blender-mcp](https://github.com/ahujasid/blender-mcp). Le principe est le même :
+un module dans Blender ouvre un port local, et un serveur MCP relaie les demandes d'un agent. L'outil central,
+`execute_blender_code`, exécute du Python quelconque dans Blender. Leurs propres notices préviennent que c'est puissant et
+risqué, et conseillent de sauvegarder avant.
+
+**Pourquoi on n'en a pas besoin :**
+
+- Notre rendu se lance sans fenêtre : `hedra build x.hedra --render x.png`. Il est reproductible et on peut le mettre dans
+  un test ou un script.
+- Le MCP demande un Blender **ouvert**, avec son état, ses fenêtres et son module à activer. Une animation de 96 images n'a
+  rien à y gagner.
+- Pour regarder le résultat, un rendu PNG suffit : c'est ce qu'on fait déjà.
+
+**Ce qui pourrait servir plus tard :** laisser l'agent déclencher un rendu ou une animation. Il vaudrait mieux ajouter un
+outil à notre propre serveur ([mcp/server.js](../mcp/server.js)), qui lance le même rendu sans fenêtre.
+
+## 2. USD ou glTF ?
+
+La question est en partie mal posée : les deux formats ne servent pas à la même chose.
+
+- Le **glTF** décrit une scène avec ses matières. C'est ce qu'on envoie à Blender aujourd'hui.
+- L'**USD** (et l'Alembic) sait surtout transporter une géométrie qui change au fil du temps.
+
+| | glTF (GLB) | USD |
+|---|---|---|
+| Matières PBR : `sheen`, `transmission`, `volume`, `clearcoat`, `ior` | toutes écrites par Three.js et lues par Blender | `sheen` perdu ; pas d'écrivain en Node |
+| Position, rotation | oui | oui |
+| Couleur animée | oui, mais à compléter à la main (pointeur) | oui |
+| Formes animées | oui, **nombre de sommets constant** | oui, **topologie libre** |
+| Outils pour l'écrire | Three.js, déjà en place | à écrire |
+| Autres logiciels | navigateurs, visionneuses, moteurs de jeu | Blender, Houdini, Omniverse, Apple |
+
+**Verdict.** On garde le glTF pour la scène et les matières. L'USD n'a d'intérêt que si on veut **livrer** un fichier animé
+à d'autres logiciels : on l'ajoutera alors comme une sortie de plus, pas comme le format de travail.
+
+## 3. Ce que je propose
+
+### Étape 1, la plus petite qui serve : le temps dans le langage, et un rendu image par image
+
+- Une directive `ANIM::frames` et `ANIM::fps`, et une variable de temps (par exemple `t`, de 0 à 1) utilisable dans les
+  paramètres : `height`, `twist`, `outset`, `color`… Quelques fonctions simples : rampe, aller-retour, accélération.
+  Les tirages au hasard (`rand`, `pick`, `spread`) dépendent de la graine, de la face et de l'opération, pas de la valeur
+  des paramètres : vérifié, un `pick` ou un `spread` donne les mêmes couleurs quelle que soit la hauteur. Rien ne clignote
+  d'une image à l'autre.
+- `hedra build x.hedra --render x.mp4` : Node calcule le modèle de chaque image, l'écrit en GLB, et **un seul Blender**
+  les importe, les rend et les efface à tour de rôle, puis écrit la vidéo. Peu importe que le nombre de triangles change.
+- Position, couleur, hauteur et vrille sont alors traitées de la même façon : on recalcule le modèle.
+
+Limites : pas de flou de mouvement (chaque image est un modèle fixe) et pas de `.blend` animé à rouvrir.
+
+### Étape 2 : voir avant de rendre
+
+Un curseur de temps dans le studio, avec le même calcul. Quand la topologie est stable, on peut ne mettre à jour que les
+sommets.
+
+### Étape 3, seulement si on le demande : un fichier animé à livrer
+
+Un `.blend` avec de vraies clés : transformations et couleurs en clés, et la géométrie en formes (une par image) quand la
+topologie est stable. Sinon, un USD en séquence de maillages. C'est là, et là seulement, que l'USD devient utile.
+
+## Questions ouvertes
+
+1. **Que veut dire « position » ?** Le modèle entier est simple. Une *pièce* (une extrusion, une sphère de sommet) ne peut
+   bouger seule que si elle reste à part. Les pièces fusionnées par Manifold ne peuvent plus bouger l'une sans l'autre.
+   Il faudra décider quelles pièces restent séparées.
+2. **Le temps : une variable `t`, ou des images clés ?** `t` donne des courbes libres (vagues, retours) ; les clés sont plus
+   proches de Blender. On peut offrir les deux, `t` d'abord.
+3. **Qu'est-ce qu'on livre ?** Une vidéo (étape 1 suffit) ou un fichier animé à retoucher (étape 3).
+4. **Un modèle non étanche sur une image** : pour le rendu, ça ne gêne pas ; pour l'impression, une animation n'a de sens
+   que pour une image. À préciser dans les messages.
+5. **Taille des fichiers temporaires** : un GLB avec textures de bois pèse 1,4 Mo. 96 images font environ 135 Mo, effacés à
+   la fin.
