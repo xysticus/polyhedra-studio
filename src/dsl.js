@@ -736,7 +736,7 @@ vertices {
   },
   {
     id: 'spring_flowers',
-    label: 'Printemps (fleurs aux sommets, trous droits)',
+    label: 'Printemps (cœurs en creux)',
     code: `# Fleurs : chaque face porte une extrusion vrillée, par à-coups, qui déborde sur ses voisines, percée d'un trou droit.
 # Il n'en reste que les coins : autour d'un sommet, ils font les pétales d'une fleur, d'une seule couleur.
 # Les longueurs en « e » sont des fractions de l'arête : les proportions suivent le polyèdre.
@@ -773,6 +773,80 @@ vertices {
   extrude(sides: 12, radius: 0.13e, outset: 0.02e, height: 1e, color: spread(vives))
   begin()
   extrude(sides: 24, radius: 0.095e, height: 0.0816e, color: #F9C450)
+}`,
+  },
+  {
+    id: 'spring_flowers_raised',
+    label: 'Printemps (cœurs en relief)',
+    code: `# Fleurs : chaque face porte une extrusion vrillée, par à-coups, qui déborde sur ses voisines, percée d'un trou droit.
+# Il n'en reste que les coins : autour d'un sommet, ils font les pétales d'une fleur, d'une seule couleur.
+# Les longueurs en « e » sont des fractions de l'arête : les proportions suivent le polyèdre.
+POLYHEDRA::base = LsnubCube
+PALETTE::vives = #C9427F, #8A68C8, #4A86C8, #DD7A58, #DCD3DC
+PALETTE::claires = #dc84ac, #b39ddb, #89b0db, #e9a992, #e8e2e8
+MATERIAL::petale = metalness: 0, roughness: 0.45, clearcoat: 1
+
+face(3) {
+  material(petale)
+  extrude(height: 0.18e, scale: +0.035e, baseScale: +0.085e, roll: 14.0625, twist: 28.125, steps: 6, stepped: true, cornerColor: cycle(spread(vives), spread(claires)))
+  begin(subtract)
+  extrude(outset: -0.18e, height: 0.54e, scale: -0.015e, baseScale: -0.015e, cornerColor: spread(vives))
+}
+
+face(4) {
+  material(petale)
+  extrude(height: 0.18e, scale: +0.035e, baseScale: +0.085e, roll: 10.9375, twist: 21.875, steps: 6, stepped: true, cornerColor: cycle(spread(vives), spread(claires)))
+  begin(subtract)
+  extrude(outset: -0.18e, height: 0.54e, scale: -0.015e, baseScale: -0.015e, cornerColor: spread(vives))
+}
+
+face(*) {
+  material(petale)
+  extrude(height: 0.18e, scale: +0.035e, baseScale: +0.085e, roll: 9.375, twist: 18.75, steps: 6, stepped: true, cornerColor: cycle(spread(vives), spread(claires)))
+  begin(subtract)
+  extrude(outset: -0.18e, height: 0.54e, scale: -0.015e, baseScale: -0.015e, cornerColor: spread(vives))
+}
+
+# le cœur de chaque fleur
+vertices {
+  extrude(sides: 24, radius: 0.075e, height: 0.12e, color: #F9C450)
+}`,
+  },
+  {
+    id: 'spring_flowers_smooth',
+    label: 'Printemps (pétales lisses)',
+    code: `# Fleurs : chaque face porte une extrusion vrillée qui déborde sur ses voisines, percée d'un trou droit.
+# Il n'en reste que les coins : autour d'un sommet, ils font les pétales d'une fleur, d'une seule couleur.
+# Les longueurs en « e » sont des fractions de l'arête : les proportions suivent le polyèdre.
+POLYHEDRA::base = LsnubCube
+PALETTE::vives = #C9427F, #8A68C8, #4A86C8, #DD7A58, #DCD3DC
+PALETTE::claires = #dc84ac, #b39ddb, #89b0db, #e9a992, #e8e2e8
+MATERIAL::petale = metalness: 0, roughness: 0.45, clearcoat: 1
+
+face(3) {
+  material(petale)
+  extrude(height: 0.18e, scale: +0.035e, baseScale: +0.085e, roll: 11.25, twist: 33.75, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
+  begin(subtract)
+  extrude(outset: -0.18e, height: 0.54e, scale: -0.015e, baseScale: -0.015e, cornerColor: spread(vives))
+}
+
+face(4) {
+  material(petale)
+  extrude(height: 0.18e, scale: +0.035e, baseScale: +0.085e, roll: 8.75, twist: 26.25, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
+  begin(subtract)
+  extrude(outset: -0.18e, height: 0.54e, scale: -0.015e, baseScale: -0.015e, cornerColor: spread(vives))
+}
+
+face(*) {
+  material(petale)
+  extrude(height: 0.18e, scale: +0.035e, baseScale: +0.085e, roll: 7.5, twist: 22.5, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
+  begin(subtract)
+  extrude(outset: -0.18e, height: 0.54e, scale: -0.015e, baseScale: -0.015e, cornerColor: spread(vives))
+}
+
+# le cœur de chaque fleur
+vertices {
+  extrude(sides: 24, radius: 0.075e, height: 0.12e, color: #F9C450)
 }`,
   },
 ];
