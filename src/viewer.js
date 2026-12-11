@@ -7,7 +7,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { triangulateFaces } from './polyEngine.js';
 import { buildPoseAccessory } from './poseSolver.js';
-import { createThreeMaterial } from './materials.js';
+import { createThreeMaterial, createVeilMaterial, isStackedGlass, realGlass } from './materials.js';
 import { softNormals } from './softNormals.js';
 
 export class PolyViewer {
@@ -400,9 +400,10 @@ export class PolyViewer {
           mat.color.copy(obj.userData.baseColor);
           mat.emissive.set('#000000');
           mat.emissiveIntensity = 0;
-          mat.transparent = false;
+          const veil = Boolean(realGlass(mat));
+          mat.transparent = veil;
           mat.opacity = 1;
-          mat.depthWrite = true;
+          mat.depthWrite = !veil;
           mat.needsUpdate = true;
         }
       } else if (obj.isMesh) {
@@ -661,15 +662,19 @@ export class PolyViewer {
 
     // 1. Main body + independent thick frame solids grouped by material/color/ruleKey
     if (!program.hideBody) {
+      // layers of glass: a mesh per solid, so that they are drawn from back to front
+      const stackedGlass = isStackedGlass(meshData, program?.materials || null);
+      const solidIds = new Map();
       const byMat = new Map();
       const addMeshFaces = (verts, faces, fallbackRuleKey = null, isShell = false, solidKey = verts) => {
         if (!faces || faces.length === 0) return;
         const tris = triangulateFaces(verts, faces);
+        if (stackedGlass) solidIds.set(solidKey, solidIds.size);
         for (const t of tris) {
           const rk = t.ruleKey || fallbackRuleKey || '';
           const doubleSided = Boolean((isShell && meshData.isOpen) || t.twoSided);
           const soft = !useSmoothGlobal && Boolean(solidKey.softEdges);
-          const key = `${t.material}__${t.color}__${rk}__${doubleSided ? 'ds' : 'fs'}__${soft ? 1 : 0}`;
+          const key = `${t.material}__${t.color}__${rk}__${doubleSided ? 'ds' : 'fs'}__${soft ? 1 : 0}__${solidIds.get(solidKey) ?? ''}`;
           let grp = byMat.get(key);
           if (!grp) {
             grp = {
@@ -710,10 +715,10 @@ export class PolyViewer {
           },
         });
 
-        const mesh = new THREE.Mesh(geom, mat);
+        const mesh = new THREE.Mesh(geom, stackedGlass ? createVeilMaterial(mat) : mat);
         mesh.name = group.material;
         mesh.userData.ruleKey = group.ruleKey;
-        mesh.userData.baseColor = mat.color.clone();
+        mesh.userData.baseColor = mesh.material.color.clone();
         mesh.visible = this.faceMode !== 'none';
         this.modelGroup.add(mesh);
 
@@ -848,8 +853,9 @@ export class PolyViewer {
         } else if (obj.isMesh) {
           obj.visible = true;
           if (obj.material && obj.userData?.baseColor !== undefined) {
-            obj.material = obj.material.clone();
-            obj.material.color.set(obj.userData.baseColor);
+            const glass = realGlass(obj.material);
+            obj.material = (glass || obj.material).clone();
+            if (!glass) obj.material.color.set(obj.userData.baseColor);
             obj.material.emissive.set('#000000');
             obj.material.emissiveIntensity = 0;
             obj.material.transparent = false;

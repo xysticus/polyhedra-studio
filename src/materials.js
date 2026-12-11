@@ -303,3 +303,40 @@ export function createThreeMaterial(
   mat.name = `${safeMat}_${safeCol}`;
   return mat;
 }
+
+/** Does every face of the model let light through, some of them behind others? */
+export function isStackedGlass(meshData, customMaterials = null) {
+  const lists = [meshData, ...(meshData.solids || []), ...(meshData.edgeSolids || []), ...(meshData.vertexSolids || [])];
+  const names = new Set(lists.flatMap((l) => (l.faces || []).map((f) => f.material)));
+  return (meshData.solids?.length ?? 0) > 1 && [...names].every((m) => resolveMaterialProps(m, customMaterials).transmission > 0);
+}
+
+/**
+ * Glass seen through other glass: three.js leaves it out of what real glass lets through, and only the dark background
+ * would remain. A lit, tinted veil shows every layer instead, denser where it is seen at a slant.
+ */
+export function createVeilMaterial(glass) {
+  const veil = glass.clone();
+  veil.transmission = 0;
+  veil.transparent = true;
+  veil.depthWrite = false;
+  // the light goes through several layers: deeper colours
+  veil.color.setRGB(veil.color.r ** VEIL_DEPTH, veil.color.g ** VEIL_DEPTH, veil.color.b ** VEIL_DEPTH);
+  veil.roughness = Math.min(veil.roughness, 0.15);
+  veil.envMapIntensity = 2.5;
+  veil.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+      float slant = 1.0 - abs(dot(normalize(normal), normalize(vViewPosition)));
+      diffuseColor.a *= mix(${VEIL_OPACITY.toFixed(2)}, 0.8, slant * slant * slant);
+      #include <opaque_fragment>`);
+  };
+  glassOfVeil.set(veil, glass);
+  return veil;
+}
+
+/** The glass that a veil stands for, or undefined. */
+export const realGlass = (material) => glassOfVeil.get(material);
+
+const glassOfVeil = new WeakMap();
+const VEIL_OPACITY = 0.14;
+const VEIL_DEPTH = 2.2;

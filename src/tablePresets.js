@@ -78,8 +78,7 @@ const TRUNCATED_CATALAN = [
 // ---------- Colours ----------
 
 const PLASTIC = 'metalness: 0, roughness: 0.25';
-// more see-through, so many sheets of glass would turn black
-const GLASS = 'metalness: 0, roughness: 0.12, transmission: 0.82, emissive: 0.1';
+const GLASS = 'metalness: 0, roughness: 0.35, transmission: 1';
 const POLISHED = 'metalness: 1, roughness: 0.12';
 const BRUSHED = 'metalness: 1, roughness: 0.3';
 

@@ -29,6 +29,15 @@ def bas_exact(objets):
     return min((o.matrix_world @ v.co).z for o in objets for v in o.data.vertices)
 
 
+def ombre_teintee(m):
+    """le verre laisse passer la lumière, teintée, vers les ombres : pour les rayons d'ombre, une simple transparence"""
+    types = {n.type for n in m.node_tree.nodes} if m and m.node_tree else set()
+    return {"BSDF_PRINCIPLED", "LIGHT_PATH", "BSDF_TRANSPARENT"} <= types
+
+
+# comme le verre de l'original
+teintees = any(ombre_teintee(s.material) for n in noeuds for c in n.children_recursive if c.type == "MESH" for s in c.material_slots)
+
 places = []
 for n in noeuds:
     enfants = [c for c in n.children_recursive if c.type == "MESH"]
@@ -53,6 +62,14 @@ def materiau(g):
     e["Transmission Weight"].default_value = p.get("transmission", 0)
     e["Coat Weight"].default_value = p.get("clearcoat", 0)
     e["Coat Roughness"].default_value = p.get("clearcoatRoughness", 0.1)
+    if teintees and p.get("transmission", 0) > 0:
+        noeuds, lier = m.node_tree.nodes, m.node_tree.links.new
+        transparent, melange = noeuds.new("ShaderNodeBsdfTransparent"), noeuds.new("ShaderNodeMixShader")
+        transparent.inputs["Color"].default_value = lineaire(g["couleur"])
+        lier(noeuds.new("ShaderNodeLightPath").outputs["Is Shadow Ray"], melange.inputs["Fac"])
+        lier(noeuds["Principled BSDF"].outputs["BSDF"], melange.inputs[1])
+        lier(transparent.outputs["BSDF"], melange.inputs[2])
+        lier(melange.outputs["Shader"], noeuds["Material Output"].inputs["Surface"])
     return m
 
 

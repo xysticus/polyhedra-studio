@@ -6,7 +6,7 @@ refaits avec : **les 72 sont maintenant imprimables** (45 avant), en 1 140 ligne
 qui restent : la répétition (6).
 
 S'y ajoutent **59 boules posées sur un plateau rond**, en onze séries, devenues des presets du studio : voir
-[Les plateaux](#les-plateaux). Elles sont toutes imprimables ; neuf séries sont très proches de l'original, les deux en verre en sont loin.
+[Les plateaux](#les-plateaux). Elles sont toutes imprimables et très proches de l'original.
 
 Les 72 modèles (9 par famille) sont dans [exemples/poly-ia-test](../exemples/poly-ia-test/).
 
@@ -103,10 +103,11 @@ studio ([src/tablePresets.js](../src/tablePresets.js)).
 | Étoilés tronqués | [voir](../exemples/poly-ia-test/rendus/plateau_truncated_stars.jpg) | 5 | très proche | l'orientation |
 | Catalan tronqués : [brillants](../exemples/poly-ia-test/rendus/plateau_catalan_glossy.jpg), [mats](../exemples/poly-ia-test/rendus/plateau_catalan_matte.jpg), [facettes](../exemples/poly-ia-test/rendus/plateau_catalan_facets.jpg), [relief](../exemples/poly-ia-test/rendus/plateau_catalan_relief.jpg) | 4 planches | 20 | presque identique | la répartition des couleurs |
 | Catalan tronqués, bijoux | [voir](../exemples/poly-ia-test/rendus/plateau_catalan_jewels.jpg) | 5 | très proche | des pierres un peu plus pâles |
-| Verre dépoli | [voir](../exemples/poly-ia-test/rendus/plateau_frosted.jpg) | 5 | formes proches | un verre bien plus sombre et plus opaque |
-| Vitrail | [voir](../exemples/poly-ia-test/rendus/plateau_stained_glass.jpg) | 5 | formes proches | un verre plus sombre et plus opaque |
+| Verre dépoli | [voir](../exemples/poly-ia-test/rendus/plateau_frosted.jpg) | 5 | très proche | l'orientation |
+| Vitrail | [voir](../exemples/poly-ia-test/rendus/plateau_stained_glass.jpg) | 5 | très proche | l'orientation |
 
-Le verre est réglé pour l'écran du studio, où celui de l'original devient noir ; dans Blender, il est donc trop opaque.
+Le verre est celui de l'original, jusqu'à ses ombres colorées. À l'écran du studio, Three.js ne montre pas un verre à travers un autre : quand
+tout le modèle est en plaques de verre, elles y sont remplacées par des voiles teintés. Les exports gardent le vrai verre.
 
 ### La plaque
 
