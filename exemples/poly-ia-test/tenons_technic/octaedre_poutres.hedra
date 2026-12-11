@@ -6,9 +6,8 @@ edges {
   material(abs)
   color(#C91A09)
   prism(sides: 4, radius: 0.3182e, extend: 0.1e)
-  # les trous : des pointes si longues qu'elles sont presque droites
-  begin(subtract)
-  spikes(count: 1, margin: 0.25, vary: 0, sides: 24, radius: 0.155e, outset: -0.5e, height: 10e)
+  # les trous : une gravure qui traverse la poutre
+  engrave(motif: circle, mode: through, radius: 0.155e, count: 1, margin: 0.5)
 }
 
 vertices {

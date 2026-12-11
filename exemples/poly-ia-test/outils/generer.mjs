@@ -330,9 +330,8 @@ edges {
   material(abs)
   color(${couleur})
   prism(sides: 4, radius: ${f(0.45 * Math.SQRT2)}${plat === 1 ? '' : `, aspect: ${r4(plat)}`}, extend: ${f(0.2)})
-  # les trous : des pointes si longues qu'elles sont presque droites
-  begin(subtract)
-  spikes(count: ${o.trous - 2}, margin: ${r4(pas / 2)}, vary: 0, sides: 24, radius: ${f(0.31)}, outset: -${f(1)}, height: 10e)
+  # les trous : une gravure qui traverse la poutre
+  engrave(motif: circle, mode: through, radius: ${f(0.31)}, count: ${o.trous - 2}, margin: ${r4(pas)})
 }
 
 vertices {

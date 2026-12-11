@@ -63,6 +63,7 @@ m61 Hedra language reference
 m62 **Stripes and gradients**: in an extrusion, a frame, a pyramid or a prism, tick *Color per step* and choose *Alternating*, *Gradient*, *Random* or *Always different*. The more steps, the finer it gets.
 m63 **Flowers on the vertices**: on all faces, put a twisted frame that overflows (*Scale* above 1) and tick *Color per corner*. The faces intertwine around each vertex, which gives them its color.
 m64 **Pierce a face**: in a face rule, add *Restart from the face*, set to *Subtract (−)*, then a shape such as an extrusion. It is removed from the shapes placed before it. In the tuning window ({1}), it shows in transparent pink.
+m71 **Pierce a hole anywhere**: in a face, edge or vertex rule, add a *Vector engraving*, choose a motif such as *Circle*, and set *Mode* to *Pierced right through*. *Position x* and *Position y* move it. On an edge or a vertex, put it after the shape to pierce.
 m69 **Pierce the vertices**: in a vertex rule, add *Add or subtract*, then a shape. It is removed from the whole model. To place another shape in the hole, put a second *Add or subtract* after it, set to *Add (+)*.
 r1 Hedra language reference ({1})
 r2 1. General structure
@@ -123,7 +124,7 @@ r56 Parameter
 r57 {1} (0.1 to 3, default 0.72)
 r58 At {1}, the motif fills the inscribed circle. Beyond that it may extend past the face: nothing is cut.
 r59 At {1}, the motif covers the whole face and is cut at its outline. No effect on textures, which already do this.
-r60 Adds material, or carves the face.
+r60 Adds material, carves the face, or pierces right through.
 r61 Thickness, rotation in degrees, offset along the normal, color.
 r62 Matting on any polyhedron, in a single rule:
 r63 An unknown motif is reported: message in the studio, error on the command line and in the MCP server.
@@ -204,6 +205,12 @@ r137 After a {1}, each operation makes a separate solid, and {2} has no effect.
 r138 Hiding a {1} disables every operation up to the next one.
 r161 {1} also works in {2} and {3} rules.
 r162 With {1}, the shapes are subtracted from the whole model: body, faces, edges and vertices. Only the shapes that come after the next {2}, on the same element, are spared. Here, a well at each vertex, with a button at the bottom:
+r163 Exact size of the motif, instead of {1}.
+r164 At the centre, at each corner, or along the sides ({1} per side).
+r165 Move the motif. From a corner or a side, {1} goes outwards: {2} brings it into the face.
+r166 A round hole at each corner of a plate:
+r167 Carves, pierces or raises a motif on the shapes before it, {1} times along the edge. Without {2}, it faces outwards; with {3}, sideways.
+r168 Carves, pierces or raises a motif on the shapes before it. {1} is its size.
 r139 Relative lengths
 r140 A length is usually a fraction of the polyhedron’s radius. With a unit, it follows the size of the faces: the model keeps its proportions when you change polyhedron.
 r141 Unit

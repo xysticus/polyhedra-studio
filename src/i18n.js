@@ -1396,6 +1396,7 @@ const FIELD_LABELS_I18N = {
     midScale: 'Renflement milieu', arc: 'Arche', extend: 'Dépassement', count: 'Nombre',
     spacing: 'Espacement', margin: 'Marge', major: 'Rayon anneau', minor: 'Épaisseur fil',
     align: 'Alignement', altRoll: 'Alternance (°)', motif: 'Motif', mode: 'Mode', from: 'Retrancher à', rotate: 'Rotation (°)',
+    place: 'Emplacement', around: 'Autour de l’arête (°)', x: 'Position x', y: 'Position y',
     joint: 'Raccord', stepped: 'Flancs', stepColor: 'Couleur par étape', cornerColor: 'Couleur par coin',
   },
   en: {
@@ -1412,6 +1413,7 @@ const FIELD_LABELS_I18N = {
     midScale: 'Mid scale', arc: 'Arc', extend: 'Extend', count: 'Count',
     spacing: 'Spacing', margin: 'Margin', major: 'Ring radius', minor: 'Wire radius',
     align: 'Alignment', altRoll: 'Alt roll (°)', motif: 'Motif', mode: 'Mode', from: 'Subtract from', rotate: 'Rotate (°)',
+    place: 'Placement', around: 'Around the edge (°)', x: 'Position x', y: 'Position y',
     joint: 'Joint', stepped: 'Sides', stepColor: 'Color per step', cornerColor: 'Color per corner',
   },
   es: {
@@ -1428,6 +1430,7 @@ const FIELD_LABELS_I18N = {
     midScale: 'Escala media', arc: 'Arco', extend: 'Extensión', count: 'Cantidad',
     spacing: 'Espaciado', margin: 'Margen', major: 'Radio anillo', minor: 'Grosor hilo',
     align: 'Alineación', altRoll: 'Alternancia (°)', motif: 'Motivo', mode: 'Modo', from: 'Restar de', rotate: 'Rotación (°)',
+    place: 'Ubicación', around: 'Alrededor de la arista (°)', x: 'Posición x', y: 'Posición y',
     joint: 'Unión', stepped: 'Flancos', stepColor: 'Color por paso', cornerColor: 'Color por esquina',
   },
   ca: {
@@ -1444,6 +1447,7 @@ const FIELD_LABELS_I18N = {
     midScale: 'Escala mitjana', arc: 'Arc', extend: 'Extensió', count: 'Quantitat',
     spacing: 'Espaiat', margin: 'Marge', major: 'Radi anell', minor: 'Gruix fil',
     align: 'Alineació', altRoll: 'Alternança (°)', motif: 'Motiu', mode: 'Mode', from: 'Restar de', rotate: 'Rotació (°)',
+    place: 'Ubicació', around: 'Al voltant de l’aresta (°)', x: 'Posició x', y: 'Posició y',
     joint: 'Unió', stepped: 'Flancs', stepColor: 'Color per pas', cornerColor: 'Color per cantonada',
   },
   pt: {
@@ -1460,6 +1464,7 @@ const FIELD_LABELS_I18N = {
     midScale: 'Escala média', arc: 'Arco', extend: 'Extensão', count: 'Quantidade',
     spacing: 'Espaçamento', margin: 'Margem', major: 'Raio anel', minor: 'Espessura fio',
     align: 'Alinhamento', altRoll: 'Alternância (°)', motif: 'Motivo', mode: 'Modo', from: 'Subtrair de', rotate: 'Rotação (°)',
+    place: 'Posicionamento', around: 'Em volta da aresta (°)', x: 'Posição x', y: 'Posição y',
     joint: 'Junção', stepped: 'Flancos', stepColor: 'Cor por passo', cornerColor: 'Cor por canto',
   },
   it: {
@@ -1476,6 +1481,7 @@ const FIELD_LABELS_I18N = {
     midScale: 'Scala centro', arc: 'Arco', extend: 'Estensione', count: 'Numero',
     spacing: 'Spaziatura', margin: 'Margine', major: 'Raggio anello', minor: 'Spessore filo',
     align: 'Allineamento', altRoll: 'Alternanza (°)', motif: 'Motivo', mode: 'Modalità', from: 'Sottrarre a', rotate: 'Rotazione (°)',
+    place: 'Collocazione', around: 'Attorno allo spigolo (°)', x: 'Posizione x', y: 'Posizione y',
     joint: 'Giunto', stepped: 'Fianchi', stepColor: 'Colore per passo', cornerColor: 'Colore per angolo',
   },
   ru: {
@@ -1492,6 +1498,7 @@ const FIELD_LABELS_I18N = {
     midScale: 'Середина', arc: 'Дуга', extend: 'Выступ', count: 'Количество',
     spacing: 'Интервал', margin: 'Отступ', major: 'Радиус кольца', minor: 'Толщина',
     align: 'Выравнивание', altRoll: 'Чередование (°)', motif: 'Узор', mode: 'Режим', from: 'Вычесть из', rotate: 'Поворот (°)',
+    place: 'Расположение', around: 'Вокруг ребра (°)', x: 'Положение x', y: 'Положение y',
     joint: 'Стык', stepped: 'Боковины', stepColor: 'Цвет по шагам', cornerColor: 'Цвет по углам',
   },
   uk: {
@@ -1508,6 +1515,7 @@ const FIELD_LABELS_I18N = {
     midScale: 'Середина', arc: 'Дуга', extend: 'Виступ', count: 'Кількість',
     spacing: 'Інтервал', margin: 'Відступ', major: 'Радіус кільця', minor: 'Товщина дроту',
     align: 'Вирівнювання', altRoll: 'Чергування (°)', motif: 'Візерунок', mode: 'Режим', from: 'Відняти від', rotate: 'Поворот (°)',
+    place: 'Розташування', around: 'Навколо ребра (°)', x: 'Положення x', y: 'Положення y',
     joint: 'Стик', stepped: 'Боковини', stepColor: 'Колір за кроками', cornerColor: 'Колір за кутами',
   },
   zh: {
@@ -1524,6 +1532,7 @@ const FIELD_LABELS_I18N = {
     midScale: '中部缩放', arc: '拱度', extend: '延伸', count: '数量',
     spacing: '间距', margin: '边距', major: '环半径', minor: '线径',
     align: '对齐', altRoll: '交替旋转 (°)', motif: '图案', mode: '模式', from: '减去自', rotate: '旋转 (°)',
+    place: '布置', around: '绕棱旋转 (°)', x: '位置 x', y: '位置 y',
     joint: '接合', stepped: '侧面形式', stepColor: '逐步颜色', cornerColor: '逐角颜色',
   },
   ja: {
@@ -1540,6 +1549,7 @@ const FIELD_LABELS_I18N = {
     midScale: '中央スケール', arc: 'アーチ', extend: '延長', count: '個数',
     spacing: '間隔', margin: '余白', major: 'リング半径', minor: '線半径',
     align: '整列', altRoll: '交互回転 (°)', motif: '模様', mode: 'モード', from: '引く対象', rotate: '回転 (°)',
+    place: '配置', around: '辺のまわり (°)', x: '位置 x', y: '位置 y',
     joint: '接合部', stepped: '側面の形', stepColor: '段ごとの色', cornerColor: '角ごとの色',
   },
 };
@@ -1619,6 +1629,12 @@ export function tOpTip(opType) {
 
 const FIELD_TIPS_I18N = {
   fr: {
+    place: 'Au centre de la face, à chaque coin, ou le long des côtés.',
+    around: 'Fait tourner le motif autour du barreau : 0 = vers l’extérieur, 90 = sur le côté.',
+    x: 'Déplace le motif : le long de l’arête ; sur une face, vers le premier coin, ou vers l’extérieur s’il est aux coins ou sur les côtés.',
+    y: 'Déplace le motif de côté.',
+    engraveRadius: 'Taille exacte du motif, à la place de l’échelle.',
+    engraveCount: 'Nombre de motifs par côté, quand ils sont le long des côtés.',
     direction: 'Sens de l’opération : vers l’extérieur, vers le haut ou vers le bas.',
     vary: 'Irrégularité de la place, de la hauteur et de l’épaisseur des pointes (0 = toutes pareilles).',
     thickness: 'Épaisseur du cadre le long de la normale de la face.',
@@ -1662,7 +1678,7 @@ const FIELD_TIPS_I18N = {
     altRoll: 'Rotation alternée (°) d’un anneau sur deux.',
     fit: 'Cercle inscrit : le motif reste dans la face. Toute la face : il la couvre et se coupe à son contour. Les textures couvrent toujours la face.',
     motif: 'Motif vectoriel adapté à la symétrie de la face (ou fichier SVG importé).',
-    mode: 'Relief (+) ajoute du volume ; Gravé (−) creuse la face par soustraction booléenne STL.',
+    mode: 'Relief (+) ajoute du volume ; Gravé (−) creuse la face par soustraction booléenne STL. Percé de part en part traverse la pièce.',
     rotate: 'Rotation angulaire (°) du motif dans le plan de la face.',
     value: 'Finition PBR appliquée aux opérations suivantes (ex. matte, metal, ceramic, glass).',
     innerMaterial: 'Finition PBR spécifique pour les tranches / parois intérieures du cadre ou du creusement (ex. metal pour des tranches cuivre).',
@@ -1682,6 +1698,12 @@ const FIELD_TIPS_I18N = {
     emissive: 'Intensité lumineuse auto-émissive (0 = éteint, > 0 = néon/lanterne, supporte rand()).',
   },
   en: {
+    place: 'At the centre of the face, at each corner, or along the sides.',
+    around: 'Turns the motif around the bar: 0 = outwards, 90 = sideways.',
+    x: 'Moves the motif: along the edge; on a face, towards the first corner, or outwards if it is at the corners or along the sides.',
+    y: 'Moves the motif sideways.',
+    engraveRadius: 'Exact size of the motif, instead of the scale.',
+    engraveCount: 'Number of motifs per side, when they are along the sides.',
     direction: 'Which way the operation points: outwards, up or down.',
     vary: 'How irregular the place, height and thickness of the spikes are (0 = all alike).',
     thickness: 'Frame thickness along the face outward normal.',
@@ -1725,7 +1747,7 @@ const FIELD_TIPS_I18N = {
     altRoll: 'Alternating roll angle (°) on every other ring.',
     fit: 'Inscribed circle: the motif stays inside the face. Whole face: it covers the face and is cut at its outline. Textures always cover the face.',
     motif: 'Vector motif adapted to the face symmetry (or imported SVG file).',
-    mode: 'Relief (+) adds raised volume; Carve (−) cuts into the face via boolean STL difference.',
+    mode: 'Relief (+) adds raised volume; Carve (−) cuts into the face via boolean STL difference. Pierced right through goes all the way.',
     rotate: 'Angular rotation (°) of the motif in the face plane.',
     value: 'PBR material finish applied to subsequent operations (e.g. matte, metal, ceramic, glass).',
     innerMaterial: 'Dedicated PBR surface finish for inner hole/recess walls (e.g. metal for copper edges on a glass frame).',

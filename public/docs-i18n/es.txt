@@ -63,6 +63,7 @@ m61 Referencia del lenguaje Hedra
 m62 **Rayas y degradados**: en una extrusión, un marco, una pirámide o un barrote, marca *Color por paso* y elige *Alternancia*, *Degradado*, *Azar* o *Siempre distintos*. Cuantos más pasos, más fino.
 m63 **Flores en los vértices**: en todas las caras, pon un marco torsionado que desborde (*Escala* por encima de 1) y marca *Color por esquina*. Las caras se entrecruzan en torno a cada vértice, que les da su color.
 m64 **Perforar una cara**: en una regla de caras, añade *Volver a la cara*, en *Restar (−)*, y luego una forma, por ejemplo una extrusión. Se quita de las formas colocadas antes. En la ventana de ajuste ({1}), aparece en rosa transparente.
+m71 **Perforar donde quieras**: en una regla de caras, aristas o vértices, añade un *Grabado vectorial*, elige un motivo, por ejemplo *Círculo*, y pon *Modo* en *Perforado de lado a lado*. *Posición x* y *Posición y* lo desplazan. En una arista o un vértice, colócalo después de la forma que se perfora.
 m69 **Perforar los vértices**: en una regla de vértices, añade *Añadir o restar* y luego una forma. Se quita de todo el modelo. Para poner otra forma en el hueco, añade después un segundo *Añadir o restar*, en *Añadir (+)*.
 r1 Referencia del lenguaje Hedra ({1})
 r2 1. Estructura general
@@ -123,7 +124,7 @@ r56 Parámetro
 r57 {1} (0.1 a 3, por defecto 0.72)
 r58 Con {1}, el motivo llena el círculo inscrito. Por encima puede salirse de la cara: no se recorta nada.
 r59 Con {1}, el motivo cubre toda la cara y se recorta en su contorno. Sin efecto en las texturas, que ya lo hacen.
-r60 Añade material o vacía la cara.
+r60 Añade material, vacía la cara o perfora de lado a lado.
 r61 Grosor, giro en grados, desplazamiento a lo largo de la normal, color.
 r62 Una estera sobre cualquier poliedro, en una sola regla:
 r63 Un motivo desconocido se señala: mensaje en el estudio, error en la línea de comandos y en el servidor MCP.
@@ -204,6 +205,12 @@ r137 Después de un {1}, cada operación da un sólido aparte, y {2} no tiene ef
 r138 Ocultar un {1} desactiva todas las operaciones hasta el siguiente.
 r161 {1} también se usa en las reglas {2} y {3}.
 r162 Con {1}, las formas se restan de todo el modelo: cuerpo, caras, aristas y vértices. Solo se salvan las formas que siguen al próximo {2}, en el mismo elemento. Aquí, un pozo en cada vértice, con un botón en el fondo:
+r163 Tamaño exacto del motivo, en lugar de {1}.
+r164 En el centro, en cada esquina o a lo largo de los lados ({1} por lado).
+r165 Desplazan el motivo. Desde una esquina o un lado, {1} va hacia fuera: {2} lo mete en la cara.
+r166 Un agujero redondo en cada esquina de una placa:
+r167 Graba, perfora o realza un motivo en las formas anteriores, {1} veces a lo largo de la arista. Sin {2}, mira hacia fuera; con {3}, de lado.
+r168 Graba, perfora o realza un motivo en las formas anteriores. {1} es su tamaño.
 r139 Longitudes relativas
 r140 Una longitud suele ser una fracción del radio del poliedro. Con una unidad, sigue el tamaño de las caras: el modelo conserva sus proporciones al cambiar de poliedro.
 r141 Unidad

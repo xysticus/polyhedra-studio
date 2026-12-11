@@ -189,6 +189,7 @@ const hexagons = (cell, reach) => {
 // ---------- Registry ----------
 
 const CENTER = {
+  circle: () => [shape(disc(1, 32))],
   ...Object.fromEntries(SNOWFLAKES.map((b, i) => [`snowflake_${i + 1}`, () => snowflake(b)])),
   heart,
   gear,

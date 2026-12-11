@@ -7,7 +7,7 @@
 import { filledOutlines } from './filledOutlines.js';
 import { roundedOutline } from './roundedOutline.js';
 import { computePolygonCentroid, computePolygonNormal } from './mccooey.js';
-import { buildEngraveSolidsOnFace, tryCarveMotifIntoFaceCap } from './engraveMotifs.js';
+import { buildEngraveSolidsOnFace, tryCarveMotifIntoFaceCap, isMotifMoved } from './engraveMotifs.js';
 import { directionVector, drawVariants, faceRuleKeys, findFaceRule, perpendicular, sameSelector, selectMatchingFaceRules, standPolyhedron, zoneMatches } from './orientation.js';
 import { faceApothem, meanEdge } from './lengths.js';
 import { isRandomExpr, resolveOpParams, seededUnitFloat, spreadIndices } from './rng.js';
@@ -653,6 +653,26 @@ export function buildPolyhedronMesh(basePoly, program) {
         currentMat = encodeInlineMaterial(op.value, op);
         continue;
       }
+      if (op.type === 'engrave' && (op.mode === 'through' || (op.mode === 'carve' && isMotifMoved(op)))) {
+        const main = mainState || { hasDetachedSolid, hasSurfaceOp };
+        const cutting = branch?.mode === 'subtract';
+        const own = solids.slice(solidStartIdx, cutting ? branch.start : undefined).filter((s) => s.booleanOp !== 'subtract');
+        // right through the shapes of the face, and through the whole body when they are joined to it
+        const pieces = own.map((s) => s.vertices);
+        if (cutting || !own.length || !main.hasDetachedSolid || main.hasSurfaceOp) pieces.push(vertices);
+        const range = op.mode === 'through'
+          ? throughRange(pieces, computePolygonCentroid(vertices, currentRing), computePolygonNormal(vertices, currentRing))
+          : [(op.outset ?? 0) - op.depth, (op.outset ?? 0) + 0.006];
+        const cutters = buildEngraveSolidsOnFace(vertices, currentRing, op, currentColor, currentMat, range);
+        if (cutting) {
+          solids.push(...cutters);
+        } else {
+          for (const s of own) s.cuts = [...(s.cuts || []), ...cutters];
+          faceCuts.push(...cutters);
+        }
+        continue;
+      }
+
       if (op.type === 'engrave') {
         if (op.mode === 'carve' && !closed && !branch) {
           const carvedDirectly = tryCarveMotifIntoFaceCap(
@@ -1115,11 +1135,74 @@ function trackBranches(list, normal, ruleKey, wideCuts) {
       close();
       branch = { mode: op.mode, from: op.from, start: list.length };
     },
+    /** engrave(...) at the places [{ pos, dir, ref }]: a relief, or cuts in the shapes of the element made so far. */
+    engrave(spots, op, { body, sides, material, color }) {
+      const cutting = branch?.mode === 'subtract';
+      const own = list.slice(first, cutting ? branch.start : undefined);
+      const pieces = own.map((s) => s.vertices);
+      if (cutting && (!own.length || branch.from === 'all')) pieces.push(body);
+      const made = spots.flatMap((spot) => engraveSpot(spot, own, pieces, op, { sides, material, color }));
+      for (const s of made) s.ruleKey = ruleKey;
+      if (cutting || op.mode === 'relief') list.push(...made);
+      else for (const s of own) s.cuts = [...(s.cuts || []), ...made];
+    },
     end() {
       close();
       for (const { cutters, start } of wide) wideCuts.push({ cutters, spared: new Set(list.slice(start)) });
     },
   };
+}
+
+/** From below to above all `pieces` (lists of points), along `dir` from `origin`. */
+function throughRange(pieces, origin, dir) {
+  const PAD = 0.01;
+  let lo = 0;
+  let hi = 0;
+  for (const list of pieces) for (const v of list) {
+    const z = dot(sub(v, origin), dir);
+    lo = Math.min(lo, z);
+    hi = Math.max(hi, z);
+  }
+  return [lo - PAD, hi + PAD];
+}
+
+/** Height of the outermost surface of `solids` above `pos` along `dir`, or 0. */
+function surfaceAbove(solids, pos, dir) {
+  let top = 0;
+  for (const { vertices, faces } of solids) {
+    for (const t of triangulateFaces(vertices, faces)) {
+      const [a, b, c] = [vertices[t.a], vertices[t.b], vertices[t.c]];
+      const e1 = sub(b, a);
+      const e2 = sub(c, a);
+      const p = cross(dir, e2);
+      const det = dot(e1, p);
+      if (Math.abs(det) < 1e-14) continue;
+      const s = sub(pos, a);
+      const u = dot(s, p) / det;
+      const q = cross(s, e1);
+      const v = dot(dir, q) / det;
+      if (u >= -1e-6 && v >= -1e-6 && u + v <= 1 + 1e-6) top = Math.max(top, dot(e2, q) / det);
+    }
+  }
+  return top;
+}
+
+/** engrave(...) on an edge or a vertex: the motif, of radius op.radius, around `pos`, facing `dir`, turned towards `ref`. */
+function engraveSpot({ pos, dir, ref }, own, pieces, op, { sides, material, color }) {
+  const radius = op.radius ?? 0.03;
+  if (!(radius > 1e-5)) return [];
+  // a small face whose inscribed circle has this radius
+  const { verts, ring } = buildVertexTangentRing(pos, dir, perpendicular(dir, ref), { sides, radius: radius / Math.cos(Math.PI / sides) });
+  const all = throughRange(pieces, pos, dir);
+  let range = all;
+  if (op.mode !== 'through') {
+    const top = surfaceAbove(own, pos, dir) + (op.outset ?? 0);
+    const depth = Math.max(0.004, Math.abs(op.depth ?? 0.03));
+    // a relief stands on the axis of the bar, so as to hold even on a round one
+    range = op.mode === 'carve' ? [top - depth, Math.max(all[1], top + 0.006)] : [Math.min(0, top - 0.006), top + depth];
+  }
+  const plain = { ...op, scale: 1, radius: undefined, place: undefined, fit: undefined };
+  return buildEngraveSolidsOnFace(verts, ring, plain, color, material, range);
 }
 
 function boundsOf(vertices) {
@@ -2214,6 +2297,7 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
       let currentColor = '#f59e0b';
       let currentMat = `edge_${edge.faceSides[0]}_${edge.faceSides[1]}`;
       let generatedAny = false;
+      let bar = { a: vertA, b: vertB, arc: 0 }; // the last shape, which engrave(...) follows
       const hadGeomOp = ops.some((o) => o.type !== 'color' && o.type !== 'material');
 
       for (let opIdx = 0; opIdx < visibleOps.length; opIdx++) {
@@ -2243,9 +2327,15 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
         const material = currentMat;
 
         const dir = directionVector(op.direction, edge.normal, program.vertical);
+        if (op.type === 'engrave') {
+          const spots = edgeSpots(bar, edge.normal, op).map((s) => (op.direction ? { ...s, dir } : s));
+          branches.engrave(spots, op, { body: verts, sides: 4, material, color });
+          continue;
+        }
         const shift = scaleVec(dir, op.outset ?? 0);
         const a = add(vertA, shift);
         const b = add(vertB, shift);
+        bar = { a, b, arc: op.arc ?? 0 };
         // bars that were moved or bent do not meet at the vertex any more
         const miter = op.joint === 'miter' && !op.outset && !op.arc
           ? { start: barsAt(edge.a, edge.b), end: barsAt(edge.b, edge.a) }
@@ -2375,6 +2465,21 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
   }
 
   return edgeSolids;
+}
+
+/** Places of an engrave(...) along an edge bar: on the outside, or turned around the bar by `around` degrees. */
+function edgeSpots({ a, b, arc }, normal, op) {
+  const frame = computeEdgeFrame(a, b, normal);
+  if (!frame) return [];
+  const { T, U, W, len } = frame;
+  const count = Math.max(1, Math.round(op.count ?? 1));
+  const margin = op.margin ?? 0.2;
+  const turn = ((op.around ?? 0) * Math.PI) / 180;
+  return Array.from({ length: count }, (_, k) => {
+    const t = count === 1 ? 0.5 : margin + ((1 - 2 * margin) * k) / (count - 1);
+    const { pos, Uloc, Wloc, Tloc } = sampleEdgeCurve(a, len, T, U, W, arc, t);
+    return { pos, dir: add(scaleVec(Uloc, Math.cos(turn)), scaleVec(Wloc, Math.sin(turn))), ref: Tloc };
+  });
 }
 
 /** For the joint: miter, the directions of the other mitred bars that leave a vertex: (vertex, other end of the bar) => [...]. */
@@ -3054,6 +3159,12 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
         }, { perStep: true });
         const dir = directionVector(op.direction, vm.normal, program.vertical);
         const refDir = op.direction ? perpendicular(dir, vm.refDir) : vm.refDir;
+
+        if (op.type === 'engrave') {
+          const body = baseVertexTopo.map((v) => v.pos);
+          branches.engrave([{ pos: vm.pos, dir, ref: refDir }], op, { body, sides: Math.max(3, vm.degree || 5), material, color });
+          continue;
+        }
 
         if (op.type === 'sphere') {
           const solid = buildSphereSolid(vm.pos, dir, {

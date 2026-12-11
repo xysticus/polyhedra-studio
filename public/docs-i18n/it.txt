@@ -63,6 +63,7 @@ m61 Riferimento del linguaggio Hedra
 m62 **Righe e sfumature**: in un’estrusione, una cornice, una piramide o una barra, spunta *Colore per passo* e scegli *Alternanza*, *Sfumatura*, *Casuale* o *Sempre diversi*. Più passi ci sono, più è fine.
 m63 **Fiori sui vertici**: su tutte le facce, metti una cornice ritorta che sporge (*Scala* oltre 1) e spunta *Colore per angolo*. Le facce si intrecciano attorno a ogni vertice, che dà loro il suo colore.
 m64 **Forare una faccia**: in una regola di facce, aggiungi *Ripartire dalla faccia*, su *Sottrarre (−)*, poi una forma, per esempio un’estrusione. Viene tolta dalle forme messe prima. Nella finestra di regolazione ({1}) appare in rosa trasparente.
+m71 **Forare dove vuoi**: in una regola di facce, spigoli o vertici, aggiungi un'*Incisione vettoriale*, scegli un motivo, per esempio *Cerchio*, e metti *Modo* su *Forato da parte a parte*. *Posizione x* e *Posizione y* lo spostano. Su uno spigolo o un vertice, mettila dopo la forma da forare.
 m69 **Forare i vertici**: in una regola di vertici, aggiungi *Aggiungere o sottrarre*, poi una forma. Viene tolta da tutto il modello. Per mettere un’altra forma nel foro, aggiungi dopo un secondo *Aggiungere o sottrarre*, su *Aggiungere (+)*.
 r1 Riferimento del linguaggio Hedra ({1})
 r2 1. Struttura generale
@@ -123,7 +124,7 @@ r56 Parametro
 r57 {1} (da 0.1 a 3, predefinito 0.72)
 r58 Con {1}, il motivo riempie il cerchio inscritto. Oltre può uscire dalla faccia: nulla viene tagliato.
 r59 Con {1}, il motivo copre tutta la faccia ed è tagliato sul contorno. Nessun effetto sulle trame, che lo fanno già.
-r60 Aggiunge materia o scava la faccia.
+r60 Aggiunge materia, scava la faccia o fora da parte a parte.
 r61 Spessore, rotazione in gradi, spostamento lungo la normale, colore.
 r62 Una stuoia su qualsiasi poliedro, in una sola regola:
 r63 Un motivo sconosciuto viene segnalato: messaggio nello studio, errore da riga di comando e nel server MCP.
@@ -204,6 +205,12 @@ r137 Dopo un {1}, ogni operazione dà un solido a sé, e {2} non ha effetto.
 r138 Nascondere un {1} disattiva tutte le operazioni fino al successivo.
 r161 {1} si usa anche nelle regole {2} e {3}.
 r162 Con {1}, le forme vengono sottratte a tutto il modello: corpo, facce, spigoli e vertici. Si salvano solo le forme che seguono il prossimo {2}, sullo stesso elemento. Qui, un pozzo in ogni vertice, con un bottone sul fondo:
+r163 Dimensione esatta del motivo, al posto di {1}.
+r164 Al centro, a ogni angolo o lungo i lati ({1} per lato).
+r165 Spostano il motivo. Da un angolo o un lato, {1} va verso l'esterno: {2} lo porta dentro la faccia.
+r166 Un foro rotondo a ogni angolo di una piastra:
+r167 Incide, fora o mette in rilievo un motivo sulle forme precedenti, {1} volte lungo lo spigolo. Senza {2}, è rivolto verso l'esterno; con {3}, di lato.
+r168 Incide, fora o mette in rilievo un motivo sulle forme precedenti. {1} è la sua dimensione.
 r139 Lunghezze relative
 r140 Di solito una lunghezza è una frazione del raggio del poliedro. Con un’unità, segue la dimensione delle facce: il modello mantiene le proporzioni quando si cambia poliedro.
 r141 Unità

@@ -97,6 +97,10 @@ function flatOpFlow(ops) {
       return { flow: 'state', closedAfter: closed, reasons: [] };
     }
 
+    if (t === 'engrave' && op.mode === 'through') {
+      const wide = branch?.mode === 'subtract' && branch.from === 'all';
+      return { flow: 'solid', wide, subKind: 'subtract', closedAfter: closed, reasons: [] };
+    }
     if (branch && t === 'open') return { flow: 'ignored', closedAfter: closed, reasons: [] };
     if (branch && t !== 'inset') {
       return {

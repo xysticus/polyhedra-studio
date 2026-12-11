@@ -4,7 +4,7 @@
  * In the program: { expr: 'length', value, unit }, or a random expression with a `unit`.
  */
 
-const LENGTHS = new Set(['height', 'depth', 'thickness', 'outset', 'radius', 'bevel', 'fillet', 'spacing', 'major', 'minor', 'arc', 'extend']);
+const LENGTHS = new Set(['height', 'depth', 'thickness', 'outset', 'radius', 'bevel', 'fillet', 'spacing', 'major', 'minor', 'arc', 'extend', 'x', 'y']);
 const BORDERS = { inset: ['ratio'], hollow: ['ratio'], frame: ['ratio'] };
 const OFFSETS = {
   extrude: ['scale', 'baseScale'],

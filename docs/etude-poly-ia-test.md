@@ -84,7 +84,7 @@ Cette famille remplace celle des briques empilées. Une seule règle suffit à c
 | Plaque | `extrude` biseauté sur `face(*)` ; il descend un peu sous la surface, où les plaques se rejoignent en un seul bloc |
 | Tenons | `engrave(motif: studs, …)`, posé sur la plaque |
 | Poutre | `prism` carré, sur chaque arête |
-| Trous | `begin(subtract)`, puis `spikes(vary: 0, height: 10e)` |
+| Trous | `engrave(motif: circle, mode: through, …)` : une gravure qui traverse la poutre |
 | Axe en croix | `extrude(sides: 4, star: 0.15, …)`, centré sur chaque sommet, dont un `frame` retranché coupe les pointes |
 
 Le motif `studs` a été amélioré pour l'occasion : sa grille se cale d'elle-même pour loger le plus de tenons possible, sans qu'ils
@@ -142,8 +142,6 @@ résultat, en une seule règle.
   le tirage tombe sur les bons sommets. Au-delà d'une vingtaine, il n'en trouve plus.
 - **Quelques cotes précalculées.** Presque toutes sont en fractions d'arête (`e`). Restent des nombres calculés pour leur polyèdre :
   l'épaisseur des cages (elle dépend de l'angle entre les faces), la taille des flocons, les arrondis du meccano, les pointes des oursins.
-- **Les trous des poutres.** Rien ne perce une arête en travers. On retranche des pointes (`spikes`) si longues qu'elles sont
-  presque droites.
 
 ## Ce qu'il manque encore à Hedra
 

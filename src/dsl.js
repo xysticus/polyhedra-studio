@@ -879,9 +879,8 @@ edges {
   material(abs)
   color(spread(#A0A5A9, #6C6E68, #1B2A34))
   prism(sides: 4, radius: 0.1591e, extend: 0.05e)
-  # les trous : des pointes si longues qu'elles sont presque droites
-  begin(subtract)
-  spikes(count: 3, margin: 0.125, vary: 0, sides: 24, radius: 0.0775e, outset: -0.25e, height: 10e)
+  # les trous : une gravure qui traverse la poutre
+  engrave(motif: circle, mode: through, radius: 0.0775e, count: 3, margin: 0.25)
 }
 
 vertices {
@@ -1559,13 +1558,24 @@ function parseOps(block, kind) {
     } else if (name === 'engrave' || name === 'motif') {
       const rawMotif = named.motif ?? positional[0] ?? 'rosette';
       const rawMode = String(named.mode ?? 'relief').toLowerCase();
+      const place = named.place === undefined || isRandomExpr(named.place) ? named.place : String(named.place).toLowerCase();
+      if (typeof place === 'string' && !['center', 'corners', 'sides'].includes(place)) {
+        throw new Error(`engrave(…) : place inconnu "${place}" (center, corners ou sides)`);
+      }
       pushOp({
         type: 'engrave',
         motif: isRandomExpr(rawMotif) ? rawMotif : String(rawMotif),
-        mode: rawMode === 'carve' || rawMode === 'creux' ? 'carve' : 'relief',
+        mode: rawMode === 'carve' || rawMode === 'creux' ? 'carve' : ['through', 'pierce', 'perce'].includes(rawMode) ? 'through' : 'relief',
         depth: clampVal(toNum(named.depth ?? positional[1], 0.03), 0.004, 0.25),
         scale: clampVal(toNum(named.scale, 0.72), 0.1, 3),
         ...(String(named.fit ?? '').toLowerCase() === 'face' ? { fit: 'face' } : {}),
+        ...(named.radius !== undefined ? { radius: toNum(named.radius, 0.03) } : {}),
+        ...(place !== undefined && place !== 'center' ? { place } : {}),
+        ...(named.count !== undefined ? { count: toIntClamped(named.count, 1, 1, 40) } : {}),
+        ...(named.margin !== undefined ? { margin: clampVal(toNum(named.margin, 0.2), 0, 0.45) } : {}),
+        ...(named.around !== undefined ? { around: toNum(named.around, 0) } : {}),
+        ...(named.x !== undefined ? { x: toNum(named.x, 0) } : {}),
+        ...(named.y !== undefined ? { y: toNum(named.y, 0) } : {}),
         rotate: toNum(named.rotate ?? named.roll, 0),
         outset: toNum(named.outset, 0),
         color: named.color,

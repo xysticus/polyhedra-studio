@@ -203,7 +203,7 @@
           <thead><tr><th data-t="r44">Famille</th><th data-t="r45">Noms</th><th data-t="r46">Comportement</th></tr></thead>
           <tbody>
             <tr><td data-t="r47">Adaptés à la face</td><td><code>rosette</code>, <code>star</code>, <code>sun</code>, <code>rings</code>, <code>spiral</code>, <code>flower</code></td><td data-t="r48">Autant de branches que la face a de côtés.</td></tr>
-            <tr><td data-t="r49">Centrés</td><td><code>snowflake_1</code> à <code>snowflake_6</code>, <code>heart</code>, <code>gear</code>, <code>moon</code>, <code>clover</code></td><td data-t="r50">Dessin fixe, haut tourné vers le premier sommet de la face.</td></tr>
+            <tr><td data-t="r49">Centrés</td><td><code>snowflake_1</code> à <code>snowflake_6</code>, <code>circle</code>, <code>heart</code>, <code>gear</code>, <code>moon</code>, <code>clover</code></td><td data-t="r50">Dessin fixe, haut tourné vers le premier sommet de la face.</td></tr>
             <tr><td data-t="r51">Textures</td><td data-t="r52"><code>weave_warp</code> et <code>weave_weft</code> (natte), <code>bricks_a</code> à <code>bricks_d</code> (un mur, quatre teintes), <code>studs</code>, <code>checker</code>, <code>stripes</code>, <code>hexagons</code></td><td data-t="r53">Couvrent toujours toute la face et se coupent à son contour (<code>studs</code> ne garde que les tenons entiers). <code>scale</code> règle la maille, en proportion de l'arête : deux faces de types différents ont la même maille.</td></tr>
             <tr><td data-t="r54">Importés</td><td><code>svg:&lt;nom&gt;</code></td><td data-t="r55">Le fichier <code>&lt;nom&gt;.svg</code>. Il est recentré et mis à l'échelle sur son dessin ; avec <code>data-hedra-frame="viewbox"</code> sur la balise <code>&lt;svg&gt;</code>, il l'est sur sa <code>viewBox</code>.</td></tr>
           </tbody>
@@ -213,7 +213,10 @@
           <tbody>
             <tr><td data-t="r57"><code>scale</code> (0.1 à 3, défaut 0.72)</td><td data-t="r58">À <code>1</code>, le motif remplit le cercle inscrit. Au-delà, il peut déborder de la face : rien n'est coupé.</td></tr>
             <tr><td><code>fit: face</code></td><td data-t="r59">À <code>scale: 1</code>, le motif couvre toute la face, et il est coupé à son contour. Sans effet sur les textures, qui le font déjà.</td></tr>
-            <tr><td><code>mode: relief</code> | <code>carve</code></td><td data-t="r60">Ajoute de la matière, ou creuse la face.</td></tr>
+            <tr><td><code>mode: relief</code> | <code>carve</code> | <code>through</code></td><td data-t="r60">Ajoute de la matière, creuse la face, ou perce de part en part.</td></tr>
+            <tr><td><code>radius</code></td><td data-t="r163">Taille exacte du motif, à la place de <code>scale</code>.</td></tr>
+            <tr><td><code>place: center</code> | <code>corners</code> | <code>sides</code></td><td data-t="r164">Au centre, à chaque coin, ou le long des côtés (<code>count</code> par côté).</td></tr>
+            <tr><td><code>x</code>, <code>y</code></td><td data-t="r165">Déplacent le motif. Depuis un coin ou un côté, <code>x</code> va vers l'extérieur : <code>x: -0.2e</code> le rentre dans la face.</td></tr>
             <tr><td><code>depth</code>, <code>rotate</code>, <code>outset</code>, <code>color</code></td><td data-t="r61">Épaisseur, rotation en degrés, décalage le long de la normale, couleur.</td></tr>
           </tbody>
         </table>
@@ -222,6 +225,11 @@
   color(#5a4526)
   engrave(motif: weave_warp, depth: 0.02, color: #d9b86c)
   engrave(motif: weave_weft, depth: 0.02, color: #e8d29a)
+}</pre>
+        <p data-t="r166">Un trou rond à chaque coin d'une plaque :</p>
+        <pre>face(4) {
+  extrude(outset: 0.02e, height: 0.1e)
+  engrave(motif: circle, mode: through, radius: 0.08e, place: corners, x: -0.2e)
 }</pre>
         <p class="muted" data-t="r63">Un motif inconnu est signalé : message dans le studio, erreur en ligne de commande et dans le serveur MCP.</p>
       </section>
@@ -239,6 +247,7 @@
             <tr><td><code>beads(...)</code></td><td><code>count</code>, <code>spacing</code>, <code>radius</code>, <code>midScale</code>, <code>stretch</code>, <code>margin</code>, <code>arc</code>, <code>segments</code>, <code>color</code></td><td data-t="r68">Chapelet de perles réparties le long de l'arête.</td></tr>
             <tr><td><code>rings(...)</code> / <code>chain(...)</code></td><td><code>count</code>, <code>spacing</code>, <code>major</code>, <code>minor</code>, <code>align</code> (<code>radial</code>|<code>chain</code>|<code>flat</code>), <code>roll</code>, <code>altRoll</code>, <code>twist</code>, <code>arc</code>, <code>margin</code>, <code>segments</code>, <code>tubeSegments</code>, <code>color</code></td><td data-t="r69">Série d'anneaux toriques ou maillons de chaîne entrelacés.</td></tr>
             <tr><td><code>spikes(...)</code></td><td><code>count</code>, <code>radius</code>, <code>height</code>, <code>vary</code>, <code>sides</code>, <code>margin</code>, <code>outset</code>, <code>direction</code>, <code>color</code></td><td data-t="r70">Pointes le long de l'arête : piquants, ou stalactites avec <code>direction: down</code>. <code>vary</code> (0 à 1) les rend plus ou moins irrégulières. Avec <code>POLYHEDRA::stand</code>, les stalactites s'arrêtent avant le sol.</td></tr>
+            <tr><td><code>engrave(...)</code></td><td><code>motif</code>, <code>mode</code>, <code>radius</code>, <code>count</code>, <code>margin</code>, <code>around</code>, <code>depth</code>, <code>x</code>, <code>y</code>, <code>rotate</code>, <code>color</code></td><td data-t="r167">Grave, perce ou met en relief un motif sur les formes qui précèdent, <code>count</code> fois le long de l'arête. Sans <code>around</code>, il est tourné vers l'extérieur ; avec <code>around: 90</code>, vers le côté.</td></tr>
             <tr><td><code>color(#hex)</code></td><td data-t="r71">Code couleur hexadécimal</td><td data-t="r72">Définit la couleur par défaut des opérations d'arête suivantes.</td></tr>
             <tr><td><code>none()</code></td><td>—</td><td data-t="r73">Désactive toute géométrie sur ce type d'arête (surcharge une règle plus générale).</td></tr>
           </tbody>
@@ -258,6 +267,7 @@
             <tr><td><code>frame(...)</code></td><td><code>sides</code>, <code>radius</code>, <code>thickness</code>, <code>ratio</code>, <code>outset</code>, <code>anchor</code>, <code>baseScale</code>, <code>round</code>, <code>bevel</code>, <code>twist</code>, <code>color</code>, <code>innerColor</code></td><td data-t="r77">Cadre percé posé dans le plan tangent au sommet.</td></tr>
             <tr><td><code>extrude(...)</code></td><td><code>sides</code>, <code>star</code>, <code>radius</code>, <code>height</code>, <code>scale</code>, <code>twist</code>, <code>steps</code>, <code>stepped</code>, <code>outset</code>, <code>anchor</code>, <code>bevel</code>, <code>color</code></td><td data-t="r78">Prisme extrudé (avec vrille optionnelle) dans le plan tangent au sommet. Avec <code>star</code> (0.15 à 2), sa section est une étoile à <code>sides</code> branches.</td></tr>
             <tr><td><code>pyramid(...)</code></td><td><code>sides</code>, <code>radius</code>, <code>height</code>, <code>twist</code>, <code>outset</code>, <code>anchor</code>, <code>color</code></td><td data-t="r79">Pointe pyramidale orientée selon la normale du sommet.</td></tr>
+            <tr><td><code>engrave(...)</code></td><td><code>motif</code>, <code>mode</code>, <code>radius</code>, <code>depth</code>, <code>x</code>, <code>y</code>, <code>rotate</code>, <code>direction</code>, <code>color</code></td><td data-t="r168">Grave, perce ou met en relief un motif sur les formes qui précèdent. <code>radius</code> est sa taille.</td></tr>
             <tr><td><code>color(#hex)</code></td><td data-t="r71">Code couleur hexadécimal</td><td data-t="r80">Définit la couleur par défaut des opérations de sommet suivantes.</td></tr>
             <tr><td><code>none()</code></td><td>—</td><td data-t="r81">Désactive toute géométrie sur ce type de sommet (surcharge une règle plus générale).</td></tr>
           </tbody>

@@ -258,8 +258,10 @@ BLENDER::smooth = true                   # Smooth normals for GLB/OBJ export
   pyramid(height: 0.25, baseScale: 1.0, outset: 0, roll: 0, twist: 0, steps: 8, round: 0, color: #f43f5e)
   hollow(ratio: 0.2, depth: 0.15, scale: 0.85, outset: 0, roll: 0, twist: 0, steps: 1, bevel: 0, innerColor: #1e293b)
   inset(0.2)
-  engrave(motif: <name>, mode: relief|carve, depth: 0.035, scale: 0.75, fit: face, rotate: 0, outset: 0, color: #f59e0b)
-    # Symmetric motifs: rosette|star|sun|rings|spiral|flower. Centered: snowflake_1..snowflake_6|heart|gear|moon|clover. Imported: svg:<name>
+  engrave(motif: <name>, mode: relief|carve|through, depth: 0.035, scale: 0.75, fit: face, rotate: 0, outset: 0, color: #f59e0b)
+    # Symmetric motifs: rosette|star|sun|rings|spiral|flower. Centered: snowflake_1..snowflake_6|circle|heart|gear|moon|clover. Imported: svg:<name>
+    # mode: through pierces the whole piece (no depth needed). radius: 0.1e = exact size, instead of scale. x, y: 0.1e move the motif. place: corners, or place: sides with count: 2 (per side), repeats it; x is then outwards, so x: -0.2e brings it inside
+    # e.g. holes near the corners of a plate: extrude(outset: 0.02e, height: 0.1e) engrave(motif: circle, mode: through, radius: 0.08e, place: corners, x: -0.2e)
     # fit: face (optional): scale 1 covers the whole face, cut at its outline. Without it: scale 1 = inscribed circle, up to 3, never cut
     # Textures, always covering the face (scale = mesh size): weave_warp + weave_weft, bricks_a..bricks_d, studs, checker, stripes, hexagons
   corners(radius: 0.032, outset: 0, stretch: 1.0, segments: 12, color: #fde047)
@@ -271,11 +273,13 @@ BLENDER::smooth = true                   # Smooth normals for GLB/OBJ export
   beads(count: 5, spacing: 0.055, radius: 0.024, midScale: 1.35, stretch: 1.1, margin: 0.14, arc: 0, segments: 12, color: #fbbf24)
   rings(count: 5, major: 0.032, minor: 0.01, align: radial|chain|flat, roll: 0, altRoll: 90, arc: 0, color: #38bdf8)
   spikes(count: rand(1, 3), radius: 0.03, height: 0.2, vary: 0.5, sides: 6, margin: 0.14, direction: down, color: #bfe3f5)   # icicles; with stand, they stop above the ground
+  engrave(motif: circle, mode: relief|carve|through, radius: 0.015, count: 3, margin: 0.2, around: 0, x: 0, y: 0, depth: 0.03)   # on the shapes written before it, e.g. holes across a bar; around: 90 = on its side
   # Every edge operation accepts outset: 0.05, direction: out|up|down to shift the whole piece (snow: outset + direction: up)
   chain(count: 5, major: 0.032, minor: 0.01, arc: 0.03, color: #38bdf8)
   none()
 
 ## Vertex rules: vertices { ... } | vertices(3) | vertices(3, 4, 4, 5) | vertices(all)
+  engrave(motif: circle, mode: relief|carve|through, radius: 0.02, depth: 0.03, x: 0, y: 0)   # on the shapes written before it, e.g. a hole through a sphere
   sphere(radius: 0.04, segments: 14, stretch: 1.0, outset: 0, color: #fbbf24)
   frame(sides: 5, radius: 0.12, thickness: 0.05, ratio: 0.35, outset: 0, round: 2, bevel: 0.01, color: #f59e0b)
   extrude(sides: 5, radius: 0.1, height: 0.07, scale: 0.85, outset: 0, bevel: 0.01, color: #38bdf8)   # star: 0.15..2 gives a star with <sides> points

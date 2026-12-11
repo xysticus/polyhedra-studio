@@ -63,6 +63,7 @@ m61 Referència del llenguatge Hedra
 m62 **Ratlles i degradats**: en una extrusió, un marc, una piràmide o un barrot, marca *Color per pas* i tria *Alternança*, *Degradat*, *Atzar* o *Sempre diferents*. Com més passos, més fi.
 m63 **Flors als vèrtexs**: a totes les cares, posa un marc torçat que sobresurti (*Escala* per sobre d’1) i marca *Color per cantonada*. Les cares s’entrecreuen al voltant de cada vèrtex, que els dona el seu color.
 m64 **Foradar una cara**: en una regla de cares, afegeix *Tornar a la cara*, en *Restar (−)*, i després una forma, per exemple una extrusió. Es treu de les formes posades abans. A la finestra d’ajust ({1}), apareix en rosa transparent.
+m71 **Foradar on vulguis**: en una regla de cares, arestes o vèrtexs, afegeix un *Gravat vectorial*, tria un motiu, per exemple *Cercle*, i posa *Mode* a *Foradat de banda a banda*. *Posició x* i *Posició y* el desplacen. En una aresta o un vèrtex, posa'l després de la forma que es forada.
 m69 **Foradar els vèrtexs**: en una regla de vèrtexs, afegeix *Afegir o restar* i després una forma. Es treu de tot el model. Per posar una altra forma al forat, afegeix després un segon *Afegir o restar*, en *Afegir (+)*.
 r1 Referència del llenguatge Hedra ({1})
 r2 1. Estructura general
@@ -123,7 +124,7 @@ r56 Paràmetre
 r57 {1} (0.1 a 3, per defecte 0.72)
 r58 Amb {1}, el motiu omple el cercle inscrit. Per sobre pot sobresortir de la cara: no es retalla res.
 r59 Amb {1}, el motiu cobreix tota la cara i es retalla al seu contorn. Sense efecte en les textures, que ja ho fan.
-r60 Afegeix material o buida la cara.
+r60 Afegeix material, buida la cara o forada de banda a banda.
 r61 Gruix, gir en graus, desplaçament al llarg de la normal, color.
 r62 Una estora sobre qualsevol políedre, en una sola regla:
 r63 Un motiu desconegut s'assenyala: missatge a l'estudi, error a la línia d'ordres i al servidor MCP.
@@ -204,6 +205,12 @@ r137 Després d’un {1}, cada operació dona un sòlid a part, i {2} no té efe
 r138 Amagar un {1} desactiva totes les operacions fins al següent.
 r161 {1} també s’usa a les regles {2} i {3}.
 r162 Amb {1}, les formes es resten de tot el model: cos, cares, arestes i vèrtexs. Només se salven les formes que segueixen el proper {2}, al mateix element. Aquí, un pou a cada vèrtex, amb un botó al fons:
+r163 Mida exacta del motiu, en lloc de {1}.
+r164 Al centre, a cada cantonada o al llarg dels costats ({1} per costat).
+r165 Desplacen el motiu. Des d'una cantonada o un costat, {1} va cap enfora: {2} el fica dins la cara.
+r166 Un forat rodó a cada cantonada d'una placa:
+r167 Grava, forada o posa en relleu un motiu a les formes anteriors, {1} vegades al llarg de l'aresta. Sense {2}, mira cap enfora; amb {3}, de costat.
+r168 Grava, forada o posa en relleu un motiu a les formes anteriors. {1} és la seva mida.
 r139 Longituds relatives
 r140 Una longitud sol ser una fracció del radi del políedre. Amb una unitat, segueix la mida de les cares: el model conserva les proporcions quan es canvia de políedre.
 r141 Unitat

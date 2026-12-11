@@ -63,6 +63,11 @@ const STEPPED_FIELD = {
   default: 'false',
 };
 
+const MOTIF_SHIFT_FIELDS = [
+  { key: 'x', label: 'Position x', type: 'range', min: -0.5, max: 0.5, step: 0.005, default: 0 },
+  { key: 'y', label: 'Position y', type: 'range', min: -0.5, max: 0.5, step: 0.005, default: 0 },
+];
+
 export const FACE_OP_SCHEMAS = {
   color: {
     label: 'Couleur',
@@ -304,6 +309,7 @@ export const FACE_OP_SCHEMAS = {
           { value: 'spiral', label: 'Spirale (spiral)', group: 'symmetric' },
           { value: 'flower', label: 'Fleur (flower)', group: 'symmetric' },
           ...[1, 2, 3, 4, 5, 6].map((k) => ({ value: `snowflake_${k}`, label: `Flocon ${k} (snowflake_${k})`, group: 'center' })),
+          { value: 'circle', label: 'Rond (circle)', group: 'center' },
           { value: 'heart', label: 'Cœur (heart)', group: 'center' },
           { value: 'gear', label: 'Engrenage (gear)', group: 'center' },
           { value: 'moon', label: 'Lune (moon)', group: 'center' },
@@ -335,11 +341,26 @@ export const FACE_OP_SCHEMAS = {
         options: [
           { value: 'relief', label: 'Relief (+)' },
           { value: 'carve', label: 'Gravé / Creusé (−)' },
+          { value: 'through', label: 'Percé de part en part' },
         ],
         default: 'relief',
       },
       { key: 'depth', label: 'Profondeur', type: 'range', min: 0.005, max: 0.15, step: 0.002, default: 0.03 },
       { key: 'scale', label: 'Échelle', type: 'range', min: 0.15, max: 2.0, step: 0.01, default: 0.72 },
+      { key: 'radius', label: 'Rayon', type: 'range', min: 0.005, max: 0.5, step: 0.005, optional: true, default: 0.1, tip: 'engraveRadius' },
+      {
+        key: 'place',
+        label: 'Emplacement',
+        type: 'select',
+        options: [
+          { value: 'center', label: 'Au centre' },
+          { value: 'corners', label: 'À chaque coin' },
+          { value: 'sides', label: 'Le long des côtés' },
+        ],
+        default: 'center',
+      },
+      { key: 'count', label: 'Nombre', type: 'range', min: 1, max: 12, step: 1, optional: true, default: 1, tip: 'engraveCount' },
+      ...MOTIF_SHIFT_FIELDS,
       { key: 'rotate', label: 'Rotation (°)', type: 'range', min: -180, max: 180, step: 1, default: 0 },
       { key: 'outset', label: 'Décalage (outset)', type: 'range', min: -0.1, max: 0.2, step: 0.005, default: 0 },
       { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#f59e0b' },
@@ -428,6 +449,27 @@ const CUT_SCHEMA = {
   labelKey: 'beginShape',
   defaults: () => ({ type: 'begin', mode: 'subtract', from: 'all' }),
 };
+
+/** engrave(...) on the bar of an edge, or on the shapes of a vertex. */
+function engraveSchema(defaults, extraFields) {
+  const keep = (key) => FACE_OP_SCHEMAS.engrave.fields.find((f) => f.key === key);
+  return {
+    label: 'Graver ou percer (engrave)',
+    badge: FACE_OP_SCHEMAS.engrave.badge,
+    defaults: () => ({ type: 'engrave', motif: 'circle', mode: 'through', depth: 0.03, scale: 0.72, rotate: 0, outset: 0, ...defaults }),
+    fields: [
+      keep('motif'),
+      { ...keep('mode'), default: 'through' },
+      { key: 'radius', label: 'Rayon', type: 'range', min: 0.005, max: 0.2, step: 0.005, default: 0.03, tip: 'engraveRadius' },
+      ...extraFields,
+      keep('depth'),
+      keep('x'),
+      keep('y'),
+      keep('rotate'),
+      keep('color'),
+    ],
+  };
+}
 
 const JOINT_FIELD = {
   key: 'joint',
@@ -628,6 +670,11 @@ export const EDGE_OP_SCHEMAS = {
       { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#fde047' },
     ],
   },
+  engrave: engraveSchema({ radius: 0.015, count: 3, margin: 0.2 }, [
+    { key: 'count', label: 'Nombre', type: 'range', min: 1, max: 20, step: 1, default: 3 },
+    { key: 'margin', label: 'Marge bouts', type: 'range', min: 0.0, max: 0.4, step: 0.02, default: 0.2 },
+    { key: 'around', label: 'Autour de l’arête (°)', type: 'range', min: -180, max: 180, step: 5, default: 0 },
+  ]),
   begin: CUT_SCHEMA,
   open: {
     label: 'Masquer arêtes (none)',
@@ -727,6 +774,7 @@ export const VERTEX_OP_SCHEMAS = {
     fields: [{ key: 'value', label: 'Couleur', type: 'color' }],
   },
   material: MATERIAL_OP_SCHEMA,
+  engrave: engraveSchema({ radius: 0.02 }, [DIRECTION_FIELD]),
   begin: CUT_SCHEMA,
   open: {
     label: 'Masquer sommets (none)',
@@ -925,6 +973,10 @@ function serializeFaceOp(op) {
     ];
     if (op.scale !== undefined && op.scale !== 0.72) args.push(['scale', op.scale]);
     if (op.fit === 'face') args.push(['fit', 'face']);
+    if (op.radius !== undefined) args.push(['radius', op.radius]);
+    if (op.place !== undefined && op.place !== 'center') args.push(['place', op.place]);
+    for (const k of ['count', 'margin']) if (op[k] !== undefined) args.push([k, op[k]]);
+    for (const k of ['around', 'x', 'y']) if (op[k]) args.push([k, op[k]]);
     if (op.rotate) args.push(['rotate', op.rotate]);
     if (op.outset) args.push(['outset', op.outset]);
     if (op.color) args.push(['color', op.color]);
@@ -943,7 +995,7 @@ function withShift(text, op, { outset = false } = {}) {
 }
 
 function serializeEdgeOp(op) {
-  return withShift(serializeEdgeOpArgs(op), op, { outset: true });
+  return withShift(serializeEdgeOpArgs(op), op, { outset: op.type !== 'engrave' }); // engrave writes its own
 }
 
 function serializeVertexOp(op) {
@@ -952,7 +1004,7 @@ function serializeVertexOp(op) {
 
 function serializeEdgeOpArgs(op) {
   const h = op.hidden ? [['hidden', 1]] : [];
-  if (op.type === 'begin') return serializeFaceOp(op);
+  if (op.type === 'begin' || op.type === 'engrave') return serializeFaceOp(op);
   if (op.type === 'shape') return serializeShapeCall(op);
   if (op.type === 'color') {
     const v = fmtVal(op.value);

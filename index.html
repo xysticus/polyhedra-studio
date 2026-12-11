@@ -198,7 +198,7 @@ face(5) {         # face(3), face(4), face(*)
   hollow(ratio: 0.2, depth: 0.15, scale: 0.85)
   pyramid(height: 0.25, outset: 0, anchor: out|center|in)
   pyramid(height: 0.8a)  # 0.2e : fraction de l’arête, 0.8a : de l’apothème
-  engrave(motif: rosette|star|snowflake_1|weave_warp|svg:…, fit: face, mode: relief|carve, depth: 0.03, scale: 0.72, rotate: 0, outset: 0, color: #f59e0b)
+  engrave(motif: rosette|star|snowflake_1|weave_warp|svg:…, fit: face, mode: relief|carve|through, radius: 0.1e, place: center|corners|sides, count: 2, x: 0, y: 0, depth: 0.03, scale: 0.72, rotate: 0, outset: 0, color: #f59e0b)
   corners(radius: 0.032, outset: 0, color: #fde047)
   begin(subtract)  # repart de la face : la suite est retranchée
   extrude(outset: -0.1, height: 0.4, scale: 0.7, baseScale: 0.7)
@@ -211,6 +211,7 @@ edges {           # ou edges(5, 6), edges(5, *), edges(len: 1), edges(all)
   beads(count: 5, spacing: 0.055, radius: 0.025, midScale: 1.4, stretch: 1.15, margin: 0.14, arc: 0, segments: 12, color: #fbbf24)
   rings(count: 5, spacing: 0.055, major: 0.032, minor: 0.01, align: radial|chain|flat, roll: 0, altRoll: 90, twist: 0, arc: 0, color: #38bdf8)
   chain(count: 5, major: 0.032, minor: 0.01, arc: 0.03, color: #38bdf8)
+  engrave(motif: circle, mode: through, radius: 0.015, count: 3, margin: 0.2, around: 90)  # perce de part en part
   none()          # masque ce type d'arête
 }
 

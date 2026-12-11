@@ -68,7 +68,7 @@ export function isKnownMotif(name) {
 /** Every motif name a program may ask for, random lists included. */
 export function listProgramMotifs(program) {
   const names = new Set();
-  for (const op of [...(program.faceRules || []), ...(program.shapes || [])].flatMap((r) => r.ops)) {
+  for (const op of [...(program.faceRules || []), ...(program.edgeRules || []), ...(program.vertexRules || []), ...(program.shapes || [])].flatMap((r) => r.ops)) {
     if (op.type !== 'engrave') continue;
     const m = op.motif;
     const list = !isRandomExpr(m) ? [m] : m.values || program.palettes?.[m.palette] || [];
@@ -328,6 +328,35 @@ export function getMotifShapes2D(motifName = 'rosette', faceSides = 5) {
   return [{ outer: ensureWinding(pts, true), holes: [makeCircle(0.24, 24, false)] }];
 }
 
+/**
+ * Where the copies of a motif go on a face: [{ x, y, rot }]. One at the centre, or one per corner, or `count` per side.
+ * op.x and op.y move them: from the centre, towards the first corner and sideways; elsewhere, outwards and sideways.
+ */
+function motifSpots(op, face2D) {
+  const dx = op.x ?? 0;
+  const dy = op.y ?? 0;
+  const at = ([x, y], [ox, oy]) => ({ x: x + ox * dx - oy * dy, y: y + oy * dx + ox * dy, rot: Math.atan2(oy, ox) });
+  const unit = (x, y) => [x / (Math.hypot(x, y) || 1), y / (Math.hypot(x, y) || 1)];
+  if (op.place === 'corners') return face2D.map((p) => at(p, unit(...p)));
+  if (op.place === 'sides') {
+    const count = Math.max(1, Math.round(op.count ?? 1));
+    return face2D.flatMap((a, i) => {
+      const b = face2D[(i + 1) % face2D.length];
+      const out = unit(b[1] - a[1], a[0] - b[0]);
+      return Array.from({ length: count }, (_, k) => {
+        const t = (k + 1) / (count + 1);
+        return at([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], out);
+      });
+    });
+  }
+  return [at([0, 0], [1, 0])];
+}
+
+/** Is the motif somewhere else than at the centre of the face? */
+export function isMotifMoved(op) {
+  return op.place === 'corners' || op.place === 'sides' || Boolean(op.x) || Boolean(op.y);
+}
+
 /** Names offered by the designer. */
 export const MOTIF_GROUPS = { symmetric: SYMMETRIC_MOTIFS, center: CENTER_MOTIFS, fill: FILL_MOTIFS };
 
@@ -379,7 +408,9 @@ function placeMotif(op, face2D, margin = 0) {
     rot += Math.atan2(face2D[1][1] - face2D[0][1], face2D[1][0] - face2D[0][0]);
   } else {
     raw = getMotifShapes2D(motif, n);
-    if (op.fit === 'face') {
+    if (op.radius > 0) {
+      k = op.radius;
+    } else if (op.fit === 'face') {
       let mx = 1e-5;
       let my = 1e-5;
       for (const s of raw) for (const [x, y] of s.outer) {
@@ -399,7 +430,13 @@ function placeMotif(op, face2D, margin = 0) {
   const c = Math.cos(rot) * k;
   const s = Math.sin(rot) * k;
   const turn = ([x, y]) => [x * c - y * s, x * s + y * c];
-  const shapes = raw.map((sh) => ({ outer: sh.outer.map(turn), holes: (sh.holes || []).map((h) => h.map(turn)) }));
+  const one = raw.map((sh) => ({ outer: sh.outer.map(turn), holes: (sh.holes || []).map((h) => h.map(turn)) }));
+  const shapes = fill ? one : motifSpots(op, face2D).flatMap((spot) => {
+    const cs = Math.cos(spot.rot);
+    const sn = Math.sin(spot.rot);
+    const move = ([x, y]) => [spot.x + x * cs - y * sn, spot.y + x * sn + y * cs];
+    return one.map((sh) => ({ outer: sh.outer.map(move), holes: sh.holes.map((h) => h.map(move)) }));
+  });
   if (!fill && op.fit !== 'face') return shapes;
   if (signedArea2D(face2D) <= 1e-9) return [];
   return clipShapes(whole ? bestWholeShapes(shapes, face2D, cell, rot) : shapes, face2D, margin);
@@ -408,8 +445,9 @@ function placeMotif(op, face2D, margin = 0) {
 /**
  * Extrude 2D vector motif shapes into watertight 3D solids placed on a polyhedron face.
  * Returns an array of solids `{ vertices, faces, smoothHint: false, booleanOp: 'union'|'subtract' }`.
+ * `range`: [bottom, top] above the face, instead of those that follow from the mode; without booleanOp.
  */
-export function buildEngraveSolidsOnFace(faceVerts, ring, op, defaultColor, defaultMaterial) {
+export function buildEngraveSolidsOnFace(faceVerts, ring, op, defaultColor, defaultMaterial, range = null) {
   if (!ring || ring.length < 3) return [];
 
   // Face centroid & normal
@@ -471,8 +509,8 @@ export function buildEngraveSolidsOnFace(faceVerts, ring, op, defaultColor, defa
   // Watertight z-range:
   // - relief: embeds slightly below face (-0.006) up to +depth
   // - carve: cuts from -depth inside the face up to +0.006 proud for clean Manifold difference
-  const zBot = mode === 'carve' ? outset - depth : outset - 0.006;
-  const zTop = mode === 'carve' ? outset + 0.006 : outset + depth;
+  const zBot = range ? range[0] : mode === 'carve' ? outset - depth : outset - 0.006;
+  const zTop = range ? range[1] : mode === 'carve' ? outset + 0.006 : outset + depth;
   const booleanOp = mode === 'carve' ? 'subtract' : 'union';
 
   const solids = [];
@@ -524,7 +562,7 @@ export function buildEngraveSolidsOnFace(faceVerts, ring, op, defaultColor, defa
       vertices: verts3D,
       faces: faces3D,
       smoothHint: false,
-      booleanOp,
+      ...(range ? {} : { booleanOp }),
     });
   }
 
