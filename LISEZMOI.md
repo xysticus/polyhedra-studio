@@ -32,6 +32,7 @@ Studio web en JavaScript (`Three.js` + `manifold-3d` WASM) pour concevoir et scu
   - **Plusieurs couleurs sur une opération** : rayures, dégradés ou strates au hasard le long des étapes (`stepColor`), ou une couleur par sommet, commune à toutes les faces qui l’entourent (`cornerColor`).
   - **Directives globales & d'export** (syntaxe CFDG3 `NAMESPACE::clé = valeur`) : `POLYHEDRA::base`, `POLYHEDRA::dual`, `VIEW::hide_body/hide_edges/hide_vertices`, `STL::size = 80` (diamètre cible en mm) et `BLENDER::smooth = true` (normales lissées).
   - **Règles inactives** : repliées automatiquement en style léger quand on change de polyèdre de base, puis réactivées dès qu'elles redeviennent pertinentes. Dans le volet Code, elles attendent dans un panneau « En réserve ». Les presets couvrent toutes les faces et s'appliquent, au choix, en gardant le polyèdre courant.
+- **Le plan à gauche, les réglages à droite** : la colonne de gauche liste les règles et leurs opérations, une par ligne. Un clic sur l’une d’elles, ou sur une pièce du modèle, montre ses réglages dans la colonne de droite.
 - **Surlignage bidirectionnel & multi-fenêtres de réglage 3D** :
   - **Mode Loupe bidirectionnel** (Concepteur ↔ Vue 3D) : clic sur la loupe d'une règle ou activation de la loupe dans la vue 3D (survol du modèle, clic simple pour verrouiller/déverrouiller, clic-glisser pour tourner).
   - Ouverture de **plusieurs fenêtres de réglage isolées et déplaçables** (`◫`) avec **poignées 3D manipulables à la souris** (gizmos) + sliders complémentaires.

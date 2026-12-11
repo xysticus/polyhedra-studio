@@ -16,9 +16,9 @@ m15 **Modos `Libre` / `Apoyado` / `Colgado`**:
 m16 8. Exportación: impresión 3D (STL), Blender (GLB / OBJ) e imagen (PNG)
 m17 Para toda la sintaxis y la lista completa de parámetros, consulta la [Referencia del lenguaje Hedra](./hedra-reference.html). Polyhedra Studio también puede ser controlado en directo por un agente de IA mediante su servidor **MCP** ({1}).
 m18 **Barra superior**: guardado local en el navegador (`Guardar` / `Mis modelos`), `Preajustes` de ejemplo, importación de poliedros propios ({3} de McCooey), exportaciones ({4}), selector de **idioma** (10 idiomas, detectado por el navegador) y cambio de **tema claro / oscuro** (por defecto, el del sistema).
-m19 **Columna izquierda**: selector jerárquico del poliedro base, directivas globales (`Dual`, `Blender: suave`, `STL Ø mm`) y reglas de **caras**.
+m19 **Columna izquierda**, el plan del modelo: selector jerárquico del poliedro base, directivas globales (`Dual`, `Blender: suave`, `STL Ø mm`), paletas, materiales, formas y, después, reglas de **caras**, **aristas** y **vértices**. Cada operación ocupa una línea, que se puede ocultar, mover o eliminar.
 m20 **Centro (vista 3D)**: imagen interactiva con Three.js, barra de vista al estilo MeshLab y modos de pose física.
-m21 **Columna derecha**: reglas de **aristas** y de **vértices**.
+m21 **Columna derecha**, los ajustes: haz clic en una operación a la izquierda para ajustarla aquí. Haz clic en el nombre de una regla, o en una pieza del modelo, para ver todas las operaciones de la regla. Cuando no hay nada elegido (`✕`), aparece la información del modelo: número de caras, dimensiones y estado de impresión.
 m22 **Panel de código Hedra** (botón `Código` arriba a la derecha de la vista 3D): sincronización bidireccional en tiempo real entre el diseñador visual y el script {2}, con plegado automático de los bloques inactivos.
 m70 **Ancho de los paneles**: arrastra el borde de un panel para ensancharlo a costa de la vista 3D, o para estrecharlo. Un doble clic en ese borde devuelve el ancho original.
 m23 Pulsa el botón **Poliedro** arriba a la izquierda para abrir el **catálogo jerárquico Visual Polyhedra** (792 poliedros en el orden exacto de las 43 categorías de David I. McCooey, con miniaturas y búsqueda instantánea por nombre o código {1}…).
@@ -33,7 +33,7 @@ m31 En {1} y {2}, añadir un **bisel** ({3}), **esquinas redondeadas** ({4}), {5
 m32 Para encadenar bien (p. ej. {1} o {2}), deja el primer {3} sin {4} para que desplace la cara activa a su tapa.
 m33 En {1}, el parámetro {2} bisela el borde de entrada del hueco y **desplaza normalmente la cara activa** hacia el fondo.
 m34 **En el diseñador**: pulsa el botón **lupa** de una regla para fijar su resaltado en la vista 3D (pasar el ratón por la cabecera ya no hace nada); esto activa también el modo lupa de la vista 3D.
-m35 **En la vista 3D**: activa el botón **lupa** (arriba a la derecha) para resaltar el elemento bajo el cursor en el modelo (y su tarjeta en el diseñador), sin efecto fuera del modelo. **Arrastrar** sigue girando la vista; un **clic simple** fija la pieza y otro clic la libera.
+m35 **En la vista 3D**: activa el botón **lupa** (arriba a la derecha) para resaltar el elemento bajo el cursor en el modelo (y su tarjeta en el diseñador), sin efecto fuera del modelo. **Arrastrar** sigue girando la vista; un **clic simple** fija la pieza y otro clic la libera. Sin la lupa, un **clic simple** en una pieza muestra su regla en la columna derecha.
 m36 **Botón ojo**: oculta temporalmente una sección, una regla o una operación (sin perder sus parámetros).
 m37 **Reglas inactivas**: al cambiar de poliedro base, las reglas que no se usan se conservan en gris y plegadas (etiqueta `inactivo`) y se reactivan al volver a un poliedro compatible. En el panel de código esperan en el panel plegado **En reserva**, bajo el editor, donde puedes abrirlas y modificarlas. Los guardados y exportaciones contienen siempre el código completo.
 m38 **Cambiar de estilo sin cambiar de poliedro**: marca **conservar el poliedro** junto al menú de preajustes. Cada preajuste prevé las caras de 3, 4, 5, 6, 8 y 10 lados, y {1} para las demás.
@@ -46,7 +46,7 @@ m44 **Dibujar tu motivo**: {1} descarga el motivo actual; modifícalo en un prog
 m45 **Colores que no se tocan**: pulsa {1} junto a un color y luego {2}. Dos caras vecinas nunca tendrán el mismo, si la paleta tiene bastantes colores.
 m46 **Compartir un modelo con sus SVG**: los motivos importados se quedan en tu navegador. Entrega el {1} y sus archivos {2}; en el panel de código, `⬆ Importar .hedra` permite elegirlos todos juntos.
 m47 **Apoyar el poliedro**: arriba del panel izquierdo, pon el menú *Sin apoyar* en *Sobre una cara*. Arriba y abajo serán entonces los esperados.
-m48 **Elegir arriba o abajo**: bajo el título de cada regla, un menú la limita a *Arriba*, *Abajo* o *Lados*; el número de al lado ajusta el ángulo. Los menús para añadir reglas también ofrecen algunas ya hechas.
+m48 **Elegir arriba o abajo**: haz clic en el nombre de una regla; en la columna derecha, un menú la limita a *Arriba*, *Abajo* o *Lados*; el número de al lado ajusta el ángulo. Los menús para añadir reglas también ofrecen algunas ya hechas.
 m49 **Una regla orientada sustituye a la regla general** en los elementos a los que se aplica. Repite en la nueva regla lo que quieras conservar, por ejemplo el tubo de la arista bajo la nieve.
 m50 **Nieve**: regla de aristas superiores, con un segundo `Tubo redondo` blanco, `Desfase` positivo y `Dirección` hacia arriba.
 m51 **Carámbanos**: regla de aristas inferiores, con `Puntas / Carámbanos`. `Irregularidad` varía su lugar, longitud y grosor.
@@ -220,7 +220,7 @@ r150 Cuando un mismo selector aparece varias veces, cada cara, arista o vértice
 r151 Una regla vacía deja la cara tal cual; {1} la elimina.
 r152 Solo compiten los selectores idénticos: entre {1} y {2}, siempre gana el más preciso.
 r153 Lo mismo vale para {1} y {2}. Ejemplo: {3}.
-m66 **Vestir las caras al azar**: bajo el nombre de una regla, *+ Variante* crea una copia para modificar. Cada cara recibe una u otra. La casilla junto a {1} hace más frecuente una variante; el {2} de la semilla cambia el sorteo. Lo mismo vale para aristas y vértices.
+m66 **Vestir las caras al azar**: haz clic en el nombre de una regla; en la columna derecha, *+ Variante* crea una copia para modificar. Cada cara recibe una u otra. La casilla junto a {1} hace más frecuente una variante; el {2} de la semilla cambia el sorteo. Lo mismo vale para aristas y vértices.
 r154 Formas reutilizables
 r155 {1} da un nombre a una serie de operaciones, para reutilizarla en varias reglas. Cada llamada se sustituye por este contenido:
 r156 Escrita varias veces, una forma tiene variantes: cada llamada elige una al azar. {1} ajusta sus probabilidades. Ejemplo: {2}.

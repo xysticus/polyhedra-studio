@@ -16,9 +16,9 @@ m15 **Modalità `Libero` / `Appoggiato` / `Appeso`**:
 m16 8. Esportazione: stampa 3D (STL), Blender (GLB / OBJ) e immagine (PNG)
 m17 Per tutta la sintassi e l'elenco completo dei parametri, consulta il [Riferimento del linguaggio Hedra](./hedra-reference.html). Polyhedra Studio può anche essere guidato in diretta da un agente IA tramite il suo server **MCP** ({1}).
 m18 **Barra superiore**: salvataggio locale nel browser (`Salva` / `I miei modelli`), `Preset` di esempio, importazione di poliedri propri ({3} di McCooey), esportazioni ({4}), scelta della **lingua** (10 lingue, rilevata dal browser) e **tema chiaro / scuro** (di norma quello del sistema).
-m19 **Colonna sinistra**: scelta gerarchica del poliedro di base, direttive globali (`Duale`, `Blender: liscio`, `STL Ø mm`) e regole delle **facce**.
+m19 **Colonna sinistra**, il piano del modello: scelta gerarchica del poliedro di base, direttive globali (`Duale`, `Blender: liscio`, `STL Ø mm`), tavolozze, materiali, forme e poi le regole di **facce**, **spigoli** e **vertici**. Ogni operazione occupa una riga, da nascondere, spostare o eliminare.
 m20 **Centro (vista 3D)**: immagine interattiva con Three.js, barra della vista in stile MeshLab e pose fisiche.
-m21 **Colonna destra**: regole di **spigoli** e **vertici**.
+m21 **Colonna destra**, le impostazioni: clicca su un'operazione a sinistra per regolarla qui. Clicca sul nome di una regola, o su un pezzo del modello, per vedere tutte le operazioni della regola. Quando non è scelto nulla (`✕`), si leggono le informazioni sul modello: numero di facce, dimensioni, stato di stampa.
 m22 **Pannello del codice Hedra** (pulsante `Codice` in alto a destra nella vista 3D): sincronizzazione bidirezionale in tempo reale tra l'editor visuale e lo script {2}, con i blocchi inattivi ripiegati automaticamente.
 m70 **Larghezza dei pannelli**: trascina il bordo di un pannello per allargarlo a scapito della vista 3D, o per restringerlo. Un doppio clic sul bordo ripristina la larghezza originale.
 m23 Fai clic sul pulsante **Poliedro** in alto a sinistra per aprire il **catalogo gerarchico Visual Polyhedra** (792 poliedri nell'ordine esatto delle 43 categorie di David I. McCooey, con miniature e ricerca immediata per nome o codice {1}…).
@@ -33,7 +33,7 @@ m31 Su {1} e {2}, aggiungere uno **smusso** ({3}), **angoli arrotondati** ({4}),
 m32 Per concatenare bene (es. {1} o {2}), lascia il primo {3} senza {4}, così sposta la faccia attiva sul suo tappo.
 m33 Su {1}, il parametro {2} smussa il bordo d'ingresso dell'incavo e **sposta normalmente la faccia attiva** verso il fondo.
 m34 **Nell'editor visuale**: fai clic sul pulsante **lente** di una regola per bloccarne l'evidenziazione nella vista 3D (passare il mouse sull'intestazione non fa più nulla); si attiva anche la modalità lente della vista 3D.
-m35 **Nella vista 3D**: attiva il pulsante **lente** (in alto a destra) per evidenziare l'elemento sotto il puntatore sul modello (e la sua scheda nell'editor), senza effetto fuori dal modello. **Trascinare** continua a ruotare la vista; un **clic singolo** blocca il pezzo, un altro clic lo sblocca.
+m35 **Nella vista 3D**: attiva il pulsante **lente** (in alto a destra) per evidenziare l'elemento sotto il puntatore sul modello (e la sua scheda nell'editor), senza effetto fuori dal modello. **Trascinare** continua a ruotare la vista; un **clic singolo** blocca il pezzo, un altro clic lo sblocca. Senza la lente, un **clic singolo** su un pezzo mostra la sua regola nella colonna destra.
 m36 **Pulsante occhio**: nasconde temporaneamente una sezione, una regola o un'operazione (senza perderne i parametri).
 m37 **Regole inattive**: quando cambi poliedro di base, le regole non usate restano conservate, in grigio e ripiegate (etichetta `inattivo`), e tornano attive su un poliedro compatibile. Nel pannello del codice attendono nel riquadro ripiegato **In riserva**, sotto l'editor, dove puoi aprirle e modificarle. Salvataggi ed esportazioni contengono sempre il codice completo.
 m38 **Cambiare stile senza cambiare poliedro**: spunta **mantieni il poliedro** accanto al menu dei preset. Ogni preset prevede le facce con 3, 4, 5, 6, 8 e 10 lati, e {1} per le altre.
@@ -46,7 +46,7 @@ m44 **Disegnare il tuo motivo**: {1} scarica il motivo corrente; modificalo in u
 m45 **Colori che non si toccano**: fai clic su {1} accanto a un colore, poi su {2}. Due facce vicine non avranno mai lo stesso, se la tavolozza ha abbastanza colori.
 m46 **Condividere un modello con i suoi SVG**: i motivi importati restano nel tuo browser. Consegna il {1} e i suoi file {2}; nel pannello del codice, `⬆ Importa .hedra` permette di sceglierli tutti insieme.
 m47 **Appoggiare il poliedro**: in alto nel pannello sinistro, imposta il menu *Non appoggiato* su *Su una faccia*. Sopra e sotto saranno allora quelli attesi.
-m48 **Scegliere sopra o sotto**: sotto il titolo di ogni regola, un menu la limita a *Sopra*, *Sotto* o *Lati*; il numero accanto regola l'angolo. I menu per aggiungere regole ne propongono anche di pronte.
+m48 **Scegliere sopra o sotto**: clicca sul nome di una regola; nella colonna destra, un menu la limita a *Sopra*, *Sotto* o *Lati*; il numero accanto regola l'angolo. I menu per aggiungere regole ne propongono anche di pronte.
 m49 **Una regola orientata sostituisce la regola generale** sugli elementi a cui si applica. Ripeti nella nuova regola ciò che vuoi conservare, per esempio il tubo dello spigolo sotto la neve.
 m50 **Neve**: regola degli spigoli superiori, con un secondo `Tubo tondo` bianco, `Spostamento` positivo e `Direzione` verso l'alto.
 m51 **Ghiaccioli**: regola degli spigoli inferiori, con `Punte / Ghiaccioli`. `Irregolarità` ne varia posizione, lunghezza e spessore.
@@ -220,7 +220,7 @@ r150 Quando uno stesso selettore è scritto più volte, ogni faccia, spigolo o v
 r151 Una regola vuota lascia la faccia com’è; {1} la elimina.
 r152 Solo i selettori identici sono in competizione: tra {1} e {2}, vince sempre il più preciso.
 r153 Lo stesso vale per {1} e {2}. Esempio: {3}.
-m66 **Vestire le facce a caso**: sotto il nome di una regola, *+ Variante* ne crea una copia da modificare. Ogni faccia riceve l’una o l’altra. La casella accanto a {1} rende una variante più frequente; il {2} del seme cambia l’estrazione. Lo stesso vale per spigoli e vertici.
+m66 **Vestire le facce a caso**: clicca sul nome di una regola; nella colonna destra, *+ Variante* ne crea una copia da modificare. Ogni faccia riceve l’una o l’altra. La casella accanto a {1} rende una variante più frequente; il {2} del seme cambia l’estrazione. Lo stesso vale per spigoli e vertici.
 r154 Forme riutilizzabili
 r155 {1} dà un nome a una serie di operazioni, da riusare in più regole. Ogni chiamata è sostituita da questo contenuto:
 r156 Scritta più volte, una forma ha delle varianti: ogni chiamata ne estrae una a caso. {1} regola le loro probabilità. Esempio: {2}.

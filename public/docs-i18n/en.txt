@@ -16,9 +16,9 @@ m15 **`Free` / `Resting` / `Hanging` modes**:
 m16 8. Exports: 3D printing (STL), Blender (GLB / OBJ) and image (PNG)
 m17 For the full syntax and the complete list of parameters, see the [Hedra language reference](./hedra-reference.html). Polyhedra Studio can also be driven live by an AI agent through its **MCP** server ({1}).
 m18 **Top bar**: local saving in the browser (`Save` / `My models`), example `Presets`, custom polyhedron import ({3} McCooey files), exports ({4}), **language** menu (10 languages, detected from the browser) and **light / dark theme** switch (follows the OS by default).
-m19 **Left column**: hierarchical base polyhedron picker, global directives (`Dual`, `Blender: smooth`, `STL Ø mm`) and **face** rules.
+m19 **Left column**, the plan of the model: hierarchical base polyhedron picker, global directives (`Dual`, `Blender: smooth`, `STL Ø mm`), palettes, materials, shapes, then the **face**, **edge** and **vertex** rules. Each operation is one line, to hide, move or delete.
 m20 **Center (3D view)**: interactive Three.js rendering, MeshLab-style view toolbar and physical pose modes.
-m21 **Right column**: **edge** and **vertex** rules.
+m21 **Right column**, the settings: click an operation on the left to tune it here. Click the name of a rule, or a part of the model, to see all the operations of the rule. When nothing is chosen (`✕`), you see the information about the model: number of faces, dimensions and print status.
 m22 **Hedra Code drawer** (`Code` button at the top right of the 3D view): real-time two-way sync between the visual designer and the {2} script, with inactive blocks folded automatically.
 m70 **Panel width**: drag the edge of a panel to widen it at the expense of the 3D view, or to narrow it. Double-click the edge to restore the original width.
 m23 Click the **Polyhedron** button at the top left to open the **hierarchical Visual Polyhedra catalog** (792 polyhedra in the exact order of David I. McCooey's 43 categories, with precomputed thumbnails and instant search by name or code {1}…).
@@ -33,7 +33,7 @@ m31 On {1} and {2}, adding a **bevel** ({3}), **rounded corners** ({4}), {5}, {6
 m32 To chain cleanly (e.g. {1} or {2}), keep the first {3} without {4} so that it moves the active face to its cap.
 m33 On {1}, the {2} parameter bevels the rim of the recess while still **moving the active face** to the bottom as usual.
 m34 **In the designer**: click a rule's **magnifier** button to lock its highlight in the 3D view (hovering the header no longer does anything); this also turns on magnifier mode in the 3D view.
-m35 **In the 3D view**: turn on the **magnifier** button (top right) to highlight the element under the pointer on the model (and its card in the designer); it has no effect outside the model. **Click and drag** still rotates the view; a **single click** locks the part, and another click unlocks it.
+m35 **In the 3D view**: turn on the **magnifier** button (top right) to highlight the element under the pointer on the model (and its card in the designer); it has no effect outside the model. **Click and drag** still rotates the view; a **single click** locks the part, and another click unlocks it. Without the magnifier, a **single click** on a part shows its rule in the right column.
 m36 **Eye button**: temporarily hides a section, a rule or an operation (without losing its parameters).
 m37 **Inactive rules**: when you switch base polyhedra, rules not used by the new base are kept, grayed out and folded (`inactive` badge), and become active again when you return to a compatible polyhedron. In the Code drawer, they wait in the folded **In reserve** panel below the editor, where you can open and edit them. Saves and exports always contain the full code.
 m38 **Change style without changing polyhedron**: check **keep polyhedron** next to the presets menu. Every preset covers faces with 3, 4, 5, 6, 8 and 10 sides, plus {1} for the others.
@@ -46,7 +46,7 @@ m44 **Draw your own motif**: {1} downloads the current motif; edit it in a drawi
 m45 **Colors that never touch**: click {1} next to a color, then {2}. Two neighboring faces then never share the same one, if the palette has enough colors.
 m46 **Share a model with its SVGs**: imported motifs stay in your browser. Give out the {1} file and its {2} files; in the Code drawer, `⬆ Import .hedra` lets you pick them all together.
 m47 **Stand the polyhedron**: at the top of the left panel, set the *Not standing* menu to *On a face*. Up and down are then where you expect them.
-m48 **Target the top or the bottom**: under each rule's title, a menu limits it to *Up*, *Down* or *Side*; the number next to it sets the angle. The add-rule menus also offer ready-made ones.
+m48 **Target the top or the bottom**: click the name of a rule; in the right column, a menu limits it to *Up*, *Down* or *Side*; the number next to it sets the angle. The add-rule menus also offer ready-made ones.
 m49 **An oriented rule replaces the general rule** on the elements it targets. Repeat in the new rule whatever you want to keep, such as the edge tube under the snow.
 m50 **Snow**: an upper-edge rule with a second, white `Round tube`, a positive `Outset` and `Direction` set upwards.
 m51 **Icicles**: a lower-edge rule with `Spikes / Icicles`. `Irregularity` changes their position, length and thickness.
@@ -220,7 +220,7 @@ r150 When the same selector is written several times, each face, edge or vertex 
 r151 An empty rule leaves the face as it is; {1} removes it.
 r152 Only identical selectors compete: between {1} and {2}, the more precise one always wins.
 r153 The same goes for {1} and {2}. Example: {3}.
-m66 **Dress the faces at random**: under the name of a rule, *+ Variant* makes a copy to edit. Each face gets one or the other. The box next to {1} makes a variant more frequent; the {2} of the seed changes the draw. The same goes for edges and vertices.
+m66 **Dress the faces at random**: click the name of a rule; in the right column, *+ Variant* makes a copy to edit. Each face gets one or the other. The box next to {1} makes a variant more frequent; the {2} of the seed changes the draw. The same goes for edges and vertices.
 r154 Reusable shapes
 r155 {1} gives a name to a list of operations, to reuse in several rules. Each call is replaced by this content:
 r156 Written several times, a shape has variants: each call draws one at random. {1} sets their chances. Example: {2}.

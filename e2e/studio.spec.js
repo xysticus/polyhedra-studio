@@ -66,12 +66,12 @@ test('E2E 3: Visual editor slider mutates Hedra code live', async ({ page }) => 
   await expect(page.locator('#code-drawer')).not.toHaveClass(/hidden/);
   const beforeCode = await page.locator('#code-editor').inputValue();
 
-  // Expand the first operation card with a range slider in the left visual editor
-  const opHeader = page.locator('#visual-editor-left .ve-op-card:has(input[type="range"]) .ve-op-header').first();
+  // Select the first operation with sliders: they are in the inspector, on the right
+  const opHeader = page.locator('#visual-editor-left .ve-op-card', { hasText: 'frame' }).locator('.ve-op-header').first();
   await expect(opHeader).toBeVisible();
   await opHeader.click();
 
-  const slider = page.locator('#visual-editor-left input[type="range"]').first();
+  const slider = page.locator('#visual-editor-right input[type="range"]').first();
   await expect(slider).toBeVisible();
   const min = Number(await slider.getAttribute('min'));
   const max = Number(await slider.getAttribute('max'));
@@ -197,8 +197,9 @@ test('E2E 7: LocalStorage draft persistence across reload & real browser SVG mot
   await expect(page.locator('#status-bar')).toContainText('Dodecahedron', { timeout: 10_000 });
 
   // Test real browser SVG motif import via DOMParser + SVGLoader
-  const svgInput = page.locator('#visual-editor-left input[type="file"][accept*=".svg"]').first();
-  if ((await svgInput.count()) > 0) {
+  await openOp(page, 'engrave');
+  const svgInput = page.locator('#visual-editor-right input[type="file"][accept*=".svg"]').first();
+  {
     const sampleSvg = Buffer.from(
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M 50 10 L 90 90 L 10 90 Z" fill="#000"/></svg>'
     );
@@ -394,10 +395,10 @@ test('E2E 9: motif gallery, whole-face extent and SVG export in the designer', a
   await waitForStudioReady(page);
   await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  engrave(motif: rosette, depth: 0.03)\n}', 'Cube');
   const code = page.locator('#code-editor');
-  const editor = page.locator('#visual-editor-left');
+  const editor = page.locator('#visual-editor-right');
 
+  await openOp(page, 'engrave');
   const gallery = editor.locator('.ve-motif-gallery');
-  if (!(await editor.locator('.ve-motif-gallery-btn').first().isVisible())) await openOp(page, 'engrave');
   await editor.locator('.ve-motif-gallery-btn').first().click();
   await expect(gallery).toBeVisible();
   expect(await gallery.locator('.ve-motif-thumb').count()).toBeGreaterThanOrEqual(26);
@@ -408,7 +409,6 @@ test('E2E 9: motif gallery, whole-face extent and SVG export in the designer', a
   await expect(code).toHaveValue(/motif: weave_warp/);
   await expect(page.locator('#error-box')).toBeHidden();
 
-  if (!(await editor.locator('.ve-motif-gallery-btn').first().isVisible())) await openOp(page, 'engrave');
   await editor.locator('select:has(option[value="inside"])').first().selectOption('face');
   await expect(code).toHaveValue(/fit: face/);
 
@@ -421,12 +421,12 @@ test('E2E 10: spread colours from the designer (pick ⇄ spread)', async ({ page
   await waitForStudioReady(page);
   await setCode(page, 'POLYHEDRA::base = Cube\nPALETTE::p = #aa0000, #00aa00, #0000aa\nface(4) {\n  color(pick(p))\n}', 'Cube');
   const code = page.locator('#code-editor');
-  const btn = page.locator('#visual-editor-left .ve-spread-btn').first();
-  if (!(await btn.isVisible())) await openOp(page, 'color');
+  const btn = page.locator('#visual-editor-right .ve-spread-btn').first();
+  await page.locator('#visual-editor-left .ve-rule-card .ve-op-header').first().click();
   await btn.click();
   await expect(code).toHaveValue(/color\(spread\(p\)\)/);
-  await expect(page.locator('#visual-editor-left .ve-spread-btn').first()).toHaveClass(/is-active/);
-  await page.locator('#visual-editor-left .ve-spread-btn').first().click();
+  await expect(page.locator('#visual-editor-right .ve-spread-btn').first()).toHaveClass(/is-active/);
+  await page.locator('#visual-editor-right .ve-spread-btn').first().click();
   await expect(code).toHaveValue(/color\(pick\(p\)\)/);
 });
 
@@ -457,11 +457,12 @@ test('E2E 12: snow and icicles from the designer (up / down rules, spikes, stand
   await left.locator('.ve-add-oriented-face').selectOption({ label: await left.locator('.ve-add-oriented-face option', { hasText: 'face(4, up)' }).innerText() });
   await expect(code).toHaveValue(/face\(4, up\) \{\s+color\(#aaccee\)/);
 
-  const card = right.locator('[data-rule-key="edge:0"]');
-  await card.locator('.ve-zone-select').selectOption('down');
+  const card = left.locator('[data-rule-key="edge:0"]');
+  await card.locator('.ve-rule-title').click();
+  await right.locator('.ve-zone-select').selectOption('down');
   await expect(code).toHaveValue(/edges\(down\) \{/);
-  await card.locator('.ve-zone-angle').fill('60');
-  await card.locator('.ve-zone-angle').press('Tab');
+  await right.locator('.ve-zone-angle').fill('60');
+  await right.locator('.ve-zone-angle').press('Tab');
   await expect(code).toHaveValue(/edges\(down: 60\) \{/);
 
   await card.locator('select.ve-add-select').selectOption('spikes');
@@ -523,8 +524,8 @@ test('E2E 15: colours per step and per corner from the designer', async ({ page 
   await waitForStudioReady(page);
   await setCode(page, 'POLYHEDRA::base = Cube\nPALETTE::p = #aa0000, #00aa00, #0000aa\nface(4) {\n  extrude(height: 0.2, scale: 0.8)\n}', 'Cube');
   const code = page.locator('#code-editor');
-  const row = page.locator('#visual-editor-left .ve-field-row', { hasText: /Couleur par étape|Color per step/ }).first();
-  if (!(await row.isVisible())) await openOp(page, 'extrude');
+  const row = page.locator('#visual-editor-right .ve-field-row', { hasText: /Couleur par étape|Color per step/ }).first();
+  await openOp(page, 'extrude');
   await row.locator('input[type=checkbox]').check();
   await expect(code).toHaveValue(/steps: 6, stepColor: cycle\(#c2327a, #f7bdd3\)/);
 
@@ -534,7 +535,7 @@ test('E2E 15: colours per step and per corner from the designer', async ({ page 
   await row.locator('select').first().selectOption('gradient');
   await expect(code).toHaveValue(/stepColor: gradient\(#c2327a, #f7bdd3\)/);
 
-  const corner = page.locator('#visual-editor-left .ve-field-row', { hasText: /Couleur par coin|Color per corner/ }).first();
+  const corner = page.locator('#visual-editor-right .ve-field-row', { hasText: /Couleur par coin|Color per corner/ }).first();
   await corner.locator('input[type=checkbox]').check();
   await corner.locator('select').last().selectOption('pal:p');
   await expect(code).toHaveValue(/cornerColor: spread\(p\)/);
@@ -565,10 +566,9 @@ test('E2E 17: units of a length from the designer', async ({ page }) => {
   await waitForStudioReady(page);
   await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  extrude(height: 0.2, scale: 0.8)\n}', 'Cube');
   const code = page.locator('#code-editor');
-  const row = page.locator('#visual-editor-left .ve-field-row', { hasText: /Hauteur|Height/ }).first();
-  if (!(await row.isVisible())) await openOp(page, 'extrude');
+  const row = page.locator('#visual-editor-right .ve-field-row', { hasText: /Hauteur|Height/ }).first();
+  await openOp(page, 'extrude');
   await expect(row).toBeVisible();
-  await page.waitForTimeout(300); // the editor learns that the card is open (toggle event)
   await row.locator('.ve-unit-select').selectOption('e'); // edge of the cube: 1.1547
   await expect(code).toHaveValue(/height: 0\.1732e/);
   await expect(row.locator('.ve-val-input')).toHaveValue('0.173'); // the panel is redrawn
@@ -583,7 +583,7 @@ test('E2E 17: units of a length from the designer', async ({ page }) => {
   await expect(code).toHaveValue(/height: 0\.2887/);
 
   await expect(row.locator('.ve-unit-select')).toHaveValue('');
-  const scale = page.locator('#visual-editor-left .ve-field-row', { hasText: /chelle|[Ss]cale/ }).first();
+  const scale = page.locator('#visual-editor-right .ve-field-row', { hasText: /chelle|[Ss]cale/ }).first();
   await scale.locator('.ve-unit-select').selectOption('e');
   await expect(code).toHaveValue(/scale: -0\.1e/);
   await expect(page.locator('#error-box')).toBeHidden();
@@ -602,23 +602,27 @@ test('E2E 18: rule variants from the designer', async ({ page }) => {
   await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  frame(thickness: 0.1)\n}\nedges {\n  tube(radius: 0.03)\n}', 'Cube');
   const code = page.locator('#code-editor');
   const left = page.locator('#visual-editor-left');
-  await left.locator('.ve-variant-btn').first().click();
+  const right = page.locator('#visual-editor-right');
+  await left.locator('[data-rule-key="face:4"] .ve-rule-title').click();
+  await right.locator('.ve-variant-btn').click();
   await expect(left.locator('.ve-rule-card[data-rule-key^="face:4"]')).toHaveCount(2);
   expect((await code.inputValue()).match(/face\(4\)/g)).toHaveLength(2);
   await expect(code).toHaveValue(/POLYHEDRA::seed = 42/);
-  await expect(left.locator('.ve-variant-chance').first()).toContainText('50 %');
+  // the new variant is the one shown
+  await expect(right.locator('.ve-variant-chance')).toContainText('50 %');
 
   const second = left.locator('.ve-rule-card[data-rule-key="face:4#2"]');
-  await second.locator('.ve-variant-weight').fill('3');
-  await second.locator('.ve-variant-weight').press('Enter');
+  await right.locator('.ve-variant-weight').fill('3');
+  await right.locator('.ve-variant-weight').press('Enter');
   await expect(code).toHaveValue(/face\(4, weight: 3\)/);
-  await expect(second.locator('.ve-variant-chance')).toContainText('75 %');
+  await expect(right.locator('.ve-variant-chance')).toContainText('75 %');
 
   await second.locator('.ve-rule-header .danger').click();
   await expect(left.locator('.ve-rule-card[data-rule-key^="face:4"]')).toHaveCount(1);
   await expect(code).toHaveValue(/face\(4\) \{/);
 
-  await page.locator('#visual-editor-right .ve-variant-btn').first().click();
+  await left.locator('[data-rule-key="edge:0"] .ve-rule-title').click();
+  await right.locator('.ve-variant-btn').click();
   expect((await code.inputValue()).match(/^edges \{/gm)).toHaveLength(2);
   await expect(page.locator('#error-box')).toBeHidden();
 });
@@ -643,7 +647,9 @@ test('E2E 19: reusable shapes from the designer', async ({ page }) => {
   await expect(shape.locator('option[value="shape:bourgeon_dore"]')).toHaveCount(0);
   await shape.locator('.ve-subview-btn').click();
   await expect(page.locator('.subview-panel:not(.hidden)')).toHaveCount(1);
-  await shape.locator('.ve-variant-btn').click();
+  // a call to the shape leads to its settings
+  await face.locator('.ve-shape-call .ve-op-title').click();
+  await page.locator('#visual-editor-right .ve-variant-btn').click();
   await expect(section.locator('.ve-shape-card')).toHaveCount(2);
   await expect(code).toHaveValue(/POLYHEDRA::seed = 42/);
 
@@ -659,7 +665,7 @@ test('E2E: begin(subtract, from: all) from the designer pierces the vertices', a
   await waitForStudioReady(page);
   await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  extrude(outset: 0.01, height: 0.2)\n}\nvertices {\n  color(#ff0000)\n}', 'Cube');
   const code = page.locator('#code-editor');
-  const add = page.locator('#visual-editor-left select:has(option[value="sphere"]), #visual-editor-right select:has(option[value="sphere"])').first();
+  const add = page.locator('#visual-editor-left select:has(option[value="sphere"])').first();
   await expect(add.locator('option[value="begin"]')).toHaveText(/Ajouter ou retrancher|Add or subtract/);
   await add.selectOption('begin');
   await expect(code).toHaveValue(/begin\(subtract, from: all\)/);
@@ -667,7 +673,7 @@ test('E2E: begin(subtract, from: all) from the designer pierces the vertices', a
   await expect(page.locator('#error-box')).toBeHidden();
 
   const row = page.locator('.ve-field-row', { hasText: /Retrancher à|Subtract from/ }).first();
-  if (!(await row.isVisible())) await page.locator('.ve-op-card', { hasText: '(begin)' }).first().locator('.ve-op-header').click();
+  await openOp(page, '(begin)');
   await row.locator('select').selectOption('self');
   await expect(code).toHaveValue(/begin\(subtract\)/);
   await row.locator('select').selectOption('all');
@@ -684,7 +690,7 @@ test('E2E: begin(subtract, from: all) from the designer pierces the vertices', a
 test('E2E: the side panels can be resized, and the sliders take their whole width', async ({ page }) => {
   await waitForStudioReady(page);
   const width = (sel) => page.locator(sel).evaluate((el) => el.offsetWidth);
-  await page.locator('#visual-editor-left .ve-op-card:has(input[type="range"]) .ve-op-header').first().click();
+  await openOp(page, 'frame');
   const slider = page.locator('.ve-range:visible').first();
   await expect(slider).toBeVisible({ timeout: 5000 });
   expect((await slider.boundingBox()).width).toBeGreaterThan(220);
@@ -715,6 +721,58 @@ test('E2E: the side panels can be resized, and the sliders take their whole widt
   const code = await width('.sidebar-code');
   await drag('code', -50);
   expect(await width('.sidebar-code')).toBe(code + 50);
-  await page.locator('#visual-editor-left .ve-op-card:has(input[type="range"]) .ve-op-header').first().click();
+  await openOp(page, 'frame');
   await page.screenshot({ path: process.env.SHOT || 'test-results/panels.png' });
+});
+
+test('E2E: the inspector shows the model, then the rule or the operation that was chosen', async ({ page }) => {
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nMATERIAL::soie = roughness: 0.4\nface(4) {\n  color(#f9c450)\n  extrude(outset: 0.01, height: 0.2)\n}\nedges {\n  tube(radius: 0.03)\n}', 'Cube');
+  const code = page.locator('#code-editor');
+  const left = page.locator('#visual-editor-left');
+  const right = page.locator('.sidebar-right');
+  const title = right.locator('.ve-inspector-title');
+  const row = (key, op) => left.locator(`[data-rule-key="${key}"] .ve-op-card[data-op="${op}"]`);
+
+  // nothing chosen: the model
+  await expect(page.locator('#poly-info')).toBeVisible();
+  await expect(right.locator('.ve-model-stats')).toContainText(/\d+ × \d+ × \d+ mm/);
+  await expect(left.locator('input[type="range"]')).toHaveCount(0);
+
+  // an operation, moved: the choice follows it
+  await row('face:4', 1).locator('.ve-op-title').click();
+  await expect(page.locator('#poly-info')).toBeHidden();
+  await expect(title).toContainText('face(4)');
+  await expect(title).toContainText('extrude');
+  await row('face:4', 1).getByRole('button', { name: '▲' }).click();
+  await expect(code).toHaveValue(/extrude[^}]*color/);
+  await expect(row('face:4', 0)).toHaveClass(/is-selected/);
+  await expect(title).toContainText('extrude');
+
+  // its rule, with all its operations
+  await right.locator('.ve-inspector-up').click();
+  await expect(right.locator('.ve-op-card')).toHaveCount(2);
+
+  // an operation just added is chosen, then deleted: back to its rule
+  await left.locator('[data-rule-key="edge:0"] .ve-add-select').selectOption('beads');
+  await expect(row('edge:0', 1)).toHaveClass(/is-selected/);
+  await row('edge:0', 1).locator('.danger').click();
+  await expect(title).toHaveText('edges');
+  await left.locator('[data-rule-key="edge:0"] .ve-rule-header .danger').click();
+  await expect(page.locator('#poly-info')).toBeVisible();
+
+  // a material; the settings stay put while a slider moves
+  await left.locator('details', { hasText: 'soie' }).locator(':scope > summary').first().click();
+  await left.locator('.ve-palette-name', { hasText: 'soie' }).click();
+  await right.locator('input[type="range"]').first().fill('0.5');
+  await expect(code).toHaveValue(/soie = .*metalness: 0\.5/);
+  await right.locator('.ve-inspector-close').click();
+  await expect(page.locator('#poly-info')).toBeVisible();
+
+  // a click on the model
+  const box = await page.locator('#viewport canvas').boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(title).toContainText('face(4)');
+  await expect(page.locator('#error-box')).toBeHidden();
+  await page.screenshot({ path: process.env.SHOT2 || 'test-results/inspector.png' });
 });

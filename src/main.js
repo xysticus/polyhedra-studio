@@ -286,6 +286,7 @@ viewer.onMeshHover = (ruleKey) => {
 };
 
 viewer.onMeshClick = (ruleKey) => {
+  if (ruleKey) visualEditor.select(ruleKey, null, { reveal: true });
   if (!inspectMode) return;
   if (lockedFocusRuleKey !== null) {
     lockedFocusRuleKey = null;
@@ -541,6 +542,7 @@ function renderPrintabilityBadge(state) {
     printabilityBadge.classList.add('is-checking');
     printabilityBadge.innerHTML = `<span class="pb-chip is-muted">${t('pbAnalyzing')}</span>`;
     printabilityBadge.title = t('pbAnalyzingTitle');
+    visualEditor.setModelStats({ printHtml: printabilityBadge.innerHTML });
     return;
   }
 
@@ -560,6 +562,7 @@ function renderPrintabilityBadge(state) {
 
   printabilityBadge.classList.add(state.printable ? 'is-ok' : state.watertight ? 'is-warn' : 'is-fail');
   printabilityBadge.innerHTML = `${wtChip}<span class="pb-sep"></span>${connChip}<span class="pb-sep"></span>${printChip}`;
+  visualEditor.setModelStats({ printHtml: printabilityBadge.innerHTML });
   printabilityBadge.title = `${tr(state.reason || '')}\n(${t('pbClickRetry')})`.trim();
 }
 
@@ -715,6 +718,7 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
       visualEditor.render(program, summary);
     }
     designSubViews.updateAll(basePoly, program);
+    visualEditor.setModelStats({ size: modelSize(meshData, program) });
 
     const totalFaces =
       meshData.faces.length +
@@ -739,6 +743,28 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
     showError(err.message || String(err));
     setStatus(t('statusBuildError'));
   }
+}
+
+/** Width × height × depth of the printed model. */
+function modelSize(meshData, program) {
+  const lists = [meshData, ...(meshData.solids || []), ...(meshData.edgeSolids || []), ...(meshData.vertexSolids || [])];
+  const min = [Infinity, Infinity, Infinity];
+  const max = [-Infinity, -Infinity, -Infinity];
+  let radius = 0;
+  for (const { vertices, faces, booleanOp } of lists) {
+    if (booleanOp === 'subtract') continue;
+    for (const i of new Set((faces || []).flatMap((f) => f.indices))) {
+      const v = vertices[i];
+      radius = Math.max(radius, Math.hypot(...v));
+      v.forEach((x, k) => {
+        min[k] = Math.min(min[k], x);
+        max[k] = Math.max(max[k], x);
+      });
+    }
+  }
+  if (!radius) return '';
+  const scale = (program.stl?.size ?? 80) / 2 / radius;
+  return `${max.map((x, k) => Math.round((x - min[k]) * scale)).join(' × ')} mm`;
 }
 
 async function rebuild() {

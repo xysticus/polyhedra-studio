@@ -18,6 +18,7 @@ import { formatRandomExpr, isRandomExpr } from './rng.js';
 import { callsShape, isReservedName, removeShape, shapeFits, shapeKeys, shapeNames, shapesNamed, shapeUse } from './shapes.js';
 import { DEFAULT_STRIPES, isStepped } from './stepColors.js';
 import { PBR_PROP_DEFS, MATERIAL_PRESETS, resolveMaterialProps } from './materials.js';
+import { formatRuleLabel, programRules } from './inspector.js';
 import { t, tr, tExtra, tFaceLabel, tFieldLabel, tFieldTip, tOpLabel, tOpTip } from './i18n.js';
 
 const FACE_NAMES = {
@@ -199,6 +200,164 @@ export class VisualEditor {
     this.lockedFocusKey = null;
     this.openSubViewKeys = new Set();
     this._hoverTimer = null;
+    /** What the inspector shows: { key, op } = a rule (or a shape, a material) and maybe one of its operations. */
+    this.selection = null;
+    this.modelStats = {};
+  }
+
+  /** Rules, shapes and materials of the program, with their keys. */
+  _entries() {
+    return programRules(this.program);
+  }
+
+  /** Show the settings of a rule, or of one of its operations, in the right column; null: the model. */
+  select(key, op = null, { reveal = false } = {}) {
+    this.selection = key ? { key, op } : null;
+    this._bindSelection();
+    this._renderInspector();
+    (this.rightContainer.closest('.sidebar') || this.rightContainer).scrollTop = 0;
+    const card = this._markSelection();
+    if (reveal && card) {
+      const section = card.closest('.ve-section');
+      if (section) section.open = true;
+      card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+    // on a small screen, the inspector is below
+    if (key && window.matchMedia?.('(max-width: 900px)').matches) this.rightContainer.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  /** Select something that has just been added to the program, before _emit(true). */
+  _selectNew(rule, op = null) {
+    this.selection = { key: null, rule, op: op ? rule.ops.indexOf(op) : null, opRef: op };
+  }
+
+  /** Find the selection in the program, by its key. */
+  _bindSelection() {
+    const sel = this.selection;
+    if (!sel) return;
+    const entry = this._entries().find((e) => e.key === sel.key);
+    if (!entry) {
+      this.selection = null;
+      return;
+    }
+    sel.rule = entry.rule;
+    const op = sel.op === null ? null : entry.rule.ops?.[sel.op];
+    // another operation took its place
+    if (!op || (sel.opType && sel.opType !== op.type)) sel.op = null;
+    sel.opRef = sel.op === null ? null : op;
+    sel.opType = sel.opRef?.type;
+  }
+
+  /** After a rule or an operation was moved, added or removed: where the selection is now. */
+  _trackSelection() {
+    const sel = this.selection;
+    if (!sel) return;
+    const entry = this._entries().find((e) => e.rule === sel.rule);
+    if (!entry) {
+      this.selection = null;
+      return;
+    }
+    const op = sel.opRef ? entry.rule.ops.indexOf(sel.opRef) : -1;
+    this.selection = { ...sel, key: entry.key, op: op < 0 ? null : op, opType: op < 0 ? undefined : sel.opRef.type };
+  }
+
+  _markSelection() {
+    const sel = this.selection;
+    let found = null;
+    this.leftContainer.querySelectorAll('[data-rule-key].ve-rule-card, [data-rule-key].ve-material-card').forEach((card) => {
+      const here = Boolean(sel && card.dataset.ruleKey === sel.key);
+      card.classList.toggle('is-selected', here);
+      if (here) found = card;
+      card.querySelectorAll(':scope > .ve-op-stack > .ve-op-card').forEach((row) => {
+        const on = here && Number(row.dataset.op) === sel.op;
+        row.classList.toggle('is-selected', on);
+        if (on) found = row;
+      });
+    });
+    return found;
+  }
+
+  /** Dimensions and printability, shown when nothing is selected. */
+  setModelStats(stats) {
+    Object.assign(this.modelStats, stats);
+    if (this.program && !this.selection) this._renderInspector();
+  }
+
+  _renderInspector() {
+    const root = this.rightContainer;
+    root.innerHTML = '';
+    const el = (tag, cls, text) => {
+      const node = document.createElement(tag);
+      node.className = cls;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    };
+    const entry = this.selection && this._entries().find((e) => e.key === this.selection.key);
+    root.closest('.sidebar')?.classList.toggle('has-selection', Boolean(entry));
+    if (!entry) {
+      const stats = el('dl', 've-model-stats');
+      const { size, printHtml } = this.modelStats;
+      if (size) stats.append(el('dt', '', tr('Dimensions')), el('dd', '', size));
+      if (printHtml) {
+        const dd = el('dd', '');
+        dd.innerHTML = printHtml;
+        stats.append(el('dt', '', tr('Impression 3D')), dd);
+      }
+      root.append(stats, el('p', 've-inspector-hint', tr('Clique sur une opération à gauche, ou sur le modèle, pour la régler ici.')));
+      return;
+    }
+
+    const panel = el('div', 've-inspector');
+    const head = el('div', 've-inspector-head');
+    const crumbs = el('span', 've-inspector-title');
+    const { rule, kind, rules, key } = entry;
+    const { op: opIdx } = this.selection;
+    const op = opIdx === null ? null : rule.ops?.[opIdx];
+    const label = formatRuleLabel(entry) + (kind === 'material' ? '' : this._variantSuffix(rule, rules));
+    if (op) {
+      const schema = entry.schemas[op.type];
+      const up = el('button', 've-inspector-up', label);
+      up.type = 'button';
+      up.title = tr('Toute la règle');
+      up.addEventListener('click', () => this.select(key));
+      crumbs.append(up, el('span', '', ` › ${this._opLabel(op, schema)}`));
+    } else {
+      crumbs.textContent = label;
+    }
+    const close = el('button', 've-icon-btn ve-inspector-close', '✕');
+    close.type = 'button';
+    close.title = tr('Revenir aux informations du modèle');
+    close.addEventListener('click', () => this.select(null));
+    head.append(crumbs, close);
+    panel.append(head);
+    root.append(panel);
+
+    if (kind === 'material') {
+      panel.append(this._buildMaterialFields(entry.name));
+      return;
+    }
+    const ruleTarget = entry.target;
+    if (op) {
+      const schema = entry.schemas[op.type];
+      const fields = schema?.fields.length && this._buildOpFields(op, opIdx, rule.ops, schema, `${key}:${opIdx}:${op.type}`);
+      const body = el('div', 've-op-card ve-inspector-op');
+      body.append(fields || el('p', 've-inspector-hint', tr('Cette opération n’a pas de réglage.')));
+      this._notifyInteract(body, op, opIdx, ruleTarget);
+      panel.append(body);
+      return;
+    }
+    if (kind === 'shape') {
+      const row = el('div', 've-zone-row');
+      row.append(...this._variantControls(rule, rules, tr('Ajouter une autre version de cette forme : à chaque emploi, l’une d’elles est tirée au hasard')));
+      panel.append(row);
+    } else {
+      panel.append(this._zoneRow(rule, rules));
+    }
+    const stack = el('div', 've-op-stack');
+    rule.ops.forEach((o, i) => stack.append(this._buildOpCard({
+      op: o, opIdx: i, opsArray: rule.ops, schemas: entry.schemas, cardKey: `${key}:${i}:${o.type}`, ruleTarget, few: rule.ops.length <= 3,
+    })));
+    panel.append(stack);
   }
 
   setOpenSubViews(keysSet) {
@@ -258,6 +417,7 @@ export class VisualEditor {
     subBtn.title = t('subviewBtnTitle');
     subBtn.textContent = '◫';
     subBtn.addEventListener('click', (e) => {
+      e.preventDefault();
       e.stopPropagation();
       this.onOpInteract?.({ ...targetMeta, opIdx: 0, toggleSubView: true, pin: true });
     });
@@ -298,6 +458,8 @@ export class VisualEditor {
       if (this.program.shapes?.length) this.openKeys.add('sec:shapes');
     }
     this._faceFlowTargets = [];
+    this._colorDots = [];
+    this._bindSelection();
 
     const leftScrollHost = this.leftContainer.closest('.sidebar') || this.leftContainer;
     const rightScrollHost = this.rightContainer.closest('.sidebar') || this.rightContainer;
@@ -307,16 +469,18 @@ export class VisualEditor {
     this.leftContainer.innerHTML = '';
     this.rightContainer.innerHTML = '';
 
-    // Left panel: Global options + Palettes + Custom PBR Materials + Faces
+    // Left panel: the outline of the model
     this.leftContainer.appendChild(this._buildGlobalsBar());
     this.leftContainer.appendChild(this._buildPalettesSection());
     this.leftContainer.appendChild(this._buildMaterialsSection());
     this.leftContainer.appendChild(this._buildShapesSection());
     this.leftContainer.appendChild(this._buildFacesSection());
+    this.leftContainer.appendChild(this._buildEdgesSection());
+    this.leftContainer.appendChild(this._buildVerticesSection());
 
-    // Right panel: Edges + Vertices
-    this.rightContainer.appendChild(this._buildEdgesSection());
-    this.rightContainer.appendChild(this._buildVerticesSection());
+    // Right panel: the settings of what is selected
+    this._renderInspector();
+    this._markSelection();
 
     leftScrollHost.scrollTop = leftTop;
     rightScrollHost.scrollTop = rightTop;
@@ -326,6 +490,8 @@ export class VisualEditor {
     if (!structureChanged && typeof this._refreshAllFaceFlows === 'function') {
       this._refreshAllFaceFlows();
     }
+    if (structureChanged) this._trackSelection();
+    else for (const { dot, op } of this._colorDots || []) dot.style.background = op.value;
     this.onProgramChange(structuredClone(this.program), { structureChanged });
   }
 
@@ -700,7 +866,8 @@ export class VisualEditor {
       delBtn.className = 've-icon-btn danger';
       delBtn.textContent = '✕';
       delBtn.title = tr(`Supprimer la matière "${matName}"`);
-      delBtn.addEventListener('click', () => {
+      delBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
         delete this.program.materials[matName];
         this._emit(true);
       });
@@ -708,72 +875,9 @@ export class VisualEditor {
       actions.appendChild(delBtn);
       head.append(nameEl, actions);
 
-      const fieldsWrap = document.createElement('div');
-      fieldsWrap.className = 've-fields ve-material-fields';
-      for (const propDef of PBR_PROP_DEFS) {
-        const row = document.createElement('div');
-        row.className = 've-field-row';
-
-        const lbl = document.createElement('label');
-        lbl.className = 've-field-label';
-        lbl.textContent = tr(propDef.label);
-
-        const ctrl = document.createElement('div');
-        ctrl.className = 've-field-ctrl';
-
-        const curNum =
-          typeof def[propDef.key] === 'number' && Number.isFinite(def[propDef.key])
-            ? def[propDef.key]
-            : MATERIAL_PRESETS.default[propDef.key];
-
-        const range = document.createElement('input');
-        range.type = 'range';
-        range.className = 've-range-input';
-        row.classList.add('has-slider');
-        range.min = String(propDef.min);
-        range.max = String(propDef.max);
-        range.step = String(propDef.step);
-        range.value = String(Math.max(propDef.min, Math.min(propDef.max, curNum)));
-
-        const numInput = document.createElement('input');
-        numInput.type = 'text';
-        numInput.className = 've-val-input';
-        numInput.inputMode = 'decimal';
-        numInput.value = fmtDisplay(curNum, propDef.step);
-
-        const commitVal = (num) => {
-          const hi = propDef.dslMax ?? propDef.max;
-          const clamped = Math.max(propDef.min, Math.min(hi, num));
-          const rounded = Math.round(clamped * 1000) / 1000;
-          def[propDef.key] = rounded;
-          range.value = String(Math.min(propDef.max, rounded));
-          numInput.value = fmtDisplay(rounded, propDef.step);
-          this._emit(false);
-        };
-
-        range.addEventListener('input', () => commitVal(Number(range.value)));
-        numInput.addEventListener('focus', () => numInput.select());
-        numInput.addEventListener('blur', () => {
-          const parsed = Number(numInput.value.trim().replace(',', '.'));
-          if (Number.isFinite(parsed)) commitVal(parsed);
-          else numInput.value = fmtDisplay(def[propDef.key] ?? curNum, propDef.step);
-        });
-        numInput.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            numInput.blur();
-          } else if (e.key === 'Escape') {
-            numInput.value = fmtDisplay(def[propDef.key] ?? curNum, propDef.step);
-            numInput.blur();
-          }
-        });
-
-        ctrl.append(range, numInput);
-        row.append(lbl, ctrl);
-        fieldsWrap.appendChild(row);
-      }
-
-      card.append(head, fieldsWrap);
+      card.dataset.ruleKey = `material:${matName}`;
+      this._selectsOnClick(head, nameEl, card.dataset.ruleKey);
+      card.append(head);
       body.appendChild(card);
     }
 
@@ -818,12 +922,82 @@ export class VisualEditor {
         if (preset) this.program.materials[preset.name] = { ...preset.props };
       }
       this.openKeys.add('sec:materials');
+      this._selectNew(Object.values(this.program.materials).at(-1));
       this._emit(true);
     });
 
     footer.appendChild(addSelect);
     body.appendChild(footer);
     return details;
+  }
+
+  _buildMaterialFields(matName) {
+    const def = this.program.materials[matName];
+    const fieldsWrap = document.createElement('div');
+    fieldsWrap.className = 've-fields ve-material-fields';
+    for (const propDef of PBR_PROP_DEFS) {
+      const row = document.createElement('div');
+      row.className = 've-field-row';
+
+      const lbl = document.createElement('label');
+      lbl.className = 've-field-label';
+      lbl.textContent = tr(propDef.label);
+
+      const ctrl = document.createElement('div');
+      ctrl.className = 've-field-ctrl';
+
+      const curNum =
+        typeof def[propDef.key] === 'number' && Number.isFinite(def[propDef.key])
+          ? def[propDef.key]
+          : MATERIAL_PRESETS.default[propDef.key];
+
+      const range = document.createElement('input');
+      range.type = 'range';
+      range.className = 've-range-input';
+      row.classList.add('has-slider');
+      range.min = String(propDef.min);
+      range.max = String(propDef.max);
+      range.step = String(propDef.step);
+      range.value = String(Math.max(propDef.min, Math.min(propDef.max, curNum)));
+
+      const numInput = document.createElement('input');
+      numInput.type = 'text';
+      numInput.className = 've-val-input';
+      numInput.inputMode = 'decimal';
+      numInput.value = fmtDisplay(curNum, propDef.step);
+
+      const commitVal = (num) => {
+        const hi = propDef.dslMax ?? propDef.max;
+        const clamped = Math.max(propDef.min, Math.min(hi, num));
+        const rounded = Math.round(clamped * 1000) / 1000;
+        def[propDef.key] = rounded;
+        range.value = String(Math.min(propDef.max, rounded));
+        numInput.value = fmtDisplay(rounded, propDef.step);
+        this._emit(false);
+      };
+
+      range.addEventListener('input', () => commitVal(Number(range.value)));
+      numInput.addEventListener('focus', () => numInput.select());
+      numInput.addEventListener('blur', () => {
+        const parsed = Number(numInput.value.trim().replace(',', '.'));
+        if (Number.isFinite(parsed)) commitVal(parsed);
+        else numInput.value = fmtDisplay(def[propDef.key] ?? curNum, propDef.step);
+      });
+      numInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          numInput.blur();
+        } else if (e.key === 'Escape') {
+          numInput.value = fmtDisplay(def[propDef.key] ?? curNum, propDef.step);
+          numInput.blur();
+        }
+      });
+
+      ctrl.append(range, numInput);
+      row.append(lbl, ctrl);
+      fieldsWrap.appendChild(row);
+    }
+    return fieldsWrap;
   }
 
   _makeSection(key, title, badgeText, hideProp) {
@@ -918,22 +1092,20 @@ export class VisualEditor {
       delBtn.className = 've-icon-btn danger';
       delBtn.title = tr(`Supprimer la forme ${shape.name}`);
       delBtn.textContent = '✕';
-      delBtn.addEventListener('click', () => {
+      delBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
         removeShape(this.program, shape);
         this._emit(true);
       });
       actions.append(delBtn);
       this._attachRuleHeaderFocus(header, actions, key, target);
       header.append(title, actions);
-
-      const row = document.createElement('div');
-      row.className = 've-zone-row';
-      row.append(...this._variantControls(shape, shapes, tr('Ajouter une autre version de cette forme : à chaque emploi, l’une d’elles est tirée au hasard')));
+      this._selectsOnClick(header, title, key);
 
       const stack = document.createElement('div');
       stack.className = 've-op-stack';
       shape.ops.forEach((op, opIdx) => {
-        stack.appendChild(this._buildOpCard({
+        stack.appendChild(this._buildOpRow({
           op,
           opIdx,
           opsArray: shape.ops,
@@ -947,7 +1119,7 @@ export class VisualEditor {
         this._applyFaceFlowToStack(shape.ops, stack);
         this._faceFlowTargets.push({ rule: shape, stack });
       }
-      card.append(header, row, stack, this._buildAddOpRow(shape.ops, schemas, addText, shape.name));
+      card.append(header, stack, this._buildAddOpRow(shape.ops, schemas, addText, shape.name));
       body.appendChild(card);
     });
 
@@ -963,6 +1135,7 @@ export class VisualEditor {
       const taken = shapeNames(this.program).map((n) => n.toLowerCase());
       while (isReservedName(name) || taken.includes(name.toLowerCase())) name += '_';
       this.program.shapes = [...shapes, { name, hidden: false, ops: [FACE_OP_SCHEMAS.extrude.defaults()] }];
+      this._selectNew(this.program.shapes.at(-1));
       this.openKeys.add('sec:shapes');
       this._emit(true);
     });
@@ -1040,6 +1213,7 @@ export class VisualEditor {
             hidden: false,
             ops: [{ type: 'color', value: defaultCol }],
           });
+          this._selectNew(this.program.faceRules.at(-1));
           this._emit(true);
         });
         actions.appendChild(addBtn);
@@ -1073,16 +1247,16 @@ export class VisualEditor {
       }
 
       header.append(titleSpan, actions);
+      if (rule) this._selectsOnClick(header, titleSpan, ruleKey);
       card.appendChild(header);
 
       if (rule) {
-        card.appendChild(this._zoneRow(rule, this.program.faceRules));
         const stack = document.createElement('div');
         stack.className = 've-op-stack';
 
         rule.ops.forEach((op, opIdx) => {
           stack.appendChild(
-            this._buildOpCard({
+            this._buildOpRow({
               op,
               opIdx,
               opsArray: rule.ops,
@@ -1120,6 +1294,7 @@ export class VisualEditor {
           sides: '*',
           ops: [{ type: 'color', value: '#5b8def' }],
         });
+        this._selectNew(this.program.faceRules.at(-1));
         this._emit(true);
       });
       body.appendChild(addWild);
@@ -1144,6 +1319,7 @@ export class VisualEditor {
         // the new rule replaces the general one on these faces: start from it
         ops: same ? structuredClone(same.ops) : [{ type: 'color', value: DEFAULT_FACE_COLORS[0] }],
       });
+      this._selectNew(this.program.faceRules.at(-1));
       this._emit(true);
     });
     addRow.appendChild(sel);
@@ -1196,7 +1372,9 @@ export class VisualEditor {
     add.title = addTip;
     add.addEventListener('click', () => {
       if (this.program.seed === null || this.program.seed === undefined) this.program.seed = 42;
-      rules.splice(rules.indexOf(rule) + 1, 0, structuredClone(rule));
+      const copy = structuredClone(rule);
+      rules.splice(rules.indexOf(rule) + 1, 0, copy);
+      this._selectNew(copy);
       this._emit(true);
     });
     out.push(add);
@@ -1304,15 +1482,15 @@ export class VisualEditor {
         this._attachRuleHeaderFocus(header, actions, edgeTarget.ruleKey, edgeTarget);
       }
       header.append(title, actions);
+      this._selectsOnClick(header, title, edgeKey);
       card.appendChild(header);
-      card.appendChild(this._zoneRow(rule, rules));
 
       const stack = document.createElement('div');
       stack.className = 've-op-stack';
 
       rule.ops.forEach((op, opIdx) => {
         stack.appendChild(
-          this._buildOpCard({
+          this._buildOpRow({
             op,
             opIdx,
             opsArray: rule.ops,
@@ -1384,6 +1562,7 @@ export class VisualEditor {
         ...chosen.rule,
         ops: [EDGE_OP_SCHEMAS.prism.defaults()],
       });
+      this._selectNew(this.program.edgeRules.at(-1));
       this._emit(true);
     });
 
@@ -1461,15 +1640,15 @@ export class VisualEditor {
         this._attachRuleHeaderFocus(header, actions, vertexTarget.ruleKey, vertexTarget);
       }
       header.append(title, actions);
+      this._selectsOnClick(header, title, vertKey);
       card.appendChild(header);
-      card.appendChild(this._zoneRow(rule, rules));
 
       const stack = document.createElement('div');
       stack.className = 've-op-stack';
 
       rule.ops.forEach((op, opIdx) => {
         stack.appendChild(
-          this._buildOpCard({
+          this._buildOpRow({
             op,
             opIdx,
             opsArray: rule.ops,
@@ -1547,6 +1726,7 @@ export class VisualEditor {
         hidden: false,
         ops: [VERTEX_OP_SCHEMAS.sphere.defaults()],
       });
+      this._selectNew(this.program.vertexRules.at(-1));
       this._emit(true);
     });
 
@@ -1573,50 +1753,51 @@ export class VisualEditor {
     return eyeBtn;
   }
 
-  _buildOpCard({ op, opIdx, opsArray, schemas, cardKey, ruleTarget = null, hasFlowPill = false }) {
-    const schema = schemas[op.type];
-    const isHidden = Boolean(op.hidden);
-    const card = document.createElement('details');
-    card.className = `ve-op-card${isHidden ? ' is-hidden-item' : ''}`;
+  _opLabel(op, schema) {
+    return op.type === 'shape'
+      ? `🧩\u00a0${op.name}`
+      : `${schema?.badge || '⚙️'}\u00a0${tOpLabel(schema?.labelKey || op.type, schema?.label || op.type)}`;
+  }
 
-    if (ruleTarget && op.type !== 'color' && op.type !== 'open') {
-      const notifyInteract = () => {
-        this.onOpInteract?.({
-          ...ruleTarget,
-          opIdx,
-          opType: op.type,
-          openSubView: true,
-        });
-      };
-      card.addEventListener('pointerdown', notifyInteract);
-      card.addEventListener('focusin', notifyInteract);
-    }
-
-    // Default open for simple ops (color) or if user opened it
-    const isSimple = !schema || schema.fields.length <= 1;
-    if (op.type === 'shape') card.classList.add('ve-shape-call');
-    card.open = isSimple || this.openKeys.has(cardKey);
-    card.addEventListener('toggle', () => {
-      if (card.open) this.openKeys.add(cardKey);
-      else this.openKeys.delete(cardKey);
+  /** The header of a rule or of an operation selects it. */
+  _selectsOnClick(header, title, key, op = null) {
+    title.tabIndex = 0;
+    title.setAttribute('role', 'button');
+    header.addEventListener('click', () => this.select(key, op));
+    title.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      this.select(key, op);
     });
+  }
 
-    const summary = document.createElement('summary');
-    summary.className = 've-op-header';
+  _selectAdded(opsArray, op) {
+    const entry = this._entries().find((e) => e.rule.ops === opsArray);
+    if (entry && op.type !== 'shape') this._selectNew(entry.rule, op);
+  }
 
+  /** Tell the tuning window which operation is being worked on. */
+  _notifyInteract(node, op, opIdx, ruleTarget) {
+    if (!ruleTarget || op.type === 'color' || op.type === 'open') return;
+    const notify = () => this.onOpInteract?.({ ...ruleTarget, opIdx, opType: op.type, openSubView: true });
+    node.addEventListener('pointerdown', notify);
+    node.addEventListener('focusin', notify);
+  }
+
+  _opTitle(op, schema, hasFlowPill) {
     const left = document.createElement('span');
     left.className = 've-op-title';
-    const badge = op.type === 'shape' ? '🧩' : schema?.badge || '⚙️';
-    const label = op.type === 'shape' ? op.name : tOpLabel(schema?.labelKey || op.type, schema?.label || op.type);
-    left.textContent = `${badge} ${label}`;
+    left.textContent = this._opLabel(op, schema);
     const opTip = op.type === 'shape' ? tr('Forme réutilisable : elle se règle dans la section Formes') : tOpTip(op.type);
     if (opTip) left.title = opTip;
 
-    if (op.type === 'color' && op.value) {
+    const own = op.type === 'color' ? 'value' : 'color';
+    if (typeof op[own] === 'string' && op[own]) {
       const dot = document.createElement('span');
       dot.className = 've-color-dot';
-      dot.style.background = op.value;
+      dot.style.background = op[own];
       left.appendChild(dot);
+      this._colorDots?.push({ dot, get op() { return { value: op[own] }; } });
     }
 
     if (hasFlowPill) {
@@ -1624,6 +1805,27 @@ export class VisualEditor {
       flowPill.className = 've-flow-pill';
       left.appendChild(flowPill);
     }
+    return left;
+  }
+
+  /** An operation in the outline: one line. Its settings are in the inspector. */
+  _buildOpRow({ op, opIdx, opsArray, schemas, ruleTarget, hasFlowPill = false }) {
+    const schema = schemas[op.type];
+    const isHidden = Boolean(op.hidden);
+    const label = this._opLabel(op, schema);
+    const card = document.createElement('div');
+    card.className = `ve-op-card${isHidden ? ' is-hidden-item' : ''}`;
+    card.dataset.op = String(opIdx);
+    if (op.type === 'shape') card.classList.add('ve-shape-call');
+    this._notifyInteract(card, op, opIdx, ruleTarget);
+
+    const summary = document.createElement('div');
+    summary.className = 've-op-header';
+    const left = this._opTitle(op, schema, hasFlowPill);
+    // the settings of a shape are those of all its uses
+    const shape = op.type === 'shape' && this._entries().find((e) => e.kind === 'shape' && e.rule.name === op.name);
+    if (shape) this._selectsOnClick(summary, left, shape.key);
+    else this._selectsOnClick(summary, left, ruleTarget.ruleKey, opIdx);
 
     const actions = document.createElement('span');
     actions.className = 've-op-actions';
@@ -1671,90 +1873,110 @@ export class VisualEditor {
 
     summary.append(left, actions);
     card.appendChild(summary);
+    return card;
+  }
 
-    if (schema && schema.fields.length > 0) {
-      let ruleColor = null;
-      for (let i = opIdx - 1; i >= 0; i--) {
-        const prev = opsArray[i];
-        if (!prev?.hidden && prev?.type === 'color' && typeof prev.value === 'string') {
-          ruleColor = prev.value;
-          break;
-        }
+  /** An operation in the inspector of its rule: a card to fold or unfold. */
+  _buildOpCard({ op, opIdx, opsArray, schemas, cardKey, ruleTarget = null, few = false }) {
+    const schema = schemas[op.type];
+    const card = document.createElement('details');
+    card.className = `ve-op-card${op.hidden ? ' is-hidden-item' : ''}`;
+    this._notifyInteract(card, op, opIdx, ruleTarget);
+
+    const isSimple = !schema || schema.fields.length <= 1;
+    card.open = isSimple || few || this.openKeys.has(cardKey);
+    card.addEventListener('toggle', () => {
+      if (card.open) this.openKeys.add(cardKey);
+      else this.openKeys.delete(cardKey);
+    });
+
+    const summary = document.createElement('summary');
+    summary.className = 've-op-header';
+    summary.append(this._opTitle(op, schema, false));
+    card.appendChild(summary);
+    if (schema?.fields.length) card.appendChild(this._buildOpFields(op, opIdx, opsArray, schema, cardKey));
+    return card;
+  }
+
+  _buildOpFields(op, opIdx, opsArray, schema, cardKey) {
+    let ruleColor = null;
+    for (let i = opIdx - 1; i >= 0; i--) {
+      const prev = opsArray[i];
+      if (!prev?.hidden && prev?.type === 'color' && typeof prev.value === 'string') {
+        ruleColor = prev.value;
+        break;
       }
-
-      const mainFields = schema.fields.filter((f) => f.group !== 'transform' && f.group !== 'pbr');
-      const pbrFields = schema.fields.filter((f) => f.group === 'pbr');
-      const transformFields = schema.fields.filter((f) => f.group === 'transform');
-
-      const fieldsWrap = document.createElement('div');
-      fieldsWrap.className = 've-fields';
-      for (const field of mainFields) {
-        fieldsWrap.appendChild(this._buildFieldRow(op, field, ruleColor));
-      }
-
-      if (pbrFields.length > 0) {
-        const subKey = `${cardKey}:pbr`;
-        const hasActivePbr = pbrFields.some((f) => {
-          const v = op[f.key];
-          return v !== undefined && v !== null && v !== '';
-        });
-
-        const sub = document.createElement('details');
-        sub.className = 've-subpanel';
-        sub.open = this.openKeys.has(subKey) || hasActivePbr;
-        sub.addEventListener('toggle', () => {
-          if (sub.open) this.openKeys.add(subKey);
-          else this.openKeys.delete(subKey);
-        });
-
-        const subSum = document.createElement('summary');
-        subSum.className = 've-subpanel-header';
-        subSum.textContent = t('pbrOverridesTitle');
-        sub.appendChild(subSum);
-
-        const subBody = document.createElement('div');
-        subBody.className = 've-subpanel-body';
-        for (const field of pbrFields) {
-          subBody.appendChild(this._buildFieldRow(op, field, ruleColor));
-        }
-        sub.appendChild(subBody);
-        fieldsWrap.appendChild(sub);
-      }
-
-      if (transformFields.length > 0) {
-        const subKey = `${cardKey}:transform`;
-        const hasActiveTransform = transformFields.some((f) => {
-          const v = op[f.key];
-          if (f.optional) return v !== undefined && v !== null && v !== '';
-          return v !== undefined && v !== f.default;
-        });
-
-        const sub = document.createElement('details');
-        sub.className = 've-subpanel';
-        sub.open = this.openKeys.has(subKey) || hasActiveTransform;
-        sub.addEventListener('toggle', () => {
-          if (sub.open) this.openKeys.add(subKey);
-          else this.openKeys.delete(subKey);
-        });
-
-        const subSum = document.createElement('summary');
-        subSum.className = 've-subpanel-header';
-        subSum.textContent = tExtra('advancedTransform');
-        sub.appendChild(subSum);
-
-        const subBody = document.createElement('div');
-        subBody.className = 've-subpanel-body';
-        for (const field of transformFields) {
-          subBody.appendChild(this._buildFieldRow(op, field, ruleColor));
-        }
-        sub.appendChild(subBody);
-        fieldsWrap.appendChild(sub);
-      }
-
-      card.appendChild(fieldsWrap);
     }
 
-    return card;
+    const mainFields = schema.fields.filter((f) => f.group !== 'transform' && f.group !== 'pbr');
+    const pbrFields = schema.fields.filter((f) => f.group === 'pbr');
+    const transformFields = schema.fields.filter((f) => f.group === 'transform');
+
+    const fieldsWrap = document.createElement('div');
+    fieldsWrap.className = 've-fields';
+    for (const field of mainFields) {
+      fieldsWrap.appendChild(this._buildFieldRow(op, field, ruleColor));
+    }
+
+    if (pbrFields.length > 0) {
+      const subKey = `${cardKey}:pbr`;
+      const hasActivePbr = pbrFields.some((f) => {
+        const v = op[f.key];
+        return v !== undefined && v !== null && v !== '';
+      });
+
+      const sub = document.createElement('details');
+      sub.className = 've-subpanel';
+      sub.open = this.openKeys.has(subKey) || hasActivePbr;
+      sub.addEventListener('toggle', () => {
+        if (sub.open) this.openKeys.add(subKey);
+        else this.openKeys.delete(subKey);
+      });
+
+      const subSum = document.createElement('summary');
+      subSum.className = 've-subpanel-header';
+      subSum.textContent = t('pbrOverridesTitle');
+      sub.appendChild(subSum);
+
+      const subBody = document.createElement('div');
+      subBody.className = 've-subpanel-body';
+      for (const field of pbrFields) {
+        subBody.appendChild(this._buildFieldRow(op, field, ruleColor));
+      }
+      sub.appendChild(subBody);
+      fieldsWrap.appendChild(sub);
+    }
+
+    if (transformFields.length > 0) {
+      const subKey = `${cardKey}:transform`;
+      const hasActiveTransform = transformFields.some((f) => {
+        const v = op[f.key];
+        if (f.optional) return v !== undefined && v !== null && v !== '';
+        return v !== undefined && v !== f.default;
+      });
+
+      const sub = document.createElement('details');
+      sub.className = 've-subpanel';
+      sub.open = this.openKeys.has(subKey) || hasActiveTransform;
+      sub.addEventListener('toggle', () => {
+        if (sub.open) this.openKeys.add(subKey);
+        else this.openKeys.delete(subKey);
+      });
+
+      const subSum = document.createElement('summary');
+      subSum.className = 've-subpanel-header';
+      subSum.textContent = tExtra('advancedTransform');
+      sub.appendChild(subSum);
+
+      const subBody = document.createElement('div');
+      subBody.className = 've-subpanel-body';
+      for (const field of transformFields) {
+        subBody.appendChild(this._buildFieldRow(op, field, ruleColor));
+      }
+      sub.appendChild(subBody);
+      fieldsWrap.appendChild(sub);
+    }
+    return fieldsWrap;
   }
 
   /** Thumbnails of every standard and imported motif; a click selects it. */
@@ -2556,7 +2778,9 @@ export class VisualEditor {
     sel.addEventListener('change', () => {
       const type = sel.value;
       if (type.startsWith('shape:')) {
-        opsArray.push({ type: 'shape', name: type.slice(6) });
+        const call = { type: 'shape', name: type.slice(6) };
+        opsArray.push(call);
+        this._selectAdded(opsArray, call);
         this._emit(true);
         return;
       }
@@ -2574,6 +2798,7 @@ export class VisualEditor {
       } else {
         opsArray.push(newOp);
       }
+      this._selectAdded(opsArray, newOp);
       this._emit(true);
     });
 

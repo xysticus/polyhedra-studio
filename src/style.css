@@ -618,6 +618,26 @@ input[type="search"]:focus, select:focus {
   border-color: rgba(56, 189, 248, 0.55);
 }
 
+/* ---------- Inspector ---------- */
+
+.sidebar-right.has-selection > .poly-info { display: none; }
+.ve-rule-card .ve-op-header, .ve-rule-header, .ve-palette-head { cursor: pointer; }
+.ve-op-title[role="button"], .ve-rule-title[role="button"] { min-width: 0; }
+.ve-op-title[role="button"]:focus-visible, .ve-rule-title[role="button"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+.ve-rule-card.is-selected, .ve-material-card.is-selected { border-color: var(--accent); }
+.ve-op-card.is-selected { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.ve-inspector { display: flex; flex-direction: column; gap: 8px; }
+.ve-inspector-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ve-inspector-title { font-size: 0.82rem; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.ve-inspector-up { padding: 0; border: 0; background: none; font: inherit; color: var(--accent); cursor: pointer; }
+.ve-inspector-up:hover { text-decoration: underline; }
+.ve-inspector-hint { margin: 4px 2px; font-size: 0.75rem; line-height: 1.45; color: var(--muted); }
+.ve-model-stats { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0 2px; font-size: 0.76rem; align-items: center; }
+.ve-model-stats:empty { display: none; }
+.ve-model-stats .pb-sep { display: none; }
+.ve-model-stats dt { color: var(--muted); }
+.ve-model-stats dd { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 0; }
+
 .ve-rule-card.is-highlighted {
   border-color: #38bdf8 !important;
   box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.55), 0 0 14px rgba(56, 189, 248, 0.18);
@@ -1836,6 +1856,11 @@ input[type="search"]:focus, select:focus {
   gap: 8px;
 }
 
+/* several colors take the whole width, under their name */
+.ve-field-row:not(.has-slider):has(.ve-rand-badge) { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.ve-field-row:not(.has-slider):has(.ve-rand-badge) > .ve-field-ctrl { flex: 1 0 100%; min-width: 0; flex-wrap: wrap; }
+.ve-field-row:not(.has-slider) > .ve-field-ctrl .ve-rand-badge { flex: 1 1 100px; }
+
 /* a slider takes the whole width, under its name and its value */
 .ve-field-row.has-slider { display: flex; flex-wrap: wrap; gap: 2px 6px; }
 .ve-field-row.has-slider > .ve-field-ctrl { display: contents; }
@@ -1849,9 +1874,8 @@ input[type="search"]:focus, select:focus {
   gap: 4px;
   font-size: 0.71rem;
   color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .ve-field-ctrl {

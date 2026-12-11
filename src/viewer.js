@@ -113,7 +113,7 @@ export class PolyViewer {
       const start = this._downPos;
       this._downPos = null;
       this._isPointerDown = false;
-      if (!this.inspectMode || !start || e.button !== 0) return;
+      if (!start || e.button !== 0) return;
       const dist = Math.hypot(e.clientX - start.x, e.clientY - start.y);
       if (dist >= 5) return; // Dragged to orbit camera — not a click
       const rect = dom.getBoundingClientRect();

@@ -16,9 +16,9 @@ m15 **Modes `Lliure` / `Recolzat` / `Penjat`**:
 m16 8. Exportació: impressió 3D (STL), Blender (GLB / OBJ) i imatge (PNG)
 m17 Per a tota la sintaxi i la llista completa de paràmetres, consulta la [Referència del llenguatge Hedra](./hedra-reference.html). Un agent d'IA també pot controlar Polyhedra Studio en directe mitjançant el seu servidor **MCP** ({1}).
 m18 **Barra superior**: desament local al navegador (`Desa` / `Els meus models`), `Preajustos` d'exemple, importació de políedres propis ({3} de McCooey), exportacions ({4}), selector de **llengua** (10 llengües, detectada pel navegador) i canvi de **tema clar / fosc** (per defecte, el del sistema).
-m19 **Columna esquerra**: selector jeràrquic del políedre base, directives globals (`Dual`, `Blender: suau`, `STL Ø mm`) i regles de **cares**.
+m19 **Columna esquerra**, el pla del model: selector jeràrquic del políedre base, directives globals (`Dual`, `Blender: suau`, `STL Ø mm`), paletes, materials, formes i, després, regles de **cares**, **arestes** i **vèrtexs**. Cada operació ocupa una línia, que es pot amagar, moure o suprimir.
 m20 **Centre (vista 3D)**: imatge interactiva amb Three.js, barra de vista a l'estil MeshLab i modes de posició física.
-m21 **Columna dreta**: regles d'**arestes** i de **vèrtexs**.
+m21 **Columna dreta**, els paràmetres: clica una operació a l'esquerra per ajustar-la aquí. Clica el nom d'una regla, o una peça del model, per veure totes les operacions de la regla. Quan no hi ha res triat (`✕`), hi apareix la informació del model: nombre de cares, dimensions i estat d'impressió.
 m22 **Panell de codi Hedra** (botó `Codi` a dalt a la dreta de la vista 3D): sincronització bidireccional en temps real entre el dissenyador visual i l'script {2}, amb plegat automàtic dels blocs inactius.
 m70 **Amplada dels taulers**: arrossega la vora d'un tauler per eixamplar-lo a costa de la vista 3D, o per estrènyer-lo. Un doble clic en aquesta vora torna l'amplada original.
 m23 Clica el botó **Políedre** a dalt a l'esquerra per obrir el **catàleg jeràrquic Visual Polyhedra** (792 políedres en l'ordre exacte de les 43 categories de David I. McCooey, amb miniatures i cerca instantània per nom o codi {1}…).
@@ -33,7 +33,7 @@ m31 A {1} i {2}, afegir un **bisell** ({3}), **cantonades arrodonides** ({4}), {
 m32 Per encadenar bé (p. ex. {1} o {2}), deixa el primer {3} sense {4} perquè desplaci la cara activa a la seva tapa.
 m33 A {1}, el paràmetre {2} bisella la vora d'entrada del clot i **desplaça normalment la cara activa** cap al fons.
 m34 **Al dissenyador**: clica el botó **lupa** d'una regla per fixar-ne el ressaltat a la vista 3D (passar el ratolí per la capçalera ja no fa res); això també activa el mode lupa de la vista 3D.
-m35 **A la vista 3D**: activa el botó **lupa** (a dalt a la dreta) per ressaltar l'element sota el cursor al model (i la seva targeta al dissenyador), sense efecte fora del model. **Arrossegar** continua girant la vista; un **clic simple** fixa la peça i un altre clic l'allibera.
+m35 **A la vista 3D**: activa el botó **lupa** (a dalt a la dreta) per ressaltar l'element sota el cursor al model (i la seva targeta al dissenyador), sense efecte fora del model. **Arrossegar** continua girant la vista; un **clic simple** fixa la peça i un altre clic l'allibera. Sense la lupa, un **clic simple** en una peça mostra la seva regla a la columna dreta.
 m36 **Botó ull**: amaga temporalment una secció, una regla o una operació (sense perdre'n els paràmetres).
 m37 **Regles inactives**: en canviar de políedre base, les regles que no s'usen es conserven en gris i plegades (etiqueta `inactiu`) i es reactiven en tornar a un políedre compatible. Al panell de codi esperen al panell plegat **En reserva**, sota l'editor, on les pots obrir i modificar. Els desaments i les exportacions contenen sempre el codi complet.
 m38 **Canviar d'estil sense canviar de políedre**: marca **conservar el políedre** al costat del menú de preajustos. Cada preajust preveu les cares de 3, 4, 5, 6, 8 i 10 costats, i {1} per a les altres.
@@ -46,7 +46,7 @@ m44 **Dibuixar el teu motiu**: {1} baixa el motiu actual; modifica'l en un progr
 m45 **Colors que no es toquen**: clica {1} al costat d'un color i després {2}. Dues cares veïnes no tindran mai el mateix, si la paleta té prou colors.
 m46 **Compartir un model amb els seus SVG**: els motius importats es queden al teu navegador. Dona el {1} i els seus fitxers {2}; al panell de codi, `⬆ Importa .hedra` permet triar-los tots junts.
 m47 **Recolzar el políedre**: a dalt del panell esquerre, posa el menú *Sense recolzar* a *Sobre una cara*. Dalt i baix seran llavors els esperats.
-m48 **Triar dalt o baix**: sota el títol de cada regla, un menú la limita a *Dalt*, *Baix* o *Costats*; el número del costat n'ajusta l'angle. Els menús per afegir regles també en proposen de fetes.
+m48 **Triar dalt o baix**: clica el nom d'una regla; a la columna dreta, un menú la limita a *Dalt*, *Baix* o *Costats*; el número del costat n'ajusta l'angle. Els menús per afegir regles també en proposen de fetes.
 m49 **Una regla orientada substitueix la regla general** en els elements als quals s'aplica. Repeteix a la nova regla el que vulguis conservar, per exemple el tub de l'aresta sota la neu.
 m50 **Neu**: regla d'arestes de dalt, amb un segon `Tub rodó` blanc, `Desplaçament` positiu i `Direcció` cap amunt.
 m51 **Caramells**: regla d'arestes de baix, amb `Puntes / Caramells`. `Irregularitat` en varia el lloc, la llargada i el gruix.
@@ -220,7 +220,7 @@ r150 Quan un mateix selector s’escriu diverses vegades, cada cara, aresta o v�
 r151 Una regla buida deixa la cara tal com és; {1} la suprimeix.
 r152 Només competeixen els selectors idèntics: entre {1} i {2}, sempre guanya el més precís.
 r153 El mateix val per a {1} i {2}. Exemple: {3}.
-m66 **Vestir les cares a l’atzar**: sota el nom d’una regla, *+ Variant* en fa una còpia per modificar. Cada cara rep l’una o l’altra. La casella al costat de {1} fa més freqüent una variant; el {2} de la llavor canvia el sorteig. El mateix val per a les arestes i els vèrtexs.
+m66 **Vestir les cares a l’atzar**: clica el nom d’una regla; a la columna dreta, *+ Variant* en fa una còpia per modificar. Cada cara rep l’una o l’altra. La casella al costat de {1} fa més freqüent una variant; el {2} de la llavor canvia el sorteig. El mateix val per a les arestes i els vèrtexs.
 r154 Formes reutilitzables
 r155 {1} dona un nom a una sèrie d’operacions, per reutilitzar-la en diverses regles. Cada crida se substitueix per aquest contingut:
 r156 Escrita diverses vegades, una forma té variants: cada crida en tria una a l’atzar. {1} n’ajusta les probabilitats. Exemple: {2}.

@@ -32,6 +32,7 @@ A JavaScript web studio (`Three.js` + `manifold-3d` WASM) for designing and scul
   - **Several colors on one operation**: stripes, gradients or random layers along the steps (`stepColor`), or one color per vertex, shared by all faces around it (`cornerColor`).
   - **Global and export directives** (CFDG3 syntax `NAMESPACE::key = value`): `POLYHEDRA::base`, `POLYHEDRA::dual`, `VIEW::hide_body/hide_edges/hide_vertices`, `STL::size = 80` (target diameter in mm) and `BLENDER::smooth = true` (smooth normals).
   - **Inactive rules**: automatically folded and dimmed when the base polyhedron changes, then reactivated as soon as they apply again. In the Code drawer, they wait in an “In reserve” panel. Presets cover all faces and can optionally be applied while keeping the current polyhedron.
+- **Plan on the left, settings on the right**: the left column lists the rules and their operations, one line each. Click one, or a part of the model, to tune it in the right column.
 - **Two-way highlighting and multiple 3D tuning windows**:
   - **Two-way Magnifier mode** (Designer ↔ 3D view): click a rule's magnifier, or turn on the magnifier in the 3D view (hover the model, click to lock/unlock, click and drag to rotate).
   - Open **several isolated, movable tuning windows** (`◫`) with **3D handles you drag with the mouse** (gizmos) and extra sliders.
