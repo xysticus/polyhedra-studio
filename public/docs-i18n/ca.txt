@@ -97,7 +97,7 @@ r31 Defineix el color actual de la cara.
 r32 {1} o {2} + ajustos PBR opcionals ({3}: fixos o {4} per element)
 r33 Defineix l'acabat físic PBR (exportat a glTF 2.0 / Blender Principled BSDF). Ex. {1}.
 r34 Genera un marc gruixut estanc foradat al centre (creix cap enfora des de {1} per defecte; {2} per centrar-lo o ficar-lo dins el políedre).
-r35 Extrudeix la cara des de {1} (segons {2}: {3} cap enfora, per defecte; {4} a cavall; {5} cap endins) amb estrenyiment i torsió helicoidal.
+r35 Extrudeix la cara des de {1} (segons {2}: {3} cap enfora, per defecte; {4} a cavall; {5} cap endins) amb estrenyiment i torsió helicoidal. {6}: radi ({7}) de les cantonades sortints, en arc de cercle; les entrants queden vives.
 r36 Aixeca una piràmide sobre la cara (cap enfora per defecte, centrada o cap endins segons {1}).
 r37 Excava un clot amb vora cap a l'interior del políedre.
 r38 Crea una reculada concèntrica en el pla de la cara.

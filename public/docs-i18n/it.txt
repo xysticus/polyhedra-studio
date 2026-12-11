@@ -97,7 +97,7 @@ r31 Definisce il colore corrente della faccia.
 r32 {1} o {2} + modifiche PBR opzionali ({3}: fisse o {4} per elemento)
 r33 Definisce la finitura fisica PBR (esportata in glTF 2.0 / Blender Principled BSDF). Es. {1}.
 r34 Genera una cornice spessa stagna forata al centro (cresce verso l'esterno da {1}; {2} per centrarla o farla rientrare nel poliedro).
-r35 Estrude la faccia da {1} (secondo {2}: {3} verso l'esterno, predefinito; {4} a cavallo; {5} verso l'interno) con restringimento e torsione elicoidale.
+r35 Estrude la faccia da {1} (secondo {2}: {3} verso l'esterno, predefinito; {4} a cavallo; {5} verso l'interno) con restringimento e torsione elicoidale. {6}: raggio ({7}) degli angoli sporgenti, ad arco di cerchio; quelli rientranti restano vivi.
 r36 Innalza una piramide sulla faccia (verso l'esterno, centrata o verso l'interno secondo {1}).
 r37 Scava un incavo bordato verso l'interno del poliedro.
 r38 Crea una rientranza concentrica nel piano della faccia.

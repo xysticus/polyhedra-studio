@@ -173,6 +173,7 @@ export const FACE_OP_SCHEMAS = {
       { key: 'roll', label: 'Rotation (roll °)', type: 'range', min: -180, max: 180, step: 1, default: 0, group: 'transform' },
       { key: 'round', label: 'Arrondi (finesse)', type: 'range', min: 0, max: 3, step: 1, default: 0, group: 'transform' },
       { key: 'roundSize', label: 'Portée arrondi', type: 'range', min: 0.05, max: 1.0, step: 0.05, default: 0.1, group: 'transform' },
+      { key: 'fillet', label: 'Rayon des coins', type: 'range', min: 0, max: 0.2, step: 0.005, default: 0, group: 'transform' },
       { key: 'bevel', label: 'Chanfrein (bevel)', type: 'range', min: 0, max: 0.1, step: 0.002, default: 0, group: 'transform' },
       { key: 'bevelSteps', label: 'Finesse chanfrein', type: 'range', min: 1, max: 12, step: 1, default: 4, group: 'transform' },
     ],
@@ -212,6 +213,7 @@ export const FACE_OP_SCHEMAS = {
       { key: 'roll', label: 'Rotation (roll °)', type: 'range', min: -180, max: 180, step: 1, default: 0, group: 'transform' },
       { key: 'round', label: 'Arrondi (finesse)', type: 'range', min: 0, max: 3, step: 1, default: 0, group: 'transform' },
       { key: 'roundSize', label: 'Portée arrondi', type: 'range', min: 0.05, max: 1.0, step: 0.05, default: 0.1, group: 'transform' },
+      { key: 'fillet', label: 'Rayon des coins', type: 'range', min: 0, max: 0.2, step: 0.005, default: 0, group: 'transform' },
       { key: 'bevel', label: 'Chanfrein (bevel)', type: 'range', min: 0, max: 0.1, step: 0.002, default: 0, group: 'transform' },
       { key: 'bevelSteps', label: 'Finesse chanfrein', type: 'range', min: 1, max: 12, step: 1, default: 4, group: 'transform' },
     ],
@@ -849,6 +851,7 @@ function serializeFaceOp(op) {
       args.push(['round', op.round]);
       if (op.roundSize !== undefined && op.roundSize !== 0.1) args.push(['roundSize', op.roundSize]);
     }
+    if (op.fillet) args.push(['fillet', op.fillet]);
     if (op.bevel) {
       args.push(['bevel', op.bevel]);
       if (op.bevelSteps !== undefined && op.bevelSteps !== 4) args.push(['bevelSteps', op.bevelSteps]);

@@ -5,6 +5,7 @@
  */
 
 import { filledOutlines } from './filledOutlines.js';
+import { roundedOutline } from './roundedOutline.js';
 import { computePolygonCentroid, computePolygonNormal } from './mccooey.js';
 import { buildEngraveSolidsOnFace, tryCarveMotifIntoFaceCap } from './engraveMotifs.js';
 import { directionVector, drawVariants, faceRuleKeys, findFaceRule, perpendicular, sameSelector, selectMatchingFaceRules, standPolyhedron, zoneMatches } from './orientation.js';
@@ -446,6 +447,7 @@ export function buildPolyhedronMesh(basePoly, program) {
         isStepped(op) ||
         Boolean(op.cornerColor) ||
         (op.round ?? 0) > 0 ||
+        (op.fillet ?? 0) > 1e-6 ||
         (op.bevel ?? 0) > 1e-6
       );
     }
@@ -753,6 +755,7 @@ export function buildPolyhedronMesh(basePoly, program) {
         const twist = op.twist ?? op.angle ?? 0;
         const round = Math.max(0, Math.min(3, Math.round(op.round ?? 0)));
         const roundSize = clamp(op.roundSize ?? 0.1, 0.02, 1.0);
+        const fillet = Math.max(0, op.fillet ?? 0);
         const bevel = Math.max(0, op.bevel ?? 0);
         const bevelSteps = Math.max(1, Math.min(16, Math.round(op.bevelSteps ?? 4)));
         const steps = Math.max(1, Math.min(64, Math.round(extrudeSteps(op, stepPaint))));
@@ -766,6 +769,7 @@ export function buildPolyhedronMesh(basePoly, program) {
           Math.abs(roll) > 1e-4 ||
           Boolean(cornerPaint) ||
           round > 0 ||
+          fillet > 1e-6 ||
           bevel > 1e-6 ||
           (shellWillBeOpen && !hasSurfaceOp && !hasLaterSurfaceOp(mainOps, opIdx));
 
@@ -781,6 +785,7 @@ export function buildPolyhedronMesh(basePoly, program) {
             steps,
             round,
             roundSize,
+            fillet,
             bevel,
             bevelSteps,
             material: currentMat,
@@ -1510,7 +1515,7 @@ function buildThickPiercedFace(
 function buildDetachedExtrude(globalVertices, ring, options) {
   const outlines = options.cornerPaint ? null : crossedFaceOutlines(globalVertices, ring);
   if (!outlines) return buildSimpleExtrude(globalVertices, ring, options);
-  return outlines.map((points) => buildSimpleExtrude(points, points.map((_, i) => i), options)).filter(Boolean);
+  return outlines.map((points) => buildSimpleExtrude(points, points.map((_, i) => i), { ...options, trueArcs: true })).filter(Boolean);
 }
 
 /** The simple outlines, in space, of a face whose sides cross; null for the others. */
@@ -1560,6 +1565,8 @@ function buildSimpleExtrude(
     steps = 1,
     round = 0,
     roundSize = 0.1,
+    fillet = 0,
+    trueArcs = false,
     bevel = 0,
     bevelSteps = 4,
     material,
@@ -1578,15 +1585,24 @@ function buildSimpleExtrude(
     baseOffsets = baseOffsets.map((off) => rotateAroundAxis(off, normal, rollRad));
   }
   const corners = baseOffsets.length;
-  if (round > 0) {
-    baseOffsets = roundPolygonOffsets(baseOffsets, round, roundSize);
-  }
+  // True arcs and bevels of a constant width; the older rounding, a share of each side, shrinks around the centre
+  const arcs = fillet > 0 || trueArcs || !round ? roundedOutline(baseOffsets, normal, {
+    fillet,
+    share: round > 0 ? clamp(roundSize, 0.02, 1) : 0,
+    fineness: round,
+  }) : null;
+  if (!arcs) baseOffsets = roundPolygonOffsets(baseOffsets, round, roundSize);
   let avgR = 0;
   for (const off of baseOffsets) avgR += Math.hypot(off[0], off[1], off[2]);
   avgR = avgR / baseOffsets.length || 1;
-  const { offsets, owner } = cutByCorner(baseOffsets, corners, round, roundSize, cornerPaint);
-  baseOffsets = offsets;
-  const n = baseOffsets.length;
+  const cutUp = (points) => (arcs && cornerPaint
+    ? splitAtMidSides(points, corners, (i) => arcs.ends[i])
+    : { points, owner: null });
+  const ringOffsets = arcs ? (s, inset) => cutUp(arcs.at(s, inset)).points : null;
+  const cutOlder = arcs ? null : cutByCorner(baseOffsets, corners, round, roundSize, cornerPaint);
+  const owner = arcs ? cutUp(arcs.at(1, 0)).owner : cutOlder.owner;
+  if (cutOlder) baseOffsets = cutOlder.offsets;
+  const n = arcs ? ringOffsets(1, 0).length : baseOffsets.length;
 
   // Ensure monotonic zLow -> zHigh along +normal for consistent outward winding
   const { zStart, zEnd } = resolveAnchoredSpan(outset, height, anchor);
@@ -1600,7 +1616,8 @@ function buildSimpleExtrude(
   const twHigh = flip ? 0 : twistRad;
 
   const rZ = bevel > 0 ? Math.min(bevel, span * 0.49) : 0;
-  const rX = bevel > 0 ? Math.min(bevel, avgR * Math.min(sLow, sHigh) * 0.45) : 0;
+  const sMin = Math.max(0.02, Math.min(sLow, sHigh));
+  const rX = bevel > 0 ? Math.min(bevel, avgR * sMin * 0.45, arcs ? arcs.maxInset * sMin : Infinity) : 0;
 
   const profile = [];
   if (rZ > 1e-6 && rX > 1e-6) {
@@ -1637,12 +1654,14 @@ function buildSimpleExtrude(
   const rings = [];
   for (const sample of profile) {
     const t = span > 1e-9 ? (sample.z - zLow) / span : 0;
-    const s = Math.max(0.02, sLow + (sHigh - sLow) * t - sample.inset / avgR);
+    const size = sLow + (sHigh - sLow) * t;
+    const s = arcs ? 1 : Math.max(0.02, size - sample.inset / avgR);
+    const offsets = arcs ? ringOffsets(Math.max(0.02, size), sample.inset) : baseOffsets;
     const ang = twLow + (twHigh - twLow) * t;
     const center = add(centroid, scaleVec(normal, sample.z));
     const r = [];
     for (let i = 0; i < n; i++) {
-      const rot = rotateAroundAxis(baseOffsets[i], normal, ang);
+      const rot = rotateAroundAxis(offsets[i], normal, ang);
       r.push(localVerts.length);
       localVerts.push(add(center, scaleVec(rot, s)));
     }
@@ -1676,7 +1695,8 @@ function buildSimpleExtrude(
     localFaces.push({ indices: [centerHigh, rLast[i], rLast[j]], material, color: cornerOf(i)?.[flip ? 'back' : 'front'] || color });
   }
 
-  return { vertices: localVerts, faces: localFaces };
+  // rounded edges: shaded without facets, the sharp ones kept (see viewer.js)
+  return { vertices: localVerts, faces: localFaces, softEdges: (bevel > 0 && bevelSteps > 1) || fillet > 0 || round > 0 };
 }
 
 /**
@@ -3111,6 +3131,7 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
             material,
             color,
             stepPaint,
+            fillet: Math.max(0, op.fillet ?? 0),
           });
           for (const solid of made ? [made].flat() : []) {
             solid.smoothHint = (op.round ?? 0) >= 2 || (op.bevel ?? 0) > 0;

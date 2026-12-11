@@ -8,6 +8,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { triangulateFaces } from './polyEngine.js';
 import { buildPoseAccessory } from './poseSolver.js';
 import { createThreeMaterial } from './materials.js';
+import { softNormals } from './softNormals.js';
 
 export class PolyViewer {
   constructor(container) {
@@ -645,7 +646,8 @@ export class PolyViewer {
       } else {
         geom.setAttribute('position', new THREE.BufferAttribute(new Float32Array(group.positions), 3));
       }
-      geom.computeVertexNormals();
+      if (group.soft) geom.setAttribute('normal', new THREE.BufferAttribute(softNormals(group.positions), 3));
+      else geom.computeVertexNormals();
       return geom;
     };
 
@@ -663,7 +665,8 @@ export class PolyViewer {
         for (const t of tris) {
           const rk = t.ruleKey || fallbackRuleKey || '';
           const doubleSided = Boolean((isShell && meshData.isOpen) || t.twoSided);
-          const key = `${t.material}__${t.color}__${rk}__${doubleSided ? 'ds' : 'fs'}`;
+          const soft = !useSmoothGlobal && Boolean(solidKey.softEdges);
+          const key = `${t.material}__${t.color}__${rk}__${doubleSided ? 'ds' : 'fs'}__${soft ? 1 : 0}`;
           let grp = byMat.get(key);
           if (!grp) {
             grp = {
@@ -671,6 +674,7 @@ export class PolyViewer {
               color: t.color,
               ruleKey: rk || null,
               doubleSided,
+              soft,
               smooth: useSmoothGlobal,
               positions: [],
               vArr: [],
@@ -695,7 +699,7 @@ export class PolyViewer {
 
         const mat = createThreeMaterial(group.color, group.material, {
           customMaterials: program?.materials || null,
-          flatShading: !useSmoothGlobal,
+          flatShading: !useSmoothGlobal && !group.soft,
           side: group.doubleSided ? THREE.DoubleSide : THREE.FrontSide,
           fallback: {
             roughness: useSmoothGlobal ? 0.48 : 0.38,

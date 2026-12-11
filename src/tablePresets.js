@@ -15,23 +15,18 @@ const code = (comment, base, head, body) => `# ${comment}\nPOLYHEDRA::base = ${b
 
 // ---------- Plates and tubes ----------
 
-// a thin plate astride the plane of each face, its edges softened: the faces go through one another
-const PLATE = 'extrude(anchor: center, height: 0.05e, scale: +0.01e, baseScale: +0.01e, bevel: 0.02e)';
-function plates(comment, base, material, colors, cut) {
+// a thin plate per face, moved a little outwards, its corners and edges rounded: the faces go through one another, and
+// the points, where the plates part, need no other care
+const plate = (fillet = 0.05) =>
+  `extrude(anchor: center, outset: 0.015e, height: 0.05e, scale: +0.01e, baseScale: +0.01e, bevel: 0.02e, fillet: ${fillet}e)`;
+const PLATE = plate();
+function plates(comment, base, material, colors, ops = PLATE) {
   return code(comment, base, `MATERIAL::matiere = ${material}`, `shape plaque {
   material(matiere)
-  ${PLATE}
+  ${ops}
 }
 
-${colorRules(colors, 'plaque()')}${cut ? `
-
-# les pointes, coupées
-vertices${cut.at} {
-  material(matiere)
-  color(${cut.color})
-  begin(subtract, from: all)
-  ${cut.round ? `sphere(radius: ${cut.depth}e, segments: 24)` : `extrude(sides: 24, radius: 0.3e, outset: -${cut.depth}e, height: 1e)`}
-}` : ''}`);
+${colorRules(colors, 'plaque()')}`);
 }
 
 function tubes(comment, base, material, colors) {
@@ -140,7 +135,7 @@ const SERIES_PLASTIC = 'Une plaque par face, une couleur par nombre de côtés ;
 
 export const TABLE_PRESETS = [
   ...series('metal_stars', 'Plateau : étoiles en métal', [
-    ['SmallStellatedDodecahedron', 'Small Stellated Dodecahedron', (b) => plates(STARS, b, BRUSHED, { '*': [M.rouge, M.bleuCiel, M.laiton, M.vert] }, { at: '', depth: 0.12, color: M.bleuCiel })],
+    ['SmallStellatedDodecahedron', 'Small Stellated Dodecahedron', (b) => plates(STARS, b, BRUSHED, { '*': [M.rouge, M.bleuCiel, M.laiton, M.vert] })],
     ['GreatStellatedDodecahedron', 'Great Stellated Dodecahedron', (b) => tubes(STAR_TUBES, b, BRUSHED, [M.laiton])],
     ['GreatDodecahedron', 'Great Dodecahedron', (b) => plates(STARS, b, BRUSHED, { '*': [M.bleu, M.inox, M.laiton, M.turquoise] })],
     ['DitrigonalDodecadodecahedron', 'Ditrigonal Dodecadodecahedron', (b) => tubes(STAR_TUBES, b, POLISHED, [M.amethyste])],
@@ -151,11 +146,11 @@ export const TABLE_PRESETS = [
 
   ...series('crossed_duals', 'Plateau : duaux versi-quasi-réguliers', [
     ['Rhombicosacron', 'Rhombicosacron', (b) => plates(CROSSED, b, PLASTIC, { '*': PRIMARY })],
-    ['SmallRhombihexacron', 'Small Rhombihexacron', (b) => plates(CROSSED, b, PLASTIC, { '*': SECONDARY }, { at: '(deg: 8)', depth: 0.22, color: '#F2F0EB' })],
+    ['SmallRhombihexacron', 'Small Rhombihexacron', (b) => plates(CROSSED, b, PLASTIC, { '*': SECONDARY })],
     ['GreatRhombihexacron', 'Great Rhombihexacron', (b) => tubes(CROSSED_TUBES, b, PLASTIC, ['#FFB81C', '#E87722'])],
-    ['SmallDodecicosacron', 'Small Dodecicosacron', (b) => plates(CROSSED, b, PLASTIC, { '*': COLD }, { at: '(deg: 10)', depth: 0.2, color: '#F2F0EB' })],
+    ['SmallDodecicosacron', 'Small Dodecicosacron', (b) => plates(CROSSED, b, PLASTIC, { '*': COLD })],
     ['GreatDodecicosacron', 'Great Dodecicosacron', (b) => tubes(CROSSED_TUBES, b, PLASTIC, ['#FFB81C'])],
-    ['GreatRhombidodecacron', 'Great Rhombidodecacron', (b) => plates(CROSSED, b, PLASTIC, { '*': PRIMARY }, { at: '(deg: 4)', depth: 0.16, color: '#F2F0EB', round: true })],
+    ['GreatRhombidodecacron', 'Great Rhombidodecacron', (b) => plates(CROSSED, b, PLASTIC, { '*': PRIMARY })],
     ['SmallRhombidodecacron', 'Small Rhombidodecacron', (b) => tubes(CROSSED_TUBES, b, PLASTIC, COLD)],
   ].map(([b, l, f]) => [b, l, f(b)])),
 

@@ -253,6 +253,7 @@ BLENDER::smooth = true                   # Smooth normals for GLB/OBJ export
   color(#38bdf8)
   frame(thickness: 0.12, ratio: 0.34, outset: 0.025, scale: 1.0, backScale: 1.0, holeSides: 6, holeScale: 0.6, holeTwist: 0, roll: 0, twist: 0, steps: 1, round: 2, roundSize: 0.25, bevel: 0.015, bevelSteps: 6, color: #38bdf8, innerColor: #0369a1)
   extrude(height: 0.2, scale: 0.7, baseScale: 1.0, outset: 0, roll: 0, twist: 20, steps: 6, round: 0, bevel: 0.01, color: #f59e0b)
+    # fillet: 0.04e rounds the outward corners with true arcs of that radius (inward corners, as in stars, stay sharp). Rounded plate: extrude(anchor: center, outset: 0.015e, height: 0.05e, bevel: 0.02e, fillet: 0.05e)
   extrude(height: 0.5e, scale: 0.3, steps: 5, stepped: true)  # stepped: a staircase of straight slabs (first one at baseScale, last one at scale and twist) instead of a slope; a separate closed solid
   pyramid(height: 0.25, baseScale: 1.0, outset: 0, roll: 0, twist: 0, steps: 8, round: 0, color: #f43f5e)
   hollow(ratio: 0.2, depth: 0.15, scale: 0.85, outset: 0, roll: 0, twist: 0, steps: 1, bevel: 0, innerColor: #1e293b)

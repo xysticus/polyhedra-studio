@@ -124,6 +124,7 @@ function flatOpFlow(ops) {
       const reasons = [];
       if (isNonZero(op.bevel)) reasons.push('bevel > 0');
       if (isRandomExpr(op.round) || (op.round ?? 0) > 0) reasons.push('round > 0');
+      if (isNonZero(op.fillet)) reasons.push('fillet > 0');
       if (isNonZero(op.outset)) reasons.push('outset ≠ 0');
       if ((op.anchor ?? 'out') !== 'out') reasons.push(`anchor: ${op.anchor}`);
       if (isNotOne(op.baseScale)) reasons.push('baseScale ≠ 1');
