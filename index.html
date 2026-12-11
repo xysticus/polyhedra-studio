@@ -199,7 +199,7 @@ face(5) {         # face(3), face(4), face(*)
   material(emissive, emissive: rand(0.4, 3.5)) # ou matte|metal|glass|or_satine|pick(...)
   frame(thickness: 0.14, ratio: 0.34, outset: 0, anchor: out|center|in, scale: 1.0, baseScale: 1.0, round: 3, roundSize: 0.35, bevel: 0.025, holeSides: 3, holeScale: 0.6, twist: 20, steps: 6, innerColor: #b45309, cornerColor: spread(#e4572e, #f3c13a, #4f86c6))
   inset(0.2)
-  extrude(height: 0.3, scale: 0.6, outset: 0, anchor: out|center|in, twist: 30, steps: 8, stepColor: cycle(#c2327a, #f7bdd3)|gradient(#c2327a, #f9c450))
+  extrude(height: 0.3, scale: 0.6, outset: 0, anchor: out|center|in, twist: 30, steps: 8, stepped: true, stepColor: cycle(#c2327a, #f7bdd3)|gradient(#c2327a, #f9c450))
   hollow(ratio: 0.2, depth: 0.15, scale: 0.85)
   pyramid(height: 0.25, outset: 0, anchor: out|center|in)
   pyramid(height: 0.8a)  # 0.2e : fraction de l’arête, 0.8a : de l’apothème

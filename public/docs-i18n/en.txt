@@ -167,7 +167,7 @@ r102 the lighter version of the face
 r103 All draws depend on {1}: the same seed gives the same result.
 r104 7. Complete example
 r105 8. Command line and MCP
-r106 checks the model
+r106 tells whether the model can be printed: watertight and in one piece
 r107 exports it
 r108 renders an image of it (Blender)
 r109 {1} motifs are read from the {2} folder next to the script or one level up, then from next to the script; {3} sets another one. The MCP server takes this folder in the {4} parameter.
@@ -224,3 +224,5 @@ r157 A shape also works in {1} and {2}. It can call another one, but not itself.
 r158 It takes no parameters: the units {1} and {2} adapt it to each face.
 r159 A color or a material given in a shape also applies to the rest of the rule.
 m67 **Reusing a design**: in the *Shapes* section, on the left, *+ New shape…* creates a list of operations. Then add it to your rules: it is at the bottom of the list of operations, marked {1}. Tuning it changes every rule that uses it; *+ Variant* gives it several versions, drawn at random.
+r160 With {1}, an extrusion rises like a staircase instead of a slope: one tread per step ({2}), the first one at scale {3}, the last one at scale {4} and turned by {5}. It becomes a separate solid. Example, a ziggurat:
+m68 **Treads and notches**: in an extrusion, set *Sides* to *Stepped*, then the number of treads with *Steps*. With a smaller scale at the top, this makes a step pyramid; with a twist, a spiral staircase.

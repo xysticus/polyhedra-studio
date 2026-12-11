@@ -7,6 +7,17 @@ import { evalRandomExpr, isRandomExpr, seededUnitFloat } from './rng.js';
 /** Steps of an operation that has a `stepColor` and neither `steps` nor twist. */
 export const DEFAULT_STRIPES = 6;
 
+/** `stepped: true`: the steps make a staircase instead of a slope. The studio writes the value as text. */
+export function isStepped(op) {
+  return String(op.stepped) === 'true';
+}
+
+/** Number of steps of an extrusion. */
+export function extrudeSteps(op, hasStepColor) {
+  if (isStepped(op) && !(op.steps > 1)) return DEFAULT_STRIPES;
+  return op.steps ?? (Math.abs(op.twist ?? op.angle ?? 0) > 0 ? 6 : hasStepColor ? DEFAULT_STRIPES : 1);
+}
+
 /** `cycle(...)` and `gradient(...)` only make sense where there are steps. */
 export function isStepExpr(val) {
   return isRandomExpr(val) && (val.expr === 'cycle' || val.expr === 'gradient');

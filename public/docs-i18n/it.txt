@@ -167,7 +167,7 @@ r102 la versione chiara della faccia
 r103 Tutti i sorteggi dipendono da {1}: lo stesso seme dà lo stesso risultato.
 r104 7. Esempio completo
 r105 8. Riga di comando e MCP
-r106 verifica il modello
+r106 dice se il modello si può stampare: stagno e in un solo pezzo
 r107 lo esporta
 r108 ne calcola un'immagine (Blender)
 r109 I motivi {1} sono letti nella cartella {2} accanto allo script o un livello più su, poi accanto allo script; {3} ne indica un'altra. Il server MCP riceve questa cartella nel parametro {4}.
@@ -224,3 +224,5 @@ r157 Una forma si usa anche in {1} e {2}. Può richiamarne un’altra, ma non se
 r158 Non accetta parametri: le unità {1} e {2} la adattano a ogni faccia.
 r159 Un colore o un materiale indicato in una forma vale anche per il resto della regola.
 m67 **Riusare una decorazione**: nella sezione *Forme*, a sinistra, *+ Nuova forma…* crea una serie di operazioni. Aggiungila poi alle tue regole: è in fondo all’elenco delle operazioni, contrassegnata da {1}. Regolarla cambia tutte le regole che la usano; *+ Variante* le dà più versioni, estratte a caso.
+r160 Con {1}, un’estrusione sale come una scala invece che in pendenza: un gradino per passo ({2}), il primo in scala {3}, l’ultimo in scala {4} e ruotato di {5}. Diventa un solido a parte. Esempio, una ziggurat:
+m68 **Gradini e tacche**: in un’estrusione, imposta *Fianchi* su *A gradini*, poi il numero di gradini con *Passi*. Con una scala più piccola in cima si ottiene una piramide a gradoni; con una torsione, una scala a chiocciola.

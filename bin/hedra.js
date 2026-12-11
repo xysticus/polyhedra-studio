@@ -3,7 +3,7 @@
  * hedra — Standalone Node.js CLI compiler & validator for Hedra (.hedra) scripts.
  *
  * Subcommands:
- *   hedra check <file|->  Parse, build 3D mesh, verify Manifold-3D watertightness
+ *   hedra check <file|->  Parse, build the 3D mesh, tell whether it can be printed (watertight, in one piece)
  *   hedra build <file|->  Compile to .stl (Manifold-3D), .glb, .obj, and/or .hedra
  *   hedra fmt   <file|->  Format / normalize a .hedra script
  *   hedra list  [query]   Search the 792-polyhedra catalog
@@ -21,7 +21,7 @@ import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { parseDSL } from '../src/dsl.js';
 import { serializeProgramToDSL } from '../src/visualSchema.js';
 import { buildPolyhedronMesh, triangulateFaces } from '../src/polyEngine.js';
-import { buildWatertightManifold, resolveCuts } from '../src/manifoldBuilder.js';
+import { analyzePrintability, buildWatertightManifold, resolveCuts } from '../src/manifoldBuilder.js';
 import { computePose, buildPoseAccessory } from '../src/poseSolver.js';
 import { parseMcCooey } from '../src/mccooey.js';
 import { buildGLBExportScene } from '../src/exporters.js';
@@ -505,6 +505,8 @@ Usage :
   hedra fmt   <fichier.hedra|-> [-w | -o <sortie>]
   hedra list  [filtre] [--category <cat>] [--limit <n>]
 
+hedra check dit si le modèle est imprimable (étanche et d'un seul bloc), comme le studio ; sinon, code de sortie 1.
+
 Options communes (check / build) :
   --size <mm>          Diamètre englobant en mm (défaut : STL::size ou 80)
   --pose <mode>        Pose physique : free | resting | hanging (défaut : free)
@@ -676,21 +678,19 @@ async function main() {
     const smooth = Boolean(values.smooth || program.blender?.smooth || program.smooth);
 
     if (cmd === 'check') {
-      const manifold = await buildWatertightManifold(meshData, program, {
-        diameterMM,
-        poseData,
-        poseOptions,
-      });
+      const verdict = await analyzePrintability(meshData, program, { diameterMM, poseData, poseOptions });
       const elapsedMs = Math.round(performance.now() - t0);
       const report = {
-        ok: Boolean(manifold.isManifold),
+        ok: verdict.printable,
         base: program.base,
         dual: Boolean(program.dual),
         diameterMM,
-        isManifold: Boolean(manifold.isManifold),
-        numTriangles: manifold.numTri,
-        volumeMM3: Math.round(manifold.volumeMM3 * 10) / 10,
-        volumeCM3: Math.round((manifold.volumeMM3 / 1000) * 100) / 100,
+        isManifold: verdict.watertight,
+        componentCount: verdict.componentCount,
+        reason: verdict.reason,
+        numTriangles: verdict.numTri,
+        volumeMM3: Math.round(verdict.volumeMM3 * 10) / 10,
+        volumeCM3: Math.round((verdict.volumeMM3 / 1000) * 100) / 100,
         pose: poseData
           ? {
               mode: poseData.mode,
@@ -703,11 +703,12 @@ async function main() {
       if (values.json) {
         console.log(JSON.stringify(report, null, 2));
       } else {
-        console.log(
-          `✓ ${report.base} — étanche (Manifold-3D) · Ø ${diameterMM} mm · ${report.numTriangles} triangles · ${report.volumeCM3} cm³ · pose: ${poseMode} · ${elapsedMs} ms`
+        if (!report.ok) console.error(`✗ ${report.base} — non imprimable : ${verdict.reason}`);
+        else console.log(
+          `✓ ${report.base} — imprimable, étanche et d'un seul bloc · Ø ${diameterMM} mm · ${report.numTriangles} triangles · ${report.volumeCM3} cm³ · pose: ${poseMode} · ${elapsedMs} ms`
         );
       }
-      if (!manifold.isManifold) process.exit(1);
+      if (!report.ok) process.exitCode = 1;
       return;
     }
 

@@ -167,7 +167,7 @@ r102 a versão clara da face
 r103 Todos os sorteios dependem de {1}: a mesma semente dá o mesmo resultado.
 r104 7. Exemplo completo
 r105 8. Linha de comando e MCP
-r106 verifica o modelo
+r106 diz se o modelo pode ser impresso: estanque e em uma só peça
 r107 exporta o modelo
 r108 calcula uma imagem (Blender)
 r109 Os motivos {1} são lidos na pasta {2} ao lado do script ou um nível acima, e depois ao lado do script; {3} indica outra. O servidor MCP recebe essa pasta no parâmetro {4}.
@@ -224,3 +224,5 @@ r157 Uma forma também serve em {1} e {2}. Pode chamar outra, mas não a si mesm
 r158 Não aceita parâmetros: as unidades {1} e {2} a adaptam a cada face.
 r159 Uma cor ou um material definido numa forma vale também para o resto da regra.
 m67 **Reutilizar um visual**: na seção *Formas*, à esquerda, *+ Nova forma…* cria uma série de operações. Adicione-a depois às suas regras: ela está no fim da lista de operações, marcada com {1}. Ajustá-la muda todas as regras que a usam; *+ Variante* dá a ela várias versões, sorteadas ao acaso.
+r160 Com {1}, uma extrusão sobe como uma escada em vez de uma rampa: um degrau por passo ({2}), o primeiro na escala {3}, o último na escala {4} e girado de {5}. Torna-se um sólido à parte. Exemplo, um zigurate:
+m68 **Degraus e entalhes**: numa extrusão, ajuste *Flancos* para *Em degraus* e o número de degraus com *Passos*. Com uma escala menor no topo, obtém-se uma pirâmide de degraus; com torção, uma escada em caracol.

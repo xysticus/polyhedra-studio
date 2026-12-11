@@ -737,7 +737,7 @@ vertices {
   {
     id: 'spring_flowers',
     label: 'Printemps (fleurs aux sommets, trous droits)',
-    code: `# Fleurs : chaque face porte une extrusion vrillée qui déborde sur ses voisines, percée d'un trou droit.
+    code: `# Fleurs : chaque face porte une extrusion vrillée, par à-coups, qui déborde sur ses voisines, percée d'un trou droit.
 # Il n'en reste que les coins : autour d'un sommet, ils font les pétales d'une fleur, d'une seule couleur.
 # Les longueurs en « e » sont des fractions de l'arête : les proportions suivent le polyèdre.
 POLYHEDRA::base = LsnubCube
@@ -747,21 +747,21 @@ MATERIAL::petale = metalness: 0, roughness: 0.45, clearcoat: 1
 
 face(3) {
   material(petale)
-  extrude(height: 0.18e, scale: +0.035e, baseScale: +0.085e, roll: 11.25, twist: 33.75, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
+  extrude(height: 0.18e, scale: +0.035e, baseScale: +0.085e, roll: 14.0625, twist: 28.125, steps: 6, stepped: true, cornerColor: cycle(spread(vives), spread(claires)))
   begin(subtract)
   extrude(outset: -0.18e, height: 0.54e, scale: -0.015e, baseScale: -0.015e, cornerColor: spread(vives))
 }
 
 face(4) {
   material(petale)
-  extrude(height: 0.18e, scale: +0.035e, baseScale: +0.085e, roll: 8.75, twist: 26.25, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
+  extrude(height: 0.18e, scale: +0.035e, baseScale: +0.085e, roll: 10.9375, twist: 21.875, steps: 6, stepped: true, cornerColor: cycle(spread(vives), spread(claires)))
   begin(subtract)
   extrude(outset: -0.18e, height: 0.54e, scale: -0.015e, baseScale: -0.015e, cornerColor: spread(vives))
 }
 
 face(*) {
   material(petale)
-  extrude(height: 0.18e, scale: +0.035e, baseScale: +0.085e, roll: 7.5, twist: 22.5, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
+  extrude(height: 0.18e, scale: +0.035e, baseScale: +0.085e, roll: 9.375, twist: 18.75, steps: 6, stepped: true, cornerColor: cycle(spread(vives), spread(claires)))
   begin(subtract)
   extrude(outset: -0.18e, height: 0.54e, scale: -0.015e, baseScale: -0.015e, cornerColor: spread(vives))
 }
@@ -1234,6 +1234,7 @@ function parseOps(block, kind) {
         roundSize: clampVal(toNum(named.roundSize ?? named.round_size ?? named.roundRadius, 0.1), 0.02, 1.0),
         bevel: clampVal(toNum(named.bevel, 0), 0, 10),
         bevelSteps: toIntClamped(named.bevelSteps ?? named.bevel_steps, 4, 1, 16),
+        ...(named.stepped !== undefined && /^(true|1|yes)$/i.test(String(named.stepped)) ? { stepped: true } : {}),
         color: named.color,
         sideColor: named.sideColor ?? named.side_color,
         sideMaterial: named.sideMaterial ?? named.side_material,
@@ -1257,6 +1258,7 @@ function parseOps(block, kind) {
         roundSize: clampVal(toNum(named.roundSize ?? named.round_size ?? named.roundRadius, 0.1), 0.02, 1.0),
         bevel: clampVal(toNum(named.bevel, 0), 0, 10),
         bevelSteps: toIntClamped(named.bevelSteps ?? named.bevel_steps, 4, 1, 16),
+        ...(named.stepped !== undefined && /^(true|1|yes)$/i.test(String(named.stepped)) ? { stepped: true } : {}),
         color: named.color,
         sideColor: named.sideColor ?? named.side_color,
         sideMaterial: named.sideMaterial ?? named.side_material,

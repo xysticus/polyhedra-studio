@@ -1,9 +1,9 @@
 # Étude : refaire les modèles de poly-ia-test en Hedra
 
 **Conclusion.** 6 des 8 familles sont refaites presque à l'identique, 1 est très proche (fleurs) et 1 n'est qu'une évocation
-(briques). Quinze manques ont été relevés en chemin. Huit (1, 3, 4, 5, 8, 11, 12 et 13) ont depuis été ajoutés à Hedra et les modèles
-refaits avec : **les 72 sont maintenant imprimables** (45 avant), en 1 102 lignes au lieu de 1 198. Prochaine étape conseillée : la
-répétition et les tirages nommés (6).
+(briques). Quinze manques ont été relevés en chemin. Neuf (1, 3, 4, 5, 8, 11, 12, 13 et 14) ont depuis été ajoutés à Hedra et les modèles
+refaits avec : **les 72 sont maintenant imprimables** (45 avant), en 1 102 lignes au lieu de 1 198. Les plus utiles de ceux
+qui restent : la découpe d'un élément par un autre (15) et la répétition (6).
 
 Les 72 modèles (9 par famille) sont dans [exemples/poly-ia-test](../exemples/poly-ia-test/).
 
@@ -19,13 +19,14 @@ Les 72 modèles (9 par famille) sont dans [exemples/poly-ia-test](../exemples/po
 | **11. `stepColor`** : une couleur par étape | stries et dégradés en une opération : un `frame` par type de face au lieu de six |
 | **12. `cornerColor`** : une couleur par sommet | une couleur par fleur, sur toutes les faces qui l'entourent |
 | **13. `begin(subtract)`** : retrancher une forme aux précédentes | le trou droit des fleurs, qui en détache les pétales |
+| **14. `stepped: true`** : des marches au lieu d'une pente | les crans des fleurs, en relief comme dans l'original |
 | **Motifs standard** : 26, dans une galerie du concepteur | plus aucun fichier SVG, au lieu de 147 (les fleurs s'en passent depuis qu'elles sont vrillées) |
 
 | Famille | Lignes Hedra | SVG | Imprimables | À l'œil |
 |---|---|---|---|---|
 | Vannerie | 198 → 126 | 26 → 0 | 0 → 9 | identique, sans voile dans le studio |
 | Briques | 174 → 90 | 56 → 0 | 0 → 9 | équivalent, toujours loin de l'original |
-| Fleurs | 182 → 177 | 57 → 0 | 0 → 9 | vraies vrilles entrecroisées, une couleur par fleur, striée, pétales détachés ; plus de SVG ni de dual |
+| Fleurs | 182 → 177 | 57 → 0 | 0 → 9 | vraies vrilles entrecroisées, une couleur par fleur, crans en relief, pétales détachés ; plus de SVG ni de dual |
 | Hiver | 223 → 317 | 8 → 0 | 9 → 9 | neige et stalactites comme l'original, flocons mieux variés |
 | Les quatre autres | 421 → 417 | 0 | 36 → 36 | inchangé, teintes mieux réparties |
 
@@ -45,7 +46,7 @@ caméra viennent de poly-ia-test ; formes, couleurs et matières des boules vien
 | Meccano | [voir](../exemples/poly-ia-test/rendus/meccano.jpg) | formes identiques | la peinture écaillée | 9/9 |
 | Vannerie | [voir](../exemples/poly-ia-test/rendus/vannerie.jpg) | presque identique | rien de visible | 9/9 |
 | Hiver | [voir](../exemples/poly-ia-test/rendus/hiver.jpg) | presque identique | la taille des flocons et leur transparence | 9/9 |
-| Fleurs | [voir](../exemples/poly-ia-test/rendus/fleurs.jpg) | très proche | les crans en relief | 9/9 |
+| Fleurs | [voir](../exemples/poly-ia-test/rendus/fleurs.jpg) | très proche | les stries du dessus des pétales, le puits autour des cœurs | 9/9 |
 | Briques | [voir](../exemples/poly-ia-test/rendus/briques.jpg) | faible | l'empilement horizontal en gradins et les tenons | 9/9 |
 
 « Imprimable » est le verdict du studio : étanche et d'un seul bloc.
@@ -59,11 +60,12 @@ s'entrecroisent autour des sommets et font les pétales : **la fleur naît au so
 | Réglage | Rôle |
 |---|---|
 | `scale` et `baseScale` (`+0.035e` et `+0.085e`) | le débordement, donc la largeur des pétales |
-| `twist` | la vrille : 26 à 34° en général, plus un premier quart déjà fait par `roll` |
+| `roll` et `twist` | le départ de la vrille, puis la vrille elle-même |
 | `begin(subtract)` | le trou droit, à peine plus petit que la face : il détache les pétales |
-| `cornerColor: cycle(spread(vives), spread(claires))` | une couleur par fleur, striée de sa version claire à chaque étape (`steps: 6`) |
+| `cornerColor: cycle(spread(vives), spread(claires))` | une couleur par fleur, striée de sa version claire à chaque étape |
+| `steps: 6, stepped: true` | six crans en relief : chaque tranche est droite, et tournée d'un coup |
 
-Reste une différence : les six crans de l'original sont en relief, les nôtres ne sont que peints.
+Restent deux différences : l'original strie aussi le dessus des pétales, de petites marches, et creuse un puits autour de chaque cœur.
 
 ## Les contournements qui restent
 
@@ -80,14 +82,13 @@ Les syntaxes sont des propositions. L'effort est une estimation, pas un chiffrag
 | # | Manque | Proposition | Débloque | Effort |
 |---|---|---|---|---|
 | 2 | Pavage d'un SVG | `engrave(motif: svg:x, tile: 0.1)` : répéter sa propre maille (les textures standard le font déjà) | motifs personnels, éclats de peinture | moyen |
-| 6 | Répétition et tirage nommé | `repeat(6) { … }` ; `let teinte = pick(…)` partagé entre plusieurs opérations | crans des fleurs, taille et couleur d'une même boule | moyen |
+| 6 | Répétition | `repeat(6) { … }` (le tirage partagé entre plusieurs paramètres se fait avec des règles au hasard) | éviter de recopier | moyen |
 | 7 | Textures de surface | `MATERIAL::x = …, grain: 0.3, stripes: 8, chips: 0.2` | polystyrène, peinture écaillée | moyen |
 | 9 | Motif posé sur un sommet | `vertices(*) { engrave(…) }` dans le plan du sommet | rien ici : les fleurs s'en passent | moyen |
 | 10 | Découpage du volume | `voxelize(cell: 0.1, stud: true)` | briques | élevé |
-| 14 | Crans en relief | `repeat` (manque 6), ou `stepped: 1` : des étapes en marches d'escalier au lieu d'une rampe | stries des fleurs, gradins | faible |
 | 15 | Découpe d'un élément par un autre | `vertices { begin(subtract, from: all) … }` | un puits autour du cœur des fleurs, des perçages aux sommets | faible |
 
-Le prochain à faire est le 6. Le 10 ne sert qu'à une famille.
+Le 10 ne sert qu'à une famille.
 
 ### Le manque 13 : les trous droits
 
@@ -112,10 +113,9 @@ Le vrai trou se voit à l'écran : Manifold le calcule avant l'affichage. Dans l
 ## Défauts rencontrés en chemin
 
 Corrigés : un motif inconnu devenait une rosace sans avertissement ; à l'export en ligne de commande, un solide à plusieurs couleurs n'en gardait
-qu'une. Restent :
+qu'une ; `hedra check` acceptait des faces ouvertes ou plusieurs morceaux, que le studio refuse. Reste :
 
-1. **`hedra check` trop indulgent.** Il dit « étanche » sans regarder les faces ouvertes, que le studio refuse (`analyzePrintability`).
-2. **Duals du catalogue.** Le dual de `LsnubCube` s'appelle `RpentagonalIcositetrahedron` (R et non L) ; `POLYHEDRA::dual` donne des faces
+1. **Duals du catalogue.** Le dual de `LsnubCube` s'appelle `RpentagonalIcositetrahedron` (R et non L) ; `POLYHEDRA::dual` donne des faces
    non planes.
 
 ## Utiliser les modèles

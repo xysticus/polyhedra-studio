@@ -167,7 +167,7 @@ r102 la versión clara de la cara
 r103 Todos los sorteos dependen de {1}: la misma semilla da el mismo resultado.
 r104 7. Ejemplo completo
 r105 8. Línea de comandos y MCP
-r106 comprueba el modelo
+r106 indica si el modelo se puede imprimir: estanco y de una sola pieza
 r107 lo exporta
 r108 calcula una imagen (Blender)
 r109 Los motivos {1} se leen en la carpeta {2} situada junto al script o un nivel más arriba, y después junto al script; {3} indica otra. El servidor MCP recibe esa carpeta en el parámetro {4}.
@@ -224,3 +224,5 @@ r157 Una forma también sirve en {1} y {2}. Puede llamar a otra, pero no a sí m
 r158 No admite parámetros: las unidades {1} y {2} la adaptan a cada cara.
 r159 Un color o un material dado en una forma vale también para el resto de la regla.
 m67 **Reutilizar un diseño**: en la sección *Formas*, a la izquierda, *+ Nueva forma…* crea una serie de operaciones. Añádela después a tus reglas: está al final de la lista de operaciones, marcada con {1}. Ajustarla cambia todas las reglas que la usan; *+ Variante* le da varias versiones, elegidas al azar.
+r160 Con {1}, una extrusión sube como una escalera en vez de en pendiente: un escalón por paso ({2}), el primero a escala {3}, el último a escala {4} y girado {5}. Pasa a ser un sólido aparte. Ejemplo, un zigurat:
+m68 **Escalones y muescas**: en una extrusión, pon *Flancos* en *En escalones* y elige el número de escalones con *Pasos*. Con una escala menor en la cima se obtiene una pirámide escalonada; con torsión, una escalera de caracol.

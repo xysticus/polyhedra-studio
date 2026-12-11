@@ -11,7 +11,7 @@ import { faceApothem, meanEdge } from './lengths.js';
 import { isRandomExpr, resolveOpParams, seededUnitFloat, spreadIndices } from './rng.js';
 import { encodeInlineMaterial } from './materials.js';
 import { expandOps, findShape, shapeUse } from './shapes.js';
-import { colorPainter, DEFAULT_STRIPES, splitAtMidSides } from './stepColors.js';
+import { colorPainter, DEFAULT_STRIPES, extrudeSteps, isStepped, splitAtMidSides } from './stepColors.js';
 
 function cross(a, b) {
   return [
@@ -439,6 +439,7 @@ export function buildPolyhedronMesh(basePoly, program) {
         (op.anchor ?? 'out') !== 'out' ||
         Math.abs((op.baseScale ?? 1) - 1) > 1e-4 ||
         Math.abs(op.roll ?? 0) > 1e-4 ||
+        isStepped(op) ||
         Boolean(op.cornerColor) ||
         (op.round ?? 0) > 0 ||
         (op.bevel ?? 0) > 1e-6
@@ -457,6 +458,9 @@ export function buildPolyhedronMesh(basePoly, program) {
     }
     return false;
   };
+
+  // Plain stairs rise from the face, which stays in place under them
+  const restsOnFace = (rawOp) => isStepped(rawOp) && !(rawOp.height <= 0) && !opIsInherentlyDetached({ ...rawOp, stepped: false });
 
   // Operations that build the shell of the polyhedron: those that follow a begin(...) only add or remove solids
   const mainBranch = (ops) => {
@@ -491,6 +495,7 @@ export function buildPolyhedronMesh(basePoly, program) {
         shellWillBeOpen = true;
         break;
       }
+      if (restsOnFace(rawOp)) continue;
       if (opIsInherentlyDetached(rawOp)) {
         typeDetached = true;
       } else if (
@@ -741,10 +746,11 @@ export function buildPolyhedronMesh(basePoly, program) {
         const roundSize = clamp(op.roundSize ?? 0.1, 0.02, 1.0);
         const bevel = Math.max(0, op.bevel ?? 0);
         const bevelSteps = Math.max(1, Math.min(16, Math.round(op.bevelSteps ?? 4)));
-        const steps = Math.max(1, Math.min(64, Math.round(op.steps ?? (Math.abs(twist) > 0 ? 6 : stepPaint ? DEFAULT_STRIPES : 1))));
+        const steps = Math.max(1, Math.min(64, Math.round(extrudeSteps(op, stepPaint))));
 
         const isDetached =
           Boolean(branch) ||
+          isStepped(op) ||
           Math.abs(outset) > 1e-6 ||
           anchor !== 'out' ||
           Math.abs(baseScale - 1) > 1e-4 ||
@@ -755,7 +761,7 @@ export function buildPolyhedronMesh(basePoly, program) {
           (shellWillBeOpen && !hasSurfaceOp && !hasLaterSurfaceOp(mainOps, opIdx));
 
         if (isDetached) {
-          const solid = buildDetachedExtrude(vertices, currentRing, {
+          const made = (isStepped(op) ? buildSteppedExtrude : buildDetachedExtrude)(vertices, currentRing, {
             height,
             scale,
             baseScale,
@@ -775,9 +781,9 @@ export function buildPolyhedronMesh(basePoly, program) {
             stepPaint,
             cornerPaint,
           });
-          if (solid) {
-            solids.push(solid);
-            hasDetachedSolid = true;
+          if (made) {
+            solids.push(...[made].flat());
+            if (shellWillBeOpen || !restsOnFace(rawOp)) hasDetachedSolid = true;
           }
           continue;
         }
@@ -1545,6 +1551,38 @@ function buildDetachedExtrude(
   }
 
   return { vertices: localVerts, faces: localFaces };
+}
+
+/**
+ * `stepped: true`: a staircase of straight slabs, from baseScale (first one) to scale and twist (last one).
+ * One closed solid per slab, each sunk a hair into the previous one so that they always join.
+ */
+function buildSteppedExtrude(globalVertices, ring, opts) {
+  const { height = 0.2, scale = 1, baseScale = 1, outset = 0, anchor = 'out', rollRad = 0, twistRad = 0, steps, color, stepPaint, cornerPaint } = opts;
+  if (Math.abs(height) < 1e-5) return null;
+  const { zStart } = resolveAnchoredSpan(outset, height, anchor);
+  const slab = height / steps;
+  const fixed = (c) => (c ? { at: () => c, back: c, front: c } : null);
+  return Array.from({ length: steps }, (_, k) => {
+    const t = steps > 1 ? k / (steps - 1) : 0;
+    const overlap = k ? Math.sign(height) * 1e-4 : 0;
+    const size = baseScale + (scale - baseScale) * t;
+    const stripe = stepPaint?.at(k, steps);
+    return buildDetachedExtrude(globalVertices, ring, {
+      ...opts,
+      height: slab + overlap,
+      outset: zStart + k * slab - overlap,
+      anchor: 'out',
+      scale: size,
+      baseScale: size,
+      rollRad: rollRad + twistRad * t,
+      twistRad: 0,
+      steps: 1,
+      color: (k < steps - 1 && stripe) || color,
+      stepPaint: fixed(stripe),
+      cornerPaint: cornerPaint?.map((p) => p && fixed(p.at(k, steps))),
+    });
+  }).filter(Boolean);
 }
 
 /**
@@ -2876,7 +2914,7 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
             radius: op.radius ?? 0.1,
           });
           const twist = op.twist ?? op.angle ?? 0;
-          const solid = buildDetachedExtrude(verts, ring, {
+          const made = (isStepped(op) ? buildSteppedExtrude : buildDetachedExtrude)(verts, ring, {
             height: op.height ?? 0.08,
             scale: op.scale ?? 0.85,
             baseScale: op.baseScale ?? 1.0,
@@ -2884,7 +2922,7 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
             anchor: op.anchor ?? 'out',
             rollRad: ((op.roll ?? 0) * Math.PI) / 180,
             twistRad: (twist * Math.PI) / 180,
-            steps: Math.max(1, Math.min(48, Math.round(op.steps ?? (Math.abs(twist) > 0 ? 6 : stepPaint ? DEFAULT_STRIPES : 1)))),
+            steps: Math.max(1, Math.min(48, Math.round(extrudeSteps(op, stepPaint)))),
             round: Math.max(0, Math.min(3, Math.round(op.round ?? 0))),
             roundSize: clamp(op.roundSize ?? 0.1, 0.02, 1.0),
             bevel: Math.max(0, op.bevel ?? 0),
@@ -2893,7 +2931,7 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
             color,
             stepPaint,
           });
-          if (solid) {
+          for (const solid of made ? [made].flat() : []) {
             solid.smoothHint = (op.round ?? 0) >= 2 || (op.bevel ?? 0) > 0;
             vertexSolids.push(solid);
           }

@@ -6,6 +6,7 @@
 import { isRandomExpr, formatRandomExpr } from './rng.js';
 import { lengthRole } from './lengths.js';
 import { formatFaceSelector, formatWeight, formatZone } from './orientation.js';
+import { isStepped } from './stepColors.js';
 import { isEdgeOp } from './shapes.js';
 import { MATERIAL_OPTIONS, PBR_PROP_DEFS } from './materials.js';
 
@@ -49,6 +50,17 @@ const CORNER_COLOR_FIELD = {
   key: 'cornerColor', label: 'Couleur par coin', type: 'multicolor', optional: true,
   kinds: ['spread', 'pick', 'cycle', 'gradient'],
   default: { expr: 'spread', values: ['#e4572e', '#f3c13a', '#4f86c6'] },
+};
+
+const STEPPED_FIELD = {
+  key: 'stepped',
+  label: 'Flancs',
+  type: 'select',
+  options: [
+    { value: 'false', label: 'Continus' },
+    { value: 'true', label: 'En marches' },
+  ],
+  default: 'false',
 };
 
 export const FACE_OP_SCHEMAS = {
@@ -149,6 +161,7 @@ export const FACE_OP_SCHEMAS = {
       { key: 'scale', label: 'Échelle sommet', type: 'range', min: 0.1, max: 1.8, step: 0.01, default: 1.0 },
       { key: 'twist', label: 'Vrille (°)', type: 'range', min: -180, max: 180, step: 1, default: 0 },
       { key: 'steps', label: 'Étapes', type: 'range', min: 1, max: 24, step: 1, default: 1 },
+      STEPPED_FIELD,
       { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#38bdf8' },
       { key: 'sideColor', label: 'Couleur tranche ext.', type: 'color', optional: true, default: '#c87533' },
       { key: 'sideMaterial', label: 'Matière tranche ext.', type: 'select', options: OPTIONAL_MATERIAL_OPTIONS, optional: true, default: '', materialSelect: 'optional' },
@@ -189,6 +202,7 @@ export const FACE_OP_SCHEMAS = {
       { key: 'height', label: 'Hauteur', type: 'range', min: -0.4, max: 0.8, step: 0.01, default: 0.25 },
       { key: 'scale', label: 'Échelle sommet', type: 'range', min: 0.1, max: 1.8, step: 0.01, default: 0.7 },
       { key: 'steps', label: 'Étapes', type: 'range', min: 1, max: 24, step: 1, default: 6 },
+      STEPPED_FIELD,
       { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#38bdf8' },
       STEP_COLOR_FIELD,
       CORNER_COLOR_FIELD,
@@ -794,6 +808,7 @@ function serializeFaceOp(op) {
     if (op.roll) args.push(['roll', op.roll]);
     if (op.twist) args.push(['twist', op.twist]);
     if (op.steps !== undefined && (op.steps !== 1 || op.stepColor)) args.push(['steps', op.steps]);
+    if (isStepped(op)) args.push(['stepped', true]);
     if (op.round) {
       args.push(['round', op.round]);
       if (op.roundSize !== undefined && op.roundSize !== 0.1) args.push(['roundSize', op.roundSize]);

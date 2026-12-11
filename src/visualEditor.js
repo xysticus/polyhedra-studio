@@ -16,7 +16,7 @@ import { getMotifShapes2D, listCustomSvgMotifs, MOTIF_GROUPS, motifToSVG, regist
 import { lengthRole, lengthToNumber, numberToLength } from './lengths.js';
 import { formatRandomExpr, isRandomExpr } from './rng.js';
 import { callsShape, isReservedName, removeShape, shapeFits, shapeKeys, shapeNames, shapesNamed, shapeUse } from './shapes.js';
-import { DEFAULT_STRIPES } from './stepColors.js';
+import { DEFAULT_STRIPES, isStepped } from './stepColors.js';
 import { PBR_PROP_DEFS, MATERIAL_PRESETS, resolveMaterialProps } from './materials.js';
 import { t, tr, tExtra, tFaceLabel, tFieldLabel, tFieldTip, tOpLabel, tOpTip } from './i18n.js';
 
@@ -127,6 +127,7 @@ function flatOpFlow(ops) {
       if ((op.anchor ?? 'out') !== 'out') reasons.push(`anchor: ${op.anchor}`);
       if (isNotOne(op.baseScale)) reasons.push('baseScale ≠ 1');
       if (isNonZero(op.roll)) reasons.push('roll ≠ 0');
+      if (isStepped(op)) reasons.push('stepped');
       if (op.cornerColor) reasons.push('cornerColor');
 
       if (reasons.length > 0) {

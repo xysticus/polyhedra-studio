@@ -29,7 +29,7 @@ import {
 
 import { parseDSL } from '../src/dsl.js';
 import { buildPolyhedronMesh, computeDual, summarizePolyhedron } from '../src/polyEngine.js';
-import { buildWatertightManifold, resolveCuts } from '../src/manifoldBuilder.js';
+import { analyzePrintability, buildWatertightManifold, resolveCuts } from '../src/manifoldBuilder.js';
 import { listProgramMotifs, parseSVGToNormalizedShapes } from '../src/engraveMotifs.js';
 import { loadProgramMotifs, svgSearchDirs } from '../bin/svg-motifs.js';
 import { computePose } from '../src/poseSolver.js';
@@ -251,6 +251,7 @@ BLENDER::smooth = true                   # Smooth normals for GLB/OBJ export
   color(#38bdf8)
   frame(thickness: 0.12, ratio: 0.34, outset: 0.025, scale: 1.0, backScale: 1.0, holeSides: 6, holeScale: 0.6, holeTwist: 0, roll: 0, twist: 0, steps: 1, round: 2, roundSize: 0.25, bevel: 0.015, bevelSteps: 6, color: #38bdf8, innerColor: #0369a1)
   extrude(height: 0.2, scale: 0.7, baseScale: 1.0, outset: 0, roll: 0, twist: 20, steps: 6, round: 0, bevel: 0.01, color: #f59e0b)
+  extrude(height: 0.5e, scale: 0.3, steps: 5, stepped: true)  # stepped: a staircase of straight slabs (first one at baseScale, last one at scale and twist) instead of a slope; a separate closed solid
   pyramid(height: 0.25, baseScale: 1.0, outset: 0, roll: 0, twist: 0, steps: 8, round: 0, color: #f43f5e)
   hollow(ratio: 0.2, depth: 0.15, scale: 0.85, outset: 0, roll: 0, twist: 0, steps: 1, bevel: 0, innerColor: #1e293b)
   inset(0.2)
@@ -334,7 +335,7 @@ const TOOLS = [
   },
   {
     name: 'validate_hedra',
-    description: 'Parse a Hedra script, build its 3D mesh, verify Manifold-3D watertightness, and report triangle count, volume (mm³), and optional physical pose stability.',
+    description: 'Parse a Hedra script, build its 3D mesh, tell whether it can be 3D-printed (printable: watertight and in one piece, otherwise see reason), and report triangle count, volume (mm³), and optional physical pose stability.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -482,10 +483,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
         poseData = computePose(meshData, program, args.pose);
       }
 
-      const manifold = await buildWatertightManifold(meshData, program, {
-        diameterMM,
-        poseData,
-      });
+      const verdict = await analyzePrintability(meshData, program, { diameterMM, poseData });
 
       return {
         content: [
@@ -498,9 +496,12 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
                 dual: program.dual,
                 diameterMM,
                 isOpen: meshData.isOpen,
-                isManifold: manifold.isManifold,
-                numTriangles: manifold.numTri,
-                volumeMM3: Math.round(manifold.volumeMM3 * 10) / 10,
+                isManifold: verdict.watertight,
+                printable: verdict.printable,
+                componentCount: verdict.componentCount,
+                reason: verdict.reason,
+                numTriangles: verdict.numTri,
+                volumeMM3: Math.round(verdict.volumeMM3 * 10) / 10,
                 pose: poseData
                   ? {
                       mode: poseData.mode,

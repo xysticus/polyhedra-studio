@@ -1,4 +1,4 @@
-# Fleurs : chaque face porte une extrusion vrillée qui déborde sur ses voisines, percée d'un trou droit.
+# Fleurs : chaque face porte une extrusion vrillée, par à-coups, qui déborde sur ses voisines, percée d'un trou droit.
 # Il n'en reste que les coins : autour d'un sommet, ils font les pétales d'une fleur, d'une seule couleur.
 POLYHEDRA::base = Cuboctahedron
 PALETTE::vives = #D94A3A, #C2327A, #E8A823, #2F86D0, #6A3F9E
@@ -7,14 +7,14 @@ MATERIAL::petale = metalness: 0, roughness: 0.45, clearcoat: 1
 
 face(3) {
   material(petale)
-  extrude(height: 0.18e, scale: +0.035e, baseScale: +0.085e, roll: 11.25, twist: 33.75, steps: 4, cornerColor: cycle(spread(vives), spread(claires)))
+  extrude(height: 0.18e, scale: +0.035e, baseScale: +0.085e, roll: 15.4688, twist: 25.3125, steps: 4, stepped: true, cornerColor: cycle(spread(vives), spread(claires)))
   begin(subtract)
   extrude(outset: -0.18e, height: 0.54e, scale: -0.015e, baseScale: -0.015e, cornerColor: spread(vives))
 }
 
 face(4) {
   material(petale)
-  extrude(height: 0.18e, scale: +0.035e, baseScale: +0.085e, roll: 8.75, twist: 26.25, steps: 4, cornerColor: cycle(spread(vives), spread(claires)))
+  extrude(height: 0.18e, scale: +0.035e, baseScale: +0.085e, roll: 12.0313, twist: 19.6875, steps: 4, stepped: true, cornerColor: cycle(spread(vives), spread(claires)))
   begin(subtract)
   extrude(outset: -0.18e, height: 0.54e, scale: -0.015e, baseScale: -0.015e, cornerColor: spread(vives))
 }

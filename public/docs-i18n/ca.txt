@@ -167,7 +167,7 @@ r102 la versió clara de la cara
 r103 Tots els sorteigs depenen de {1}: la mateixa llavor dona el mateix resultat.
 r104 7. Exemple complet
 r105 8. Línia d'ordres i MCP
-r106 comprova el model
+r106 indica si el model es pot imprimir: estanc i d’una sola peça
 r107 l'exporta
 r108 en calcula una imatge (Blender)
 r109 Els motius {1} es llegeixen a la carpeta {2} situada al costat de l'script o un nivell més amunt, i després al costat de l'script; {3} n'indica una altra. El servidor MCP rep aquesta carpeta al paràmetre {4}.
@@ -224,3 +224,5 @@ r157 Una forma també serveix a {1} i {2}. En pot cridar una altra, però no a s
 r158 No admet paràmetres: les unitats {1} i {2} l’adapten a cada cara.
 r159 Un color o un material donat en una forma val també per a la resta de la regla.
 m67 **Reutilitzar un disseny**: a la secció *Formes*, a l’esquerra, *+ Forma nova…* crea una sèrie d’operacions. Afegeix-la després a les teves regles: és al final de la llista d’operacions, marcada amb {1}. Ajustar-la canvia totes les regles que la fan servir; *+ Variant* li dona diverses versions, triades a l’atzar.
+r160 Amb {1}, una extrusió puja com una escala en lloc de fer pendent: un esglaó per pas ({2}), el primer a escala {3}, l’últim a escala {4} i girat {5}. Esdevé un sòlid a part. Exemple, un zigurat:
+m68 **Esglaons i osques**: en una extrusió, posa *Flancs* en *Esglaonats* i tria el nombre d’esglaons amb *Passos*. Amb una escala més petita al cim es fa una piràmide esglaonada; amb torsió, una escala de cargol.

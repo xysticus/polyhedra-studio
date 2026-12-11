@@ -258,15 +258,19 @@ function fleurs() {
     const couleurs = `${mode ? 'gradient' : 'cycle'}(spread(vives), spread(claires))`;
     const regles = G.typesDeFaces(P).map((t) => {
       const angle = angles[t.cotes] ?? 30;
+      // par à-coups : chaque tranche est tournée comme la vrille l'est en son milieu ; le dégradé reste une vrille lisse
+      const vrille = mode
+        ? `roll: ${r4(angle / 4)}, twist: ${r4(0.75 * angle)}, steps: 12`
+        : `roll: ${r4(angle * (0.25 + 0.375 / crans))}, twist: ${r4(0.75 * angle * (1 - 1 / crans))}, steps: ${crans}, stepped: true`;
       // le trou, droit : le contour de la face, rentré de 0,015 arête ; il coupe la vrille et n'en laisse que les coins
       return `face(${t.cotes}) {
   material(petale)
-  extrude(height: ${e(hauteur)}, scale: ${bord(lb - 0.1)}, baseScale: ${bord(lb)}, roll: ${r4(angle / 4)}, twist: ${r4(0.75 * angle)}, steps: ${mode ? 12 : crans}, cornerColor: ${couleurs})
+  extrude(height: ${e(hauteur)}, scale: ${bord(lb - 0.1)}, baseScale: ${bord(lb)}, ${vrille}, cornerColor: ${couleurs})
   begin(subtract)
   extrude(outset: ${e(-hauteur)}, height: ${e(3 * hauteur)}, scale: -0.015e, baseScale: -0.015e, cornerColor: spread(vives))
 }`;
     });
-    ecrire('fleurs', i, nom, base, `# Fleurs : chaque face porte une extrusion vrillée qui déborde sur ses voisines, percée d'un trou droit.
+    ecrire('fleurs', i, nom, base, `# Fleurs : chaque face porte une extrusion vrillée${mode ? '' : ', par à-coups,'} qui déborde sur ses voisines, percée d'un trou droit.
 # Il n'en reste que les coins : autour d'un sommet, ils font les pétales d'une fleur, d'une seule couleur.
 POLYHEDRA::base = ${base}
 PALETTE::vives = ${teintes.join(', ')}

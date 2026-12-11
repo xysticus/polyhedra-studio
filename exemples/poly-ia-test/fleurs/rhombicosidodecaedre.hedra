@@ -1,4 +1,4 @@
-# Fleurs : chaque face porte une extrusion vrillée qui déborde sur ses voisines, percée d'un trou droit.
+# Fleurs : chaque face porte une extrusion vrillée, par à-coups, qui déborde sur ses voisines, percée d'un trou droit.
 # Il n'en reste que les coins : autour d'un sommet, ils font les pétales d'une fleur, d'une seule couleur.
 POLYHEDRA::base = Rhombicosidodecahedron
 PALETTE::vives = #A9A0E0, #A8D0E8, #BFE3D0, #D3B8E0
@@ -7,21 +7,21 @@ MATERIAL::petale = metalness: 0, roughness: 0.45, clearcoat: 1
 
 face(3) {
   material(petale)
-  extrude(height: 0.18e, scale: +0.06e, baseScale: +0.11e, roll: 11.25, twist: 33.75, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
+  extrude(height: 0.18e, scale: +0.06e, baseScale: +0.11e, roll: 14.0625, twist: 28.125, steps: 6, stepped: true, cornerColor: cycle(spread(vives), spread(claires)))
   begin(subtract)
   extrude(outset: -0.18e, height: 0.54e, scale: -0.015e, baseScale: -0.015e, cornerColor: spread(vives))
 }
 
 face(4) {
   material(petale)
-  extrude(height: 0.18e, scale: +0.06e, baseScale: +0.11e, roll: 8.75, twist: 26.25, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
+  extrude(height: 0.18e, scale: +0.06e, baseScale: +0.11e, roll: 10.9375, twist: 21.875, steps: 6, stepped: true, cornerColor: cycle(spread(vives), spread(claires)))
   begin(subtract)
   extrude(outset: -0.18e, height: 0.54e, scale: -0.015e, baseScale: -0.015e, cornerColor: spread(vives))
 }
 
 face(5) {
   material(petale)
-  extrude(height: 0.18e, scale: +0.06e, baseScale: +0.11e, roll: 7.5, twist: 22.5, steps: 6, cornerColor: cycle(spread(vives), spread(claires)))
+  extrude(height: 0.18e, scale: +0.06e, baseScale: +0.11e, roll: 9.375, twist: 18.75, steps: 6, stepped: true, cornerColor: cycle(spread(vives), spread(claires)))
   begin(subtract)
   extrude(outset: -0.18e, height: 0.54e, scale: -0.015e, baseScale: -0.015e, cornerColor: spread(vives))
 }
