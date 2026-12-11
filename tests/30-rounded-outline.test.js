@@ -72,3 +72,23 @@ test('30.6 Shading: smooth over a slight fold, sharp over a big one', () => {
   assert.ok(Math.abs(fold(0.1)[3]) > 1e-3);
   assert.deepEqual([...fold(2).slice(3, 6)], [0, 0, 1]);
 });
+
+test('30.7 A bevelled extrusion sunk into its face has no bevel underneath: sunk neighbours still meet', async () => {
+  const program = parseDSL('POLYHEDRA::base = Cube\nface(*) { extrude(outset: -0.03e, height: 0.2e, bevel: 0.08e) }');
+  const mesh = buildPolyhedronMesh(loadPoly('Cube'), program);
+  const check = await analyzePrintability(mesh, program);
+  assert.ok(check.printable, JSON.stringify(check));
+  // resting on the face, the bottom keeps its bevel
+  const resting = buildPolyhedronMesh(loadPoly('Cube'), parseDSL('POLYHEDRA::base = Cube\nface(4) { extrude(height: 0.2, bevel: 0.05) }'));
+  const sunk = buildPolyhedronMesh(loadPoly('Cube'), parseDSL('POLYHEDRA::base = Cube\nface(4) { extrude(outset: -0.05, height: 0.25, bevel: 0.05) }'));
+  // half-width of the lowest ring of the first piece, measured from its axis
+  const widthAtBottom = ({ solids: [{ vertices }] }) => {
+    const c = [0, 1, 2].map((k) => vertices.reduce((a, v) => a + v[k], 0) / vertices.length);
+    const n = c.map((x) => x / Math.hypot(...c));
+    const h = (v) => v[0] * n[0] + v[1] * n[1] + v[2] * n[2];
+    const low = Math.min(...vertices.map(h));
+    const ring = vertices.filter((v) => h(v) - low < 1e-6);
+    return Math.max(...ring.map((v) => Math.sqrt(Math.max(0, Math.hypot(...v) ** 2 - h(v) ** 2))));
+  };
+  assert.ok(widthAtBottom(sunk) > widthAtBottom(resting) + 1e-3);
+});

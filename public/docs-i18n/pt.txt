@@ -107,7 +107,7 @@ r31 Define a cor atual da face.
 r32 {1} ou {2} + ajustes PBR opcionais ({3}: fixos ou {4} por elemento)
 r33 Define o acabamento físico PBR (exportado para glTF 2.0 / Blender Principled BSDF). Ex. {1}.
 r34 Gera uma moldura espessa estanque, vazada no centro (cresce para fora a partir de {1} por padrão; {2} para centralizá-la ou afundá-la no poliedro).
-r35 Extruda a face a partir de {1} (conforme {2}: {3} para fora, por padrão; {4} centrado; {5} para dentro) com estreitamento e torção helicoidal. {6}: raio ({7}) dos cantos salientes, em arco de círculo; os reentrantes ficam vivos.
+r35 Extruda a face a partir de {1} (conforme {2}: {3} para fora, por padrão; {4} centrado; {5} para dentro) com estreitamento e torção helicoidal. {6}: raio ({7}) dos cantos salientes, em arco de círculo; os reentrantes ficam vivos. Afundada na face ({8} negativo), não tem chanfro ({9}) por baixo: as vizinhas afundadas continuam unidas.
 r36 Ergue uma pirâmide sobre a face (para fora por padrão, centrada ou para dentro conforme {1}).
 r37 Escava uma cavidade com borda para o interior do poliedro.
 r38 Cria um recuo concêntrico no plano da face.

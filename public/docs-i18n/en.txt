@@ -107,7 +107,7 @@ r31 Sets the current color of the face.
 r32 {1} or {2} + optional PBR overrides ({3} — fixed, or {4} per element)
 r33 Sets the PBR finish (exported natively to glTF 2.0 / Blender Principled BSDF). E.g. {1}.
 r34 Creates a thick watertight frame pierced in the center (grows outwards from {1} by default; {2} to center it or sink it into the polyhedron).
-r35 Extrudes the face from {1} (according to {2}: {3}, outwards by default; {4}, straddling; {5}, inwards) with tapering and helical twist. {6}: radius ({7}) of the outward corners, rounded as arcs of a circle; inward corners stay sharp.
+r35 Extrudes the face from {1} (according to {2}: {3}, outwards by default; {4}, straddling; {5}, inwards) with tapering and helical twist. {6}: radius ({7}) of the outward corners, rounded as arcs of a circle; inward corners stay sharp. Sunk into the face (negative {8}), it has no bevel ({9}) underneath: sunk neighbours stay joined.
 r36 Raises a pyramid on the face (outwards by default, centered or inwards according to {1}).
 r37 Carves a rimmed recess into the polyhedron.
 r38 Creates a concentric inset in the plane of the face.

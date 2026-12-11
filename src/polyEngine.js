@@ -1729,17 +1729,19 @@ function buildSimpleExtrude(
   const sMin = Math.max(0.02, Math.min(sLow, sHigh));
   const rX = bevel > 0 ? Math.min(bevel, avgR * sMin * 0.45, arcs ? arcs.maxInset * sMin : Infinity) : 0;
 
+  // Sunk into the face, the bottom is hidden: no bevel there, so that sunk neighbours still meet
+  const bevelLow = zLow > -1e-6;
   const profile = [];
   if (rZ > 1e-6 && rX > 1e-6) {
     // Bottom quarter-ellipse bevel: zLow -> zLow + rZ (same as frame)
-    for (let s = 0; s <= bevelSteps; s++) {
+    for (let s = 0; s <= (bevelLow ? bevelSteps : 0); s++) {
       const phi = (s / bevelSteps) * (Math.PI / 2);
-      profile.push({
+      profile.push(bevelLow ? {
         z: zLow + rZ * (1 - Math.cos(phi)),
         inset: rX * (1 - Math.sin(phi)),
-      });
+      } : { z: zLow, inset: 0 });
     }
-    const zMid0 = zLow + rZ;
+    const zMid0 = bevelLow ? zLow + rZ : zLow;
     const zMid1 = zHigh - rZ;
     for (let k = 1; k <= steps; k++) {
       const u = k / steps;

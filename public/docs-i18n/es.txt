@@ -107,7 +107,7 @@ r31 Define el color actual de la cara.
 r32 {1} o {2} + ajustes PBR opcionales ({3}: fijos o {4} por elemento)
 r33 Define el acabado físico PBR (exportado a glTF 2.0 / Blender Principled BSDF). Ej. {1}.
 r34 Genera un marco grueso estanco perforado en el centro (crece hacia fuera desde {1} por defecto; {2} para centrarlo o meterlo en el poliedro).
-r35 Extruye la cara desde {1} (según {2}: {3} hacia fuera, por defecto; {4} a caballo; {5} hacia dentro) con estrechamiento y torsión helicoidal. {6}: radio ({7}) de las esquinas salientes, en arco de círculo; las entrantes quedan vivas.
+r35 Extruye la cara desde {1} (según {2}: {3} hacia fuera, por defecto; {4} a caballo; {5} hacia dentro) con estrechamiento y torsión helicoidal. {6}: radio ({7}) de las esquinas salientes, en arco de círculo; las entrantes quedan vivas. Hundida en la cara ({8} negativo), no tiene bisel ({9}) por debajo: las vecinas hundidas siguen unidas.
 r36 Levanta una pirámide sobre la cara (hacia fuera por defecto, centrada o hacia dentro según {1}).
 r37 Excava un hueco con borde hacia el interior del poliedro.
 r38 Crea un retranqueo concéntrico en el plano de la cara.
