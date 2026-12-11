@@ -1,4 +1,4 @@
-# Arêtes en tubes ; une sphère de même rayon remplace les onglets
+# Arêtes en tubes, coupés en onglet là où ils se rejoignent
 POLYHEDRA::base = Icosidodecahedron
 BLENDER::smooth = false
 MATERIAL::inox = metalness: 1, roughness: 0.4
@@ -10,11 +10,5 @@ face(*) {
 edges {
   material(inox)
   color(#D4D4D1)
-  tube(radius: 0.1e, segments: 32)
-}
-
-vertices {
-  material(inox)
-  color(#D4D4D1)
-  sphere(radius: 0.1e, segments: 32)
+  tube(radius: 0.1e, segments: 32, joint: miter)
 }

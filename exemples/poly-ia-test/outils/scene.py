@@ -5,6 +5,7 @@ python scene.py <famille> <scène.blend> <dossier compilé> <image.png> [largeur
 """
 import json
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -16,7 +17,7 @@ famille, blend, donnees, image = sys.argv[1:5]
 largeur = int(sys.argv[5]) if len(sys.argv) > 5 else 1600
 echantillons = int(sys.argv[6]) if len(sys.argv) > 6 else 64
 ici = Path(__file__).resolve().parent
-manifeste = json.loads((ici / "manifeste.json").read_text())[famille]
+manifeste = json.loads(Path(os.environ.get("MANIFESTE", ici / "manifeste.json")).read_text())[famille]
 
 bpy.ops.wm.open_mainfile(filepath=str(Path(blend).resolve()))
 scene = bpy.context.scene

@@ -88,8 +88,8 @@ MATERIAL::verni = roughness: 0.3, metalness: 0, clearcoat: 1
 `) + `\nface(*) {\n  ${poly ? mat() : 'material(pick(mat, doux, lisse, verni))\n  color(spread(cuirs))'}\n  extrude(height: 0.03e)\n}`;
     } else if (i === 1) {
       const m = mat('inox', '#D4D4D1');
-      t = entete('Arêtes en tubes ; une sphère de même rayon remplace les onglets', base, poly ? '' : 'MATERIAL::inox = metalness: 1, roughness: 0.4\n') +
-`\nface(*) {\n  hide()\n}\n\nedges {\n  ${m}\n  tube(radius: 0.1e, segments: 32)\n}\n\nvertices {\n  ${m}\n  sphere(radius: 0.1e, segments: 32)\n}`;
+      t = entete('Arêtes en tubes, coupés en onglet là où ils se rejoignent', base, poly ? '' : 'MATERIAL::inox = metalness: 1, roughness: 0.4\n') +
+`\nface(*) {\n  hide()\n}\n\nedges {\n  ${m}\n  tube(radius: 0.1e, segments: 32, joint: miter)\n}`;
     } else if (i === 2 || i === 4) {
       const prof = (0.9 * 0.2) / Math.sin((G.plis(p).max * Math.PI) / 180);
       t = entete(`Cage : chaque face réduite à un cadre (${i === 2 ? 'or blanc' : 'or jaune'})`, base) + '\n' + cage(mat(i === 2 ? 'white_gold' : 'yellow_gold', i === 2 ? '#ebe6dc' : '#ffd166'), prof);

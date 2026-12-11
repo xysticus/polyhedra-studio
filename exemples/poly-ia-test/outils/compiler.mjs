@@ -9,8 +9,9 @@ import { resolveCuts } from '../../../src/manifoldBuilder.js';
 import { resolveMaterialProps } from '../../../src/materials.js';
 import { charger } from './geometrie.mjs';
 
-const ici = path.resolve(import.meta.dirname, '..');
-const manifeste = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'manifeste.json'), 'utf8'));
+// SOURCES : un autre dossier, avec son manifeste (voir plateaux.mjs)
+const ici = process.env.SOURCES || path.resolve(import.meta.dirname, '..');
+const manifeste = JSON.parse(fs.readFileSync(process.env.SOURCES ? path.join(ici, 'manifeste.json') : path.join(import.meta.dirname, 'manifeste.json'), 'utf8'));
 const [sortie, ...familles] = process.argv.slice(2);
 
 for (const [famille, boules] of Object.entries(manifeste)) {
