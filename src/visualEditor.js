@@ -729,6 +729,7 @@ export class VisualEditor {
         const range = document.createElement('input');
         range.type = 'range';
         range.className = 've-range-input';
+        row.classList.add('has-slider');
         range.min = String(propDef.min);
         range.max = String(propDef.max);
         range.step = String(propDef.step);
@@ -2455,6 +2456,7 @@ export class VisualEditor {
         const slider = document.createElement('input');
         slider.type = 'range';
         slider.className = 've-range';
+        row.classList.add('has-slider');
         slider.min = String(min);
         slider.max = String(max);
         slider.step = String(step);

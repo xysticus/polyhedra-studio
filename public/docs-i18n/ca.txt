@@ -20,6 +20,7 @@ m19 **Columna esquerra**: selector jeràrquic del políedre base, directives glo
 m20 **Centre (vista 3D)**: imatge interactiva amb Three.js, barra de vista a l'estil MeshLab i modes de posició física.
 m21 **Columna dreta**: regles d'**arestes** i de **vèrtexs**.
 m22 **Panell de codi Hedra** (botó `Codi` a dalt a la dreta de la vista 3D): sincronització bidireccional en temps real entre el dissenyador visual i l'script {2}, amb plegat automàtic dels blocs inactius.
+m70 **Amplada dels taulers**: arrossega la vora d'un tauler per eixamplar-lo a costa de la vista 3D, o per estrènyer-lo. Un doble clic en aquesta vora torna l'amplada original.
 m23 Clica el botó **Políedre** a dalt a l'esquerra per obrir el **catàleg jeràrquic Visual Polyhedra** (792 políedres en l'ordre exacte de les 43 categories de David I. McCooey, amb miniatures i cerca instantània per nom o codi {1}…).
 m24 **Políedre propi**: fes servir `⬆ Importa` per carregar qualsevol fitxer {2} o {3} en format McCooey (fins i tot irregular o asimètric).
 m25 **Botó `Dual`**: calcula al vol el dual topològic per centroides. Per a un sòlid de Catalan exacte amb cares perfectament planes, tria'l directament a la categoria *Catalan Solids*.

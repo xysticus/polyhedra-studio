@@ -252,6 +252,9 @@ export class PolyViewer {
 
     const w = this.container.clientWidth;
     const h = this.container.clientHeight;
+    // here rather than on an event, a resized canvas being blank until it is drawn again
+    const canvas = this.renderer.domElement;
+    if (canvas.clientWidth !== w || canvas.clientHeight !== h) this.resize();
     this.renderer.setScissorTest(false);
     this.renderer.setViewport(0, 0, w, h);
     this.renderer.render(this.scene, this.camera);

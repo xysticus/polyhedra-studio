@@ -680,3 +680,41 @@ test('E2E: begin(subtract, from: all) from the designer pierces the vertices', a
   await expect(page.locator('#error-box')).toBeHidden();
   await expect(page.locator('#printability-badge')).toHaveClass(/is-ok/, { timeout: 15000 });
 });
+
+test('E2E: the side panels can be resized, and the sliders take their whole width', async ({ page }) => {
+  await waitForStudioReady(page);
+  const width = (sel) => page.locator(sel).evaluate((el) => el.offsetWidth);
+  await page.locator('#visual-editor-left .ve-op-card:has(input[type="range"]) .ve-op-header').first().click();
+  const slider = page.locator('.ve-range:visible').first();
+  await expect(slider).toBeVisible({ timeout: 5000 });
+  expect((await slider.boundingBox()).width).toBeGreaterThan(220);
+
+  const drag = async (side, by) => {
+    const box = await page.locator(`.panel-handle[data-panel="${side}"]`).boundingBox();
+    await page.mouse.move(box.x + 4, box.y + 300);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 4 + by, box.y + 300, { steps: 4 });
+    await page.mouse.up();
+  };
+  const left = await width('.sidebar-left');
+  const right = await width('.sidebar-right');
+  await drag('left', 120);
+  await drag('right', -90);
+  expect(await width('.sidebar-left')).toBe(left + 120);
+  expect(await width('.sidebar-right')).toBe(right + 90);
+  await expect.poll(() => width('#viewport canvas')).toBe(await width('#viewport'));
+
+  await page.reload();
+  expect(await width('.sidebar-left')).toBe(left + 120);
+  await drag('left', 2000);
+  expect(await width('#viewport')).toBeGreaterThan(200);
+  await page.locator('.panel-handle[data-panel="left"]').dblclick({ position: { x: 4, y: 300 } });
+  expect(await width('.sidebar-left')).toBe(left);
+
+  await page.locator('#btn-toggle-code').click();
+  const code = await width('.sidebar-code');
+  await drag('code', -50);
+  expect(await width('.sidebar-code')).toBe(code + 50);
+  await page.locator('#visual-editor-left .ve-op-card:has(input[type="range"]) .ve-op-header').first().click();
+  await page.screenshot({ path: process.env.SHOT || 'test-results/panels.png' });
+});

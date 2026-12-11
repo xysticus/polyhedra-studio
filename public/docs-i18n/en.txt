@@ -20,6 +20,7 @@ m19 **Left column**: hierarchical base polyhedron picker, global directives (`Du
 m20 **Center (3D view)**: interactive Three.js rendering, MeshLab-style view toolbar and physical pose modes.
 m21 **Right column**: **edge** and **vertex** rules.
 m22 **Hedra Code drawer** (`Code` button at the top right of the 3D view): real-time two-way sync between the visual designer and the {2} script, with inactive blocks folded automatically.
+m70 **Panel width**: drag the edge of a panel to widen it at the expense of the 3D view, or to narrow it. Double-click the edge to restore the original width.
 m23 Click the **Polyhedron** button at the top left to open the **hierarchical Visual Polyhedra catalog** (792 polyhedra in the exact order of David I. McCooey's 43 categories, with precomputed thumbnails and instant search by name or code {1}…).
 m24 **Custom polyhedron**: use `⬆ Import` to load any {2} or {3} file in McCooey format (even irregular or asymmetric).
 m25 **`Dual` button**: computes the topological dual on the fly from face centroids. For an exact Catalan solid with perfectly flat faces, pick it directly from the *Catalan Solids* category.

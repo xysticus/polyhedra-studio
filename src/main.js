@@ -16,8 +16,10 @@ import { deleteSavedModel, listSavedModels, loadDraft, saveDraft, saveModel } fr
 import { VisualEditor } from './visualEditor.js';
 import { serializeProgramToDSL } from './visualSchema.js';
 import { initMcpBridge } from './mcpBridge.js';
+import { initPanelResize } from './panelResize.js';
 
 const workspaceEl = document.querySelector('.workspace');
+initPanelResize(workspaceEl);
 const docTitleEl = document.getElementById('doc-title');
 const savedSelect = document.getElementById('saved-select');
 const btnSave = document.getElementById('btn-save');

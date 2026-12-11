@@ -20,6 +20,7 @@ m19 **Columna izquierda**: selector jerárquico del poliedro base, directivas gl
 m20 **Centro (vista 3D)**: imagen interactiva con Three.js, barra de vista al estilo MeshLab y modos de pose física.
 m21 **Columna derecha**: reglas de **aristas** y de **vértices**.
 m22 **Panel de código Hedra** (botón `Código` arriba a la derecha de la vista 3D): sincronización bidireccional en tiempo real entre el diseñador visual y el script {2}, con plegado automático de los bloques inactivos.
+m70 **Ancho de los paneles**: arrastra el borde de un panel para ensancharlo a costa de la vista 3D, o para estrecharlo. Un doble clic en ese borde devuelve el ancho original.
 m23 Pulsa el botón **Poliedro** arriba a la izquierda para abrir el **catálogo jerárquico Visual Polyhedra** (792 poliedros en el orden exacto de las 43 categorías de David I. McCooey, con miniaturas y búsqueda instantánea por nombre o código {1}…).
 m24 **Poliedro propio**: usa `⬆ Importar` para cargar cualquier archivo {2} o {3} en formato McCooey (incluso irregular o asimétrico).
 m25 **Botón `Dual`**: calcula al vuelo el dual topológico por centroides. Para un sólido de Catalan exacto con caras perfectamente planas, elígelo directamente en la categoría *Catalan Solids*.
