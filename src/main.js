@@ -401,10 +401,20 @@ const visualEditor = new VisualEditor(visualEditorLeftEl, visualEditorRightEl, {
 for (const p of PRESETS) {
   const opt = document.createElement('option');
   opt.value = p.id;
-  presetSelect.appendChild(opt);
+  let parent = presetSelect;
+  if (p.group) {
+    parent = [...presetSelect.children].find((el) => el.dataset.group === p.group);
+    if (!parent) {
+      parent = document.createElement('optgroup');
+      parent.dataset.group = p.group;
+      presetSelect.appendChild(parent);
+    }
+  }
+  parent.appendChild(opt);
 }
 
 function refreshPresetLabels() {
+  for (const el of presetSelect.querySelectorAll('optgroup')) el.label = tr(el.dataset.group);
   for (const opt of presetSelect.options) {
     const preset = PRESETS.find((p) => p.id === opt.value);
     if (!preset) continue;

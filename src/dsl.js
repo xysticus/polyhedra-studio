@@ -2,6 +2,7 @@
  * Mini-DSL parser for per-face-type polyhedron modeling.
  */
 
+import { TABLE_PRESETS } from './tablePresets.js';
 import { lengthRole } from './lengths.js';
 import { isRandomExpr } from './rng.js';
 import { checkShapes, isReservedName } from './shapes.js';
@@ -891,6 +892,7 @@ vertices {
   frame(sides: 24, radius: 0.325e, holeScale: 0.24, thickness: 0.57e, anchor: center, color: #C91A09)
 }`,
   },
+  ...TABLE_PRESETS,
 ];
 
 export function parseDSL(source) {

@@ -4,6 +4,7 @@
  * while maintaining clean outward-oriented manifold topology and material/group tags.
  */
 
+import { filledOutlines } from './filledOutlines.js';
 import { computePolygonCentroid, computePolygonNormal } from './mccooey.js';
 import { buildEngraveSolidsOnFace, tryCarveMotifIntoFaceCap } from './engraveMotifs.js';
 import { directionVector, drawVariants, faceRuleKeys, findFaceRule, perpendicular, sameSelector, selectMatchingFaceRules, standPolyhedron, zoneMatches } from './orientation.js';
@@ -1505,7 +1506,46 @@ function buildThickPiercedFace(
  * Build a self-contained closed watertight extruded prism/column on a face
  * supporting outset, baseScale -> scale, roll, twist, Chaikin round, and bevel.
  */
-function buildDetachedExtrude(
+function buildDetachedExtrude(globalVertices, ring, options) {
+  const outlines = options.cornerPaint ? null : crossedFaceOutlines(globalVertices, ring);
+  if (!outlines) return buildSimpleExtrude(globalVertices, ring, options);
+  return outlines.map((points) => buildSimpleExtrude(points, points.map((_, i) => i), options)).filter(Boolean);
+}
+
+/** The simple outlines, in space, of a face whose sides cross; null for the others. */
+function crossedFaceOutlines(vertices, ring) {
+  if (ring.length < 4) return null;
+  const centroid = computePolygonCentroid(vertices, ring);
+  const normal = facePlaneNormal(vertices, ring);
+  if (!normal) return null;
+  const toFirst = sub(vertices[ring[0]], centroid);
+  const ref = Math.hypot(...toFirst) > 1e-6 ? toFirst : sub(vertices[ring[1]], vertices[ring[0]]);
+  const u = scaleVec(ref, 1 / Math.hypot(...ref));
+  const w = cross(normal, u);
+  const v = scaleVec(w, 1 / (Math.hypot(...w) || 1));
+  const outlines = filledOutlines(ring.map((i) => {
+    const d = sub(vertices[i], centroid);
+    return [dot(d, u), dot(d, v)];
+  }));
+  return outlines?.map((pts) => pts.map(([x, y]) => add(centroid, add(scaleVec(u, x), scaleVec(v, y))))) || null;
+}
+
+/** Normal of the plane of a face, outwards: the two halves of a bow tie may cancel out in the usual one. */
+function facePlaneNormal(vertices, ring) {
+  const p = vertices[ring[0]];
+  let best = null;
+  let bestLen = 0;
+  for (let i = 1; i < ring.length - 1; i++) {
+    const c = cross(sub(vertices[ring[i]], p), sub(vertices[ring[i + 1]], p));
+    const len = Math.hypot(...c);
+    if (len > bestLen) [best, bestLen] = [c, len];
+  }
+  if (!(bestLen > 1e-9)) return null;
+  const n = scaleVec(best, 1 / bestLen);
+  return dot(n, p) < -1e-9 ? scaleVec(n, -1) : n;
+}
+
+function buildSimpleExtrude(
   globalVertices,
   ring,
   {
@@ -1667,7 +1707,7 @@ function buildSteppedExtrude(globalVertices, ring, opts) {
       stepPaint: fixed(stripe),
       cornerPaint: cornerPaint?.map((p) => p && fixed(p.at(k, steps))),
     });
-  }).filter(Boolean);
+  }).flat().filter(Boolean);
 }
 
 /**

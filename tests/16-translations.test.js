@@ -24,7 +24,7 @@ test('16.1 Every interface text exists in the ten languages, with the same place
 });
 
 test('16.2 Presets, materials and menu options are translated', () => {
-  for (const p of PRESETS) assert.ok(UI_TEXTS.has(p.label), p.label);
+  for (const p of PRESETS) assert.ok(UI_TEXTS.has(p.group || p.label), p.group || p.label); // in a group, names of polyhedra
   for (const m of [...MATERIAL_OPTIONS, ...PBR_PROP_DEFS]) assert.ok(UI_TEXTS.has(m.label), m.label);
   for (const schemas of SCHEMAS) for (const schema of Object.values(schemas)) for (const f of schema.fields) {
     for (const o of f.options || []) assert.ok(known(typeof o === 'object' ? o.label : o), o.label ?? o);
