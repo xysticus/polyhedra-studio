@@ -662,7 +662,7 @@ export class PolyViewer {
         const tris = triangulateFaces(verts, faces);
         for (const t of tris) {
           const rk = t.ruleKey || fallbackRuleKey || '';
-          const doubleSided = Boolean(isShell && meshData.isOpen);
+          const doubleSided = Boolean((isShell && meshData.isOpen) || t.twoSided);
           const key = `${t.material}__${t.color}__${rk}__${doubleSided ? 'ds' : 'fs'}`;
           let grp = byMat.get(key);
           if (!grp) {

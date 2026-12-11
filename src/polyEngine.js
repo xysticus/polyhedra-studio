@@ -11,6 +11,7 @@ import { faceApothem, meanEdge } from './lengths.js';
 import { isRandomExpr, resolveOpParams, seededUnitFloat, spreadIndices } from './rng.js';
 import { encodeInlineMaterial } from './materials.js';
 import { expandOps, findShape, shapeUse } from './shapes.js';
+import { fanFits, triangulateFace } from './triangulate.js';
 import { colorPainter, DEFAULT_STRIPES, extrudeSteps, isStepped, splitAtMidSides } from './stepColors.js';
 
 function cross(a, b) {
@@ -1897,37 +1898,38 @@ function clamp(v, lo, hi) {
 }
 
 /**
- * Triangulate polygon faces cleanly (fan for convex/planar, shorter-diagonal for quads).
+ * Triangulate polygon faces cleanly (fan for convex/planar, shorter-diagonal for quads, see triangulate.js for the
+ * others). May add points to `vertices`. The triangles of a crossed face are `twoSided`: some show their back.
  */
 export function triangulateFaces(vertices, faces) {
   const triangles = [];
   for (const face of faces) {
     const idx = face.indices;
+    const n = idx.length;
+    const { material, color } = face;
     const ruleKey = face.ruleKey || null;
-    if (idx.length === 3) {
-      triangles.push({ a: idx[0], b: idx[1], c: idx[2], material: face.material, color: face.color, ruleKey });
-    } else if (idx.length === 4) {
-      // Split along shorter diagonal for cleaner twisted quads
-      const d02 = distSq(vertices[idx[0]], vertices[idx[2]]);
-      const d13 = distSq(vertices[idx[1]], vertices[idx[3]]);
-      if (d02 <= d13) {
-        triangles.push({ a: idx[0], b: idx[1], c: idx[2], material: face.material, color: face.color, ruleKey });
-        triangles.push({ a: idx[0], b: idx[2], c: idx[3], material: face.material, color: face.color, ruleKey });
-      } else {
-        triangles.push({ a: idx[1], b: idx[2], c: idx[3], material: face.material, color: face.color, ruleKey });
-        triangles.push({ a: idx[1], b: idx[3], c: idx[0], material: face.material, color: face.color, ruleKey });
+    if (n === 3) {
+      triangles.push({ a: idx[0], b: idx[1], c: idx[2], material, color, ruleKey });
+      continue;
+    }
+    // Detect self-intersecting star faces ({5/2}, {8/3}, {10/3}, ...) and triangulate cleanly
+    // without coplanar overlapping triangles; simple convex polygons keep the exact vertex-0 fan.
+    const starTris = tryTriangulateStarFace(vertices, idx, material, color, ruleKey);
+    if (starTris) {
+      for (const st of starTris) triangles.push(st);
+      continue;
+    }
+    // Split quads along the shorter diagonal for cleaner twisted ones
+    const first = n === 4 && distSq(vertices[idx[0]], vertices[idx[2]]) > distSq(vertices[idx[1]], vertices[idx[3]]) ? 1 : 0;
+    const split = fanFits(vertices, idx, first) ? null : triangulateFace(vertices, idx);
+    if (split) {
+      for (const [a, b, c] of split.triangles) {
+        triangles.push({ a, b, c, material, color, ruleKey, ...(split.crossed ? { twoSided: true } : {}) });
       }
-    } else if (idx.length > 4) {
-      // Detect self-intersecting star faces ({5/2}, {8/3}, {10/3}, ...) and triangulate cleanly
-      // without coplanar overlapping triangles; simple convex polygons keep the exact vertex-0 fan.
-      const starTris = tryTriangulateStarFace(vertices, idx, face.material, face.color, ruleKey);
-      if (starTris) {
-        for (const st of starTris) triangles.push(st);
-      } else {
-        for (let i = 1; i < idx.length - 1; i++) {
-          triangles.push({ a: idx[0], b: idx[i], c: idx[i + 1], material: face.material, color: face.color, ruleKey });
-        }
-      }
+      continue;
+    }
+    for (let i = 1; i < n - 1; i++) {
+      triangles.push({ a: idx[first], b: idx[first + i], c: idx[(first + i + 1) % n], material, color, ruleKey });
     }
   }
   return triangles;

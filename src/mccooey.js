@@ -3,6 +3,7 @@
  * Uses the local mirror in /dmccooey/polyhedra/
  */
 
+import { isCoherent, orientCoherently } from './faceOrientation.js';
 import { renderPolyThumb } from './polyThumb.js';
 
 export const FEATURED_IDS = [
@@ -166,17 +167,16 @@ function finalizePolyhedron(name, vertices, faces, normalizeRadius) {
     }
   }
 
-  for (let i = 0; i < faces.length; i++) {
-    const f = faces[i];
+  // Away from the centre: right for most polyhedra, and all there is to do when the surface has no inside
+  const outwards = faces.map((f) => {
     const normal = computePolygonNormal(vertices, f);
     const centroid = computePolygonCentroid(vertices, f);
     const dot = normal[0] * centroid[0] + normal[1] * centroid[1] + normal[2] * centroid[2];
-    if (dot < 0) {
-      faces[i] = [...f].reverse();
-    }
-  }
+    return dot < 0 ? [...f].reverse() : f;
+  });
+  const oriented = isCoherent(outwards) ? outwards : orientCoherently(vertices, faces) || outwards;
 
-  return { name, vertices, faces };
+  return { name, vertices, faces: oriented };
 }
 
 function evalToken(tok, constants) {
