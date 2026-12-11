@@ -627,6 +627,8 @@ const VERTEX_TANGENT_PREFIX_FIELDS = [
   { key: 'sides', label: 'Côtés (auto=degré)', type: 'range', min: 3, max: 24, step: 1, optional: true, default: 5 },
 ];
 
+const VERTEX_STAR_FIELD = { key: 'star', label: 'Étoile / Cannelures', type: 'range', min: 0.15, max: 1.5, step: 0.05, optional: true, default: 0.65 };
+
 export const VERTEX_OP_SCHEMAS = {
   sphere: {
     label: 'Sphère / Perle (sphere)',
@@ -674,7 +676,7 @@ export const VERTEX_OP_SCHEMAS = {
       bevel: 0.012,
       color: '#38bdf8',
     }),
-    fields: [DIRECTION_FIELD, ...VERTEX_TANGENT_PREFIX_FIELDS, ...withoutCorners(FACE_OP_SCHEMAS.extrude.fields)],
+    fields: [DIRECTION_FIELD, ...VERTEX_TANGENT_PREFIX_FIELDS, VERTEX_STAR_FIELD, ...withoutCorners(FACE_OP_SCHEMAS.extrude.fields)],
   },
   pyramid: {
     label: 'Pointe / Clou (pyramid)',
@@ -701,7 +703,7 @@ export const VERTEX_OP_SCHEMAS = {
       scale: 0.65,
       color: '#a78bfa',
     }),
-    fields: [DIRECTION_FIELD, ...VERTEX_TANGENT_PREFIX_FIELDS, ...withoutCorners(FACE_OP_SCHEMAS.twist.fields)],
+    fields: [DIRECTION_FIELD, ...VERTEX_TANGENT_PREFIX_FIELDS, VERTEX_STAR_FIELD, ...withoutCorners(FACE_OP_SCHEMAS.twist.fields)],
   },
   color: {
     label: 'Couleur',
@@ -821,6 +823,7 @@ function serializeFaceOp(op) {
     const args = [];
     if (op.radius !== undefined) args.push(['radius', op.radius]);
     if (op.sides !== undefined) args.push(['sides', op.sides]);
+    if (op.star !== undefined) args.push(['star', op.star]);
     args.push(['height', op.height], ['scale', op.scale]);
     if (op.baseScale !== undefined && op.baseScale !== 1) args.push(['baseScale', op.baseScale]);
     if (op.outset) args.push(['outset', op.outset]);

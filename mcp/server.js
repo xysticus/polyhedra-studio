@@ -277,7 +277,7 @@ BLENDER::smooth = true                   # Smooth normals for GLB/OBJ export
 ## Vertex rules: vertices { ... } | vertices(3) | vertices(3, 4, 4, 5) | vertices(all)
   sphere(radius: 0.04, segments: 14, stretch: 1.0, outset: 0, color: #fbbf24)
   frame(sides: 5, radius: 0.12, thickness: 0.05, ratio: 0.35, outset: 0, round: 2, bevel: 0.01, color: #f59e0b)
-  extrude(sides: 5, radius: 0.1, height: 0.07, scale: 0.85, outset: 0, bevel: 0.01, color: #38bdf8)
+  extrude(sides: 5, radius: 0.1, height: 0.07, scale: 0.85, outset: 0, bevel: 0.01, color: #38bdf8)   # star: 0.15..2 gives a star with <sides> points
   pyramid(sides: 5, radius: 0.09, height: 0.15, twist: 20, outset: 0, direction: out|up|down, color: #fde047)   # direction: also on sphere, frame, extrude, twist
 `;
 

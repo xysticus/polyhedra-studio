@@ -2825,16 +2825,18 @@ export function buildSphereSolid(
  * Build a virtual CCW polygon in the tangent plane at vertex `vPos`
  * so all face generators (frame, extrude, twist, pyramid) can be reused directly!
  */
-function buildVertexTangentRing(vPos, normal, refDir, { sides = 5, radius = 0.12 }) {
-  const n = Math.max(3, Math.round(sides));
+function buildVertexTangentRing(vPos, normal, refDir, { sides = 5, radius = 0.12, star }) {
+  const tips = Math.max(3, Math.round(sides));
+  const n = star === undefined ? tips : 2 * tips;
   const U = refDir;
   const W = cross(normal, U);
   const verts = [];
   const ring = [];
   for (let i = 0; i < n; i++) {
     const ang = (2 * Math.PI * i) / n;
+    const r = star !== undefined && i % 2 ? radius * star : radius;
     verts.push(
-      add(vPos, add(scaleVec(U, Math.cos(ang) * radius), scaleVec(W, Math.sin(ang) * radius)))
+      add(vPos, add(scaleVec(U, Math.cos(ang) * r), scaleVec(W, Math.sin(ang) * r)))
     );
     ring.push(i);
   }
@@ -3009,6 +3011,7 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
           const { verts, ring } = buildVertexTangentRing(vm.pos, dir, refDir, {
             sides: op.sides ?? Math.max(3, vm.degree || 5),
             radius: op.radius ?? 0.1,
+            star: op.star,
           });
           const twist = op.twist ?? op.angle ?? 0;
           const made = (isStepped(op) ? buildSteppedExtrude : buildDetachedExtrude)(verts, ring, {

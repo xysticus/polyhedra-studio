@@ -140,7 +140,7 @@ r74 5. Regole dei vertici — {1}
 r75 Selettori disponibili: {1} (tutti i vertici di base), {2} o {3} (vertici di grado 3), {4} (configurazione esatta delle facce attorno al vertice) o {5}. Le operazioni tangenti ({6}) accettano tutti i parametri dell'equivalente per le facce, oltre a {7} e {8}.
 r76 Sfera (o goccia allungata) centrata sul vertice.
 r77 Cornice forata nel piano tangente al vertice.
-r78 Prisma estruso (con torsione facoltativa) nel piano tangente al vertice.
+r78 Prisma estruso (con torsione facoltativa) nel piano tangente al vertice. Con {1} (da 0.15 a 2), la sua sezione è una stella a {2} punte.
 r79 Punta piramidale lungo la normale del vertice.
 r80 Definisce il colore predefinito delle operazioni di vertice successive.
 r81 Disattiva ogni geometria su questo tipo di vertice (prevale su una regola più generale).

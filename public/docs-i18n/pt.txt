@@ -140,7 +140,7 @@ r74 5. Regras de vértices — {1}
 r75 Seletores disponíveis: {1} (todos os vértices de base), {2} ou {3} (vértices de grau 3), {4} (configuração exata das faces ao redor do vértice) ou {5}. As operações tangentes ({6}) aceitam todos os parâmetros da operação de face equivalente, além de {7} e {8}.
 r76 Esfera (ou gota alongada) centrada no vértice.
 r77 Moldura vazada no plano tangente ao vértice.
-r78 Prisma extrudado (com torção opcional) no plano tangente ao vértice.
+r78 Prisma extrudado (com torção opcional) no plano tangente ao vértice. Com {1} (de 0.15 a 2), sua seção é uma estrela de {2} pontas.
 r79 Ponta piramidal segundo a normal do vértice.
 r80 Define a cor padrão das operações de vértice seguintes.
 r81 Desativa toda a geometria neste tipo de vértice (prevalece sobre uma regra mais geral).

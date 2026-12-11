@@ -24,6 +24,8 @@ Verroterie (verre coloré & or, ajourée) | Glass beadwork (coloured glass & gol
 Printemps (cœurs en creux) | Spring (sunken hearts) | Primavera (centros hundidos) | Primavera (centres enfonsats) | Primavera (miolos rebaixados) | Primavera (cuori incavati) | Весна (утопленные сердцевины) | Весна (заглиблені серцевини) | 春天（花心凹陷） | 春（くぼんだ花芯）
 Printemps (cœurs en relief) | Spring (raised hearts) | Primavera (centros en relieve) | Primavera (centres en relleu) | Primavera (miolos em relevo) | Primavera (cuori in rilievo) | Весна (выпуклые сердцевины) | Весна (опуклі серцевини) | 春天（花心凸起） | 春（盛り上がった花芯）
 Printemps (pétales lisses) | Spring (smooth petals) | Primavera (pétalos lisos) | Primavera (pètals llisos) | Primavera (pétalas lisas) | Primavera (petali lisci) | Весна (гладкие лепестки) | Весна (гладкі пелюстки) | 春天（光滑花瓣） | 春（なめらかな花びら）
+Plaques à tenons | Studded plates | Placas con tetones | Plaques amb tetons | Placas com pinos | Piastre con bottoncini | Пластины с шипами | Пластини з шипами | 带凸点的板 | 突起付きプレート
+Poutres percées et axes | Pierced beams and axles | Vigas perforadas y ejes | Bigues foradades i eixos | Vigas furadas e eixos | Travi forate e assi | Балки с отверстиями и оси | Балки з отворами та осі | 带孔梁与轴 | 穴あきビームと軸
 
 # Materials
 Défaut (studio) | Default (studio) | Predeterminado (studio) | Per defecte (studio) | Padrão (studio) | Predefinito (studio) | По умолчанию (studio) | Типово (studio) | 默认 (studio) | 既定 (studio)

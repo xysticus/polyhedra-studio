@@ -140,7 +140,7 @@ r74 5. Regles de vèrtexs — {1}
 r75 Selectors disponibles: {1} (tots els vèrtexs base), {2} o {3} (vèrtexs de grau 3), {4} (configuració exacta de les cares al voltant del vèrtex) o {5}. Les operacions tangents ({6}) accepten tots els paràmetres del seu equivalent de cara, a més de {7} i {8}.
 r76 Esfera (o gota allargada) centrada al vèrtex.
 r77 Marc foradat en el pla tangent al vèrtex.
-r78 Prisma extrudit (amb torsió opcional) en el pla tangent al vèrtex.
+r78 Prisma extrudit (amb torsió opcional) en el pla tangent al vèrtex. Amb {1} (de 0.15 a 2), la seva secció és una estrella de {2} puntes.
 r79 Punta piramidal segons la normal del vèrtex.
 r80 Defineix el color per defecte de les operacions de vèrtex següents.
 r81 Desactiva tota geometria en aquest tipus de vèrtex (preval sobre una regla més general).

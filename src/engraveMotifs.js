@@ -337,6 +337,27 @@ export const MOTIF_GROUPS = { symmetric: SYMMETRIC_MOTIFS, center: CENTER_MOTIFS
  *  - `fit: face`: scaled to cover the whole face, and cut at its outline;
  *  - fill motifs (textures) always cover the face.
  */
+/**
+ * Studs on a face: only whole ones, not too close to the sides. The grid, with a stud at the centre of the face or half
+ * a step away in either direction, is placed so as to hold as many as possible.
+ */
+function bestWholeShapes(shapes, face2D, cell, rot) {
+  const step = [[Math.cos(rot) * cell * 0.5, Math.sin(rot) * cell * 0.5], [-Math.sin(rot) * cell * 0.5, Math.cos(rot) * cell * 0.5]];
+  for (const gap of [0.21 * cell, 0]) {
+    let best = [];
+    for (const [i, j] of [[0, 0], [0, 1], [1, 0], [1, 1]]) {
+      const dx = i * step[0][0] + j * step[1][0];
+      const dy = i * step[0][1] + j * step[1][1];
+      const fits = shapes
+        .map((sh) => ({ ...sh, outer: sh.outer.map(([x, y]) => [x + dx, y + dy]) }))
+        .filter((sh) => shapeInside(sh, face2D) && sh.outer.every((p) => distToPolyEdges2D(p, face2D) >= gap));
+      if (fits.length > best.length) best = fits;
+    }
+    if (best.length) return best;
+  }
+  return [];
+}
+
 function placeMotif(op, face2D, margin = 0) {
   const n = face2D.length;
   const motif = op.motif || 'rosette';
@@ -348,12 +369,13 @@ function placeMotif(op, face2D, margin = 0) {
   let raw;
   let k = 1;
   let whole = false;
+  let cell = 0;
   if (fill) {
     const perimeter = face2D.reduce((sum, a, i) => {
       const b = face2D[(i + 1) % n];
       return sum + Math.hypot(b[0] - a[0], b[1] - a[1]);
     }, 0);
-    ({ shapes: raw, whole } = getFillMotif(String(motif).trim().toLowerCase(), (perimeter / n) * scale * 0.2, reach));
+    ({ shapes: raw, whole, cell } = getFillMotif(String(motif).trim().toLowerCase(), (perimeter / n) * scale * 0.2, reach));
     rot += Math.atan2(face2D[1][1] - face2D[0][1], face2D[1][0] - face2D[0][0]);
   } else {
     raw = getMotifShapes2D(motif, n);
@@ -380,7 +402,7 @@ function placeMotif(op, face2D, margin = 0) {
   const shapes = raw.map((sh) => ({ outer: sh.outer.map(turn), holes: (sh.holes || []).map((h) => h.map(turn)) }));
   if (!fill && op.fit !== 'face') return shapes;
   if (signedArea2D(face2D) <= 1e-9) return [];
-  return clipShapes(whole ? shapes.filter((sh) => shapeInside(sh, face2D)) : shapes, face2D, margin);
+  return clipShapes(whole ? bestWholeShapes(shapes, face2D, cell, rot) : shapes, face2D, margin);
 }
 
 /**

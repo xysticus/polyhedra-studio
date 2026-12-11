@@ -233,5 +233,6 @@ export function getFillMotif(name, cell, reach) {
   const def = FILL[name];
   // Keeps the triangle count sane when a tiny scale is asked on a big face
   const safeCell = Math.max(cell, reach / 24);
-  return { shapes: def.make(safeCell, reach), whole: Boolean(def.whole) };
+  const whole = Boolean(def.whole);
+  return { shapes: def.make(safeCell, whole ? reach + safeCell : reach), whole, cell: safeCell };
 }

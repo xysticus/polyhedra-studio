@@ -140,7 +140,7 @@ r74 5. Vertex rules — {1}
 r75 Available selectors: {1} (all base vertices), {2} or {3} (vertices of degree 3), {4} (exact configuration of faces around the vertex), or {5}. Tangent operations ({6}) accept all the parameters of their face counterpart, plus {7} and {8}.
 r76 Sphere (or stretched drop) centered on the vertex.
 r77 Pierced frame in the plane tangent to the vertex.
-r78 Extruded prism (with optional twist) in the plane tangent to the vertex.
+r78 Extruded prism (with optional twist) in the plane tangent to the vertex. With {1} (0.15 to 2), its section is a star with {2} points.
 r79 Pyramidal spike along the vertex normal.
 r80 Sets the default color of the vertex operations that follow.
 r81 Disables all geometry on this type of vertex (overrides a more general rule).

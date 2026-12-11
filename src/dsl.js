@@ -849,6 +849,48 @@ vertices {
   extrude(sides: 24, radius: 0.075e, height: 0.12e, color: #F9C450)
 }`,
   },
+  {
+    id: 'studded_plates',
+    label: 'Plaques à tenons',
+    code: `# Plaques à tenons : une plaque par face, et ses tenons ; sous la surface, les plaques se rejoignent
+POLYHEDRA::base = Cuboctahedron
+MATERIAL::abs = metalness: 0, roughness: 0.15
+
+face(*) {
+  material(abs)
+  color(spread(#C91A09, #FE8A18, #F2CD37, #582A12))
+  extrude(outset: -0.1e, height: 0.2e, scale: -0.0025e, baseScale: -0.0025e, bevel: 0.0075e)
+  engrave(motif: studs, scale: 1.25, outset: 0.1e, depth: 0.0531e)
+}`,
+  },
+  {
+    id: 'pierced_beams',
+    label: 'Poutres percées et axes',
+    code: `# Poutres percées : une par arête, et un axe à chaque sommet
+POLYHEDRA::base = LsnubCube
+MATERIAL::abs = metalness: 0, roughness: 0.15
+
+face(*) {
+  hide()
+}
+
+edges {
+  material(abs)
+  color(spread(#A0A5A9, #6C6E68, #1B2A34))
+  prism(sides: 4, radius: 0.1591e, extend: 0.05e)
+  # les trous : des pointes si longues qu'elles sont presque droites
+  begin(subtract)
+  spikes(count: 3, margin: 0.125, vary: 0, sides: 24, radius: 0.0775e, outset: -0.25e, height: 10e)
+}
+
+vertices {
+  material(abs)
+  # une étoile à quatre branches, dont on coupe les pointes : une croix
+  extrude(sides: 4, star: 0.15, radius: 0.265e, height: 0.475e, anchor: center, color: #C91A09)
+  begin(subtract)
+  frame(sides: 24, radius: 0.325e, holeScale: 0.24, thickness: 0.57e, anchor: center, color: #C91A09)
+}`,
+  },
 ];
 
 export function parseDSL(source) {
@@ -1292,6 +1334,7 @@ function parseOps(block, kind) {
         type: 'extrude',
         radius: named.radius !== undefined ? toNum(named.radius, undefined) : undefined,
         sides: named.sides !== undefined ? toIntClamped(named.sides, 6, 3, 32) : undefined,
+        ...(named.star !== undefined ? { star: clampVal(toNum(named.star, 0.65), 0.15, 2.0) } : {}),
         height: toNum(named.height ?? positional[0], 0.2),
         scale: toNum(named.scale ?? positional[1], 1.0),
         baseScale: toNum(named.baseScale ?? named.base_scale, 1.0),
@@ -1319,6 +1362,7 @@ function parseOps(block, kind) {
         type: 'twist',
         radius: named.radius !== undefined ? toNum(named.radius, undefined) : undefined,
         sides: named.sides !== undefined ? toIntClamped(named.sides, 6, 3, 32) : undefined,
+        ...(named.star !== undefined ? { star: clampVal(toNum(named.star, 0.65), 0.15, 2.0) } : {}),
         twist: toNum(named.angle ?? named.twist ?? positional[0], 30),
         height: toNum(named.height ?? positional[1], 0.25),
         scale: toNum(named.scale ?? positional[2], 0.7),
