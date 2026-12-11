@@ -3,6 +3,7 @@
  */
 
 import { TABLE_PRESETS } from './tablePresets.js';
+import { WALLPAPER_GROUPS } from './wallpaper.js';
 import { PBR_PROP_DEFS } from './materials.js';
 import { lengthRole } from './lengths.js';
 import { isRandomExpr } from './rng.js';
@@ -1759,6 +1760,10 @@ function parseOps(block, kind) {
       if (typeof place === 'string' && !['center', 'corners', 'sides'].includes(place)) {
         throw new Error(`engrave(…) : place inconnu "${place}" (center, corners ou sides)`);
       }
+      const symmetry = named.symmetry === undefined ? undefined : String(named.symmetry).trim().toLowerCase();
+      if (symmetry !== undefined && !WALLPAPER_GROUPS.includes(symmetry)) {
+        throw new Error(`engrave(…) : symmetry inconnue "${named.symmetry}" (p1, p2, pm, pg, cm, pmm, pmg, pgg, cmm, p4, p4m, p4g, p3, p3m1, p31m, p6 ou p6m)`);
+      }
       pushOp({
         type: 'engrave',
         motif: isRandomExpr(rawMotif) ? rawMotif : String(rawMotif),
@@ -1766,6 +1771,7 @@ function parseOps(block, kind) {
         depth: clampVal(toNum(named.depth ?? positional[1], 0.03), 0.004, 0.25),
         scale: clampVal(toNum(named.scale, named.tile !== undefined ? 1 : 0.72), 0.1, 3),
         ...(named.tile !== undefined ? { tile: toNum(named.tile, 0.25) } : {}),
+        ...(symmetry !== undefined && symmetry !== 'p1' ? { symmetry } : {}),
         ...(String(named.fit ?? '').toLowerCase() === 'face' ? { fit: 'face' } : {}),
         ...(named.radius !== undefined ? { radius: toNum(named.radius, 0.03) } : {}),
         ...(place !== undefined && place !== 'center' ? { place } : {}),

@@ -67,6 +67,7 @@ m71 **Foradar on vulguis**: en una regla de cares, arestes o vèrtexs, afegeix u
 m72 **Donar gra o desgast a un material**: a **✨ Materials**, afegeix *Poliestirè* o *Pintura escrostonada*, o ajusta *Gra*, *Escrostonats* i *Rovell* en un material. Aquestes textures són imatges: van al {1} i a Blender, però no s'imprimeixen.
 m73 **Fer fusta**: els predefinits del grup *Fusta* mostren sis fustes. Per a la teva, afegeix *Fusta* a **✨ Materials**, dona el seu color a la regla i ajusta *Fusta*, *Vetejat*, *Nusos*, *Envellit* i *Sentit de la veta (°)*.
 m74 **Repetir el teu motiu**: en un gravat de cara, marca *Repetició*. El motiu es repeteix per tota la cara; el control ajusta la distància entre dues còpies. Per a una textura sense costures, dibuixa un SVG que enllaci d'una vora de la pàgina a l'altra.
+m75 **Triar una simetria**: sota *Repetició*, el menú *Simetria* gira i reflecteix les còpies segons una de les 17 simetries del paper pintat (p4m: quarts de volta i miralls, p6: sisens de volta…). Per veure-la bé, pren un motiu sense simetria, com una lletra; puja l'*Escala* si les còpies són massa petites.
 m69 **Foradar els vèrtexs**: en una regla de vèrtexs, afegeix *Afegir o restar* i després una forma. Es treu de tot el model. Per posar una altra forma al forat, afegeix després un segon *Afegir o restar*, en *Afegir (+)*.
 r1 Referència del llenguatge Hedra ({1})
 r2 1. Estructura general
@@ -217,6 +218,7 @@ r168 Grava, forada o posa en relleu un motiu a les formes anteriors. {1} és la 
 r169 Textures de superfície: {1} dona un relleu de boletes (poliestirè), {2} escrostona una part de la pintura sobre metall, {3} és la part rovellada d'aquest metall, {4} canvia la mida del motiu. També a {5}. El {6} i Blender les conserven (són imatges); l'STL i l'OBJ, no.
 r170 Fusta: {1} és la força de les vetes, {2} les fa rectes (0) o molt ondulades (1), {3} afegeix nusos, {4} l'envelleix (esquerdes i foradets de corc), {5} gira la veta, en graus. El color és el de {6}. A la fusta, {7} enfonsa les vetes i {8} l'envernissa.
 r171 Repetició: repeteix el motiu de costat per tota la cara, amb aquesta distància entre dues còpies, i el talla al contorn. Amb {1} (el valor per defecte aquí), les còpies es toquen. Un SVG es repeteix pàgina contra pàgina (la seva {2}, o {3}): un dibuix que enllaça d'una vora a l'altra dona una textura sense costures. {4} desplacen la repetició, {5} la gira. Sense efecte en les textures, les arestes i els vèrtexs.
+r172 Amb {1}: una de les 17 simetries del paper pintat, que gira i reflecteix les còpies. {2} (per defecte) les posa de costat. {3} hi afegeixen mitges voltes, miralls i reflexions lliscades; {4}, quarts de volta; {5}, terços o sisens de volta. Cada còpia té tant d'espai com en la repetició simple; a {6}, són tan grans com poden sense encavalcar-se. Un motiu sense simetria, com una lletra, la mostra millor.
 r139 Longituds relatives
 r140 Una longitud sol ser una fracció del radi del políedre. Amb una unitat, segueix la mida de les cares: el model conserva les proporcions quan es canvia de políedre.
 r141 Unitat

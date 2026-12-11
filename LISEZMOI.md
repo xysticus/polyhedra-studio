@@ -21,7 +21,7 @@ Studio web en JavaScript (`Three.js` + `manifold-3d` WASM) pour concevoir et scu
 
 - **Catalogue hiérarchique Visual Polyhedra (792 polyèdres)** : respecte la hiérarchie et l'ordre exact des 43 catégories de `dmccooey.com/polyhedra/`, avec **792 vignettes précalculées**, recherche instantanée et conservation des attributions/références d'auteurs. Import de polyèdres custom `.txt` / `.html` (y compris irréguliers).
 - **Éditeur visuel bidirectionnel ↔ Langage Hedra (`.hedra`)** :
-  - **Faces** (`face(n)`, `face(*)`, `dual`) : `frame`, `extrude`, `twist`, `pyramid`, `hollow`, `inset`, `engrave` (gravure vectorielle 3D en relief, en creux ou percée de part en part, aussi sur les arêtes et les sommets, galerie de motifs et textures standard, import / export `.svg`, pavage), `corners`, `open`, arrondis et chanfreins.
+  - **Faces** (`face(n)`, `face(*)`, `dual`) : `frame`, `extrude`, `twist`, `pyramid`, `hollow`, `inset`, `engrave` (gravure vectorielle 3D en relief, en creux ou percée de part en part, aussi sur les arêtes et les sommets, galerie de motifs et textures standard, import / export `.svg`, pavage selon les 17 symétries du papier peint), `corners`, `open`, arrondis et chanfreins.
   - **Arêtes** (`edges`, `edges(a, b)`, `edges(len: k)`, `edges(all)`) : `prism`, `tube`, `beads`, `rings`, `chain`, `spikes` (piquants ou stalactites), `none`.
   - **Sommets** (`vertices`, `vertices(d)`, `vertices(a, b, c…)`) : `sphere`, `frame`, `extrude`, `pyramid`.
   - **Haut, bas et côtés** (`face(up)`, `edges(down)`, `vertices(side)`…) : règles limitées aux éléments tournés dans un sens, par exemple pour la neige ou les stalactites. `POLYHEDRA::stand` pose le polyèdre sur une face, une arête ou un sommet.

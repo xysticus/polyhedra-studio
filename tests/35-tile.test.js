@@ -6,6 +6,7 @@ import { serializeProgramToDSL } from '../src/visualSchema.js';
 import { buildPolyhedronMesh } from '../src/polyEngine.js';
 import { analyzePrintability, resolveCuts } from '../src/manifoldBuilder.js';
 import { buildEngraveSolidsOnFace, getMotifShapes2D, parseSVGToNormalizedShapes, registerCustomSvgMotif } from '../src/engraveMotifs.js';
+import { WALLPAPER_GROUPS, wallpaperGroup } from '../src/wallpaper.js';
 import { loadPoly } from './helpers.js';
 
 globalThis.DOMParser ??= DOMParser;
@@ -63,5 +64,44 @@ test('35.5 tiled models can be printed, in relief, carved and pierced', async ()
     const mesh = await resolveCuts(buildPolyhedronMesh(loadPoly('Cube'), program));
     assert.notEqual(mesh.cutFailed, true, mode);
     assert.equal((await analyzePrintability(mesh, program)).printable, true, mode);
+  }
+});
+
+test('35.6 symmetry is read, checked and written back', () => {
+  const p = parseDSL('POLYHEDRA::base = Cube\nface(4) { engrave(motif: heart, tile: 0.2e, symmetry: P4M) engrave(motif: star, tile: 0.3, symmetry: p1) }');
+  const [a, b] = p.faceRules[0].ops;
+  assert.equal(a.symmetry, 'p4m');
+  assert.equal(b.symmetry, undefined);
+  assert.match(serializeProgramToDSL(p), /symmetry: p4m/);
+  assert.deepEqual(parseDSL(serializeProgramToDSL(p)).faceRules[0].ops, p.faceRules[0].ops);
+  assert.throws(() => parseDSL('POLYHEDRA::base = Cube\nface(4) { engrave(motif: heart, tile: 0.2, symmetry: p5) }'), /symmetry inconnue "p5"/);
+});
+
+test('35.7 the 17 wallpaper groups: as many copies per cell as they should, none on a mirror or a centre of turn', () => {
+  const counts = { p1: 1, p2: 2, pm: 2, pg: 2, cm: 4, pmm: 4, pmg: 4, pgg: 4, cmm: 8, p4: 4, p4m: 8, p4g: 8, p3: 3, p3m1: 6, p31m: 6, p6: 6, p6m: 12 };
+  assert.deepEqual(WALLPAPER_GROUPS, Object.keys(counts));
+  for (const [name, n] of Object.entries(counts)) {
+    const g = wallpaperGroup(name);
+    assert.equal(g.ops.length, n, name);
+    assert.ok(g.gap > 0.15, `${name}: ${g.gap}`);
+  }
+});
+
+test('35.8 at scale 1, the copies of every group do not overlap, and each has the room of a plain tiling', () => {
+  for (const name of WALLPAPER_GROUPS.slice(1)) {
+    const list = solids({ motif: 'circle', tile: 0.3, scale: 1, symmetry: name });
+    const discs = list.map(({ vertices }) => {
+      const top = vertices.filter((v) => v[2] > 0.05);
+      const c = [0, 1].map((k) => top.reduce((s, v) => s + v[k], 0) / top.length);
+      return { c, r: Math.max(...top.map((v) => Math.hypot(v[0] - c[0], v[1] - c[1]))) };
+    }).filter(({ c }) => Math.hypot(...c) < 0.6);
+    assert.ok(discs.length > 3, name);
+    for (let i = 0; i < discs.length; i++) for (let j = i + 1; j < discs.length; j++) {
+      const [a, b] = [discs[i], discs[j]];
+      assert.ok(Math.hypot(a.c[0] - b.c[0], a.c[1] - b.c[1]) > a.r + b.r - 1e-3, name);
+    }
+    // as many copies as with no symmetry, give or take the border
+    const plain = solids({ motif: 'circle', tile: 0.3, scale: 0.5 }).length;
+    assert.ok(list.length > plain * 0.6 && list.length < plain * 1.6, `${name}: ${list.length} / ${plain}`);
   }
 });

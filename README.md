@@ -21,7 +21,7 @@ A JavaScript web studio (`Three.js` + `manifold-3d` WASM) for designing and scul
 
 - **Hierarchical Visual Polyhedra catalog (792 polyhedra)**: follows the hierarchy and exact order of the 43 categories of `dmccooey.com/polyhedra/`, with **792 precomputed thumbnails**, instant search, and author credits and references preserved. Imports custom `.txt` / `.html` polyhedra (including irregular ones).
 - **Two-way visual editor ↔ Hedra language (`.hedra`)**:
-  - **Faces** (`face(n)`, `face(*)`, `dual`): `frame`, `extrude`, `twist`, `pyramid`, `hollow`, `inset`, `engrave` (3D vector engraving, raised, carved or pierced right through, also on edges and vertices, with a gallery of standard motifs and textures, `.svg` import / export, tiling), `corners`, `open`, rounding and bevels.
+  - **Faces** (`face(n)`, `face(*)`, `dual`): `frame`, `extrude`, `twist`, `pyramid`, `hollow`, `inset`, `engrave` (3D vector engraving, raised, carved or pierced right through, also on edges and vertices, with a gallery of standard motifs and textures, `.svg` import / export, tiling with the 17 wallpaper symmetries), `corners`, `open`, rounding and bevels.
   - **Edges** (`edges`, `edges(a, b)`, `edges(len: k)`, `edges(all)`): `prism`, `tube`, `beads`, `rings`, `chain`, `spikes` (thorns or icicles), `none`.
   - **Vertices** (`vertices`, `vertices(d)`, `vertices(a, b, c…)`): `sphere`, `frame`, `extrude`, `pyramid`.
   - **Up, down and sides** (`face(up)`, `edges(down)`, `vertices(side)`…): rules limited to elements facing a given way, for snow or icicles for instance. `POLYHEDRA::stand` stands the polyhedron on a face, an edge or a vertex.

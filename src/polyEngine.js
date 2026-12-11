@@ -1228,7 +1228,7 @@ function engraveSpot({ pos, dir, ref }, own, pieces, op, { sides, material, colo
     // a relief stands on the axis of the bar, so as to hold even on a round one
     range = op.mode === 'carve' ? [top - depth, Math.max(all[1], top + 0.006)] : [Math.min(0, top - 0.006), top + depth];
   }
-  const plain = { ...op, scale: 1, radius: undefined, place: undefined, fit: undefined, tile: undefined };
+  const plain = { ...op, scale: 1, radius: undefined, place: undefined, fit: undefined, tile: undefined, symmetry: undefined };
   return buildEngraveSolidsOnFace(verts, ring, plain, color, material, range);
 }
 

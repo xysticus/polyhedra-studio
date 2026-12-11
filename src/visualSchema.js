@@ -15,6 +15,27 @@ const OPTIONAL_MATERIAL_OPTIONS = [
   ...MATERIAL_OPTIONS,
 ];
 
+// engrave(tile: …, symmetry: …): the 17 wallpaper groups
+const WALLPAPER_OPTIONS = [
+  { value: 'p1', label: 'Aucune : copies côte à côte' },
+  { value: 'p2', label: 'p2 : demi-tours' },
+  { value: 'pm', label: 'pm : miroirs' },
+  { value: 'pg', label: 'pg : miroirs glissés' },
+  { value: 'cm', label: 'cm : miroirs, en quinconce' },
+  { value: 'pmm', label: 'pmm : miroirs croisés' },
+  { value: 'pmg', label: 'pmg : miroirs et demi-tours' },
+  { value: 'pgg', label: 'pgg : miroirs glissés croisés' },
+  { value: 'cmm', label: 'cmm : miroirs croisés, en quinconce' },
+  { value: 'p4', label: 'p4 : quarts de tour' },
+  { value: 'p4m', label: 'p4m : quarts de tour et miroirs' },
+  { value: 'p4g', label: 'p4g : quarts de tour et miroirs glissés' },
+  { value: 'p3', label: 'p3 : tiers de tour' },
+  { value: 'p3m1', label: 'p3m1 : tiers de tour, tous sur les miroirs' },
+  { value: 'p31m', label: 'p31m : tiers de tour, certains hors des miroirs' },
+  { value: 'p6', label: 'p6 : sixièmes de tour' },
+  { value: 'p6m', label: 'p6m : sixièmes de tour et miroirs' },
+];
+
 const ANCHOR_OPTIONS = [
   { value: 'out', label: 'Dehors (out)' },
   { value: 'center', label: 'Centré (center)' },
@@ -349,6 +370,13 @@ export const FACE_OP_SCHEMAS = {
       { key: 'scale', label: 'Échelle', type: 'range', min: 0.15, max: 2.0, step: 0.01, default: 0.72 },
       { key: 'radius', label: 'Rayon', type: 'range', min: 0.005, max: 0.5, step: 0.005, optional: true, default: 0.1, tip: 'engraveRadius' },
       { key: 'tile', label: 'Pavage', type: 'range', min: 0.05, max: 1, step: 0.01, optional: true, default: 0.25 },
+      {
+        key: 'symmetry',
+        label: 'Symétrie',
+        type: 'select',
+        options: WALLPAPER_OPTIONS,
+        default: 'p1',
+      },
       {
         key: 'place',
         label: 'Emplacement',
@@ -979,6 +1007,7 @@ function serializeFaceOp(op) {
     ];
     if (op.scale !== undefined && op.scale !== (op.tile !== undefined ? 1 : 0.72)) args.push(['scale', op.scale]);
     if (op.tile !== undefined) args.push(['tile', op.tile]);
+    if (op.symmetry && op.symmetry !== 'p1') args.push(['symmetry', op.symmetry]);
     if (op.fit === 'face') args.push(['fit', 'face']);
     if (op.radius !== undefined) args.push(['radius', op.radius]);
     if (op.place !== undefined && op.place !== 'center') args.push(['place', op.place]);

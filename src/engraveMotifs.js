@@ -9,6 +9,7 @@ import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js';
 import { clipShapes, shapeInside } from './clip2D.js';
 import { CENTER_MOTIFS, FILL_MOTIFS, SYMMETRIC_MOTIFS, getCenterMotif, getFillMotif, isFillMotif, isStandardMotif } from './motifLibrary.js';
 import { isRandomExpr } from './rng.js';
+import { wallpaperGroup } from './wallpaper.js';
 
 const SVG_STORAGE_KEY = 'polyhedra_studio_svg_motifs_v1';
 
@@ -405,6 +406,8 @@ const TILE_MAX_POINTS = 10000;
  * op.x, op.y), upright on the first side.
  */
 function tileMotif(shapes, op, face2D) {
+  const group = op.symmetry && op.symmetry !== 'p1' ? wallpaperGroup(op.symmetry) : null;
+  if (group) return wallpaperMotif(shapes, op, face2D, group);
   const [cx, cy, w, h] = shapes[0]?.cell || [0, 0, 1.84, 1.84]; // a motif has a radius of 0.92
   const reach = Math.max(...face2D.map(([x, y]) => Math.hypot(x, y)));
   const points = shapes.reduce((sum, s) => sum + s.outer.length + (s.holes || []).reduce((t, r) => t + r.length, 0), 0);
@@ -429,6 +432,57 @@ function tileMotif(shapes, op, face2D) {
         return [px * cos - py * sin, px * sin + py * cos];
       };
       for (const s of shapes) out.push({ outer: s.outer.map(move), holes: (s.holes || []).map((r) => r.map(move)) });
+    }
+  }
+  return out;
+}
+
+/**
+ * engrave(tile: …, symmetry: …): in each cell of the tiling, copies of the motif turned and mirrored as the
+ * wallpaper group wants, each with as much room as a copy of a plain tiling `tile` apart. At scale 1, the copies are as big as they can be without overlapping, whatever their turn.
+ */
+function wallpaperMotif(shapes, op, face2D, { ops, basis, at, gap }) {
+  const [cx, cy] = shapes[0]?.cell || [0, 0];
+  const reach = Math.max(...face2D.map(([x, y]) => Math.hypot(x, y)));
+  const points = shapes.reduce((sum, s) => sum + s.outer.length + (s.holes || []).reduce((t, r) => t + r.length, 0), 0);
+  const [[ax, ay], [bx, by]] = basis;
+  const area = ax * by - ay * bx;
+  // not so many that the studio freezes
+  // each copy has as much room as in a plain tiling of the same step: tile² (the cell holds ops.length copies)
+  const step = Math.max(op.tile * Math.sqrt(ops.length / area), reach / 30,
+    reach * Math.sqrt((Math.PI * points * ops.length) / (area * TILE_MAX_POINTS)));
+  const radius = Math.max(1e-9, ...shapes.flatMap((s) => s.outer.map(([x, y]) => Math.hypot(x - cx, y - cy))));
+  const k = (step * gap * Math.max(0.1, Math.min(3, op.scale ?? 1))) / (2 * radius);
+  const extent = k * radius;
+  const rot = Math.atan2(face2D[1][1] - face2D[0][1], face2D[1][0] - face2D[0][0]) + ((op.rotate ?? 0) * Math.PI) / 180;
+  const cos = Math.cos(rot), sin = Math.sin(rot);
+  const dx = op.x ?? 0, dy = op.y ?? 0;
+  const xy = (u, v) => [step * (u * ax + v * bx), step * (u * ay + v * by)];
+  // each operation as it acts on the plane: B·M·B⁻¹, B being the sides of the cell
+  const copies = ops.map(([a, b, c, d, tu, tv]) => {
+    const det = area;
+    const m00 = a * ax + c * bx, m01 = b * ax + d * bx, m10 = a * ay + c * by, m11 = b * ay + d * by; // B·M
+    const lin = [(m00 * by - m01 * ay) / det, (m01 * ax - m00 * bx) / det, (m10 * by - m11 * ay) / det, (m11 * ax - m10 * bx) / det];
+    const u = a * at[0] + b * at[1] + tu, v = c * at[0] + d * at[1] + tv;
+    return { lin, flip: lin[0] * lin[3] - lin[1] * lin[2] < 0, u: u - Math.floor(u), v: v - Math.floor(v) };
+  });
+  const n = Math.ceil((reach + extent + Math.hypot(dx, dy)) / (step * Math.min(by, 1))) + 2;
+  const out = [];
+  for (let j = -n; j <= n; j++) {
+    for (let i = -n; i <= n; i++) {
+      for (const { lin: [p, q, r, s], flip, u, v } of copies) {
+        const [px, py] = xy(i + u, j + v);
+        const ox = dx + px, oy = dy + py;
+        if (Math.hypot(ox, oy) > reach + extent) continue;
+        const move = ([x, y]) => {
+          const lx = (x - cx) * k, ly = (y - cy) * k;
+          const mx = ox + p * lx + q * ly, my = oy + r * lx + s * ly;
+          return [mx * cos - my * sin, mx * sin + my * cos];
+        };
+        // a mirror turns the outlines the other way round
+        const ring = (pts) => (flip ? pts.map(move).reverse() : pts.map(move));
+        for (const sh of shapes) out.push({ outer: ring(sh.outer), holes: (sh.holes || []).map(ring) });
+      }
     }
   }
   return out;
