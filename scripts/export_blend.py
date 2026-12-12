@@ -39,6 +39,12 @@ def parse_cli_args():
     p.add_argument("--engine", default="cycles", choices=["cycles", "eevee"], help="Render engine")
     p.add_argument("--device", default="auto", choices=["auto", "hip", "cpu"], help="Cycles compute device")
     p.add_argument("--theme", default=None, choices=["dark", "light"], help="World background theme")
+    p.add_argument(
+        "--lighting",
+        default="studio",
+        choices=["studio", "night"],
+        help="studio, or night: lamps, soft boxes and sky turned down, so that what the model emits lights it",
+    )
     return p.parse_args(argv)
 
 
@@ -157,6 +163,12 @@ def main():
     radius_m = (diameter_mm / 2.0) / 1000.0
     scale_factor = float(meta.get("scaleFactor", radius_m))
     theme = args.theme or meta.get("theme", "dark")
+    # Night: the lamps become a faint moonlight, the soft boxes and the sky are turned down. Emissive materials (windows,
+    # lamps, neon) then light the model, and the background keeps the theme's colour.
+    night = (args.lighting or meta.get("lighting", "studio")) == "night"
+    LAMP_DIM = 0.04 if night else 1.0
+    REFLECTION_DIM = 0.08 if night else 1.0
+    MOONLIGHT = (0.55, 0.66, 1.0)
 
     # Start from a completely clean empty scene, configured in millimeters for 3D-print scale
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -257,10 +269,10 @@ def main():
         ld.shape = "RECTANGLE"
         ld.size = mesh_radius * size_mult
         ld.size_y = mesh_radius * size_mult * 0.75
-        ld.color = color_rgb
+        ld.color = MOONLIGHT if night else color_rgb
         loc = target_bl + three_to_blender(pos_three) * mesh_radius
         dist = max(0.01, (loc - target_bl).length)
-        ld.energy = base_energy_at_1m * (dist * dist)
+        ld.energy = base_energy_at_1m * (dist * dist) * LAMP_DIM
         lo = bpy.data.objects.new(name=name, object_data=ld)
         scene.collection.objects.link(lo)
         lo.location = loc
@@ -299,7 +311,7 @@ def main():
         mnodes.clear()
         emit = mnodes.new("ShaderNodeEmission")
         emit.inputs["Color"].default_value = (*color, 1.0)
-        emit.inputs["Strength"].default_value = strength
+        emit.inputs["Strength"].default_value = strength * REFLECTION_DIM
         mout = mnodes.new("ShaderNodeOutputMaterial")
         mat.node_tree.links.new(emit.outputs["Emission"], mout.inputs["Surface"])
         me.materials.append(mat)
@@ -353,7 +365,7 @@ def main():
     e_top.color = (0.52, 0.62, 0.78, 1.0)
 
     bg_env = nodes.new("ShaderNodeBackground")
-    bg_env.inputs[1].default_value = 0.85 if theme != "light" else 1.1
+    bg_env.inputs[1].default_value = (0.85 if theme != "light" else 1.1) * REFLECTION_DIM
 
     links.new(tex_coord.outputs["Generated"], sep_xyz.inputs["Vector"])
     links.new(sep_xyz.outputs["Z"], ramp.inputs["Fac"])

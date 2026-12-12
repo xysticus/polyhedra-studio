@@ -410,6 +410,7 @@ function runBlenderExport({ glbBuffer, outBlendPath, outRenderPath, meta, values
       '--height', String(values.height || 1024),
       '--engine', values.engine || 'cycles',
       '--device', values.device || 'auto',
+      '--lighting', values.lighting || 'studio',
     ];
     if (outBlendPath) scriptArgs.push('--out', outBlendPath);
     if (outRenderPath) scriptArgs.push('--render', outRenderPath);
@@ -558,6 +559,7 @@ Options caméra & rendu Blender :
   --engine <e>         cycles | eevee (défaut : cycles)
   --device <d>         auto | hip | cpu (défaut : auto → AMD HIP si dispo)
   --theme <t>          dark | light (fond du monde Blender)
+  --lighting <l>       studio | night (nuit : lampes baissées, ce qui émet de la lumière éclaire le modèle)
   --blender <path>     Chemin explicite vers blender ou python (bpy)
 
 Options générales :
@@ -600,6 +602,7 @@ async function main() {
       engine: { type: 'string', default: 'cycles' },
       device: { type: 'string', default: 'auto' },
       theme: { type: 'string', default: 'dark' },
+      lighting: { type: 'string', default: 'studio' },
       blender: { type: 'string' },
       write: { type: 'boolean', short: 'w', default: false },
       json: { type: 'boolean', default: false },

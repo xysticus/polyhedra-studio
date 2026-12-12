@@ -82,7 +82,7 @@ npx hedra fmt model.hedra -w
 npx hedra list snub
 ```
 
-The Blender scene is lit by two area lights and three soft boxes, invisible to the camera, which glass and polished metal reflect. The 3D view of the studio reflects the same soft boxes and the same sky, so that metals look in it as they will in the render. The image is laid on the background of the studio's theme, to the exact colour.
+The Blender scene is lit by two area lights and three soft boxes, invisible to the camera, which glass and polished metal reflect. The 3D view of the studio reflects the same soft boxes and the same sky, so that metals look in it as they will in the render. The image is laid on the background of the studio's theme, to the exact colour. With `--lighting night`, the lamps become a faint moonlight and the soft boxes dim: what the model emits (lit windows, lamps, neon) lights it.
 
 ### Tests and coverage
 
