@@ -246,6 +246,10 @@ html, body, #app {
   font-size: 0.76rem;
 }
 
+.plain-faces-btn {
+  flex-shrink: 0;
+}
+
 .muted-inline {
   font-weight: 400;
   color: #64748b;

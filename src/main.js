@@ -5,7 +5,7 @@ import { resolveCuts, resolveCutsNow } from './manifoldBuilder.js';
 import { analyzeRuleActivity, buildPolyhedronMesh, computeDual, summarizePolyhedron } from './polyEngine.js';
 import { PRESETS, parseDSL } from './dsl.js';
 import { findUnknownMotifs, registerCustomSvgMotif, registerMotifShapes } from './engraveMotifs.js';
-import { findRuleBlocks, isProgramReplaced, isWholeProgram, joinRules, splitRules, withPolyhedron } from './ruleReserve.js';
+import { findRuleBlocks, isProgramReplaced, isWholeProgram, joinRules, plainColorsProgram, splitRules, withPolyhedron } from './ruleReserve.js';
 import { PolyViewer } from './viewer.js';
 import { DesignSubViewManager } from './designSubView.js';
 import { computeGeometrySignature, computePose } from './poseSolver.js';
@@ -32,6 +32,7 @@ const btnCloseCode = document.getElementById('btn-close-code');
 const codeDrawerEl = document.getElementById('code-drawer');
 const PRESET_KEEP_KEY = 'polyhedra_studio_preset_keep_v1';
 const presetSelect = document.getElementById('preset-select');
+const btnPlainFaces = document.getElementById('btn-plain-faces');
 const polyPickerHost = document.getElementById('poly-picker-host');
 const catalogCount = document.getElementById('catalog-count');
 const mccooeyFile = document.getElementById('mccooey-file');
@@ -483,6 +484,24 @@ const polyPicker = new PolyPicker(polyPickerHost, {
   onSelect(id) {
     selectBasePolyhedron(id);
   },
+});
+
+btnPlainFaces.addEventListener('click', () => {
+  if (!currentProgram || !currentBasePoly) return;
+  if (!window.confirm(tr('Êtes-vous sûr ? Le preset et tous les réglages actuels seront perdus.'))) return;
+  const { base, dual } = currentProgram;
+  const { faceTypes } = summarizePolyhedron(dual ? computeDual(currentBasePoly) : currentBasePoly);
+  const code = plainColorsProgram({ base, dual }, faceTypes);
+  activeSavedId = null;
+  activeDocName = null;
+  savedSelect.value = '';
+  presetSelect.value = '';
+  btnDeleteSave.disabled = true;
+  cleanCodeSnapshot = '';
+  setCode(code);
+  saveDraft(code);
+  updateDocTitle();
+  rebuild();
 });
 
 function showError(msg) {

@@ -142,6 +142,16 @@ export function joinRules(main, reserve) {
   return `${main.trimEnd()}\n\n${reserve.trim()}\n`;
 }
 
+export const DEFAULT_FACE_COLORS = ['#f59e0b', '#38bdf8', '#f472b6', '#22c55e', '#a78bfa', '#fb7185'];
+
+/** A blank start: flat faces, no material, one colour per face type (`faceTypes`: [{ sides }]). */
+export function plainColorsProgram({ base, dual = false }, faceTypes) {
+  const rules = faceTypes.map(
+    ({ sides }, i) => `face(${sides}) {\n  color(${DEFAULT_FACE_COLORS[i % DEFAULT_FACE_COLORS.length]})\n}`
+  );
+  return withPolyhedron(`${rules.join('\n\n')}\n`, { base, dual });
+}
+
 /** Same style, other polyhedron: override the base (and dual flag) of a Hedra source. */
 export function withPolyhedron(code, { base, dual = false }) {
   const body = code.replace(/^[ \t]*POLYHEDRA::dual\s*=.*(?:\n|$)/gim, '');

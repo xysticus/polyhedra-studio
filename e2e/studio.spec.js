@@ -935,3 +935,21 @@ test('E2E: random values, hidden and moved operations from the designer', async 
   await page.locator('#visual-editor-left .ve-op-card', { hasText: 'Couleur' }).first().locator('.ve-eye-btn, button[title*="asquer"]').first().click();
   await expect(code).toHaveValue(/hidden: 1\)/);
 });
+
+test('E2E: plain coloured faces replace the settings, after confirmation', async ({ page }) => {
+  await waitForStudioReady(page);
+  await chooseExample(page, 'thick_pierced_faces');
+  const code = page.locator('#code-editor');
+  await expect(page.locator('#code-reserve-panel')).not.toHaveClass(/hidden/); // the example is built
+  const before = await code.inputValue();
+
+  page.once('dialog', (d) => d.dismiss());
+  await page.locator('#btn-plain-faces').click();
+  expect(await code.inputValue()).toBe(before);
+
+  page.once('dialog', (d) => d.accept());
+  await page.locator('#btn-plain-faces').click();
+  await expect(code).toHaveValue(/^POLYHEDRA::base = TruncatedIcosahedron\n\nface\(5\) \{\n  color\(#\w{6}\)\n\}\n\nface\(6\) \{\n  color\(#\w{6}\)\n\}\n$/);
+  await expect(page.locator('#error-box')).toBeHidden();
+  await page.screenshot({ path: 'test-results/plain-faces.png' });
+});

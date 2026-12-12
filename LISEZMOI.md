@@ -20,6 +20,7 @@ Studio web en JavaScript (`Three.js` + `manifold-3d` WASM) pour concevoir et scu
 ## Fonctionnalités principales
 
 - **Catalogue hiérarchique Visual Polyhedra (792 polyèdres)** : respecte la hiérarchie et l'ordre exact des 43 catégories de `dmccooey.com/polyhedra/`, avec **792 vignettes précalculées**, recherche instantanée et conservation des attributions/références d'auteurs. Import de polyèdres custom `.txt` / `.html` (y compris irréguliers).
+- **Repartir de faces colorées** : un bouton sous le choix du polyèdre (avec confirmation) remet des faces simples, sans extrusion ni matière, une couleur par type de face.
 - **Plus de cent exemples** dans une fenêtre de vignettes rangées par groupe (bois, pierre, tissu, papier, plateaux de polyèdres…), avec une recherche. `node scripts/render-example-thumbs.mjs` refait les vignettes.
 - **Éditeur visuel bidirectionnel ↔ Langage Hedra (`.hedra`)** :
   - **Faces** (`face(n)`, `face(*)`, `dual`) : `frame`, `extrude`, `twist`, `pyramid`, `hollow`, `inset`, `engrave` (gravure vectorielle 3D en relief, en creux ou percée de part en part, aussi sur les arêtes et les sommets, galerie de motifs et textures standard, import / export `.svg`, pavage selon les 17 symétries du papier peint), `corners`, `open`, arrondis et chanfreins.
