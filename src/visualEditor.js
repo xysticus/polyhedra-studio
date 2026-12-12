@@ -276,13 +276,20 @@ export class VisualEditor {
     let found = null;
     this.leftContainer.querySelectorAll('[data-rule-key].ve-rule-card, [data-rule-key].ve-material-card').forEach((card) => {
       const here = Boolean(sel && card.dataset.ruleKey === sel.key);
-      card.classList.toggle('is-selected', here);
+      const ofOp = here && sel.op !== null && sel.op !== undefined;
+      // the rule itself is being edited, or one of its operations
+      card.classList.toggle('is-selected', here && !ofOp);
+      card.classList.toggle('has-selection', ofOp);
       if (here) found = card;
       card.querySelectorAll(':scope > .ve-op-stack > .ve-op-card').forEach((row) => {
-        const on = here && Number(row.dataset.op) === sel.op;
+        const on = ofOp && Number(row.dataset.op) === sel.op;
         row.classList.toggle('is-selected', on);
         if (on) found = row;
       });
+    });
+    // a folded section says that what is being edited is inside
+    this.leftContainer.querySelectorAll('.ve-section').forEach((section) => {
+      section.classList.toggle('has-selection', Boolean(found && section.contains(found)));
     });
     return found;
   }

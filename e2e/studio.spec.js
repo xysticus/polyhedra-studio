@@ -1072,3 +1072,37 @@ test('E2E: sliders have arrows, and dots to click for whole numbers', async ({ p
   await expect(code).toHaveValue(/thickness: 0\.105/);
   if (process.env.SHOT) await editor.screenshot({ path: process.env.SHOT });
 });
+
+test('E2E: what the inspector edits is marked in the designer, in both themes, even in a folded section', async ({ page }) => {
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  color(#ffffff)\n  frame(thickness: 0.1)\n}', 'Cube');
+  const left = page.locator('#visual-editor-left');
+  const rule = left.locator('.ve-rule-card[data-rule-key="face:4"]');
+  const op = rule.locator('.ve-op-card[data-op="1"]');
+  const accent = async () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim());
+  const toRgb = (hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
+  const look = (loc) => loc.evaluate((e) => [getComputedStyle(e).borderTopColor, getComputedStyle(e).outlineStyle]);
+
+  await op.locator('.ve-op-title').click();
+  await expect(op).toHaveClass(/is-selected/);
+  await expect(rule).toHaveClass(/has-selection/);
+  await expect(rule).not.toHaveClass(/is-selected/);
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
+    expect(await look(op)).toEqual([toRgb(await accent()), 'solid']);
+  }
+
+  // folded, its section carries a dot
+  const faces = left.locator('[data-section="faces"]');
+  await faces.locator(':scope > summary .ve-section-title').click();
+  await expect(faces).not.toHaveAttribute('open', '');
+  await expect(faces).toHaveClass(/has-selection/);
+  const dot = await faces.locator('.ve-section-title').evaluate((e) => getComputedStyle(e, '::after').content);
+  expect(dot).not.toBe('none');
+  await faces.locator(':scope > summary .ve-section-title').click();
+
+  // the whole rule
+  await page.locator('#visual-editor-right .ve-inspector-up').click();
+  await expect(rule).toHaveClass(/is-selected/);
+  await expect(op).not.toHaveClass(/is-selected/);
+});
