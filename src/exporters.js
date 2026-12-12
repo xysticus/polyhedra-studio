@@ -130,6 +130,8 @@ export function buildGLBExportScene(
   );
   cam.name = 'StudioCamera';
   cam.position.set(camPos[0] * scaleFactor, camPos[1] * scaleFactor, camPos[2] * scaleFactor);
+  // the view's vertical: tilted after a free rotation, so that Blender frames the model as the view does
+  if (Array.isArray(cameraState?.up)) cam.up.set(cameraState.up[0], cameraState.up[1], cameraState.up[2]);
   cam.lookAt(camTarget[0] * scaleFactor, camTarget[1] * scaleFactor, camTarget[2] * scaleFactor);
   cam.updateMatrixWorld(true);
   exportScene.add(cam);

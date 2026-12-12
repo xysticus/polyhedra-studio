@@ -58,7 +58,7 @@ m48 **Triar dalt o baix**: clica el nom d'una regla; a la columna dreta, un men�
 m49 **Una regla orientada substitueix la regla general** en els elements als quals s'aplica. Repeteix a la nova regla el que vulguis conservar, per exemple el tub de l'aresta sota la neu.
 m50 **Neu**: regla d'arestes de dalt, amb un segon `Tub rodó` blanc, `Desplaçament` positiu i `Direcció` cap amunt.
 m51 **Caramells**: regla d'arestes de baix, amb `Puntes / Caramells`. `Irregularitat` en varia el lloc, la llargada i el gruix.
-m52 **Capes de visualització**: `Vèrtexs` (sí/no), `Filferro` (sí/no), `Cares` / `Cares suavitzades` (una o altra, o cap per veure només filferro o punts), `Eixos XYZ` (petits eixos a la cantonada inferior esquerra), `Rotació` automàtica.
+m52 **Capes de visualització**: `Vèrtexs` (sí/no), `Filferro` (sí/no), `Cares` / `Cares suavitzades` (una o altra, o cap per veure només filferro o punts), `Eixos XYZ` (petits eixos a la cantonada inferior esquerra), `Rotació` automàtica, `Rotació lliure` (el ratolí gira el model en totes direccions, balanceig inclòs, per portar un detall on es vulgui, a la vora o a baix de la imatge; només en vista lliure; el `.glb` i el render de Blender mantenen aquest enquadrament).
 m53 `Recolzat` calcula el recolzament estàtic més estable (centre de gravetat + embolcall convex 3D, funciona fins i tot amb punxes), amb l'opció **+ Peanya**.
 m54 `Penjat` alinea el centre de gravetat a la vertical del vèrtex més sortint, amb l'opció **+ Anella**.
 m55 Si canvia la geometria, la posició queda en gris i el botó `↻ Recalcula` l'actualitza quan vulguis. Els canvis només de color conserven la posició.

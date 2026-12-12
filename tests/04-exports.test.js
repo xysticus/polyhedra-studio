@@ -355,3 +355,23 @@ test('4.10 analyzePrintability: detects watertight+connected, disconnected, open
   assert.equal(rEmpty.connected, false);
   assert.equal(rEmpty.printable, false);
 });
+
+test('4.11 GLB StudioCamera keeps the tilt of a free rotation (camera up), so that Blender frames as the view does', () => {
+  const prog = parseDSL('POLYHEDRA::base = Cube\nface(4) { color(#38bdf8) }');
+  const mesh = buildPolyhedronMesh(loadPoly('Cube'), prog);
+  const camUpOf = (up) => {
+    const group = buildThreeGroupFromMeshData(mesh, { smooth: false });
+    const { exportScene } = buildGLBExportScene(group, {
+      diameterMM: 80,
+      cameraState: { position: [0, 0, 4], target: [0, 0, 0], up, fov: 42, aspect: 1 },
+    });
+    const cam = exportScene.getObjectByName('StudioCamera');
+    cam.updateMatrixWorld(true);
+    // the camera's own vertical, in world space
+    return new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
+  };
+  const upright = camUpOf(undefined);
+  assert.ok(upright.distanceTo(new THREE.Vector3(0, 1, 0)) < 1e-6, 'without up, the camera stays upright');
+  const rolled = camUpOf([1, 0, 0]);
+  assert.ok(rolled.distanceTo(new THREE.Vector3(1, 0, 0)) < 1e-6, `rolled camera must keep its up: ${rolled.toArray()}`);
+});

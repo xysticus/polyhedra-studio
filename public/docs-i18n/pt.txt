@@ -58,7 +58,7 @@ m48 **Escolher o alto ou o baixo**: clique no nome de uma regra; na coluna direi
 m49 **Uma regra orientada substitui a regra geral** nos elementos a que se aplica. Repita na nova regra o que quiser manter, por exemplo o tubo da aresta sob a neve.
 m50 **Neve**: regra das arestas de cima, com um segundo `Tubo redondo` branco, `Deslocamento` positivo e `Direção` para cima.
 m51 **Estalactites**: regra das arestas de baixo, com `Pontas / Estalactites`. `Irregularidade` varia o lugar, o comprimento e a espessura.
-m52 **Camadas de exibição**: `Vértices` (sim/não), `Aramado` (sim/não), `Faces` / `Faces suavizadas` (uma ou outra, ou nenhuma para ver só o aramado ou os pontos), `Eixos XYZ` (pequenos eixos no canto inferior esquerdo), `Rotação` automática.
+m52 **Camadas de exibição**: `Vértices` (sim/não), `Aramado` (sim/não), `Faces` / `Faces suavizadas` (uma ou outra, ou nenhuma para ver só o aramado ou os pontos), `Eixos XYZ` (pequenos eixos no canto inferior esquerdo), `Rotação` automática, `Rotação livre` (o rato gira o modelo em todas as direções, incluindo o rolamento, para levar um detalhe aonde se quiser, à borda ou ao fundo da imagem; só em vista livre; o `.glb` e o render do Blender mantêm este enquadramento).
 m53 `Apoiado` calcula o apoio estático mais estável (centro de gravidade + envoltória convexa 3D, funciona mesmo com pontas), com a opção **+ Base**.
 m54 `Suspenso` alinha o centro de gravidade na vertical do vértice mais saliente, com a opção **+ Argola**.
 m55 Se a geometria mudar, a pose fica cinza e o botão `↻ Recalcular` a atualiza quando você quiser. Mudanças só de cor mantêm a pose.

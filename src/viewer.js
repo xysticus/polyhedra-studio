@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { TrackballControls } from 'three/examples/jsm/controls/TrackballControls.js';
 import { createStudioEnvironment, DEFAULT_KEY_POSITION, ENV_INTENSITY_BASE, envIntensityFor } from './studioEnvironment.js';
 import { triangulateFaces } from './polyEngine.js';
 import { buildPoseAccessory } from './poseSolver.js';
@@ -45,6 +46,11 @@ export class PolyViewer {
     this.controls.dampingFactor = 0.06;
     this.controls.autoRotate = false;
     this.controls.autoRotateSpeed = 1.2;
+    this.orbitControls = this.controls;
+    // Free rotation (setFreeRotation): a trackball, which turns the model every way, rolling included, to bring any
+    // detail where one wants it. Made on first use.
+    this.trackballControls = null;
+    this.freeRotation = false;
 
     // Studio 3-point lighting
     const hemi = new THREE.HemisphereLight('#e0f2fe', '#1e293b', 0.85);
@@ -288,6 +294,7 @@ export class PolyViewer {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
+    if (this.trackballControls) this.trackballControls.handleResize();
   }
 
   _animate() {
@@ -327,7 +334,42 @@ export class PolyViewer {
   }
 
   setAutoRotate(enabled) {
-    this.controls.autoRotate = enabled;
+    this.orbitControls.autoRotate = enabled;
+  }
+
+  /**
+   * Free rotation: the mouse turns the model every way, the camera rolling with it, instead of keeping the model's
+   * vertical (+Y) upright on the screen. Only in the free pose: setPose turns it off. Leaving it puts the vertical
+   * back upright, the camera keeping its place.
+   */
+  setFreeRotation(enabled) {
+    const on = Boolean(enabled);
+    if (on === this.freeRotation) return;
+    const target = this.controls.target.clone();
+    if (on) {
+      if (!this.trackballControls) {
+        const tb = new TrackballControls(this.camera, this.renderer.domElement);
+        tb.rotateSpeed = 3.0;
+        tb.zoomSpeed = 1.2;
+        tb.panSpeed = 0.8;
+        tb.dynamicDampingFactor = 0.15;
+        this.trackballControls = tb;
+      }
+      this.orbitControls.enabled = false;
+      this.trackballControls.enabled = true;
+      this.trackballControls.target.copy(target);
+      this.trackballControls.handleResize();
+      this.controls = this.trackballControls;
+    } else {
+      this.trackballControls.enabled = false;
+      this.camera.up.set(0, 1, 0);
+      this.camera.lookAt(target);
+      this.orbitControls.target.copy(target);
+      this.orbitControls.enabled = true;
+      this.controls = this.orbitControls;
+    }
+    this.freeRotation = on;
+    this.controls.update();
   }
 
   setWireframe(enabled) {
@@ -509,6 +551,7 @@ export class PolyViewer {
 
     this._disposeGroupChildren(this.accessoryGroup);
     this._disposeGroupChildren(this.stageGroup);
+    if (poseData) this.setFreeRotation(false);
 
     if (!poseData) {
       this.modelGroup.position.set(0, 0, 0);
@@ -959,6 +1002,8 @@ export class PolyViewer {
     const az = ((azimuthDeg ?? 45) * Math.PI) / 180;
     const el = (Math.max(-85, Math.min(85, elevationDeg ?? 28)) * Math.PI) / 180;
     const cosEl = Math.cos(el);
+    // an azimuth and an elevation are measured from the vertical: it comes back upright, even in free rotation
+    this.camera.up.set(0, 1, 0);
     this.camera.position.set(
       target.x + dist * cosEl * Math.sin(az),
       target.y + dist * Math.sin(el),
@@ -1014,6 +1059,7 @@ export class PolyViewer {
     return {
       position: pos.toArray(),
       target: tgt.toArray(),
+      up: this.camera.up.toArray(),
       fov: this.camera.fov,
       aspect: this.camera.aspect,
       azimuth: Math.round(azimuth * 100) / 100,

@@ -58,7 +58,7 @@ m48 **Elegir arriba o abajo**: haz clic en el nombre de una regla; en la columna
 m49 **Una regla orientada sustituye a la regla general** en los elementos a los que se aplica. Repite en la nueva regla lo que quieras conservar, por ejemplo el tubo de la arista bajo la nieve.
 m50 **Nieve**: regla de aristas superiores, con un segundo `Tubo redondo` blanco, `Desfase` positivo y `Dirección` hacia arriba.
 m51 **Carámbanos**: regla de aristas inferiores, con `Puntas / Carámbanos`. `Irregularidad` varía su lugar, longitud y grosor.
-m52 **Capas de visualización**: `Vértices` (sí/no), `Alambre` (sí/no), `Caras` / `Caras suaves` (una u otra, o ninguna para ver solo alambre o puntos), `Ejes XYZ` (pequeños ejes en la esquina inferior izquierda), `Rotación` automática.
+m52 **Capas de visualización**: `Vértices` (sí/no), `Alambre` (sí/no), `Caras` / `Caras suaves` (una u otra, o ninguna para ver solo alambre o puntos), `Ejes XYZ` (pequeños ejes en la esquina inferior izquierda), `Rotación` automática, `Rotación libre` (el ratón gira el modelo en todas direcciones, incluido el balanceo, para llevar un detalle adonde se quiera, al borde o abajo de la imagen; solo en vista libre; el `.glb` y el render de Blender conservan este encuadre).
 m53 `Apoyado` calcula el apoyo estático más estable (centro de gravedad + envolvente convexa 3D, funciona incluso con puntas), con la opción **+ Base**.
 m54 `Colgado` alinea el centro de gravedad en la vertical del vértice más saliente, con la opción **+ Anillo**.
 m55 Si cambia la geometría, la pose queda en gris y el botón `↻ Recalcular` la actualiza cuando quieras. Los cambios que son solo de color conservan la pose.

@@ -58,7 +58,7 @@ m48 **Target the top or the bottom**: click the name of a rule; in the right col
 m49 **An oriented rule replaces the general rule** on the elements it targets. Repeat in the new rule whatever you want to keep, such as the edge tube under the snow.
 m50 **Snow**: an upper-edge rule with a second, white `Round tube`, a positive `Outset` and `Direction` set upwards.
 m51 **Icicles**: a lower-edge rule with `Spikes / Icicles`. `Irregularity` changes their position, length and thickness.
-m52 **Render layers**: `Vertices` (on/off), `Wireframe` (on/off), `Faces` / `Smooth faces` (one or the other, or neither for a pure wireframe or point cloud), `XYZ Axes` (small axes in the lower left corner), automatic `Rotate`.
+m52 **Render layers**: `Vertices` (on/off), `Wireframe` (on/off), `Faces` / `Smooth faces` (one or the other, or neither for a pure wireframe or point cloud), `XYZ Axes` (small axes in the lower left corner), automatic `Rotate`, `Free rotation` (the mouse turns the model every way, rolling included, to bring a detail where you want it, at the edge or the bottom of the picture; free view only; the `.glb` and the Blender render keep this framing).
 m53 `Resting` computes the safest statically stable support (center of gravity + 3D convex hull, works even on spiky polyhedra), with an optional **+ Stand**.
 m54 `Hanging` aligns the center of gravity vertically below the most prominent vertex, with an optional **+ Ring**.
 m55 When the geometry changes, the pose is grayed out and the `↻ Recalculate` button updates it on demand. Color-only changes keep the active pose.

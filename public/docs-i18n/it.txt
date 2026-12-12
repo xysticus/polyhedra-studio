@@ -58,7 +58,7 @@ m48 **Scegliere sopra o sotto**: clicca sul nome di una regola; nella colonna de
 m49 **Una regola orientata sostituisce la regola generale** sugli elementi a cui si applica. Ripeti nella nuova regola ciò che vuoi conservare, per esempio il tubo dello spigolo sotto la neve.
 m50 **Neve**: regola degli spigoli superiori, con un secondo `Tubo tondo` bianco, `Spostamento` positivo e `Direzione` verso l'alto.
 m51 **Ghiaccioli**: regola degli spigoli inferiori, con `Punte / Ghiaccioli`. `Irregolarità` ne varia posizione, lunghezza e spessore.
-m52 **Livelli della vista**: `Vertici` (sì/no), `Filo di ferro` (sì/no), `Facce` / `Facce lisce` (l'una o l'altra, o nessuna per vedere solo fili o punti), `Assi XYZ` (piccoli assi nell'angolo in basso a sinistra), `Rotazione` automatica.
+m52 **Livelli della vista**: `Vertici` (sì/no), `Filo di ferro` (sì/no), `Facce` / `Facce lisce` (l'una o l'altra, o nessuna per vedere solo fili o punti), `Assi XYZ` (piccoli assi nell'angolo in basso a sinistra), `Rotazione` automatica, `Rotazione libera` (il mouse ruota il modello in ogni direzione, rollio compreso, per portare un dettaglio dove si vuole, sul bordo o in basso nell'immagine; solo in vista libera; il `.glb` e il render di Blender mantengono questa inquadratura).
 m53 `Appoggiato` calcola l'appoggio statico più stabile (baricentro + inviluppo convesso 3D, funziona anche con le punte), con l'opzione **+ Base**.
 m54 `Appeso` allinea il baricentro sulla verticale del vertice più sporgente, con l'opzione **+ Anello**.
 m55 Se la geometria cambia, la posa diventa grigia e il pulsante `↻ Ricalcola` la aggiorna quando vuoi. Le modifiche di solo colore conservano la posa.

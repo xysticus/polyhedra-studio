@@ -57,6 +57,7 @@ const toggleFaces = document.getElementById('toggle-faces');
 const toggleSmooth = document.getElementById('toggle-smooth');
 const toggleAxes = document.getElementById('toggle-axes');
 const toggleRotate = document.getElementById('toggle-rotate');
+const toggleFreeRotate = document.getElementById('toggle-free-rotate');
 const langSelect = document.getElementById('lang-select');
 const btnTheme = document.getElementById('btn-theme');
 const poseGroupEl = document.getElementById('pose-group');
@@ -117,6 +118,9 @@ function updatePoseUI() {
   poseSocleCheck.disabled = poseStale;
   poseRingCheck.disabled = poseStale;
   btnPoseRecalc.classList.toggle('hidden', !(poseStale && poseMode !== 'free'));
+  // free rotation only in the free pose: a posed or hung model keeps its vertical (viewer.setPose turns it off)
+  toggleFreeRotate.disabled = poseMode !== 'free';
+  if (poseMode !== 'free') toggleFreeRotate.checked = false;
 }
 
 function clearPoseToFree() {
@@ -1067,6 +1071,7 @@ toggleSmooth.addEventListener('change', () => {
 
 toggleAxes.addEventListener('change', () => viewer.setAxesVisible(toggleAxes.checked));
 toggleRotate.addEventListener('change', () => viewer.setAutoRotate(toggleRotate.checked));
+toggleFreeRotate.addEventListener('change', () => viewer.setFreeRotation(toggleFreeRotate.checked));
 
 poseFreeRadio.addEventListener('change', () => {
   if (poseFreeRadio.checked) {
