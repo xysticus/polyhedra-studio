@@ -176,9 +176,9 @@ export const TABLE_PRESETS = [
     'MATERIAL::pierre = metalness: 0, roughness: 0.02, transmission: 1, ior: 1.5',
     `shape pierre {
   begin()
-  # le fond clair, sous la pierre, qui la fait briller
+  # le fond gris, sous la pierre : clair, il la rendrait laiteuse ; noir, il l'éteindrait
   material(satin)
-  extrude(outset: -0.01, height: 0.014, scale: -0.08e, baseScale: -0.08e, color: #B5B1A6)
+  extrude(outset: -0.01, height: 0.014, scale: -0.08e, baseScale: -0.08e, color: #6B665C)
   # la pierre, au bord biseauté
   material(pierre)
   extrude(outset: -0.03, height: ${p.big ? 0.07 : 0.08}, scale: -0.07e, baseScale: -0.07e, bevel: 0.02, bevelSteps: 1)
