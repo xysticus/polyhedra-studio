@@ -7,7 +7,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { createStudioEnvironment, DEFAULT_KEY_POSITION, ENV_INTENSITY_BASE, envIntensityFor } from './studioEnvironment.js';
 import { triangulateFaces } from './polyEngine.js';
 import { buildPoseAccessory } from './poseSolver.js';
-import { createThreeMaterial, createVeilMaterial, isStackedGlass, realGlass } from './materials.js';
+import { createThreeMaterial, createVeilMaterial, isStackedGlass, realGlass, resolveMaterialProps } from './materials.js';
 import { paintColor, withSurfaceUVs } from './surfaceTextures.js';
 import { softNormals } from './softNormals.js';
 
@@ -710,6 +710,13 @@ export class PolyViewer {
       const stackedGlass = isStackedGlass(meshData, program?.materials || null);
       const solidIds = new Map();
       const byMat = new Map();
+      // Smooth glass is smoothed by angle only: three.js refracts along the normals, and normals averaged across a
+      // plate's sharp edges made it a bumpy lens, which bent what lay behind it into zigzags.
+      const glassNames = new Map();
+      const isGlass = (name) => {
+        if (!glassNames.has(name)) glassNames.set(name, resolveMaterialProps(name, program?.materials || null).transmission > 0);
+        return glassNames.get(name);
+      };
       const addMeshFaces = (verts, faces, fallbackRuleKey = null, isShell = false, solidKey = verts) => {
         if (!faces || faces.length === 0) return;
         const tris = triangulateFaces(verts, faces);
@@ -717,7 +724,8 @@ export class PolyViewer {
         for (const t of tris) {
           const rk = t.ruleKey || fallbackRuleKey || '';
           const doubleSided = Boolean((isShell && meshData.isOpen) || t.twoSided);
-          const soft = !useSmoothGlobal && Boolean(solidKey.softEdges);
+          const glassByAngle = useSmoothGlobal && isGlass(t.material);
+          const soft = glassByAngle || (!useSmoothGlobal && Boolean(solidKey.softEdges));
           const key = `${t.material}__${t.color}__${rk}__${doubleSided ? 'ds' : 'fs'}__${soft ? 1 : 0}__${solidIds.get(solidKey) ?? ''}`;
           let grp = byMat.get(key);
           if (!grp) {
@@ -727,7 +735,7 @@ export class PolyViewer {
               ruleKey: rk || null,
               doubleSided,
               soft,
-              smooth: useSmoothGlobal,
+              smooth: useSmoothGlobal && !glassByAngle,
               positions: [],
               vArr: [],
               iArr: [],

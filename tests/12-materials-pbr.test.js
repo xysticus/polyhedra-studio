@@ -280,3 +280,34 @@ test('12.9 The studio reflected in the 3D view is the one of the Blender render:
   const moved = buildStudioScene({ keyPosition: [-4, 6, 5] });
   assert.equal(moved.children[1].position.x, -4);
 });
+
+test('12.10 Smooth glass is smoothed by angle: its plates keep flat tops, other plates stay fully smoothed', () => {
+  const program = parseDSL(`POLYHEDRA::base = Cuboctahedron
+BLENDER::smooth = true
+face(3) { material(glass) color(#f59e0b) extrude(height: 0.12, scale: 1) }
+face(4) { material(matte) color(#336699) extrude(height: 0.12, scale: 1) }`);
+  const viewer = Object.assign(Object.create(PolyViewer.prototype), {
+    modelGroup: new THREE.Group(), accessoryGroup: new THREE.Group(), poseRoot: new THREE.Group(),
+    smoothOverride: null, faceMode: 'flat', focusRuleKey: null, wireframeOverlay: false, verticesOverlay: false, _addMeshOverlays() {},
+  });
+  viewer.setModel(buildPolyhedronMesh(loadPoly('Cuboctahedron'), program), program);
+  const mesh = (n) => viewer.modelGroup.children.find((m) => m.isMesh && m.material.name.startsWith(n));
+  const glass = mesh('glass');
+  const matte = mesh('matte');
+  assert.equal(matte.geometry.index !== null, true, 'opaque plates: shared, averaged normals');
+  assert.equal(glass.geometry.index, null, 'glass plates: normals by angle');
+  // the top of a plate stays flat: every normal of a triangle lying in the top plane points the same way
+  const pos = glass.geometry.attributes.position;
+  const nor = glass.geometry.attributes.normal;
+  const v = (a, i) => new THREE.Vector3().fromBufferAttribute(a, i);
+  let checked = 0;
+  for (let t = 0; t < pos.count; t += 3) {
+    const face = new THREE.Triangle(v(pos, t), v(pos, t + 1), v(pos, t + 2)).getNormal(new THREE.Vector3());
+    const angles = [0, 1, 2].map((k) => v(nor, t + k).angleTo(face));
+    if (angles.every((a) => a < 0.6)) {
+      for (const a of angles) assert.ok(a < 1e-3, `a plate top keeps its face normal (${a})`);
+      checked++;
+    }
+  }
+  assert.ok(checked > 0);
+});
