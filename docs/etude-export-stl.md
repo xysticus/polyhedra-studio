@@ -96,7 +96,7 @@ MeshLab trouve des faces qui se croisent dans 66 des 144 cas fusionnés. Il y en
    (84 faces « croisées », de hauteur médiane nulle). `simplify()` de Manifold, essayé à 0,001 mm, n'y change presque rien.
 2. **De vrais croisements**, qui résistent à la soudure. Sur le petit dodécaèdre étoilé en faces simples, ce sont 120 triangles
    d'environ 140 mm². Le corps d'un polyèdre étoilé est une surface qui se traverse : Manifold l'accepte (chaque arête y borde
-   deux triangles) mais ne la répare pas, et le studio la dit « étanche, 1 bloc, imprimable ». Il en va de même des plaques
+   deux triangles) mais ne la répare pas, et l'ancien badge la disait « étanche, 1 bloc, imprimable ». Il en va de même des plaques
    bâties sur des faces étoilées ou croisées, et des exemples qui en sont faits (étoiles en métal, duaux croisés, vitraux).
 
 Restent à expliquer : les plaques du snub disphénoïde et du snub dodécaèdre (convexes), et celles des polyèdres à faces non
@@ -109,28 +109,48 @@ faces étoilées qui ne suivent pas les arêtes de leurs voisines, ou une surfac
 et l'exemple *cage* (faces ouvertes). Le
 studio et MeshLab sont d'accord : bords ouverts ou arêtes non manifold.
 
-## Ce que le badge pourrait devenir
+## Ce que le badge est devenu
 
 Une ligne de faits, chacun vérifiable dans MeshLab ou un slicer, sans verdict :
 
-- **Volume fermé** ou **N triangles hors volume** (non fusionnés) ;
+- **Volume fermé** ou **N triangles hors volume** (non fusionnés, exportés tels quels) ;
 - **N pièces** (volumes pleins séparés) ;
-- **N cavités fermées**, avec une infobulle : « gênantes en résine, sans effet en plastique fondu » ;
-- **Faces qui se croisent**, si on en trouve : c'est le défaut que nous ne voyons pas aujourd'hui.
+- **N cavités** (volumes négatifs que `decompose()` donnait déjà et qu'on jetait) : gênantes en résine, sans effet en
+  plastique fondu ;
+- **N triangles qui se croisent**, s'il y en a.
 
-L'infobulle rappellerait le reste : épaisseur des parois, surplombs, matière et réglages dépendent de l'imprimante et du slicer.
+L'infobulle rappelle le reste : épaisseur des parois, surplombs, matière et réglages dépendent de l'imprimante et du slicer.
+Le mot « imprimable » a quitté l'interface. L'API, la ligne de commande et le serveur MCP gardent le champ `printable`, qui
+ne veut plus dire que « volume fermé, 1 pièce » ; `watertight` y ajoute « aucun croisement trouvé ».
+
+### Comment les croisements sont cherchés
+
+Chaque pièce est testée **avant la fusion** (corps, plaque, tube, boule), triangle contre triangle
+([src/selfCrossing.js](../src/selfCrossing.js)) :
+
+- chaque triangle est rétréci de 1e-5 vers son centre, pour que deux voisins qui partagent une arête ou un sommet ne se
+  touchent plus ;
+- un segment est testé contre un triangle (Möller–Trumbore), avec un seuil de parallélisme relatif : sans lui, deux
+  triangles voisins coplanaires se « croisaient » ;
+- un balayage selon x écarte les paires éloignées.
+
+Sur les 149 cas, ce test ne donne **aucun faux positif**, et il retrouve exactement les comptes de MeshLab là où il les
+mesure : 120 triangles sur le petit dodécaèdre étoilé en faces simples, 34 sur les plaques du Szilassi, 290 sur la gravure en
+étoile. Ces deux derniers cas sont donc de vrais croisements : une plaque du Szilassi, polyèdre à faces non convexes, traverse
+sa voisine, et une gravure dont le motif dépasse la face perce la plaque d'à côté.
+
+Ce qu'il ne voit pas : les croisements **nés de l'union** elle-même, entre pièces chacune propre. Le même test sur le maillage
+final en trouve davantage, mais n'est d'accord avec MeshLab que dans 120 cas sur 144 environ et prend jusqu'à 10 s sur
+188 000 triangles. Il n'est donc pas dans le badge, et l'infobulle le dit.
 
 ## Pistes, dans l'ordre
 
-1. **Remplacer le badge** par cette ligne de faits, dans les 10 langues. Le compte des cavités est presque gratuit :
-   `decompose()` les donne déjà (volumes négatifs), on les jette aujourd'hui.
-2. **Détecter les pièces qui se traversent avant la fusion.** C'est le vrai trou : Manifold suppose ses entrées propres. Un
-   test triangle contre triangle, accéléré par une grille, sur chaque pièce (le corps d'un polyèdre étoilé a moins de mille
-   triangles) suffirait à dire « faces qui se croisent ».
-3. **Réparer ce qui peut l'être.** Une surface étoilée qui se traverse a un intérieur bien défini (règle de l'enroulement).
+1. **Réparer ce qui peut l'être.** Une surface étoilée qui se traverse a un intérieur bien défini (règle de l'enroulement).
    Manifold sait reconstruire ce volume à partir d'un contour 2D (`CrossSection`), pas d'une surface 3D. Une piste est de bâtir
    ces corps autrement : union de pyramides depuis le centre, une par face.
-4. **Souder les sommets presque confondus à l'export**, puis vérifier avec MeshLab que les croisements de la première sorte
+2. **Souder les sommets presque confondus à l'export**, puis vérifier avec MeshLab que les croisements de la première sorte
    disparaissent tous.
-5. **Faire de cette étude un test** : les 149 cas, avec le compte attendu de pièces et de cavités, pour qu'une régression se
-   voie.
+3. **Comprendre les croisements nés de l'union** (snub disphénoïde, snub dodécaèdre en plaques) : sommets presque confondus,
+   ou vrai défaut de Manifold ?
+4. **Faire de cette étude un test** : les 149 cas, avec le compte attendu de pièces, de cavités et de croisements, pour
+   qu'une régression se voie.

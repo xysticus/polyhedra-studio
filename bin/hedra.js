@@ -522,7 +522,8 @@ Usage :
   hedra fmt   <fichier.hedra|-> [-w | -o <sortie>]
   hedra list  [filtre] [--category <cat>] [--limit <n>]
 
-hedra check dit si le modèle est imprimable (étanche et d'un seul bloc), comme le studio ; sinon, code de sortie 1.
+hedra check donne les faits du maillage STL, comme le studio : volume fermé, pièces, cavités, triangles qui se
+croisent. Code de sortie 1 si ce n'est pas un volume fermé d'une seule pièce sans triangles qui se croisent.
 
 Options communes (check / build) :
   --size <mm>          Diamètre englobant en mm (défaut : STL::size ou 80)
@@ -703,7 +704,11 @@ async function main() {
         dual: Boolean(program.dual),
         diameterMM,
         isManifold: verdict.watertight,
+        closed: verdict.closed,
+        looseTriangles: verdict.looseTriangles,
         componentCount: verdict.componentCount,
+        cavityCount: verdict.cavityCount,
+        crossingTriangles: verdict.crossingTriangles,
         reason: verdict.reason,
         numTriangles: verdict.numTri,
         volumeMM3: Math.round(verdict.volumeMM3 * 10) / 10,
@@ -720,10 +725,9 @@ async function main() {
       if (values.json) {
         console.log(JSON.stringify(report, null, 2));
       } else {
-        if (!report.ok) console.error(`✗ ${report.base} — non imprimable : ${verdict.reason}`);
-        else console.log(
-          `✓ ${report.base} — imprimable, étanche et d'un seul bloc · Ø ${diameterMM} mm · ${report.numTriangles} triangles · ${report.volumeCM3} cm³ · pose: ${poseMode} · ${elapsedMs} ms`
-        );
+        const line = `${report.base} — ${verdict.reason.replace(/\.$/, '')} · Ø ${diameterMM} mm · pose: ${poseMode} · ${elapsedMs} ms`;
+        if (!report.ok) console.error(`✗ ${line}`);
+        else console.log(`✓ ${line}`);
       }
       if (!report.ok) process.exitCode = 1;
       return;

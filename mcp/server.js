@@ -347,7 +347,7 @@ const TOOLS = [
   },
   {
     name: 'validate_hedra',
-    description: 'Parse a Hedra script, build its 3D mesh, tell whether it can be 3D-printed (printable: watertight and in one piece, otherwise see reason), and report triangle count, volume (mm³), and optional physical pose stability.',
+    description: 'Parse a Hedra script, build its 3D mesh and report facts about its STL: closed volume or not (looseTriangles written as they are), separate pieces, closed cavities, triangles of a piece that cross each other, triangle count, volume (mm³), and optional physical pose stability. printable = closed, no crossing triangles, one piece: a structural check, not a promise that it prints well (walls, overhangs and material are for the slicer).',
     inputSchema: {
       type: 'object',
       properties: {
@@ -510,7 +510,11 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
                 isOpen: meshData.isOpen,
                 isManifold: verdict.watertight,
                 printable: verdict.printable,
+                closed: verdict.closed,
+                looseTriangles: verdict.looseTriangles,
                 componentCount: verdict.componentCount,
+                cavityCount: verdict.cavityCount,
+                crossingTriangles: verdict.crossingTriangles,
                 reason: verdict.reason,
                 numTriangles: verdict.numTri,
                 volumeMM3: Math.round(verdict.volumeMM3 * 10) / 10,

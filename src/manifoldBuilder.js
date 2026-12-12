@@ -8,6 +8,7 @@ import Module from 'manifold-3d';
 import * as THREE from 'three';
 import { triangulateFaces } from './polyEngine.js';
 import { applyCuts, hasCuts } from './cuts.js';
+import { countCrossingTriangles } from './selfCrossing.js';
 import { buildPoseAccessory, getPoseMatrix4 } from './poseSolver.js';
 
 let wasmPromise = null;
@@ -73,10 +74,12 @@ export async function buildWatertightManifold(
     looseTris.push(...tris);
     loose[kind]++;
   };
+  let crossingTriangles = 0; // in the pieces that are fused: Manifold does not see them
   const add = (solid, kind, list = parts) => {
     const m = solidToManifold(wasm, solid);
-    if (m) list.push(m);
-    else keepLoose(solid, kind);
+    if (!m) return keepLoose(solid, kind);
+    list.push(m);
+    crossingTriangles += countCrossingTriangles(rawTriangles(solid));
   };
 
   try {
@@ -178,6 +181,7 @@ export async function buildWatertightManifold(
     let numTri = 0;
     let isManifold = looseTris.length === 0;
     let componentCount = 0;
+    let cavityCount = 0; // closed voids inside the solid
     if (combined) {
       const scaled = combined.scale([scaleFactor, scaleFactor, scaleFactor]);
       combined.delete();
@@ -194,6 +198,7 @@ export async function buildWatertightManifold(
         const minBodyVol = Math.max(1e-2, Math.abs(volumeMM3) * 1e-5);
         for (const c of comps) {
           if (c.volume() > minBodyVol) componentCount++;
+          else if (c.volume() < -minBodyVol) cavityCount++;
           c.delete();
         }
       }
@@ -230,6 +235,8 @@ export async function buildWatertightManifold(
       componentCount,
       loose,
       looseTriangles: looseTris.length / 3,
+      cavityCount,
+      crossingTriangles,
     };
   } catch (err) {
     for (const p of parts) {
@@ -243,33 +250,20 @@ export async function buildWatertightManifold(
 }
 
 /**
- * Evaluate whether the current scene, if exported to STL, is:
- *  - watertight (closed 2-manifold with no omitted open zero-thickness shells)
- *  - connected (single connected 3D component)
- *  - printable (watertight && connected && positive volume)
+ * Facts about the STL the model would give, each one that MeshLab or a slicer can check (see docs/etude-export-stl.md):
+ *  - closed: everything is fused into closed volumes; otherwise `looseTriangles` are written as they are
+ *  - componentCount: separate solid pieces; cavityCount: closed voids inside them
+ *  - crossingTriangles: triangles of a fused piece that pass through the same piece (Manifold does not see them)
+ *
+ * `watertight`, `connected` and `printable` are kept for the command line, the MCP server and the tests:
+ * printable = closed, without crossing triangles, in one piece. It is not a promise that the model prints well:
+ * walls, overhangs and material are for the user and their slicer to judge.
  */
 export async function analyzePrintability(
   meshData,
   program,
   { diameterMM = 80, poseData = null, poseOptions = null } = {}
 ) {
-  const hasOpenShell = Boolean(
-    !program?.hideBody &&
-      meshData?.isOpen &&
-      ((meshData?.faces?.length > 0) || Boolean(meshData?.packedBody))
-  );
-  if (hasOpenShell) {
-    return {
-      watertight: false,
-      connected: false,
-      printable: false,
-      componentCount: 0,
-      volumeMM3: 0,
-      numTri: 0,
-      reason: 'Faces ouvertes sans épaisseur (open()) — non étanche.',
-    };
-  }
-
   try {
     const res = await buildWatertightManifold(meshData, program, {
       diameterMM,
@@ -277,30 +271,37 @@ export async function analyzePrintability(
       poseOptions,
       skipMesh: true,
     });
-    const watertight = Boolean(res.isManifold && res.numTri > 0 && res.volumeMM3 > 0);
-    const componentCount = res.componentCount || 0;
+    const closed = Boolean(res.isManifold && res.numTri > 0 && res.volumeMM3 > 0);
+    const watertight = closed && !res.crossingTriangles;
+    const componentCount = closed ? res.componentCount || 0 : 0;
     const connected = watertight && componentCount === 1;
-    const printable = watertight && connected;
-    let reason = '';
-    if (!watertight) {
-      reason = 'Maillage non étanche ou volume nul.';
-    } else if (!connected) {
-      reason = `Étanche mais non connexe (${componentCount} morceaux séparés).`;
-    } else {
-      const volCm3 = (res.volumeMM3 / 1000).toFixed(1);
-      reason = `Prêt pour l'impression 3D (${volCm3} cm³ · ${res.numTri} triangles · 1 bloc connexe).`;
-    }
+    const facts = [
+      closed ? 'volume fermé' : `${res.looseTriangles} triangles hors volume`,
+      ...(closed ? [`${componentCount} pièce${componentCount > 1 ? 's' : ''}`] : []),
+      ...(res.cavityCount ? [`${res.cavityCount} cavité${res.cavityCount > 1 ? 's' : ''}`] : []),
+      ...(res.crossingTriangles ? [`${res.crossingTriangles} triangles qui se croisent`] : []),
+      ...(closed ? [`${(res.volumeMM3 / 1000).toFixed(1)} cm³`] : []),
+      `${res.numTri} triangles`,
+    ];
     return {
+      closed,
+      looseTriangles: res.looseTriangles,
+      cavityCount: res.cavityCount,
+      crossingTriangles: res.crossingTriangles,
       watertight,
       connected,
-      printable,
+      printable: connected,
       componentCount,
       volumeMM3: res.volumeMM3,
       numTri: res.numTri,
-      reason,
+      reason: `${facts.join(' · ')}.`,
     };
   } catch (err) {
     return {
+      closed: false,
+      looseTriangles: 0,
+      cavityCount: 0,
+      crossingTriangles: 0,
       watertight: false,
       connected: false,
       printable: false,

@@ -310,7 +310,7 @@ export class VisualEditor {
       if (printHtml) {
         const dd = el('dd', '');
         dd.innerHTML = printHtml;
-        stats.append(el('dt', '', tr('Impression 3D')), dd);
+        stats.append(el('dt', '', tr('Maillage STL')), dd);
       }
       root.append(stats, el('p', 've-inspector-hint', tr('Clique sur une opération à gauche, ou sur le modèle, pour la régler ici.')));
       return;

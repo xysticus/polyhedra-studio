@@ -865,7 +865,7 @@ test('E2E: hanging pose with its ring, a pose made stale by an edit, and the fac
   await expect(page.locator('#pose-ring-label')).not.toHaveClass(/hidden/);
   await expect(page.locator('#pose-socle-label')).toHaveClass(/hidden/);
   await page.locator('#pose-ring').check({ force: true });
-  await expect(page.locator('#printability-badge')).toContainText('Imprimable', { timeout: 20_000 });
+  await expect(page.locator('#printability-badge')).toContainText(/Volume fermé|Closed volume/, { timeout: 20_000 });
 
   // a change of shape makes the pose stale: it is computed again on demand
   await setCode(page, 'POLYHEDRA::base = Octahedron\nface(3) {\n  extrude(height: 0.2)\n}', 'Octahedron');

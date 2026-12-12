@@ -552,7 +552,7 @@ function setStatus(msg) {
   statusBar.textContent = tr(msg);
 }
 
-// Live 3D printability diagnostic (Étanche / Connexe / Imprimable)
+// Live facts about the STL mesh (closed volume, pieces, cavities, crossing triangles)
 let printabilityTimer = null;
 let printabilitySeq = 0;
 let lastPrintabilityKey = '';
@@ -604,24 +604,24 @@ function renderPrintabilityBadge(state) {
     return;
   }
 
-  const wtChip = state.watertight
-    ? `<span class="pb-chip is-pass">${t('pbWatertight')}</span>`
-    : `<span class="pb-chip is-fail">${t('pbNotWatertight')}</span>`;
-  const connLabel = state.connected
-    ? t('pbConnected')
-    : state.watertight && state.componentCount > 1
-      ? t('pbBlocks', { n: state.componentCount })
-      : t('pbNotConnected');
-  const connClass = state.connected ? 'is-pass' : state.watertight ? 'is-warn' : 'is-fail';
-  const connChip = `<span class="pb-chip ${connClass}">${connLabel}</span>`;
-  const printChip = state.printable
-    ? `<span class="pb-chip is-pass">${t('pbPrintable')}</span>`
-    : `<span class="pb-chip is-fail">${t('pbNotPrintable')}</span>`;
+  // facts that MeshLab or a slicer can check, no verdict (docs/etude-export-stl.md)
+  const chip = (cls, text) => `<span class="pb-chip ${cls}">${text}</span>`;
+  const n = (x) => x.toLocaleString(getLang());
+  const chips = [
+    state.closed
+      ? chip('is-pass', t('pbClosed'))
+      : state.looseTriangles
+        ? chip('is-fail', t('pbLoose', { n: n(state.looseTriangles) }))
+        : chip('is-fail', `✕ ${tr(state.reason || '')}`), // nothing could be built: the error
+  ];
+  if (state.closed) chips.push(chip('', state.componentCount === 1 ? t('pbPiece') : t('pbPieces', { n: n(state.componentCount) })));
+  if (state.cavityCount) chips.push(chip('is-warn', state.cavityCount === 1 ? t('pbCavity') : t('pbCavities', { n: n(state.cavityCount) })));
+  if (state.crossingTriangles) chips.push(chip('is-fail', t('pbCrossing', { n: n(state.crossingTriangles) })));
 
-  printabilityBadge.classList.add(state.printable ? 'is-ok' : state.watertight ? 'is-warn' : 'is-fail');
-  printabilityBadge.innerHTML = `${wtChip}<span class="pb-sep"></span>${connChip}<span class="pb-sep"></span>${printChip}`;
+  printabilityBadge.classList.add(state.closed && !state.crossingTriangles ? 'is-ok' : 'is-fail');
+  printabilityBadge.innerHTML = chips.join('<span class="pb-sep"></span>');
   visualEditor.setModelStats({ printHtml: printabilityBadge.innerHTML });
-  printabilityBadge.title = `${tr(state.reason || '')}\n(${t('pbClickRetry')})`.trim();
+  printabilityBadge.title = `${t('pbFactsTitle')}\n\n(${t('pbClickRetry')})`;
 }
 
 function schedulePrintabilityCheck({ delayMs = 900, force = false } = {}) {

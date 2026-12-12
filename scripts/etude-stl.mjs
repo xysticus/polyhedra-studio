@@ -62,7 +62,7 @@ async function study(name, family, mode, program, poly) {
   return {
     name, family, mode, base: program.base,
     badge: { watertight: badge.watertight, connected: badge.connected, printable: badge.printable, componentCount: badge.componentCount, reason: badge.reason },
-    stl: { triangles: stl.numTri, fusedManifold: stl.isManifold, components: stl.componentCount, looseTriangles: stl.looseTriangles, loose: stl.loose, volumeMM3: Math.round(stl.volumeMM3) },
+    stl: { triangles: stl.numTri, fusedManifold: stl.isManifold, components: stl.componentCount, looseTriangles: stl.looseTriangles, loose: stl.loose, cavities: stl.cavityCount, crossingTriangles: stl.crossingTriangles, volumeMM3: Math.round(stl.volumeMM3) },
     buffer: stlBuffer(stl),
   };
 }

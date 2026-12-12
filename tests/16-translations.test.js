@@ -53,7 +53,7 @@ test('16.4 Finished sentences and error messages are recognized', () => {
   assert.equal(translateUI('Modèle « Étoile » chargé', 'en'), 'Model “Étoile” loaded');
   assert.equal(translateUI('Erreur import .hedra : Instruction inconnue : "foo"', 'en'), '.hedra import error: Unknown instruction: "foo"');
   assert.equal(translateUI('Supprimer la sauvegarde « Étoile » ?', 'es'), '¿Eliminar el modelo guardado «Étoile»?');
-  assert.equal(translateUI("Prêt pour l'impression 3D (12.5 cm³ · 300 triangles · 1 bloc connexe).", 'en'), 'Ready for 3D printing (12.5 cm³ · 300 triangles · 1 connected piece).');
+  assert.equal(translateUI('Rien à exporter : le modèle est vide.', 'en'), 'Nothing to export: the model is empty.');
   assert.equal(translateUI('Cube — 12 faces · 3 ms', 'en'), 'Cube — 12 faces · 3 ms');
   assert.equal(translateUI('Supprimer la sauvegarde « Étoile » ?', 'fr'), 'Supprimer la sauvegarde « Étoile » ?');
 });
