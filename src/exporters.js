@@ -168,25 +168,19 @@ export function buildGLBExportScene(
  * Export Three.js group to GLB (preserves materials, colors, camera & 2 studio lights for Blender).
  * Scales to meters (glTF 2.0 standard) so the bounding sphere diameter equals diameterMM.
  */
-export function exportGroupToGLB(
+export async function exportGroupToGLB(group, filename = 'polyhedron.glb', options = {}) {
+  const buffer = await encodeGroupToGLB(group, options);
+  downloadBlob(new Blob([buffer], { type: 'model/gltf-binary' }), filename);
+}
+
+/** The bytes of that GLB, for the MCP server to write to disk. */
+export function encodeGroupToGLB(
   group,
-  filename = 'polyhedron.glb',
   { diameterMM = 80, referenceMaxRadius = null, cameraState = null, lights = null } = {}
 ) {
   const { exportScene } = buildGLBExportScene(group, { diameterMM, referenceMaxRadius, cameraState, lights });
-
   return new Promise((resolve, reject) => {
-    const exporter = new GLTFExporter();
-    exporter.parse(
-      exportScene,
-      (result) => {
-        const blob = new Blob([result], { type: 'model/gltf-binary' });
-        downloadBlob(blob, filename);
-        resolve();
-      },
-      (err) => reject(err),
-      { binary: true }
-    );
+    new GLTFExporter().parse(exportScene, resolve, reject, { binary: true });
   });
 }
 

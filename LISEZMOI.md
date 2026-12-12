@@ -82,7 +82,7 @@ npx hedra fmt modele.hedra -w
 npx hedra list snub
 ```
 
-La scène Blender est éclairée par deux lampes surfaciques et trois boîtes à lumière, invisibles à la caméra, que reflètent le verre et le métal poli. La vue 3D du studio reflète les mêmes boîtes à lumière et le même ciel : les métaux y ont l'air qu'ils auront au rendu.
+La scène Blender est éclairée par deux lampes surfaciques et trois boîtes à lumière, invisibles à la caméra, que reflètent le verre et le métal poli. La vue 3D du studio reflète les mêmes boîtes à lumière et le même ciel : les métaux y ont l'air qu'ils auront au rendu. L'image est posée sur le fond du thème du studio, à la couleur près.
 
 ### Tests & couverture
 
@@ -94,7 +94,7 @@ npm run test:coverage:all  # Couverture V8 combinée Node + Playwright (~93 % su
 
 ### Serveur MCP (pilotage par un agent IA)
 
-Polyhedra Studio inclut un serveur **MCP** (`stdio` + pont WebSocket live sur `ws://127.0.0.1:5180`) dans [mcp/server.js](mcp/server.js) permettant à un agent IA (Antigravity, Claude Desktop, Cursor…) d'explorer les 792 polyèdres, valider l'étanchéité Manifold, exporter des STL, **envoyer du code Hedra en direct dans l'onglet navigateur** et **capturer des rendus PNG 3D** pour itérer visuellement. Plusieurs serveurs MCP peuvent tourner en même temps (un par session d'agent) : le premier tient le pont avec le navigateur, les autres passent par lui, et l'un d'eux le reprend quand il s'arrête.
+Polyhedra Studio inclut un serveur **MCP** (`stdio` + pont WebSocket live sur `ws://127.0.0.1:5180`) dans [mcp/server.js](mcp/server.js) permettant à un agent IA (Antigravity, Claude Desktop, Cursor…) d'explorer les 792 polyèdres, valider l'étanchéité Manifold, exporter des STL, **envoyer du code Hedra en direct dans l'onglet navigateur**, **capturer des rendus PNG 3D** pour itérer visuellement, et exporter le modèle de l'onglet en `.glb`, exactement comme son bouton GLB, pour le rendre dans Blender. Plusieurs serveurs MCP peuvent tourner en même temps (un par session d'agent) : le premier tient le pont avec le navigateur, les autres passent par lui, et l'un d'eux le reprend quand il s'arrête.
 
 ```json
 {

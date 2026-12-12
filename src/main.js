@@ -14,7 +14,7 @@ import { DesignSubViewManager } from './designSubView.js';
 import { computeGeometrySignature, computePose } from './poseSolver.js';
 import { SUPPORTED_LANGS, applyStaticI18n, getLang, onLangChange, setLang, t, tExtra, tr } from './i18n.js';
 import { analyzePrintabilityAsync, buildWatertightManifoldAsync } from './manifoldClient.js';
-import { downloadBlob, exportGroupToGLB, exportGroupToOBJ, exportManifoldToSTL } from './exporters.js';
+import { downloadBlob, encodeGroupToGLB, exportGroupToGLB, exportGroupToOBJ, exportManifoldToSTL } from './exporters.js';
 import { deleteSavedModel, listSavedModels, loadDraft, saveDraft, saveModel } from './storage.js';
 import { VisualEditor } from './visualEditor.js';
 import { serializeProgramToDSL } from './visualSchema.js';
@@ -1146,24 +1146,31 @@ btnSTL.addEventListener('click', async () => {
   }
 });
 
+/** What the GLB button exports: the model as seen, its camera and its lights, and the file's name. */
+function glbExport() {
+  const diameterMM = Math.max(5, Number(currentProgram?.stl?.size) || 80);
+  const poseData = !poseStale ? activePoseData : null;
+  const suffix = poseData ? (poseData.mode === 'resting' ? '_pose' : '_suspendu') : '';
+  return {
+    group: viewer.getExportGroup({ includeHangingCord: true }),
+    filename: `${currentProgram.base}${suffix}.glb`,
+    diameterMM,
+    options: {
+      diameterMM,
+      referenceMaxRadius: viewer.getExportScaleRadius(),
+      cameraState: viewer.getCameraState(),
+      lights: currentProgram?.lights,
+    },
+  };
+}
+
 btnGLB.addEventListener('click', async () => {
   if (!currentProgram) return;
   btnGLB.disabled = true;
   try {
-    const diameterMM = Math.max(5, Number(currentProgram?.stl?.size) || 80);
-    const poseData = !poseStale ? activePoseData : null;
-    const suffix = poseData ? (poseData.mode === 'resting' ? '_pose' : '_suspendu') : '';
-    await exportGroupToGLB(
-      viewer.getExportGroup({ includeHangingCord: true }),
-      `${currentProgram.base}${suffix}.glb`,
-      {
-        diameterMM,
-        referenceMaxRadius: viewer.getExportScaleRadius(),
-        cameraState: viewer.getCameraState(),
-        lights: currentProgram?.lights,
-      }
-    );
-    setStatus(`Exporté ${currentProgram.base}${suffix}.glb (Ø ${diameterMM} mm, matériaux conservés pour Blender)`);
+    const { group, filename, diameterMM, options } = glbExport();
+    await exportGroupToGLB(group, filename, options);
+    setStatus(`Exporté ${filename} (Ø ${diameterMM} mm, matériaux conservés pour Blender)`);
   } catch (err) {
     showError(`Export GLB : ${err.message}`);
   } finally {
@@ -1320,6 +1327,14 @@ async function init() {
       }
       const shot = viewer.capturePNG();
       return { ...shot, base: currentProgram?.base || null };
+    },
+    export_glb: async () => {
+      if (!currentProgram) throw new Error('Aucun modèle à exporter.');
+      const { group, filename, diameterMM, options } = glbExport();
+      const bytes = new Uint8Array(await encodeGroupToGLB(group, options));
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      return { filename, diameterMM, theme: currentTheme, bytes: bytes.length, base64: btoa(binary) };
     },
   });
 }

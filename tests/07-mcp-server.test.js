@@ -26,7 +26,7 @@ async function withMcpClient(fn) {
   }
 }
 
-test('7.1 MCP server registers all 9 expected tools', async () => {
+test('7.1 MCP server registers all 10 expected tools', async () => {
   await withMcpClient(async (client) => {
     const { tools } = await client.listTools();
     const names = tools.map((t) => t.name).sort();
@@ -34,6 +34,7 @@ test('7.1 MCP server registers all 9 expected tools', async () => {
       'export_stl',
       'get_polyhedron_topology',
       'hedra_syntax_guide',
+      'live_export_glb',
       'live_screenshot',
       'live_set_hedra',
       'live_set_view',
@@ -128,6 +129,10 @@ test('7.4 MCP live WebSocket bridge: disconnected fallback, RPC round-trip & dis
         ws.send(JSON.stringify({ id: msg.id, result: { ok: true } }));
       } else if (msg.method === 'screenshot') {
         ws.send(JSON.stringify({ id: msg.id, result: { base64: TINY_PNG_B64, width: 1, height: 1, base: 'Cube' } }));
+      } else if (msg.method === 'export_glb') {
+        const glb = Buffer.from('glTF fake');
+        const result = { filename: 'Cube_pose.glb', diameterMM: 80, theme: 'light', bytes: glb.length, base64: glb.toString('base64') };
+        ws.send(JSON.stringify({ id: msg.id, result }));
       }
     });
 
@@ -153,6 +158,20 @@ test('7.4 MCP live WebSocket bridge: disconnected fallback, RPC round-trip & dis
       assert.equal(sc.content[0].type, 'image');
       assert.equal(sc.content[0].mimeType, 'image/png');
       assert.equal(sc.content[0].data, TINY_PNG_B64);
+
+      // a folder: the file takes the studio's name
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hedra-glb-'));
+      try {
+        const ex = await client.callTool({ name: 'live_export_glb', arguments: { outputPath: dir } });
+        const exJson = JSON.parse(ex.content[0].text);
+        assert.equal(exJson.outputPath, path.join(dir, 'Cube_pose.glb'));
+        assert.equal(exJson.theme, 'light');
+        assert.equal(fs.readFileSync(exJson.outputPath, 'utf8'), 'glTF fake');
+        const named = await client.callTool({ name: 'live_export_glb', arguments: { outputPath: path.join(dir, 'a', 'Mine.glb') } });
+        assert.ok(fs.existsSync(JSON.parse(named.content[0].text).outputPath));
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
     } finally {
       ws.close();
       await new Promise((r) => setTimeout(r, 50));

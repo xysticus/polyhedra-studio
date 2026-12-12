@@ -82,7 +82,7 @@ npx hedra fmt model.hedra -w
 npx hedra list snub
 ```
 
-The Blender scene is lit by two area lights and three soft boxes, invisible to the camera, which glass and polished metal reflect. The 3D view of the studio reflects the same soft boxes and the same sky, so that metals look in it as they will in the render.
+The Blender scene is lit by two area lights and three soft boxes, invisible to the camera, which glass and polished metal reflect. The 3D view of the studio reflects the same soft boxes and the same sky, so that metals look in it as they will in the render. The image is laid on the background of the studio's theme, to the exact colour.
 
 ### Tests and coverage
 
@@ -94,7 +94,7 @@ npm run test:coverage:all  # Combined Node + Playwright V8 coverage (~93% on src
 
 ### MCP server (control by an AI agent)
 
-Polyhedra Studio includes an **MCP** server (`stdio` + live WebSocket bridge on `ws://127.0.0.1:5180`) in [mcp/server.js](mcp/server.js). It lets an AI agent (Antigravity, Claude Desktop, Cursor…) explore the 792 polyhedra, check Manifold watertightness, export STL files, **send Hedra code live to the browser tab** and **capture 3D PNG renders** to iterate visually. Several MCP servers can run at once (one per agent session): the first one holds the browser bridge, the others relay through it, and one of them takes it over when it stops.
+Polyhedra Studio includes an **MCP** server (`stdio` + live WebSocket bridge on `ws://127.0.0.1:5180`) in [mcp/server.js](mcp/server.js). It lets an AI agent (Antigravity, Claude Desktop, Cursor…) explore the 792 polyhedra, check Manifold watertightness, export STL files, **send Hedra code live to the browser tab**, **capture 3D PNG renders** to iterate visually, and export the tab's model as a `.glb`, exactly as its GLB button does, to render it in Blender. Several MCP servers can run at once (one per agent session): the first one holds the browser bridge, the others relay through it, and one of them takes it over when it stops.
 
 ```json
 {

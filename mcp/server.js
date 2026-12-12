@@ -14,6 +14,7 @@
  *   - live_set_hedra
  *   - live_set_view
  *   - live_screenshot
+ *   - live_export_glb
  */
 
 import fs from 'node:fs';
@@ -375,6 +376,20 @@ const TOOLS = [
       },
     },
   },
+  {
+    name: 'live_export_glb',
+    description: 'Export the model of the open browser tab as a .glb, exactly as its GLB button does (the model as seen, its pose, the camera of the view and the lights), and write it to disk. Render it with scripts/export_blend.py; the result says which theme the studio shows.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        outputPath: {
+          type: 'string',
+          description: 'Absolute or workspace-relative path of the .glb file, or of a folder: the file then takes the name the studio gives it (<base>.glb, <base>_pose.glb…).',
+        },
+      },
+      required: ['outputPath'],
+    },
+  },
 ];
 
 server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS }));
@@ -590,6 +605,16 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
           },
         ],
       };
+    }
+
+    if (name === 'live_export_glb') {
+      const res = await callBrowser('export_glb');
+      let outPath = path.isAbsolute(args.outputPath) ? args.outputPath : path.resolve(ROOT_DIR, args.outputPath);
+      if (!outPath.toLowerCase().endsWith('.glb')) outPath = path.join(outPath, res.filename);
+      fs.mkdirSync(path.dirname(outPath), { recursive: true });
+      fs.writeFileSync(outPath, Buffer.from(res.base64, 'base64'));
+      const result = { ok: true, outputPath: outPath, bytes: res.bytes, diameterMM: res.diameterMM, theme: res.theme };
+      return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
     }
 
     return {

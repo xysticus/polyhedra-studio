@@ -13,7 +13,12 @@ import sys
 import time
 
 import bpy
+import numpy as np
 from mathutils import Vector
+
+# Background of the studio's 3D view, by theme (src/viewer.js). The render is made on a transparent film and then laid on
+# this exact colour: the AgX view transform would grey any colour given to the world, the light theme most of all.
+STUDIO_BACKGROUND = {"dark": "0f172a", "light": "e6edf6"}
 
 
 def parse_cli_args():
@@ -55,6 +60,23 @@ def hex_to_linear_rgb(hex_str, fallback=(1.0, 1.0, 1.0)):
         return tuple(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in srgb)
     except ValueError:
         return fallback
+
+
+def paint_background(path, hex_color):
+    """Lays the transparent render saved at path on an opaque colour, in display (sRGB) values, as a browser would."""
+    img = bpy.data.images.load(path)
+    px = np.empty(len(img.pixels), dtype=np.float32)
+    img.pixels.foreach_get(px)
+    px = px.reshape(-1, 4)
+    bg = np.array([int(hex_color[i : i + 2], 16) / 255.0 for i in (0, 2, 4)], dtype=np.float32)
+    alpha = px[:, 3:4]
+    px[:, :3] = px[:, :3] * alpha + bg * (1.0 - alpha)
+    px[:, 3] = 1.0
+    img.pixels.foreach_set(px.ravel())
+    img.filepath_raw = path
+    img.file_format = "PNG"
+    img.save()
+    bpy.data.images.remove(img)
 
 
 def spherical_to_three(az_deg, el_deg, dist):
@@ -375,7 +397,11 @@ def main():
         out_render = os.path.abspath(args.render)
         os.makedirs(os.path.dirname(out_render), exist_ok=True)
         scene.render.filepath = out_render
+        # only for the image: the .blend, saved above, keeps its opaque world background
+        scene.render.film_transparent = True
+        scene.render.image_settings.color_mode = "RGBA"
         bpy.ops.render.render(write_still=True)
+        paint_background(out_render, STUDIO_BACKGROUND.get(theme, STUDIO_BACKGROUND["dark"]))
 
     mesh_count = sum(1 for o in bpy.data.objects if o.type == "MESH")
     light_count = sum(1 for o in bpy.data.objects if o.type == "LIGHT")
