@@ -315,10 +315,6 @@ supprime le capuchon | removes the cap | quita la tapa | treu la tapa | remove a
 masque ce type d'arête | hides this type of edge | oculta este tipo de arista | amaga aquest tipus d’aresta | oculta este tipo de aresta | nasconde questo tipo di spigolo | скрывает этот тип рёбер | приховує цей тип ребер | 隐藏此类棱 | この種類の辺を隠す
 
 # Status
-{n} cadres | {n} solids | {n} sólidos | {n} sòlids | {n} sólidos | {n} solidi | тел: {n} | тіл: {n} | {n} 个实体 | 立体 {n}
-{n} arêtes | {n} edges | {n} aristas | {n} arestes | {n} arestas | {n} spigoli | рёбер: {n} | ребер: {n} | {n} 条棱 | 辺 {n}
-{n} sommets | {n} vertices | {n} vértices | {n} vèrtexs | {n} vértices | {n} vertici | вершин: {n} | вершин: {n} | {n} 个顶点 | 頂点 {n}
-{n} faces | {n} faces | {n} caras | {n} cares | {n} faces | {n} facce | граней: {n} | граней: {n} | {n} 个面 | 面 {n}
 {x} perso | My {x} | Mi {x} | El meu {x} | Meu {x} | Il mio {x} | {x} (мой) | {x} (мій) | 我的 {x} | マイ {x}
 Polyèdre | Polyhedron | Poliedro | Políedre | Poliedro | Poliedro | Многогранник | Багатогранник | 多面体 | 多面体
 Nom du modèle à sauvegarder : | Name of the model to save: | Nombre del modelo que guardar: | Nom del model que cal desar: | Nome do modelo a salvar: | Nome del modello da salvare: | Имя сохраняемой модели: | Назва моделі для збереження: | 要保存的模型名称： | 保存するモデルの名前：

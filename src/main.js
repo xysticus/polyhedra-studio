@@ -781,21 +781,7 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
     designSubViews.updateAll(basePoly, program);
     visualEditor.setModelStats({ size: modelSize(meshData, program) });
 
-    const totalFaces =
-      meshData.faces.length +
-      (meshData.solids ? meshData.solids.reduce((acc, s) => acc + s.faces.length, 0) : 0) +
-      (meshData.edgeSolids ? meshData.edgeSolids.reduce((acc, s) => acc + s.faces.length, 0) : 0) +
-      (meshData.vertexSolids ? meshData.vertexSolids.reduce((acc, s) => acc + s.faces.length, 0) : 0);
-    const dt = (performance.now() - t0).toFixed(1);
-    const extraParts = [];
-    if (meshData.solids?.length) extraParts.push(tr(`${meshData.solids.length} cadres`));
-    if (meshData.edgeSolids?.length) extraParts.push(tr(`${meshData.edgeSolids.length} arêtes`));
-    if (meshData.vertexSolids?.length) extraParts.push(tr(`${meshData.vertexSolids.length} sommets`));
-    setStatus(
-      `${meshData.name} — ${tr(`${totalFaces} faces`)}` +
-        (extraParts.length ? ` (${extraParts.join(', ')})` : '') +
-        ` · ${dt} ms`
-    );
+    setStatus(statusLine(meshData, performance.now() - t0));
     const unknown = findUnknownMotifs(program);
     if (meshData.cutFailed) showError(tr('Découpe impossible : begin(subtract) demande une forme fermée.'));
     if (unknown.length) showError(`${tExtra('unknownMotif')} ${unknown.join(', ')}`);
@@ -805,6 +791,27 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
     showError(err.message || String(err));
     setStatus(t('statusBuildError'));
   }
+}
+
+/**
+ * Bottom line of the 3D view: the separate pieces made by the operations, on the faces, the edges and the
+ * vertices (before they are joined for printing), and the size of the mesh in triangles.
+ */
+function statusLine(meshData, ms) {
+  const lists = [meshData, ...(meshData.solids || []), ...(meshData.edgeSolids || []), ...(meshData.vertexSolids || [])];
+  const triangles = lists.reduce((n, l) => n + (l.faces || []).reduce((k, f) => k + Math.max(0, f.indices.length - 2), 0), 0);
+  const count = (solids) => (solids || []).filter((s) => s.booleanOp !== 'subtract').length;
+  const pieces = [
+    [count(meshData.solids), 'statusOnFaces'],
+    [count(meshData.edgeSolids), 'statusOnEdges'],
+    [count(meshData.vertexSolids), 'statusOnVertices'],
+  ].filter(([n]) => n > 0).map(([n, key]) => t(key, { n }));
+  return [
+    meshData.name,
+    ...(pieces.length ? [t('statusPieces', { list: pieces.join(', ') })] : []),
+    t('statusTriangles', { n: triangles.toLocaleString(getLang()) }),
+    `${ms.toFixed(1)} ms`,
+  ].join(' · ');
 }
 
 /** Width × height × depth of the printed model. */
