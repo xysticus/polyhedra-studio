@@ -69,8 +69,8 @@ test('E2E 2: Polyhedron catalog picker search & selection (Cube)', async ({ page
 test('E2E 3: Visual editor slider mutates Hedra code live', async ({ page }) => {
   await waitForStudioReady(page);
 
-  // Open Code drawer & switch to raw text editor
-  await page.locator('#btn-toggle-code').click();
+  // a model of its own, whatever the first visit shows; the Code drawer opens with it
+  await setCode(page, 'POLYHEDRA::base = Dodecahedron\nface(5) {\n  color(#ff7800)\n  frame(thickness: 0.08, ratio: 0.24)\n}', 'Dodecahedron');
   await expect(page.locator('#code-drawer')).not.toHaveClass(/hidden/);
   const beforeCode = await page.locator('#code-editor').inputValue();
 
@@ -730,6 +730,8 @@ test('E2E: begin(subtract, from: all) from the designer pierces the vertices', a
 
 test('E2E: the side panels can be resized, and the sliders take their whole width', async ({ page }) => {
   await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Dodecahedron\nface(5) {\n  color(#ff7800)\n  frame(thickness: 0.08, ratio: 0.24)\n}', 'Dodecahedron');
+  await page.locator('#btn-close-code').click(); // the drawer closed again: the widths are those of the panels
   const width = (sel) => page.locator(sel).evaluate((el) => el.offsetWidth);
   await openOp(page, 'frame');
   const slider = page.locator('.ve-range:visible').first();

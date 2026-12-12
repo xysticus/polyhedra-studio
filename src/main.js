@@ -34,6 +34,8 @@ const codeToggleGroupEl = document.getElementById('code-toggle-group');
 const btnCloseCode = document.getElementById('btn-close-code');
 const codeDrawerEl = document.getElementById('code-drawer');
 const PRESET_KEEP_KEY = 'polyhedra_studio_preset_keep_v1';
+// what a first visit shows, before any draft
+const WELCOME_PRESET = 'catalan_glossy_8TruncatedTriakisOctahedron2';
 const presetSelect = document.getElementById('preset-select');
 const polyPickerHost = document.getElementById('poly-picker-host');
 const catalogCount = document.getElementById('catalog-count');
@@ -1219,10 +1221,11 @@ async function init() {
     activeDocName = null;
     cleanCodeSnapshot = '';
   } else {
-    setCode(PRESETS[0].code);
-    presetSelect.value = PRESETS[0].id;
-    activeDocName = tr(PRESETS[0].label);
-    cleanCodeSnapshot = PRESETS[0].code;
+    const first = PRESETS.find((p) => p.id === WELCOME_PRESET) || PRESETS[0];
+    setCode(first.code);
+    presetSelect.value = first.id;
+    activeDocName = tr(first.label);
+    cleanCodeSnapshot = first.code;
   }
   updateDocTitle();
   updatePoseUI();
