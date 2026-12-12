@@ -7,6 +7,7 @@ import { PRESETS, parseDSL } from './dsl.js';
 import { findUnknownMotifs, registerCustomSvgMotif, registerMotifShapes } from './engraveMotifs.js';
 import { findRuleBlocks, isProgramReplaced, isWholeProgram, joinRules, splitRules, withPolyhedron } from './ruleReserve.js';
 import { faceRuleKeys } from './orientation.js';
+import { findIdleMaterialSettings } from './materialChecks.js';
 import { PolyViewer } from './viewer.js';
 import { DesignSubViewManager } from './designSubView.js';
 import { computeGeometrySignature, computePose } from './poseSolver.js';
@@ -539,6 +540,7 @@ const polyPicker = new PolyPicker(polyPickerHost, {
 });
 
 function showError(msg) {
+  errorBox.classList.remove('is-hint');
   if (!msg) {
     errorBox.classList.add('hidden');
     errorBox.textContent = '';
@@ -546,6 +548,14 @@ function showError(msg) {
     errorBox.classList.remove('hidden');
     errorBox.textContent = tr(msg);
   }
+}
+
+/** Settings that do nothing, one per line, in the same box as the errors but quieter; an error wins. */
+function showHints(lines) {
+  if (!lines.length || !errorBox.classList.contains('hidden')) return;
+  errorBox.classList.remove('hidden');
+  errorBox.classList.add('is-hint');
+  errorBox.textContent = lines.map((l) => tr(l)).join('\n');
 }
 
 function setStatus(msg) {
@@ -785,6 +795,7 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
     const unknown = findUnknownMotifs(program);
     if (meshData.cutFailed) showError(tr('Découpe impossible : begin(subtract) demande une forme fermée.'));
     if (unknown.length) showError(`${tExtra('unknownMotif')} ${unknown.join(', ')}`);
+    showHints(findIdleMaterialSettings(program));
     schedulePrintabilityCheck();
   } catch (err) {
     if (seq !== buildSeq) return;

@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 
 import { parseDSL } from '../src/dsl.js';
+import { findIdleMaterialSettings } from '../src/materialChecks.js';
 import { serializeProgramToDSL } from '../src/visualSchema.js';
 import { buildPolyhedronMesh, triangulateFaces } from '../src/polyEngine.js';
 import { analyzePrintability, buildWatertightManifold, resolveCuts } from '../src/manifoldBuilder.js';
@@ -709,6 +710,7 @@ async function main() {
         componentCount: verdict.componentCount,
         cavityCount: verdict.cavityCount,
         crossingTriangles: verdict.crossingTriangles,
+        idleMaterialSettings: findIdleMaterialSettings(program),
         reason: verdict.reason,
         numTriangles: verdict.numTri,
         volumeMM3: Math.round(verdict.volumeMM3 * 10) / 10,
@@ -728,6 +730,7 @@ async function main() {
         const line = `${report.base} — ${verdict.reason.replace(/\.$/, '')} · Ø ${diameterMM} mm · pose: ${poseMode} · ${elapsedMs} ms`;
         if (!report.ok) console.error(`✗ ${line}`);
         else console.log(`✓ ${line}`);
+        for (const note of report.idleMaterialSettings) console.log(`  ⚠ ${note}`);
       }
       if (!report.ok) process.exitCode = 1;
       return;

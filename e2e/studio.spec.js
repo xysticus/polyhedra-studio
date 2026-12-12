@@ -1016,3 +1016,19 @@ test('E2E: a polyhedron without any rule for its faces points at the looks of th
   await expect(faces).not.toHaveClass(/is-look-hinted/);
   await expect(page.locator('#code-editor')).toHaveValue(/face\(5\) \{\n  material\(matte\)/);
 });
+
+test('E2E: a material setting with no effect is pointed out under the designer, quietly, and goes away once fixed', async ({ page }) => {
+  await waitForStudioReady(page);
+  await page.locator('#btn-toggle-code').click();
+  const editor = page.locator('#code-editor');
+  const box = page.locator('#error-box');
+  await editor.fill('POLYHEDRA::base = Cube\nface(4) {\n  material(default, knots: 0.5)\n  color(#C8955A)\n}');
+  await editor.dispatchEvent('input');
+  await expect(box).toBeVisible({ timeout: 10_000 });
+  await expect(box).toHaveClass(/is-hint/);
+  await expect(box).toContainText('knots');
+  await expect(box).toContainText('wood');
+  await editor.fill('POLYHEDRA::base = Cube\nface(4) {\n  material(default, wood: 0.5, knots: 0.5)\n  color(#C8955A)\n}');
+  await editor.dispatchEvent('input');
+  await expect(box).toBeHidden({ timeout: 10_000 });
+});

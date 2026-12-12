@@ -470,6 +470,12 @@ input[type="search"]:focus, select:focus {
   white-space: pre-wrap;
 }
 
+.error-box.is-hint {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #fcd34d;
+}
+
 .hidden {
   display: none !important;
 }
@@ -2263,6 +2269,12 @@ input[type="search"]:focus, select:focus {
   background: rgba(239, 68, 68, 0.1);
   border-color: rgba(220, 38, 38, 0.45);
   color: #b91c1c;
+}
+
+[data-theme="light"] .error-box.is-hint {
+  background: rgba(245, 158, 11, 0.1);
+  border-color: rgba(217, 119, 6, 0.45);
+  color: #92400e;
 }
 
 [data-theme="light"] .ext-link {

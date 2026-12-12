@@ -28,6 +28,8 @@ import {
 } from '@modelcontextprotocol/sdk/types.js';
 
 import { parseDSL } from '../src/dsl.js';
+import { findIdleMaterialSettings } from '../src/materialChecks.js';
+import { translateUI } from '../src/i18n-ui.js';
 import { buildPolyhedronMesh, computeDual, summarizePolyhedron } from '../src/polyEngine.js';
 import { analyzePrintability, buildWatertightManifold, resolveCuts } from '../src/manifoldBuilder.js';
 import { listProgramMotifs, parseSVGToNormalizedShapes } from '../src/engraveMotifs.js';
@@ -347,7 +349,7 @@ const TOOLS = [
   },
   {
     name: 'validate_hedra',
-    description: 'Parse a Hedra script, build its 3D mesh and report facts about its STL: closed volume or not (looseTriangles written as they are), separate pieces, closed cavities, triangles of a piece that cross each other, triangle count, volume (mm³), and optional physical pose stability. printable = closed, no crossing triangles, one piece: a structural check, not a promise that it prints well (walls, overhangs and material are for the slicer).',
+    description: 'Parse a Hedra script, build its 3D mesh and report facts about its STL: closed volume or not (looseTriangles written as they are), separate pieces, closed cavities, triangles of a piece that cross each other, triangle count, volume (mm³), optional physical pose stability, and idleMaterialSettings: material settings that have no effect (knots without wood, rust without chips…). printable = closed, no crossing triangles, one piece: a structural check, not a promise that it prints well (walls, overhangs and material are for the slicer).',
     inputSchema: {
       type: 'object',
       properties: {
@@ -515,6 +517,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
                 componentCount: verdict.componentCount,
                 cavityCount: verdict.cavityCount,
                 crossingTriangles: verdict.crossingTriangles,
+                idleMaterialSettings: findIdleMaterialSettings(program).map((s) => translateUI(s, 'en')),
                 reason: verdict.reason,
                 numTriangles: verdict.numTri,
                 volumeMM3: Math.round(verdict.volumeMM3 * 10) / 10,
