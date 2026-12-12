@@ -324,6 +324,8 @@ export function createThreeMaterial(
   const safeMat = String(matName || 'default').replace(/[^a-zA-Z0-9_-]/g, '_');
   const safeCol = col.getHexString();
   mat.name = `${safeMat}_${safeCol}`;
+  // the metal part of the finish, kept apart: surface textures move it into a map (and set metalness to 1)
+  mat.userData.metal = props.metalness || 0;
   addSurfaceTextures(mat, props);
   return mat;
 }

@@ -266,6 +266,7 @@ def main():
 
     # Softboxes: bright panels seen only in reflections and through glass, as in a photo studio. Without them, glass and
     # polished metal mirror a dark, empty world and look dull. They light nothing directly: exposure stays the same.
+    # src/studioEnvironment.js copies these softboxes and the reflection gradient below for the 3D view: change both.
     def add_softbox(name, pos_three, width, height, strength, color=(1.0, 1.0, 1.0)):
         w, h = mesh_radius * width / 2, mesh_radius * height / 2
         me = bpy.data.meshes.new(name)

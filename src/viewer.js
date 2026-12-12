@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { createStudioEnvironment, DEFAULT_KEY_POSITION, ENV_INTENSITY_BASE, envIntensityFor } from './studioEnvironment.js';
 import { triangulateFaces } from './polyEngine.js';
 import { buildPoseAccessory } from './poseSolver.js';
 import { createThreeMaterial, createVeilMaterial, isStackedGlass, realGlass } from './materials.js';
@@ -34,11 +34,11 @@ export class PolyViewer {
     this.renderer.toneMappingExposure = 1.1;
     container.appendChild(this.renderer.domElement);
 
-    // Lightweight studio IBL environment so metallic & glass PBR materials reflect realistically
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = 0.42;
-    pmrem.dispose();
+    // The studio that metals and glass reflect: the same as in the Blender render (studioEnvironment.js)
+    this.theme = 'dark';
+    this._envKey = null;
+    this.scene.environmentIntensity = ENV_INTENSITY_BASE;
+    this._rebuildEnvironment(DEFAULT_KEY_POSITION);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
@@ -83,7 +83,6 @@ export class PolyViewer {
     this.activePose = null;
     this.poseOptions = { withSocle: false, withRing: false };
     this.focusRuleKey = null;
-    this.theme = 'dark';
     this.showAxes = false;
     this.inspectMode = false;
     this.onMeshHover = null;
@@ -204,7 +203,36 @@ export class PolyViewer {
   setTheme(theme) {
     this.theme = theme === 'light' ? 'light' : 'dark';
     this.scene.background = new THREE.Color(this.theme === 'light' ? '#e6edf6' : '#0f172a');
+    if (this.keyLight) this._rebuildEnvironment(this.keyLight.position.toArray());
     this._syncRenderOverlays();
+  }
+
+  /** Bakes the studio again when the theme or the key light changes: its softbox follows the lamp, as in Blender. */
+  _rebuildEnvironment(keyPosition) {
+    const key = `${this.theme} ${keyPosition.map((v) => v.toFixed(3)).join(' ')}`;
+    if (key === this._envKey) return;
+    this._envKey = key;
+    const old = this.scene.environment;
+    this.envTexture = createStudioEnvironment(this.renderer, { theme: this.theme, keyPosition });
+    this.scene.environment = this.envTexture;
+    this._applyEnvironment(this.poseRoot);
+    old?.dispose();
+  }
+
+  /**
+   * Gives each Hedra material its own share of the studio. three.js applies scene.environmentIntensity to any
+   * material without an envMap of its own, so metals get the map explicitly, to reflect more of it.
+   */
+  _applyEnvironment(root) {
+    if (!root || !this.envTexture) return;
+    root.traverse((obj) => {
+      if (!obj.isMesh) return;
+      for (const mat of Array.isArray(obj.material) ? obj.material : [obj.material]) {
+        if (!mat?.isMeshStandardMaterial || mat.userData.metal === undefined) continue;
+        mat.envMap = this.envTexture;
+        mat.envMapIntensity = envIntensityFor(mat.userData.metal);
+      }
+    });
   }
 
   setInspectMode(enabled) {
@@ -561,6 +589,7 @@ export class PolyViewer {
 
       this._addMeshOverlays(this.accessoryGroup, geom);
     }
+    this._applyEnvironment(this.accessoryGroup);
 
     // Visual-only stage helpers (ground plane for resting, vertical cord for hanging)
     const R = poseData.maxRadius || 1;
@@ -853,6 +882,7 @@ export class PolyViewer {
       this.modelGroup.add(vertGroup);
     }
 
+    this._applyEnvironment(this.modelGroup);
     if (this.focusRuleKey) {
       this._syncRenderOverlays();
     }
@@ -955,6 +985,7 @@ export class PolyViewer {
         this.fillLight.position.set(-5, 2, -3);
       }
     }
+    if (this.keyLight && this._envKey !== undefined) this._rebuildEnvironment(this.keyLight.position.toArray());
     const cam = program?.camera || {};
     if (typeof cam.fov === 'number' && cam.fov >= 10 && cam.fov <= 120 && this.camera.fov !== cam.fov) {
       this.camera.fov = cam.fov;

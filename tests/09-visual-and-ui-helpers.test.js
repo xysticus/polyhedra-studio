@@ -90,6 +90,7 @@ test('9.4 Regression: open shell with engrave solids renders shell faces DoubleS
     focusRuleKey: null,
     _addMeshOverlays() {},
     _applyFocusVisuals() {},
+    _applyEnvironment() {},
   });
 
   // Open Rhombicuboctahedron (only face(4) defined -> 8 triangles open) + engrave relief solids

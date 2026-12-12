@@ -13,6 +13,7 @@ import {
   MATERIAL_PRESETS,
 } from '../src/materials.js';
 import { PolyViewer } from '../src/viewer.js';
+import { buildStudioScene, DEFAULT_KEY_POSITION, ENV_INTENSITY_BASE, envIntensityFor } from '../src/studioEnvironment.js';
 import { loadPoly } from './helpers.js';
 
 test('12.1 Built-in PBR presets & aliases resolve cleanly to expected metalness/roughness/transmission', () => {
@@ -109,6 +110,7 @@ test('12.3 PolyViewer applies distinct matte vs glossy metallic MeshStandard/Phy
     focusRuleKey: null,
     _addMeshOverlays() {},
     _applyFocusVisuals() {},
+    _applyEnvironment() {},
   };
   PolyViewer.prototype.setModel.call(mockViewer, meshData, prog);
 
@@ -201,6 +203,7 @@ test('12.6 Inline PBR overrides with rand()/jitter() parse, round-trip & vary co
     focusRuleKey: null,
     _addMeshOverlays() {},
     _applyFocusVisuals() {},
+    _applyEnvironment() {},
   };
   PolyViewer.prototype.setModel.call(mockViewer, meshData, ast1);
   const emissiveIntensities = new Set(
@@ -239,4 +242,41 @@ test('12.7 A neon still shines after another element was highlighted, and in the
   viewer.focusRuleKey = null;
   viewer._syncRenderOverlays();
   check(viewer.modelGroup);
+});
+
+test('12.8 Metals reflect the whole studio, plastics only part of it, even when a texture moves metalness into a map', () => {
+  const program = parseDSL('POLYHEDRA::base = Cuboctahedron\nface(3) { material(metal, rust: 0.5) color(#aaaaaa) }\nface(4) { material(matte) color(#336699) }');
+  const envTexture = new THREE.Texture();
+  const viewer = Object.assign(Object.create(PolyViewer.prototype), {
+    modelGroup: new THREE.Group(), accessoryGroup: new THREE.Group(), poseRoot: new THREE.Group(), envTexture,
+    smoothOverride: null, faceMode: 'flat', focusRuleKey: null, wireframeOverlay: false, verticesOverlay: false, _addMeshOverlays() {},
+  });
+  viewer.setModel(buildPolyhedronMesh(loadPoly('Cuboctahedron'), program), program);
+  const byName = (n) => viewer.modelGroup.children.find((m) => m.material.name.startsWith(n)).material;
+  const metal = byName('metal');
+  const matte = byName('matte');
+  assert.equal(metal.envMap, envTexture);
+  assert.equal(matte.envMap, envTexture);
+  assert.equal(metal.envMapIntensity, envIntensityFor(MATERIAL_PRESETS.metal.metalness));
+  assert.equal(matte.envMapIntensity, ENV_INTENSITY_BASE);
+  assert.ok(metal.envMapIntensity > matte.envMapIntensity);
+});
+
+test('12.9 The studio reflected in the 3D view is the one of the Blender render: gradient and three softboxes', () => {
+  const scene = buildStudioScene();
+  const meshes = scene.children.filter((o) => o.isMesh);
+  assert.equal(meshes.length, 4);
+  const [sky, key] = meshes;
+  assert.deepEqual(key.position.toArray(), DEFAULT_KEY_POSITION);
+  // dark below the horizon, a bright band above it
+  const pos = sky.geometry.attributes.position;
+  const col = sky.geometry.attributes.color;
+  const at = (h) => {
+    let best = 0;
+    for (let i = 0; i < pos.count; i++) if (Math.abs(pos.getY(i) / 50 - h) < Math.abs(pos.getY(best) / 50 - h)) best = i;
+    return col.getX(best);
+  };
+  assert.ok(at(-0.5) < 0.1 && at(0.52) > 0.7);
+  const moved = buildStudioScene({ keyPosition: [-4, 6, 5] });
+  assert.equal(moved.children[1].position.x, -4);
 });

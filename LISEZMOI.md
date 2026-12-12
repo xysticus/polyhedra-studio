@@ -82,7 +82,7 @@ npx hedra fmt modele.hedra -w
 npx hedra list snub
 ```
 
-La scène Blender est éclairée par deux lampes surfaciques et trois boîtes à lumière, invisibles à la caméra, que reflètent le verre et le métal poli.
+La scène Blender est éclairée par deux lampes surfaciques et trois boîtes à lumière, invisibles à la caméra, que reflètent le verre et le métal poli. La vue 3D du studio reflète les mêmes boîtes à lumière et le même ciel : les métaux y ont l'air qu'ils auront au rendu.
 
 ### Tests & couverture
 

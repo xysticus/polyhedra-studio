@@ -1,0 +1,99 @@
+/**
+ * The studio that metals and glass reflect in the 3D view. It copies the reflection world of the Blender render
+ * (scripts/export_blend.py): a dark floor, a bright cream horizon band and a bluish sky, plus three softboxes, bright
+ * panels that only show in reflections. A change here belongs there too, so the preview and the render match.
+ */
+
+import * as THREE from 'three';
+
+/** Blender's colour ramp over the height of the view direction (0 = horizon and below, 1 = straight up). */
+const RAMP = [
+  [0.0, [0.10, 0.12, 0.16]],
+  [0.52, [0.95, 0.92, 0.86]],
+  [0.85, [0.52, 0.62, 0.78]],
+];
+
+/** Strength of that gradient, by theme, as in Blender. */
+const GRADIENT_STRENGTH = { dark: 0.85, light: 1.1 };
+
+/** Where the key light stands when the code says nothing (three.js axes, in model radii). */
+export const DEFAULT_KEY_POSITION = [4, 6, 5];
+
+function rampColor(t) {
+  if (t <= RAMP[0][0]) return RAMP[0][1];
+  for (let i = 1; i < RAMP.length; i++) {
+    const [p1, c1] = RAMP[i];
+    if (t <= p1) {
+      const [p0, c0] = RAMP[i - 1];
+      const f = (t - p0) / (p1 - p0);
+      return c0.map((v, k) => v + (c1[k] - v) * f);
+    }
+  }
+  return RAMP[RAMP.length - 1][1];
+}
+
+function sphericalToThree(azDeg, elDeg, dist) {
+  const az = (azDeg * Math.PI) / 180;
+  const el = (elDeg * Math.PI) / 180;
+  return [dist * Math.cos(el) * Math.sin(az), dist * Math.sin(el), dist * Math.cos(el) * Math.cos(az)];
+}
+
+function softbox(position, width, height, strength, color = [1, 1, 1]) {
+  const material = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(color[0] * strength, color[1] * strength, color[2] * strength),
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+  const panel = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
+  panel.position.set(...position);
+  panel.lookAt(0, 0, 0);
+  return panel;
+}
+
+/** The scene to bake: a gradient sphere around the origin and the three softboxes of the Blender render. */
+export function buildStudioScene({ theme = 'dark', keyPosition = DEFAULT_KEY_POSITION } = {}) {
+  const scene = new THREE.Scene();
+  const strength = GRADIENT_STRENGTH[theme] ?? GRADIENT_STRENGTH.dark;
+
+  const sky = new THREE.SphereGeometry(50, 64, 32);
+  const pos = sky.attributes.position;
+  const colors = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const c = rampColor(pos.getY(i) / 50);
+    colors.set(c.map((v) => v * strength), i * 3);
+  }
+  sky.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  scene.add(new THREE.Mesh(sky, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false })));
+
+  scene.add(softbox(keyPosition, 5.0, 3.5, 6.0, [1.0, 0.97, 0.92]));
+  scene.add(softbox(sphericalToThree(150, 25, 6), 1.2, 6.0, 9.0));
+  scene.add(softbox([0, 7, 0.5], 6.0, 6.0, 3.0, [0.85, 0.92, 1.0]));
+  return scene;
+}
+
+/** Bakes the studio for PBR materials (scene.environment, material.envMap). */
+export function createStudioEnvironment(renderer, options = {}) {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const scene = buildStudioScene(options);
+  const texture = pmrem.fromScene(scene, 0.02).texture;
+  pmrem.dispose();
+  scene.traverse((obj) => {
+    if (obj.isMesh) {
+      obj.geometry.dispose();
+      obj.material.dispose();
+    }
+  });
+  return texture;
+}
+
+/**
+ * How much of the studio a material reflects. A metal is nothing but its reflection; a plastic mostly shows its own
+ * colour, lit by the lamps, and too much studio would wash it out.
+ */
+export const ENV_INTENSITY_BASE = 0.42;
+export const ENV_INTENSITY_METAL = 0.7;
+
+export function envIntensityFor(metalness) {
+  const m = Math.max(0, Math.min(1, Number(metalness) || 0));
+  return ENV_INTENSITY_BASE + (ENV_INTENSITY_METAL - ENV_INTENSITY_BASE) * m;
+}
