@@ -5,6 +5,7 @@
  */
 
 import Module from 'manifold-3d';
+import * as THREE from 'three';
 import { triangulateFaces } from './polyEngine.js';
 import { applyCuts, hasCuts } from './cuts.js';
 import { buildPoseAccessory, getPoseMatrix4 } from './poseSolver.js';
@@ -35,9 +36,24 @@ export function resolveCutsNow(meshData) {
   return wasmLoaded ? applyCuts(meshData, wasmLoaded) : null;
 }
 
+/** Triangles of a solid (or of the body), as they are: [x, y, z] corners, three by three. */
+function rawTriangles(solid) {
+  const out = [];
+  if (solid.vertProperties && solid.triVerts) {
+    const vp = solid.vertProperties;
+    for (const i of solid.triVerts) out.push([vp[i * 3], vp[i * 3 + 1], vp[i * 3 + 2]]);
+  } else if (solid.faces?.length) {
+    for (const { a, b, c } of triangulateFaces(solid.vertices, solid.faces)) out.push(solid.vertices[a], solid.vertices[b], solid.vertices[c]);
+  }
+  return out;
+}
+
 /**
- * Build a guaranteed-watertight Manifold solid from the polyhedron mesh,
- * edge tubes, and vertex spheres.
+ * Build the STL solid: the union (Manifold-3D) of the body, the face pieces, the edge and the vertex pieces.
+ *
+ * What cannot be fused, because it is not a closed volume (an open body, a piece that does not close), is not
+ * lost: its triangles are added as they are, and `loose` tells which kind of element they come from. The STL then
+ * has everything the 3D view shows, but is not one closed volume; its user and their slicer decide what to do.
  */
 export async function buildWatertightManifold(
   meshData,
@@ -45,173 +61,175 @@ export async function buildWatertightManifold(
   { diameterMM = 80, poseData = null, poseOptions = null, skipMesh = false } = {}
 ) {
   const wasm = await getManifoldModule();
-  const { Manifold, Mesh } = wasm;
+  const { Manifold } = wasm;
   meshData = applyCuts(meshData, wasm);
   const parts = [];
   const subtractParts = [];
+  const looseTris = []; // corners of the triangles that could not be fused
+  const loose = { body: 0, faces: 0, edges: 0, vertices: 0 };
+  const keepLoose = (solid, kind) => {
+    const tris = rawTriangles(solid);
+    if (!tris.length) return;
+    looseTris.push(...tris);
+    loose[kind]++;
+  };
+  const add = (solid, kind, list = parts) => {
+    const m = solidToManifold(wasm, solid);
+    if (m) list.push(m);
+    else keepLoose(solid, kind);
+  };
 
   try {
-    // 1. Main polyhedron body (only if closed and not hidden)
-    if (!program.hideBody && !meshData.isOpen) {
-      if (meshData.packedBody) {
-        const bodyManifold = solidToManifold(Manifold, Mesh, meshData.packedBody);
-        if (bodyManifold) {
-          parts.push(bodyManifold);
-        } else {
-          throw new Error("Le corps du polyèdre n'est pas fermé/manifold.");
-        }
-      } else if (meshData.faces && meshData.faces.length > 0) {
-        const tris = triangulateFaces(meshData.vertices, meshData.faces);
-        const vertProperties = new Float32Array(meshData.vertices.length * 3);
-        for (let i = 0; i < meshData.vertices.length; i++) {
-          vertProperties[i * 3] = meshData.vertices[i][0];
-          vertProperties[i * 3 + 1] = meshData.vertices[i][1];
-          vertProperties[i * 3 + 2] = meshData.vertices[i][2];
-        }
-        const triVerts = new Uint32Array(tris.length * 3);
-        for (let i = 0; i < tris.length; i++) {
-          triVerts[i * 3] = tris[i].a;
-          triVerts[i * 3 + 1] = tris[i].b;
-          triVerts[i * 3 + 2] = tris[i].c;
-        }
+    // 1. Main polyhedron body
+    if (!program.hideBody) {
+      const body = meshData.packedBody || (meshData.faces?.length ? meshData : null);
+      if (body && meshData.isOpen) keepLoose(body, 'body');
+      else if (body) add(body, 'body');
+    }
 
-        const mMesh = new Mesh({ numProp: 3, vertProperties, triVerts });
-        mMesh.merge();
-        const bodyManifold = new Manifold(mMesh);
-        const st = bodyManifold.status();
-        if ((st === 'NoError' || st === 0) && bodyManifold.numTri() > 0) {
-          parts.push(bodyManifold);
-        } else {
-          bodyManifold.delete();
-          throw new Error(`Le corps du polyèdre n'est pas fermé/manifold (${st}).`);
-        }
+    // 1b. Pieces made on the faces (frame(), detached extrusions, engrave() relief / carve)
+    if (!program.hideBody) {
+      for (const solid of meshData.solids || []) {
+        if (solid.booleanOp === 'subtract') {
+          const m = solidToManifold(wasm, solid);
+          if (m) subtractParts.push(m); // a cutter that does not close cannot cut anything
+        } else add(solid, 'faces');
       }
     }
 
-    // 1b. Independent closed solid components (e.g. frame() thick pierced faces, engrave() relief/carve)
-    if (!program.hideBody && meshData.solids && meshData.solids.length > 0) {
-      for (const solid of meshData.solids) {
-        const solidManifold = solidToManifold(Manifold, Mesh, solid);
-        if (solidManifold) {
-          if (solid.booleanOp === 'subtract') {
-            subtractParts.push(solidManifold);
-          } else {
-            parts.push(solidManifold);
-          }
-        }
+    // 2. Edge pieces (prism, tube, beads, rings)
+    if (!program.hideEdges) for (const solid of meshData.edgeSolids || []) add(solid, 'edges');
+
+    // 3. Vertex pieces (sphere, frame / extrude / pyramid on the vertex)
+    if (!program.hideVertices) for (const solid of meshData.vertexSolids || []) add(solid, 'vertices');
+
+    if (parts.length === 0 && looseTris.length === 0) {
+      throw new Error('Rien à exporter : le modèle est vide.');
+    }
+
+    let combined = null;
+    if (parts.length) {
+      // Batch boolean union (super fast in Manifold!)
+      combined = parts.length === 1 ? parts[0] : Manifold.union(parts);
+      if (parts.length > 1) for (const p of parts) p.delete();
+      parts.length = 0;
+
+      // Apply subtractive engraving cutters (mode: carve) via boolean difference
+      if (subtractParts.length > 0) {
+        const cutter = subtractParts.length === 1 ? subtractParts[0] : Manifold.union(subtractParts);
+        if (subtractParts.length > 1) for (const sp of subtractParts) sp.delete();
+        subtractParts.length = 0;
+        const carved = Manifold.difference(combined, cutter);
+        combined.delete();
+        cutter.delete();
+        combined = carved;
       }
-    }
-
-    // 2. Sculpted edge solids (prism, tube, beads, rings)
-    if (!program.hideEdges && meshData.edgeSolids && meshData.edgeSolids.length > 0) {
-      for (const solid of meshData.edgeSolids) {
-        const solidManifold = solidToManifold(Manifold, Mesh, solid);
-        if (solidManifold) parts.push(solidManifold);
-      }
-    }
-
-    // 3. Sculpted vertex solids (sphere, tangent frame/extrude/pyramid)
-    if (!program.hideVertices && meshData.vertexSolids && meshData.vertexSolids.length > 0) {
-      for (const solid of meshData.vertexSolids) {
-        const solidManifold = solidToManifold(Manifold, Mesh, solid);
-        if (solidManifold) parts.push(solidManifold);
-      }
-    }
-
-    if (parts.length === 0) {
-      throw new Error('Aucun solide fermé à fusionner (ajoute des tubes/sphères ou ferme les faces).');
-    }
-
-    // Batch boolean union (super fast in Manifold!)
-    let combined = parts.length === 1 ? parts[0] : Manifold.union(parts);
-    if (parts.length > 1) {
-      for (const p of parts) p.delete();
-    }
-    parts.length = 0;
-
-    // Apply subtractive engraving cutters (mode: carve) via boolean difference
-    if (subtractParts.length > 0) {
-      const cutter = subtractParts.length === 1 ? subtractParts[0] : Manifold.union(subtractParts);
-      if (subtractParts.length > 1) {
-        for (const sp of subtractParts) sp.delete();
-      }
-      subtractParts.length = 0;
-      const carved = Manifold.difference(combined, cutter);
-      combined.delete();
-      cutter.delete();
-      combined = carved;
     }
 
     // Measure polyhedron bounding sphere radius BEFORE pose/accessory so Ø mm stays exact
     let maxR = poseData?.maxRadius || 0;
     if (!(maxR > 1e-6)) {
-      const rawMesh = combined.getMesh();
-      const vp = rawMesh.vertProperties;
-      const np = rawMesh.numProp;
-      for (let i = 0; i < vp.length; i += np) {
-        const r = Math.hypot(vp[i], vp[i + 1], vp[i + 2]);
-        if (r > maxR) maxR = r;
+      if (combined) {
+        const rawMesh = combined.getMesh();
+        const vp = rawMesh.vertProperties;
+        const np = rawMesh.numProp;
+        for (let i = 0; i < vp.length; i += np) maxR = Math.max(maxR, Math.hypot(vp[i], vp[i + 1], vp[i + 2]));
       }
+      for (const v of looseTris) maxR = Math.max(maxR, Math.hypot(...v));
     }
+    const targetRadius = diameterMM / 2;
+    const scaleFactor = maxR > 1e-6 ? targetRadius / maxR : targetRadius;
+
+    // Same placing for the loose triangles: pose, then Z up, then scale
+    const place = new THREE.Matrix4();
+    let accessory = null;
 
     // Apply calculated pose (Posé / Suspendu) + optional watertight socle / ring
     if (poseData) {
       const { solid: accessorySolid, polyLiftY } = buildPoseAccessory(poseData, poseOptions || {});
       const poseMat = getPoseMatrix4(poseData, polyLiftY);
-      const posed = combined.transform(Array.from(poseMat.elements));
-      combined.delete();
-      combined = posed;
-
-      if (accessorySolid) {
-        const accManifold = solidToManifold(Manifold, Mesh, accessorySolid);
-        if (accManifold) {
-          const merged = Manifold.union([combined, accManifold]);
+      place.premultiply(poseMat).premultiply(new THREE.Matrix4().makeRotationX(Math.PI / 2));
+      if (combined) {
+        const posed = combined.transform(Array.from(poseMat.elements));
+        combined.delete();
+        combined = posed;
+      }
+      accessory = accessorySolid ? solidToManifold(wasm, accessorySolid) : null;
+      if (accessory) {
+        if (combined) {
+          const merged = Manifold.union([combined, accessory]);
           combined.delete();
-          accManifold.delete();
+          accessory.delete();
           combined = merged;
-        }
+        } else combined = accessory;
       }
 
       // Convert Three.js Y-up to 3D-printing Z-up (+90° around X: +Y -> +Z, bed at Z = 0)
-      const zUp = combined.rotate([90, 0, 0]);
-      combined.delete();
-      combined = zUp;
-    }
-
-    const targetRadius = diameterMM / 2;
-    const scaleFactor = maxR > 1e-6 ? targetRadius / maxR : targetRadius;
-    const scaled = combined.scale([scaleFactor, scaleFactor, scaleFactor]);
-    combined.delete();
-
-    const outMesh = skipMesh ? null : scaled.getMesh();
-    const volumeMM3 = scaled.volume();
-    const numTri = scaled.numTri();
-    const scaledStatus = scaled.status();
-    const isManifold = scaledStatus === 'NoError' || scaledStatus === 0;
-    let componentCount = 0;
-    if (isManifold && numTri > 0) {
-      const comps = scaled.decompose();
-      // Manifold.decompose() splits by topological boundary shell:
-      // positive-volume shells are solid bodies; negative-volume shells are internal cavities
-      // inside a hollow solid. Also ignore microscopic boolean slivers (< 0.01 mm³ / 1e-5 of total).
-      const minBodyVol = Math.max(1e-2, Math.abs(volumeMM3) * 1e-5);
-      let positiveBodies = 0;
-      for (const c of comps) {
-        if (c.volume() > minBodyVol) positiveBodies++;
-        c.delete();
+      if (combined) {
+        const zUp = combined.rotate([90, 0, 0]);
+        combined.delete();
+        combined = zUp;
       }
-      componentCount = positiveBodies;
     }
-    scaled.delete();
+    place.premultiply(new THREE.Matrix4().makeScale(scaleFactor, scaleFactor, scaleFactor));
+
+    let outMesh = null;
+    let volumeMM3 = 0;
+    let numTri = 0;
+    let isManifold = looseTris.length === 0;
+    let componentCount = 0;
+    if (combined) {
+      const scaled = combined.scale([scaleFactor, scaleFactor, scaleFactor]);
+      combined.delete();
+      outMesh = skipMesh ? null : scaled.getMesh();
+      volumeMM3 = scaled.volume();
+      numTri = scaled.numTri();
+      const scaledStatus = scaled.status();
+      isManifold &&= scaledStatus === 'NoError' || scaledStatus === 0;
+      if ((scaledStatus === 'NoError' || scaledStatus === 0) && numTri > 0) {
+        const comps = scaled.decompose();
+        // Manifold.decompose() splits by topological boundary shell:
+        // positive-volume shells are solid bodies; negative-volume shells are internal cavities
+        // inside a hollow solid. Also ignore microscopic boolean slivers (< 0.01 mm³ / 1e-5 of total).
+        const minBodyVol = Math.max(1e-2, Math.abs(volumeMM3) * 1e-5);
+        for (const c of comps) {
+          if (c.volume() > minBodyVol) componentCount++;
+          c.delete();
+        }
+      }
+      scaled.delete();
+    }
+
+    let vertProperties = outMesh ? outMesh.vertProperties : null;
+    let triVerts = outMesh ? outMesh.triVerts : null;
+    const numProp = outMesh ? outMesh.numProp : 3;
+    if (!skipMesh && looseTris.length) {
+      // the loose triangles follow those of the solid, each with corners of its own
+      const first = vertProperties ? vertProperties.length / numProp : 0;
+      const vp = new Float32Array(first * 3 + looseTris.length * 3);
+      for (let i = 0; i < first; i++) for (let k = 0; k < 3; k++) vp[i * 3 + k] = vertProperties[i * numProp + k];
+      const v = new THREE.Vector3();
+      looseTris.forEach((c, i) => {
+        v.set(c[0], c[1], c[2]).applyMatrix4(place);
+        vp.set([v.x, v.y, v.z], (first + i) * 3);
+      });
+      const tv = new Uint32Array((triVerts?.length || 0) + looseTris.length);
+      if (triVerts) tv.set(triVerts);
+      for (let i = 0; i < looseTris.length; i++) tv[(triVerts?.length || 0) + i] = first + i;
+      vertProperties = vp;
+      triVerts = tv;
+    }
 
     return {
-      vertProperties: outMesh ? outMesh.vertProperties : null,
-      triVerts: outMesh ? outMesh.triVerts : null,
-      numProp: outMesh ? outMesh.numProp : 3,
+      vertProperties,
+      triVerts,
+      numProp: looseTris.length && !skipMesh ? 3 : numProp,
       volumeMM3,
-      numTri,
+      numTri: numTri + looseTris.length / 3,
       isManifold,
       componentCount,
+      loose,
+      looseTriangles: looseTris.length / 3,
     };
   } catch (err) {
     for (const p of parts) {
@@ -294,7 +312,7 @@ export async function analyzePrintability(
   }
 }
 
-function solidToManifold(Manifold, Mesh, solid) {
+function solidToManifold({ Manifold, Mesh }, solid) {
   if (!solid) return null;
   let vertProperties;
   let triVerts;
@@ -320,7 +338,12 @@ function solidToManifold(Manifold, Mesh, solid) {
   }
   const mMesh = new Mesh({ numProp: 3, vertProperties, triVerts });
   mMesh.merge();
-  const solidManifold = new Manifold(mMesh);
+  let solidManifold;
+  try {
+    solidManifold = new Manifold(mMesh);
+  } catch {
+    return null; // not a closed volume: see buildWatertightManifold()
+  }
   const st = solidManifold.status();
   if ((st === 'NoError' || st === 0) && solidManifold.numTri() > 0) {
     return solidManifold;

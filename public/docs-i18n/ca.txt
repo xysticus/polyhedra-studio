@@ -60,7 +60,7 @@ m52 **Capes de visualització**: `Vèrtexs` (sí/no), `Filferro` (sí/no), `Care
 m53 `Recolzat` calcula el recolzament estàtic més estable (centre de gravetat + embolcall convex 3D, funciona fins i tot amb punxes), amb l'opció **+ Peanya**.
 m54 `Penjat` alinea el centre de gravetat a la vertical del vèrtex més sortint, amb l'opció **+ Anella**.
 m55 Si canvia la geometria, la posició queda en gris i el botó `↻ Recalcula` l'actualitza quan vulguis. Els canvis només de color conserven la posició.
-m56 **{1}**: unió booleana estanca calculada al navegador amb **Manifold-3D (WASM)**. Si hi ha una posició `Recolzat` o `Penjat` activa, l'orientació i el suport/anell es fusionen al sòlid, amb **Z cap amunt** (a punt per a la placa del laminador).
+m56 **{1}**: unió booleana estanca calculada al navegador amb **Manifold-3D (WASM)**. Si hi ha una posició `Recolzat` o `Penjat` activa, l'orientació i el suport/anell es fusionen al sòlid, amb **Z cap amunt** (a punt per a la placa del laminador). El que no forma un volum tancat (cares obertes, cos d’un políedre estrellat) no es pot fusionar: els seus triangles s’afegeixen a l’STL tal qual, i un missatge n’indica el nombre.
 m77 **La insígnia sota la vista 3D**: *Estanc*, *Connex* i *Imprimible* diuen si el model pot anar tal qual a la impressora: sense forats i d'una sola peça. S'actualitza després de cada canvi; si indica un error, fes-hi clic per tornar a fer la comprovació.
 m57 **{1}**: conserva materials, colors per cara i normals suavitzades ({2}) per a Blender i MeshLab.
 m58 **{1}**: captura instantània de la vista 3D actual en PNG ({2}), fidel a l'angle de càmera, al tema i a les capes visibles.

@@ -1116,8 +1116,11 @@ btnSTL.addEventListener('click', async () => {
     const volCM3 = (res.volumeMM3 / 1000).toFixed(2);
     const suffix = poseData ? (poseData.mode === 'resting' ? '_pose' : '_suspendu') : '';
     exportManifoldToSTL(res, `${currentProgram.base}${suffix}_manifold.stl`);
+    const poseText = poseData ? `, ${t(poseData.mode === 'resting' ? 'poseResting' : 'poseHanging').toLowerCase()}` : '';
     setStatus(
-      `STL étanche exporté (Ø ${diameterMM} mm${poseData ? `, ${t(poseData.mode === 'resting' ? 'poseResting' : 'poseHanging').toLowerCase()}` : ''}) ! ${res.numTri.toLocaleString(getLang())} triangles · ${volCM3} cm³ · ${dt} ms`
+      res.looseTriangles
+        ? `STL exporté (Ø ${diameterMM} mm${poseText}), mais pas en un volume fermé : ${res.looseTriangles.toLocaleString(getLang())} triangles n’ont pas pu être fusionnés et y sont tels quels.`
+        : `STL étanche exporté (Ø ${diameterMM} mm${poseText}) ! ${res.numTri.toLocaleString(getLang())} triangles · ${volCM3} cm³ · ${dt} ms`
     );
   } catch (err) {
     showError(`Export STL Manifold : ${err.message}`);

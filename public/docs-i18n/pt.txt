@@ -60,7 +60,7 @@ m52 **Camadas de exibição**: `Vértices` (sim/não), `Aramado` (sim/não), `Fa
 m53 `Apoiado` calcula o apoio estático mais estável (centro de gravidade + envoltória convexa 3D, funciona mesmo com pontas), com a opção **+ Base**.
 m54 `Suspenso` alinha o centro de gravidade na vertical do vértice mais saliente, com a opção **+ Argola**.
 m55 Se a geometria mudar, a pose fica cinza e o botão `↻ Recalcular` a atualiza quando você quiser. Mudanças só de cor mantêm a pose.
-m56 **{1}**: união booleana estanque calculada no navegador com **Manifold-3D (WASM)**. Se uma pose `Apoiado` ou `Suspenso` estiver ativa, a orientação e o suporte/anel são unidos ao sólido, com **Z para cima** (pronto para a mesa do fatiador).
+m56 **{1}**: união booleana estanque calculada no navegador com **Manifold-3D (WASM)**. Se uma pose `Apoiado` ou `Suspenso` estiver ativa, a orientação e o suporte/anel são unidos ao sólido, com **Z para cima** (pronto para a mesa do fatiador). O que não forma um volume fechado (faces abertas, corpo de um poliedro estrelado) não pode ser fundido: os seus triângulos são adicionados ao STL tal como são, e uma mensagem indica quantos são.
 m77 **O selo sob a vista 3D**: *Estanque*, *Conexo* e *Imprimível* dizem se o modelo pode ir à impressora tal como está: sem furos e numa só peça. Ele se atualiza após cada mudança; se indicar um erro, clique nele para refazer a verificação.
 m57 **{1}**: conserva materiais, cores por face e normais suavizadas ({2}) para Blender e MeshLab.
 m58 **{1}**: captura instantânea da vista 3D atual em PNG ({2}), fiel ao ângulo da câmera, ao tema e às camadas exibidas.

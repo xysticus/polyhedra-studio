@@ -802,6 +802,8 @@ async function main() {
           bytes: buf.byteLength,
           numTriangles: cachedManifold.numTri,
           isManifold: cachedManifold.isManifold,
+          // triangles that are not part of a closed volume, written as they are
+          looseTriangles: cachedManifold.looseTriangles,
         });
       } else if (target.format === 'glb') {
         const buf = await ensureGlbBuffer();
