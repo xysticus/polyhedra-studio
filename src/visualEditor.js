@@ -3,7 +3,7 @@
  * data-driven from visualSchema.js and bidirectionally synced with the DSL.
  */
 
-import { DEFAULT_FACE_COLORS } from './ruleReserve.js';
+import { DEFAULT_FACE_COLORS, applyLook } from './newLooks.js';
 import {
   EDGE_OP_SCHEMAS,
   FACE_OP_SCHEMAS,
@@ -189,7 +189,7 @@ export class VisualEditor {
   constructor(
     leftContainer,
     rightContainer,
-    { onProgramChange, onRuleHover = null, onRuleFocus = null, onOpInteract = null }
+    { onProgramChange, onRuleHover = null, onRuleFocus = null, onOpInteract = null, onBeforeLook = null, onLook = null, onLookHintClose = null }
   ) {
     this.leftContainer = leftContainer;
     this.rightContainer = rightContainer;
@@ -197,6 +197,11 @@ export class VisualEditor {
     this.onRuleHover = onRuleHover;
     this.onRuleFocus = onRuleFocus;
     this.onOpInteract = onOpInteract;
+    this.onBeforeLook = onBeforeLook;
+    this.onLook = onLook;
+    this.onLookHintClose = onLookHintClose;
+    /** The polyhedron has no rule for its faces: the Faces section points at its looks. */
+    this.lookHint = false;
     this.program = null;
     this.summary = null;
     this.openKeys = new Set();
@@ -488,6 +493,40 @@ export class VisualEditor {
 
     leftScrollHost.scrollTop = leftTop;
     rightScrollHost.scrollTop = rightTop;
+  }
+
+  /** Point at the looks of the Faces section (true), or stop (false). */
+  setLookHint(on) {
+    if (this.lookHint === on) return;
+    this.lookHint = on;
+    if (on) this.openKeys.add('sec:faces');
+    if (this.program) this.render(this.program, this.summary);
+    if (on) this.leftContainer.querySelector('[data-section="faces"]')?.scrollIntoView({ block: 'nearest' });
+  }
+
+  /** Buttons of ready-made looks, in the header of a section: they replace its rules. */
+  _addLookButtons(details, sectionKey, looks) {
+    const right = details.querySelector('.ve-section-right');
+    for (const look of looks) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn small ve-look-btn';
+      btn.dataset.look = look;
+      btn.textContent = t(`look_${look}`);
+      btn.title = t(`look_${look}Title`);
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!this.summary) return;
+        this.onBeforeLook?.(look);
+        this.lookHint = false;
+        this.program = applyLook(this.program, look, this.summary);
+        this.openKeys.add(sectionKey);
+        this._emit(true);
+        this.onLook?.(look);
+      });
+      right.insertBefore(btn, right.firstChild);
+    }
   }
 
   _emit(structureChanged = false) {
@@ -1187,6 +1226,27 @@ export class VisualEditor {
     const faceTypes = this.summary?.faceTypes || [];
     const activeCount = (this.program.faceRules || []).length;
     const { details, body } = this._makeSection('sec:faces', t('secFaces'), t('ruleCount', { n: activeCount }), 'hideBody');
+    details.dataset.section = 'faces';
+    this._addLookButtons(details, 'sec:faces', ['extruded', 'colored']);
+    if (this.lookHint) {
+      details.classList.add('is-look-hinted');
+      details.open = true;
+      const hint = document.createElement('div');
+      hint.className = 've-look-hint';
+      const text = document.createElement('span');
+      text.textContent = t('newLookHint');
+      const own = document.createElement('button');
+      own.type = 'button';
+      own.className = 'btn small ve-own-faces';
+      own.textContent = t('ownFaces');
+      own.title = t('ownFacesTitle');
+      own.addEventListener('click', () => {
+        this.setLookHint(false);
+        this.onLookHintClose?.();
+      });
+      hint.append(text, own);
+      body.appendChild(hint);
+    }
 
     const listedSides = new Set();
     const entries = [];
@@ -1457,6 +1517,7 @@ export class VisualEditor {
   _buildEdgesSection() {
     const rules = this.program.edgeRules || [];
     const { details, body } = this._makeSection('sec:edges', t('secEdges'), t('ruleCount', { n: rules.length }), 'hideEdges');
+    this._addLookButtons(details, 'sec:edges', ['tubes']);
 
     rules.forEach((rule, ruleIdx) => {
       const isHidden = Boolean(rule.hidden);
@@ -1615,6 +1676,7 @@ export class VisualEditor {
   _buildVerticesSection() {
     const rules = this.program.vertexRules || [];
     const { details, body } = this._makeSection('sec:vertices', t('secVertices'), t('ruleCount', { n: rules.length }), 'hideVertices');
+    this._addLookButtons(details, 'sec:vertices', ['balls']);
 
     rules.forEach((rule, ruleIdx) => {
       const isHidden = Boolean(rule.hidden);

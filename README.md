@@ -20,7 +20,7 @@ A JavaScript web studio (`Three.js` + `manifold-3d` WASM) for designing and scul
 ## Main features
 
 - **Hierarchical Visual Polyhedra catalog (792 polyhedra)**: follows the hierarchy and exact order of the 43 categories of `dmccooey.com/polyhedra/`, with **792 precomputed thumbnails**, instant search, and author credits and references preserved. Imports custom `.txt` / `.html` polyhedra (including irregular ones).
-- **New look**: two buttons below the polyhedron picker (with confirmation), one color per face type: **colored faces** (plain, with no extrusion or material) or **extruded faces** (matte plastic plates 0.02 thick, centered).
+- **Ready-made looks**: buttons in the title of the Faces (colored faces, or extruded matte plastic plates), Edges (tubes) and Vertices (balls) sections, one color per element type. Each replaces only the rules of its section, and can be undone in one click. A polyhedron without any rule for its faces points at them by greying out the rest of the interface.
 - **Over a hundred examples** in a window of thumbnails, sorted by group (wood, stone, fabric, paper, trays of polyhedra…), with a search. `node scripts/render-example-thumbs.mjs` renders the thumbnails again.
 - **Two-way visual editor ↔ Hedra language (`.hedra`)**:
   - **Faces** (`face(n)`, `face(8/3)` for star faces, `face(*)`, `dual`): `frame`, `extrude`, `twist`, `pyramid`, `hollow`, `inset`, `engrave` (3D vector engraving, raised, carved or pierced right through, also on edges and vertices, with a gallery of standard motifs and textures, `.svg` import / export, tiling with the 17 wallpaper symmetries), `corners`, `open`, rounding and bevels.

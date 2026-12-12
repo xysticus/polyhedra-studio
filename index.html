@@ -77,13 +77,6 @@
             </div>
           </section>
 
-          <div class="new-look-row" id="new-look-row">
-            <span class="new-look-hint hidden" data-i18n="newLookHint">Aucune règle ne concerne les faces de ce polyèdre : choisissez un nouvel habillage.</span>
-            <span class="poly-picker-label" data-i18n="newLook">Nouvel habillage</span>
-            <button id="btn-plain-faces" class="btn small" type="button" data-i18n="plainFaces" data-i18n-title="plainFacesTitle" title="Repartir de faces simples, une couleur par type de face (les réglages actuels sont perdus)">Faces colorées</button>
-            <button id="btn-paper-faces" class="btn small" type="button" data-i18n="paperFaces" data-i18n-title="paperFacesTitle" title="Repartir de plaques de plastique mat d’épaisseur 0,02, une couleur par type de face (les réglages actuels sont perdus)">Faces extrudées</button>
-            <button id="btn-own-faces" class="btn small hidden" type="button" data-i18n="ownFaces" data-i18n-title="ownFacesTitle" title="Garder les réglages actuels et créer les règles des faces soi-même">Je ferai mes propres faces</button>
-          </div>
 
           <section class="editor-section">
             <div id="visual-editor-left" class="visual-editor"></div>
@@ -149,6 +142,7 @@
           </div>
 
           <div id="status-bar" class="status-bar" data-i18n="ready">Prêt</div>
+          <div id="undo-toast" class="undo-toast hidden"><span id="undo-toast-text"></span> <button id="btn-undo-look" class="btn small" type="button" data-i18n="undoLook">Annuler</button></div>
           <button id="printability-badge" class="printability-badge is-checking" type="button" data-i18n-title="pbAnalyzingTitle" title="Diagnostic d'imprimabilité 3D (Manifold-3D) — cliquer pour relancer">
             <span class="pb-chip" data-i18n="pbAnalyzing">… Analyse STL</span>
           </button>

@@ -246,15 +246,13 @@ html, body, #app {
   font-size: 0.76rem;
 }
 
-.new-look-row {
-  display: flex;
-  flex-wrap: wrap;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 6px;
+/* Ready-made looks, in the headers of the Faces, Edges and Vertices sections */
+.ve-look-btn {
+  padding: 2px 7px;
+  font-size: 0.7rem;
 }
 
-/* A polyhedron without any visible face: the interface is greyed out, but for the two buttons */
+/* A polyhedron without any visible face: the interface is greyed out, but for the Faces section */
 .new-look-veil {
   position: fixed;
   inset: 0;
@@ -262,19 +260,34 @@ html, body, #app {
   background: rgba(2, 6, 23, 0.65);
 }
 
-.new-look-row.is-hinted {
+.ve-section.is-look-hinted {
   position: relative;
   z-index: 91;
-  padding: 8px;
-  background: var(--panel);
-  border-radius: 8px;
   box-shadow: 0 0 0 2px var(--accent);
 }
 
-.new-look-hint {
-  flex-basis: 100%;
+.ve-look-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
   font-size: 0.8rem;
   line-height: 1.35;
+}
+
+.undo-toast {
+  position: absolute;
+  bottom: 48px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--panel);
+  font-size: 0.78rem;
 }
 
 .muted-inline {
@@ -1650,9 +1663,14 @@ input[type="search"]:focus, select:focus {
 
 .ve-section-right {
   display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
-  gap: 6px;
+  gap: 4px 6px;
 }
+
+.ve-section-title { flex-shrink: 0; margin-right: 6px; }
+.ve-section-right .ve-badge { white-space: nowrap; }
 
 .ve-eye-btn {
   display: inline-flex;

@@ -5,7 +5,7 @@ import { resolveCuts, resolveCutsNow } from './manifoldBuilder.js';
 import { analyzeRuleActivity, buildPolyhedronMesh, computeDual, summarizePolyhedron } from './polyEngine.js';
 import { PRESETS, parseDSL } from './dsl.js';
 import { findUnknownMotifs, registerCustomSvgMotif, registerMotifShapes } from './engraveMotifs.js';
-import { findRuleBlocks, isProgramReplaced, isWholeProgram, joinRules, plainColorsProgram, splitRules, withPolyhedron } from './ruleReserve.js';
+import { findRuleBlocks, isProgramReplaced, isWholeProgram, joinRules, splitRules, withPolyhedron } from './ruleReserve.js';
 import { faceRuleKeys } from './orientation.js';
 import { PolyViewer } from './viewer.js';
 import { DesignSubViewManager } from './designSubView.js';
@@ -18,6 +18,7 @@ import { VisualEditor } from './visualEditor.js';
 import { serializeProgramToDSL } from './visualSchema.js';
 import { initMcpBridge } from './mcpBridge.js';
 import { initPanelResize } from './panelResize.js';
+import { LOOKS } from './newLooks.js';
 import { ExamplePicker } from './examplePicker.js';
 
 const workspaceEl = document.querySelector('.workspace');
@@ -33,8 +34,6 @@ const btnCloseCode = document.getElementById('btn-close-code');
 const codeDrawerEl = document.getElementById('code-drawer');
 const PRESET_KEEP_KEY = 'polyhedra_studio_preset_keep_v1';
 const presetSelect = document.getElementById('preset-select');
-const btnPlainFaces = document.getElementById('btn-plain-faces');
-const btnPaperFaces = document.getElementById('btn-paper-faces');
 const polyPickerHost = document.getElementById('poly-picker-host');
 const catalogCount = document.getElementById('catalog-count');
 const mccooeyFile = document.getElementById('mccooey-file');
@@ -205,7 +204,7 @@ function dropReserve() {
 }
 
 function setCode(code) {
-  showNewLookHint(false);
+  hideUndoLook();
   droppedReserve = '';
   setMainCode(code);
   setReserve('');
@@ -396,6 +395,18 @@ const visualEditor = new VisualEditor(visualEditorLeftEl, visualEditorRightEl, {
     }
     syncViewerFocus();
   },
+  onBeforeLook() {
+    codeBeforeLook = getCode();
+    newLookVeil.classList.add('hidden');
+  },
+  onLook(look) {
+    undoLookCode = codeBeforeLook;
+    document.getElementById('undo-toast-text').textContent = t(`lookDone_${LOOKS[look]}`);
+    undoToast.classList.remove('hidden');
+  },
+  onLookHintClose() {
+    newLookVeil.classList.add('hidden');
+  },
   onOpInteract(target) {
     if (!currentBasePoly || !currentProgram) return;
     if (target?.toggleSubView) {
@@ -469,21 +480,33 @@ function refreshSavedSelect(selectedId = activeSavedId) {
   btnDeleteSave.disabled = !activeSavedId;
 }
 
-const newLookRow = document.getElementById('new-look-row');
 const newLookVeil = document.getElementById('new-look-veil');
-const btnOwnFaces = document.getElementById('btn-own-faces');
+const undoToast = document.getElementById('undo-toast');
+let undoLookCode = null;
+let codeBeforeLook = null; // undoLookCode is cleared by the setCode() of the change itself
 
+/** Grey the interface out around the Faces section and its looks (true), or stop (false). */
 function showNewLookHint(on) {
-  newLookRow.classList.toggle('is-hinted', on);
-  newLookRow.querySelector('.new-look-hint').classList.toggle('hidden', !on);
   newLookVeil.classList.toggle('hidden', !on);
-  btnOwnFaces.classList.toggle('hidden', !on);
-  if (on) newLookRow.scrollIntoView({ block: 'nearest' });
+  visualEditor.setLookHint(on);
 }
 newLookVeil.addEventListener('click', () => showNewLookHint(false));
-btnOwnFaces.addEventListener('click', () => showNewLookHint(false));
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') showNewLookHint(false);
+});
+
+function hideUndoLook() {
+  undoLookCode = null;
+  undoToast.classList.add('hidden');
+}
+document.getElementById('btn-undo-look').addEventListener('click', () => {
+  const code = undoLookCode;
+  hideUndoLook();
+  if (code === null) return;
+  setCode(code);
+  saveDraft(code);
+  updateDocTitle();
+  rebuild();
 });
 
 /** No face rule of the program matches a face of the polyhedron just opened. */
@@ -502,6 +525,7 @@ async function selectBasePolyhedron(id) {
   } else {
     setMainCode(`POLYHEDRA::base = ${id}\n\n${codeEditor.value}`);
   }
+  hideUndoLook();
   saveDraft(getCode());
   updateDocTitle();
   await rebuild();
@@ -513,27 +537,6 @@ const polyPicker = new PolyPicker(polyPickerHost, {
     selectBasePolyhedron(id);
   },
 });
-
-function startOver(options) {
-  if (!currentProgram || !currentBasePoly) return;
-  showNewLookHint(false);
-  if (!window.confirm(tr('Êtes-vous sûr ? Le preset et tous les réglages actuels seront perdus.'))) return;
-  const { base, dual } = currentProgram;
-  const { faceTypes } = summarizePolyhedron(dual ? computeDual(currentBasePoly) : currentBasePoly);
-  const code = plainColorsProgram({ base, dual }, faceTypes, options);
-  activeSavedId = null;
-  activeDocName = null;
-  savedSelect.value = '';
-  presetSelect.value = '';
-  btnDeleteSave.disabled = true;
-  cleanCodeSnapshot = '';
-  setCode(code);
-  saveDraft(code);
-  updateDocTitle();
-  rebuild();
-}
-btnPlainFaces.addEventListener('click', () => startOver());
-btnPaperFaces.addEventListener('click', () => startOver({ extruded: true }));
 
 function showError(msg) {
   if (!msg) {
@@ -773,6 +776,8 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
     if (syncVisual) {
       visualEditor.render(program, summary);
     }
+    // a rule now applies to faces of the polyhedron: the screen is no longer empty
+    if (!newLookVeil.classList.contains('hidden') && !hasNoFaceRule()) showNewLookHint(false);
     designSubViews.updateAll(basePoly, program);
     visualEditor.setModelStats({ size: modelSize(meshData, program) });
 
@@ -967,6 +972,7 @@ dslFile.addEventListener('change', async (e) => {
 
 for (const editor of [codeEditor, codeReserveEditor]) {
   editor.addEventListener('input', (e) => {
+    hideUndoLook();
     if (editor === codeEditor) {
       const isUndo = e.inputType === 'historyUndo' || e.inputType === 'historyRedo';
       if (!isUndo && isProgramReplaced(lastMainCode, codeEditor.value)) dropReserve();

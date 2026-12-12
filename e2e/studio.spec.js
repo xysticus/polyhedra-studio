@@ -936,36 +936,39 @@ test('E2E: random values, hidden and moved operations from the designer', async 
   await expect(code).toHaveValue(/hidden: 1\)/);
 });
 
-test('E2E: plain coloured faces replace the settings, after confirmation', async ({ page }) => {
+test('E2E: ready-made looks replace the rules of their section only, and can be undone', async ({ page }) => {
   await waitForStudioReady(page);
   await chooseExample(page, 'thick_pierced_faces');
   const code = page.locator('#code-editor');
+  const look = (name) => page.locator(`.ve-look-btn[data-look="${name}"]`);
   await expect(page.locator('#code-reserve-panel')).not.toHaveClass(/hidden/); // the example is built
   const before = await code.inputValue();
+  const reserve = await page.locator('#code-reserve').inputValue();
 
-  page.once('dialog', (d) => d.dismiss());
-  await page.locator('#btn-plain-faces').click();
-  expect(await code.inputValue()).toBe(before);
+  await look('colored').click();
+  await expect(code).toHaveValue(/face\(5\) \{\n  color\(#\w{6}\)\n\}\n\nface\(6\) \{\n  color\(#\w{6}\)\n\}/);
+  await expect(code).toHaveValue(/vertices \{\n  sphere\(radius: 0\.036/); // the vertices are kept
+  await expect(page.locator('#undo-toast')).toBeVisible();
+  await page.locator('#btn-undo-look').click();
+  await expect(page.locator('#undo-toast')).toBeHidden();
+  await expect(code).toHaveValue(before);
+  await expect(page.locator('#code-reserve')).toHaveValue(reserve); // the rules waiting for other faces are back too
 
-  page.once('dialog', (d) => d.accept());
-  await page.locator('#btn-plain-faces').click();
-  await expect(code).toHaveValue(/^POLYHEDRA::base = TruncatedIcosahedron\n\nface\(5\) \{\n  color\(#\w{6}\)\n\}\n\nface\(6\) \{\n  color\(#\w{6}\)\n\}\n$/);
+  await look('extruded').click();
+  await expect(code).toHaveValue(/face\(5\) \{\n  material\(matte\)\n  color\(#\w{6}\)\n  extrude\(height: 0\.02, scale: 1, anchor: center\)\n\}/);
+  await look('tubes').click();
+  await expect(code).toHaveValue(/edges\(5, 6\) \{\n  material\(matte\)\n  color\(#\w{6}\)\n  tube\(radius: 0\.04e, segments: 12\)\n\}/);
+  await look('balls').click();
+  await expect(code).toHaveValue(/vertices\(3\) \{\n  material\(matte\)\n  color\(#\w{6}\)\n  sphere\(radius: 0\.07e, segments: 16\)\n\}/);
+  await expect(code).toHaveValue(/face\(5\) \{\n  material\(matte\)/); // the faces are kept
   await expect(page.locator('#error-box')).toBeHidden();
-  await page.screenshot({ path: 'test-results/plain-faces.png' });
+  await page.screenshot({ path: 'test-results/looks.png' });
 });
 
-test('E2E: extruded faces of matte plastic, printable even on a star polyhedron', async ({ page }) => {
-  await waitForStudioReady(page);
-  page.once('dialog', (d) => d.accept());
-  await page.locator('#btn-paper-faces').click();
-  await expect(page.locator('#code-editor')).toHaveValue(/face\(5\) \{\n  material\(matte\)\n  color\(#\w{6}\)\n  extrude\(height: 0\.02, scale: 1, anchor: center\)\n\}/);
-  await expect(page.locator('#error-box')).toBeHidden();
-  await page.screenshot({ path: 'test-results/paper-faces.png' });
-});
-
-test('E2E: a polyhedron without any rule for its faces points at the two buttons', async ({ page }) => {
+test('E2E: a polyhedron without any rule for its faces points at the looks of the Faces section', async ({ page }) => {
   await waitForStudioReady(page);
   const veil = page.locator('#new-look-veil');
+  const faces = page.locator('.ve-section[data-section="faces"]');
   const choose = async (id) => {
     await page.locator('.poly-picker-trigger').click();
     await page.locator('#pm-search').fill(id);
@@ -974,27 +977,42 @@ test('E2E: a polyhedron without any rule for its faces points at the two buttons
   // the draft only has rules for the faces of a dodecahedron
   await choose('Octahedron');
   await expect(veil).toBeHidden(); // the first example has a rule for triangles
-  page.once('dialog', (d) => d.accept());
-  await page.locator('#btn-plain-faces').click();
+  await page.locator('.ve-look-btn[data-look="colored"]').click();
 
   await choose('Cube');
   await expect(veil).toBeVisible();
+  await expect(faces).toHaveClass(/is-look-hinted/);
   await page.screenshot({ path: 'test-results/new-look-hint.png' });
   await veil.click({ position: { x: 700, y: 450 } });
   await expect(veil).toBeHidden();
-  await expect(page.locator('#btn-own-faces')).toBeHidden();
+  await expect(faces).not.toHaveClass(/is-look-hinted/);
 
   await choose('Octahedron');
   await choose('Cube');
+  await expect(veil).toBeVisible();
+  await faces.locator('.ve-rule-card.is-off button').click(); // activating face(4) is enough
+  await expect(veil).toBeHidden();
+  await expect(faces).not.toHaveClass(/is-look-hinted/);
+
+  await choose('Octahedron');
+  await page.locator('.ve-look-btn[data-look="colored"]').click(); // only triangles again
+  await choose('Cube');
+  await expect(veil).toBeVisible();
+  await faces.getByRole('button', { name: /face\(\*\)/ }).click(); // and so is the generic rule
+  await expect(veil).toBeHidden();
+
+  await choose('Octahedron');
+  await page.locator('.ve-look-btn[data-look="colored"]').click(); // only triangles again
+  await choose('Cube');
   const code = await page.locator('#code-editor').inputValue();
-  await page.locator('#btn-own-faces').click();
+  await page.locator('.ve-own-faces').click();
   await expect(veil).toBeHidden();
   expect(await page.locator('#code-editor').inputValue()).toBe(code);
 
   await choose('Dodecahedron');
   await expect(veil).toBeVisible();
-  page.once('dialog', (d) => d.accept());
-  await page.locator('#btn-paper-faces').click();
+  await page.locator('.ve-look-btn[data-look="extruded"]').click();
   await expect(veil).toBeHidden();
-  await expect(page.locator('#code-editor')).toHaveValue(/face\(5\)/);
+  await expect(faces).not.toHaveClass(/is-look-hinted/);
+  await expect(page.locator('#code-editor')).toHaveValue(/face\(5\) \{\n  material\(matte\)/);
 });

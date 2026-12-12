@@ -20,7 +20,7 @@ Studio web en JavaScript (`Three.js` + `manifold-3d` WASM) pour concevoir et scu
 ## Fonctionnalités principales
 
 - **Catalogue hiérarchique Visual Polyhedra (792 polyèdres)** : respecte la hiérarchie et l'ordre exact des 43 catégories de `dmccooey.com/polyhedra/`, avec **792 vignettes précalculées**, recherche instantanée et conservation des attributions/références d'auteurs. Import de polyèdres custom `.txt` / `.html` (y compris irréguliers).
-- **Nouvel habillage** : deux boutons sous le choix du polyèdre (avec confirmation), une couleur par type de face : **faces colorées** (simples, sans extrusion ni matière) ou **faces extrudées** (plaques de plastique mat d'épaisseur 0,02, centrées).
+- **Habillages tout prêts** : des boutons dans le titre des sections Faces (faces colorées, ou plaques de plastique mat extrudées), Arêtes (tubes) et Sommets (boules), une couleur par type d'élément. Chacun ne remplace que les règles de sa section, et se défait d'un clic. Un polyèdre sans règle pour ses faces les désigne en grisant le reste de l'interface.
 - **Plus de cent exemples** dans une fenêtre de vignettes rangées par groupe (bois, pierre, tissu, papier, plateaux de polyèdres…), avec une recherche. `node scripts/render-example-thumbs.mjs` refait les vignettes.
 - **Éditeur visuel bidirectionnel ↔ Langage Hedra (`.hedra`)** :
   - **Faces** (`face(n)`, `face(8/3)` pour les étoiles, `face(*)`, `dual`) : `frame`, `extrude`, `twist`, `pyramid`, `hollow`, `inset`, `engrave` (gravure vectorielle 3D en relief, en creux ou percée de part en part, aussi sur les arêtes et les sommets, galerie de motifs et textures standard, import / export `.svg`, pavage selon les 17 symétries du papier peint), `corners`, `open`, arrondis et chanfreins.
