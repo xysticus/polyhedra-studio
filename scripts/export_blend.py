@@ -330,13 +330,16 @@ def main():
     mix_shader = nodes.new("ShaderNodeMixShader")
     light_path = nodes.new("ShaderNodeLightPath")
 
+    # The background, seen by the camera and through glass: a glass plate in front of the light background shows it,
+    # as in the studio. Calibrated so that AgX gives back the studio's colour (#e6edf6 comes out #e0e2e8, AgX keeps a
+    # touch of grey; #0f172a comes out #0f1825). The image itself is laid on the exact colour (STUDIO_BACKGROUND).
     bg_cam = nodes.new("ShaderNodeBackground")
     if theme == "light":
-        bg_cam.inputs[0].default_value = (0.76, 0.82, 0.90, 1.0)
-        bg_cam.inputs[1].default_value = 0.55
+        bg_cam.inputs[0].default_value = (0.605, 0.828, 1.127, 1.0)
+        bg_cam.inputs[1].default_value = 3.5
     else:
-        bg_cam.inputs[0].default_value = (0.04, 0.06, 0.11, 1.0)
-        bg_cam.inputs[1].default_value = 0.40
+        bg_cam.inputs[0].default_value = (0.0052, 0.0080, 0.0232, 1.0)
+        bg_cam.inputs[1].default_value = 1.5
 
     # Procedural studio softbox gradient for glossy/metallic & diffuse bounce rays
     tex_coord = nodes.new("ShaderNodeTexCoord")
@@ -356,7 +359,11 @@ def main():
     links.new(sep_xyz.outputs["Z"], ramp.inputs["Fac"])
     links.new(ramp.outputs["Color"], bg_env.inputs["Color"])
 
-    links.new(light_path.outputs["Is Camera Ray"], mix_shader.inputs["Fac"])
+    sees_background = nodes.new("ShaderNodeMath")
+    sees_background.operation = "MAXIMUM"
+    links.new(light_path.outputs["Is Camera Ray"], sees_background.inputs[0])
+    links.new(light_path.outputs["Is Transmission Ray"], sees_background.inputs[1])
+    links.new(sees_background.outputs["Value"], mix_shader.inputs["Fac"])
     links.new(bg_env.outputs["Background"], mix_shader.inputs[1])
     links.new(bg_cam.outputs["Background"], mix_shader.inputs[2])
     links.new(mix_shader.outputs["Shader"], out_world.inputs["Surface"])
