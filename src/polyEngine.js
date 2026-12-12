@@ -516,7 +516,7 @@ export function buildPolyhedronMesh(basePoly, program) {
 
   let shellWillBeOpen = Boolean(program.isolated);
   const faceRulesOf = workingPoly.faces.map((f, idx) => drawVariants(
-    selectMatchingFaceRules(faceKind(workingPoly.vertices, f), computePolygonNormal(workingPoly.vertices, f), program.faceRules),
+    selectMatchingFaceRules(faceKind(workingPoly.vertices, f), computePolygonNormal(workingPoly.vertices, f), program.faceRules, idx),
     { seed: progSeed, kind: 'face', idx }
   ));
   const faceKeys = faceRuleKeys(program.faceRules);
@@ -1126,6 +1126,9 @@ export function buildPolyhedronMesh(basePoly, program) {
     baseEdges,
     allEdges,
     isOpen,
+    // to find which face was clicked: the faces of the polyhedron, and the key of the rule drawing each
+    baseFaces: workingPoly.faces,
+    baseFaceRuleKeys: faceRunsOf.map((runs) => (runs.length ? faceKeys[program.faceRules.indexOf(runs[0].rule)] : null)),
   };
 }
 
@@ -3427,7 +3430,7 @@ export function analyzeRuleActivity(program, summary) {
 
   // rules are judged on the types of elements only, not on their orientation
   const specificSides = new Set(
-    (program.faceRules || []).filter((r) => r.sides !== '*' && !r.zone).map((r) => r.sides)
+    (program.faceRules || []).filter((r) => r.sides !== '*' && !r.zone && !r.faces).map((r) => r.sides)
   );
 
   const faceKeys = faceRuleKeys(program.faceRules || []);
@@ -3435,7 +3438,10 @@ export function analyzeRuleActivity(program, summary) {
   const matches = (sides, ft) => ft.sides === sides || (parseInt(ft.sides, 10) === sides && !specificSides.has(ft.sides));
   (program.faceRules || []).forEach((r, idx) => {
     let active;
-    if (r.sides === '*') {
+    if (r.faces) {
+      // a numbered rule: one of its faces exists (its type is checked when the model is built)
+      active = r.faces.some((n) => n <= (summary.faceCount || 0));
+    } else if (r.sides === '*') {
       active = faceTypes.some((ft) => r.zone || (!specificSides.has(ft.sides) && !specificSides.has(parseInt(ft.sides, 10))));
     } else {
       active = faceTypes.some((ft) => matches(r.sides, ft));
@@ -3517,7 +3523,8 @@ export function buildRepresentativeSample(basePoly, program, target) {
     const found = findFaceRule(target.ruleKey, program.faceRules);
     const rule = found || { sides: wantSides };
     const fits = (ok) => faces.findIndex((f) => ok(f) && zoneMatches(computePolygonNormal(verts, f), rule));
-    let fIdx = fits((f) => wantSides === '*' || faceKind(verts, f) === wantSides);
+    let fIdx = rule.faces?.length && rule.faces[0] <= faces.length ? rule.faces[0] - 1 : -1;
+    if (fIdx < 0) fIdx = fits((f) => wantSides === '*' || faceKind(verts, f) === wantSides);
     if (fIdx < 0) fIdx = fits((f) => f.length === wantSides);
     if (fIdx < 0) fIdx = 0;
     const face = faces[fIdx];
@@ -3546,9 +3553,9 @@ export function buildRepresentativeSample(basePoly, program, target) {
       edgeUnit,
       dual: false,
       stand: null,
-      faceRules: rule.zone
+      faceRules: rule.zone || rule.faces
         ? [{ sides: rule.sides, hidden: rule.hidden, ops: rule.ops }]
-        : (program.faceRules || []).filter((r) => !r.zone && (!found || r === rule || !sameSelector(r, rule))), // this variant only
+        : (program.faceRules || []).filter((r) => !r.zone && !r.faces && (!found || r === rule || !sameSelector(r, rule))), // this variant only
       hideBody: false,
       hideEdges: true,
       hideVertices: true,

@@ -1108,3 +1108,34 @@ test('E2E: what the inspector edits is marked in the designer, in both themes, e
   await expect(rule).toHaveClass(/is-selected/);
   await expect(op).not.toHaveClass(/is-selected/);
 });
+
+test('E2E: a click on a face gives its number, and a rule for that face only', async ({ page }) => {
+  await waitForStudioReady(page);
+  await page.locator('#lang-select').selectOption('fr');
+  await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  color(#3366cc)\n}', 'Cube');
+  await page.locator('#btn-close-code').click();
+  const right = page.locator('#visual-editor-right');
+  const title = right.locator('.ve-inspector-title');
+  const box = await page.locator('#viewport canvas').boundingBox();
+  const clickModel = () => page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+
+  await clickModel();
+  await expect(title).toHaveText('face(4)');
+  const label = right.locator('.ve-picked-face-label');
+  await expect(label).toHaveText(/^Face n° \d$/);
+  const n = (await label.textContent()).match(/\d/)[0];
+
+  await right.locator('.ve-own-face-btn').click();
+  await expect(title).toHaveText(`face(4, n: ${n})`);
+  await expect(right.locator('.ve-face-numbers')).toHaveValue(n);
+  await expect(page.locator(`#visual-editor-left .ve-rule-card[data-rule-key="face:4:n${n}"]`)).toHaveClass(/is-selected/);
+
+  // the same face now selects its own rule
+  await right.locator('.ve-inspector-close').click();
+  await clickModel();
+  await expect(title).toHaveText(`face(4, n: ${n})`);
+  await expect(right.locator('.ve-own-face-btn')).toHaveCount(0);
+
+  await page.locator('#btn-toggle-code').click();
+  await expect(page.locator('#code-editor')).toHaveValue(new RegExp(`face\\(4, n: ${n}\\) \\{\\s*color\\(#3366cc\\)`));
+});

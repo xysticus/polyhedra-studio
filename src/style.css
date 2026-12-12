@@ -2678,6 +2678,34 @@ input[type="search"]:focus, select:focus {
 .ve-zone-select option,
 .ve-stand-select option { color: #0f172a; background: #fff; }
 
+/* The face clicked in the 3D view, and the numbers of a numbered rule */
+.ve-picked-face {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 6px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.ve-picked-face-label { font-weight: 600; white-space: nowrap; }
+.ve-own-face-btn { font-size: 0.7rem; padding: 1px 6px; min-height: 0; }
+.ve-face-numbers-label { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+.ve-face-numbers-label > .ve-face-numbers {
+  width: 6em;
+  min-height: 0;
+  height: auto;
+  font: inherit;
+  font-size: 0.75rem;
+  color: inherit;
+  background: transparent;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 5px;
+  padding: 1px 4px;
+}
+
 /* ---------- What the inspector is editing, marked in the designer (both themes) ---------- */
 
 .visual-editor .ve-rule-card.is-selected,

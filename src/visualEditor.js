@@ -221,8 +221,10 @@ export class VisualEditor {
   }
 
   /** Show the settings of a rule, or of one of its operations, in the right column; null: the model. */
-  select(key, op = null, { reveal = false } = {}) {
+  select(key, op = null, { reveal = false, face = null } = {}) {
     this.selection = key ? { key, op } : null;
+    // the face clicked in the 3D view, by its number
+    this.pickedFace = face && key?.startsWith('face:') ? face : null;
     this._bindSelection();
     this._renderInspector();
     (this.rightContainer.closest('.sidebar') || this.rightContainer).scrollTop = 0;
@@ -368,6 +370,7 @@ export class VisualEditor {
       row.append(...this._variantControls(rule, rules, tr('Ajouter une autre version de cette forme : à chaque emploi, l’une d’elles est tirée au hasard')));
       panel.append(row);
     } else {
+      if (kind === 'face' && this.pickedFace) panel.append(this._pickedFaceRow(rule, rules));
       panel.append(this._zoneRow(rule, rules));
     }
     const stack = el('div', 've-op-stack');
@@ -1272,7 +1275,7 @@ export class VisualEditor {
       if (entries.length === before) entries.push({ sides: ft.sides, count: ft.count, rule: null, key: `face:${ft.sides}` });
     }
     for (const fr of this.program.faceRules) {
-      if (!fr.zone) listedSides.add(fr.sides);
+      if (!fr.zone && !fr.faces) listedSides.add(fr.sides);
       addRules((r) => sameSelector(r, fr), fr.zone ? faceTypes.find((ft) => ft.sides === fr.sides)?.count : undefined);
     }
 
@@ -1299,7 +1302,7 @@ export class VisualEditor {
 
       const titleSpan = document.createElement('span');
       titleSpan.className = 've-rule-title';
-      titleSpan.textContent = (rule?.zone ? selector : faceLabel(entry.sides, entry.count)) + this._variantSuffix(rule, this.program.faceRules);
+      titleSpan.textContent = (rule?.zone || rule?.faces ? selector : faceLabel(entry.sides, entry.count)) + this._variantSuffix(rule, this.program.faceRules);
       if (isUnused) {
         const badge = document.createElement('span');
         badge.className = 've-unused-badge';
@@ -1442,8 +1445,61 @@ export class VisualEditor {
   _zoneRow(rule, rules) {
     const row = document.createElement('div');
     row.className = 've-zone-row';
-    row.append(...this._zoneControls(rule), ...this._variantControls(rule, rules));
+    row.append(...this._zoneControls(rule));
+    if (rule.faces) row.append(this._faceNumbersInput(rule));
+    row.append(...this._variantControls(rule, rules));
     return row;
+  }
+
+  /** The face clicked in the 3D view: its number, and a button to give it a rule of its own. */
+  _pickedFaceRow(rule, rules) {
+    const n = this.pickedFace;
+    const row = document.createElement('div');
+    row.className = 've-picked-face';
+    const label = document.createElement('span');
+    label.className = 've-picked-face-label';
+    label.textContent = tr(`Face n° ${n}`);
+    row.append(label);
+    if (rule.faces?.length === 1 && rule.faces[0] === n) return row;
+    const own = document.createElement('button');
+    own.type = 'button';
+    own.className = 'btn small ve-own-face-btn';
+    own.textContent = tr('Créer une règle pour cette face seule');
+    own.title = tr('Ajouter une règle qui ne vise que cette face, en partant de celle-ci : elle l’emporte sur les autres');
+    own.addEventListener('click', () => {
+      const copy = structuredClone(rule);
+      delete copy.weight;
+      copy.faces = [n];
+      // after the general rule and its variants
+      const last = Math.max(...variantsOf(rule, rules).map((r) => rules.indexOf(r)));
+      rules.splice(last + 1, 0, copy);
+      this._selectNew(copy);
+      this._emit(true);
+    });
+    row.append(own);
+    return row;
+  }
+
+  /** Numbers of the faces of a numbered rule, to change them. */
+  _faceNumbersInput(rule) {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 've-zone-angle ve-face-numbers';
+    input.title = tr('Numéros des faces visées par cette règle, séparés par des virgules');
+    input.value = rule.faces.join(', ');
+    input.addEventListener('change', () => {
+      const items = input.value.split(/[\s,;]+/).filter(Boolean);
+      if (!items.length || !items.every((x) => /^\d+$/.test(x) && Number(x) >= 1)) {
+        input.value = rule.faces.join(', ');
+        return;
+      }
+      rule.faces = [...new Set(items.map(Number))].sort((a, b) => a - b);
+      this._emit(true);
+    });
+    const label = document.createElement('label');
+    label.className = 've-face-numbers-label';
+    label.append(document.createTextNode('n° '), input);
+    return label;
   }
 
   _variantSuffix(rule, rules) {

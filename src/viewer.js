@@ -120,8 +120,8 @@ export class PolyViewer {
       const rect = dom.getBoundingClientRect();
       this._pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       this._pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-      const hitKey = this._raycastRuleKey();
-      this.onMeshClick?.(hitKey);
+      const hit = this._raycastHit();
+      this.onMeshClick?.(hit?.ruleKey ?? null, hit?.point ?? null);
     });
     window.addEventListener('pointerup', () => {
       this._isPointerDown = false;
@@ -224,6 +224,11 @@ export class PolyViewer {
   }
 
   _raycastRuleKey() {
+    return this._raycastHit()?.ruleKey ?? null;
+  }
+
+  /** What is under the pointer: { ruleKey, point }, the point in the coordinates of the model; or null. */
+  _raycastHit() {
     const targets = [];
     this.modelGroup.traverse((obj) => {
       if (obj.isMesh && !obj.userData?.isWireOverlay && !obj.userData?.isVertexOverlay && obj.userData?.ruleKey) {
@@ -233,7 +238,10 @@ export class PolyViewer {
     if (targets.length === 0) return null;
     this._raycaster.setFromCamera(this._pointer, this.camera);
     const hits = this._raycaster.intersectObjects(targets, false);
-    return hits.length > 0 ? hits[0].object.userData.ruleKey : null;
+    if (!hits.length) return null;
+    const { object, point } = hits[0];
+    const local = object.worldToLocal(point.clone());
+    return { ruleKey: object.userData.ruleKey, point: [local.x, local.y, local.z] };
   }
 
   _pickMeshUnderPointer() {

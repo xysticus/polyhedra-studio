@@ -9,7 +9,7 @@ import { lengthRole } from './lengths.js';
 import { isRandomExpr } from './rng.js';
 import { checkShapes, isReservedName } from './shapes.js';
 import { DEFAULT_STRIPES, isStepExpr } from './stepColors.js';
-import { STANDS, takeWeight, takeZone, ZONE_SPECIFICITY } from './orientation.js';
+import { STANDS, takeFaceNumbers, takeWeight, takeZone, ZONE_SPECIFICITY } from './orientation.js';
 
 export const PRESETS = [
   {
@@ -2099,16 +2099,17 @@ function parseVal(raw) {
 }
 
 export function parseFaceSelector(raw) {
-  const { positional, named } = parseArgs(raw.trim());
+  const { rest, faces } = takeFaceNumbers(raw.trim());
+  const { positional, named } = parseArgs(rest.trim());
   const zone = takeZone(positional, named);
   const s = String(positional[0] ?? '').trim();
   const star = /^(\d+)\/(\d+)$/.exec(s);
   const isStar = star && Number(star[2]) >= 2 && 2 * Number(star[2]) < Number(star[1]);
-  if (positional.length > 1 || (!isStar && !/^(\*|\d+)$/.test(s || (zone.zone ? '*' : '')))) {
+  if (positional.length > 1 || (!isStar && !/^(\*|\d+)$/.test(s || (zone.zone || faces ? '*' : '')))) {
     throw new Error(`Sélecteur face() invalide : "${raw}"`);
   }
   const sides = !s || s === '*' ? '*' : isStar ? `${Number(star[1])}/${Number(star[2])}` : parseInt(s, 10);
-  return { sides, ...zone, ...takeWeight(named) };
+  return { sides, ...zone, ...(faces ? { faces } : {}), ...takeWeight(named) };
 }
 
 function parseEdgeSelector(raw) {

@@ -12,6 +12,8 @@ export const UP = [0, 1, 0];
 export const ZONE_ANGLES = { up: 80, down: 80, side: 10 };
 /** An oriented rule always wins over a rule without orientation. */
 export const ZONE_SPECIFICITY = 10;
+/** A rule for numbered faces always wins over the others. */
+export const FACE_NUMBER_SPECIFICITY = 100;
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -63,8 +65,31 @@ export function formatZone(rule) {
 
 export function formatFaceSelector(rule) {
   const zone = formatZone(rule);
-  const parts = [...(zone && rule.sides === '*' ? [] : [rule.sides]), ...(zone ? [zone] : []), ...formatWeight(rule)];
+  const only = Boolean(zone || rule.faces?.length) && rule.sides === '*';
+  const parts = [...(only ? [] : [rule.sides]), ...(zone ? [zone] : []), ...formatFaceNumbers(rule), ...formatWeight(rule)];
   return `face(${parts.join(', ')})`;
+}
+
+/**
+ * `n: 3, 7, 11` in a face selector: the faces it targets, numbered from 1. Taken out of the raw text, since its
+ * commas would otherwise split it: { rest, faces } (faces: sorted numbers, or undefined).
+ */
+export function takeFaceNumbers(raw) {
+  const parts = raw.split(',');
+  const start = parts.findIndex((p) => /^\s*n\s*[:=]/.test(p));
+  if (start < 0) return { rest: raw, faces: undefined };
+  const items = [parts[start].replace(/^\s*n\s*[:=]/, '').trim()];
+  let end = start + 1;
+  while (end < parts.length && /^\s*\d+\s*$/.test(parts[end])) items.push(parts[end++].trim());
+  if (!items.every((x) => /^\d+$/.test(x) && Number(x) >= 1)) {
+    throw new Error(`Sélecteur : numéro de face "${items.join(', ')}" invalide (des entiers à partir de 1)`);
+  }
+  const faces = [...new Set(items.map(Number))].sort((x, y) => x - y);
+  return { rest: [...parts.slice(0, start), ...parts.slice(end)].join(','), faces };
+}
+
+export function formatFaceNumbers(rule) {
+  return rule.faces?.length ? [`n: ${rule.faces.join(', ')}`] : [];
 }
 
 /** Weight of a rule among those with the same selector, taken out of the parsed arguments: { weight } or {}. */
@@ -81,7 +106,7 @@ export function formatWeight(rule) {
 
 /** Two rules with the same selector are variants: each element gets one of them. The weight does not count. */
 export function sameSelector(a, b) {
-  const key = (r) => JSON.stringify([r.name, r.sides, r.scope, r.faceSides, r.degree, r.lengthClass, r.zone, r.zoneAngle].map((v) => v ?? null));
+  const key = (r) => JSON.stringify([r.name, r.sides, r.scope, r.faceSides, r.degree, r.lengthClass, r.zone, r.zoneAngle, r.faces?.join()].map((v) => v ?? null));
   return key(a) === key(b);
 }
 
@@ -135,8 +160,9 @@ export function findFaceRule(key, rules = []) {
 
 /** Identifies the selector of a face rule: face:6, face:*, face:6:up, face:*:down@45 */
 export function faceRuleKey(rule) {
-  if (!rule.zone) return `face:${rule.sides}`;
-  return `face:${rule.sides}:${rule.zone}${rule.zoneAngle === undefined ? '' : `@${rule.zoneAngle}`}`;
+  const numbers = rule.faces?.length ? `:n${rule.faces.join(',')}` : '';
+  if (!rule.zone) return `face:${rule.sides}${numbers}`;
+  return `face:${rule.sides}:${rule.zone}${rule.zoneAngle === undefined ? '' : `@${rule.zoneAngle}`}${numbers}`;
 }
 
 /**
@@ -162,13 +188,18 @@ export function faceKind(vertices, face) {
   return d >= 2 && 2 * d < n ? `${n}/${d}` : n;
 }
 
-/** `kind`: see faceKind(). face(8/3) wins over face(8), which wins over face(*). */
-export function selectMatchingFaceRules(kind, normal, rules) {
+/**
+ * `kind`: see faceKind(); `idx`: index of the face (its number, minus 1). face(8/3) wins over face(8), which wins
+ * over face(*); an oriented rule wins over those, and a numbered rule over all.
+ */
+export function selectMatchingFaceRules(kind, normal, rules, idx) {
   let best = [];
   let bestSpec = -1;
   for (const r of rules) {
     if ((r.sides !== '*' && r.sides !== kind && r.sides !== parseInt(kind, 10)) || !zoneMatches(normal, r)) continue;
-    const spec = (r.sides === '*' ? 0 : r.sides === kind ? 2 : 1) + (r.zone ? ZONE_SPECIFICITY : 0);
+    if (r.faces?.length && !r.faces.includes(idx + 1)) continue;
+    const spec = (r.sides === '*' ? 0 : r.sides === kind ? 2 : 1) + (r.zone ? ZONE_SPECIFICITY : 0)
+      + (r.faces?.length ? FACE_NUMBER_SPECIFICITY : 0);
     if (spec > bestSpec) {
       bestSpec = spec;
       best = [r];

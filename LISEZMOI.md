@@ -27,6 +27,7 @@ Studio web en JavaScript (`Three.js` + `manifold-3d` WASM) pour concevoir et scu
   - **Arêtes** (`edges`, `edges(a, b)`, `edges(len: k)`, `edges(all)`) : `prism`, `tube`, `beads`, `rings`, `chain`, `spikes` (piquants ou stalactites), `none`.
   - **Sommets** (`vertices`, `vertices(d)`, `vertices(a, b, c…)`) : `sphere`, `frame`, `extrude`, `pyramid`.
   - **Haut, bas et côtés** (`face(up)`, `edges(down)`, `vertices(side)`…) : règles limitées aux éléments tournés dans un sens, par exemple pour la neige ou les stalactites. `POLYHEDRA::stand` pose le polyèdre sur une face, une arête ou un sommet.
+  - **Une seule face** (`face(5/2, n: 3)`) : une règle pour des faces numérotées, qui l’emporte sur toutes les autres. Un clic sur une face dans la vue 3D donne son numéro, et un bouton crée sa règle.
   - **Hasard à graine** : `rand`, `pick`, et `spread`, qui répartit les couleurs pour que deux voisins diffèrent toujours, si la liste en compte assez. Un sélecteur écrit plusieurs fois (`face(4)` deux fois, avec un `weight` au besoin) donne plusieurs façons d’habiller un élément, tirées au hasard.
   - **Formes réutilisables** : `shape bourgeon { … }` donne un nom à une suite d’opérations, que `bourgeon()` réutilise dans n’importe quelle règle.
   - **Longueurs relatives** : `0.2e` (une fraction de l’arête) ou `0.8a` (de l’apothème de la face) gardent les proportions d’un modèle quand on change de polyèdre.

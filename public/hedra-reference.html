@@ -178,6 +178,16 @@
         <p data-t="r174">
           <strong>Faces étoilées</strong> : <code>face(8/3)</code> ne vise que les octagrammes, <code>face(5/2)</code> les pentagrammes, <code>face(10/3)</code> les décagrammes. <code>n/d</code> est le symbole de Schläfli : <code>n</code> points répartis sur un cercle, chacun relié au <code>d</code>-ième suivant, ce qui fait <code>d</code> tours du centre. <code>face(8)</code> continue de viser toutes les faces à 8 sommets qui n'ont pas de règle <code>face(8/3)</code>.
         </p>
+        <p data-t="r176">
+          <strong>Une seule face</strong> : <code>face(5/2, n: 3)</code> ne vise que la face numéro 3, <code>face(4, n: 2, 5)</code> les faces 2 et 5. Une règle numérotée l'emporte toujours sur les autres, orientées comprises : elle remplace la règle générale sur ses faces, dont il faut reprendre les opérations, et une forme évite de les recopier. Pour connaître le numéro d'une face, clique dessus dans la vue 3D : la colonne droite l'affiche, avec un bouton qui crée sa règle.
+        </p>
+        <pre>shape tuile {
+  inset(0.15)
+  extrude(height: 0.08e, scale: 0.9)
+}
+
+face(5/2)       { color(#94a3b8) tuile() }
+face(5/2, n: 3) { color(#e11d48) tuile() }</pre>
         <table>
           <thead><tr><th data-t="r27">Opération</th><th data-t="r28">Paramètres principaux</th><th data-t="r29">Effet</th></tr></thead>
           <tbody>

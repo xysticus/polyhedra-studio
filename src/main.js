@@ -7,6 +7,7 @@ import { PRESETS, parseDSL } from './dsl.js';
 import { findUnknownMotifs, registerCustomSvgMotif, registerMotifShapes } from './engraveMotifs.js';
 import { findRuleBlocks, isProgramReplaced, isWholeProgram, joinRules, splitRules, withPolyhedron } from './ruleReserve.js';
 import { faceRuleKeys } from './orientation.js';
+import { faceAtPoint } from './facePick.js';
 import { findIdleMaterialSettings } from './materialChecks.js';
 import { PolyViewer } from './viewer.js';
 import { DesignSubViewManager } from './designSubView.js';
@@ -292,8 +293,10 @@ viewer.onMeshHover = (ruleKey) => {
   syncViewerFocus({ scrollDesigner: Boolean(ruleKey && !lockedFocusRuleKey) });
 };
 
-viewer.onMeshClick = (ruleKey) => {
-  if (ruleKey) visualEditor.select(ruleKey, null, { reveal: true });
+viewer.onMeshClick = (ruleKey, point) => {
+  // on a face, the inspector also tells which one it is
+  const face = ruleKey?.startsWith('face:') ? faceAtPoint(currentMeshData, point, ruleKey) : null;
+  if (ruleKey) visualEditor.select(ruleKey, null, { reveal: true, face });
   if (!inspectMode) return;
   if (lockedFocusRuleKey !== null) {
     lockedFocusRuleKey = null;
