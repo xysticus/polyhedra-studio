@@ -175,6 +175,9 @@
           Sélectionne toutes les faces à <code>N</code> côtés (<code>face(3)</code>, <code>face(4)</code>, <code>face(5)</code>…) ou toutes les faces non couvertes par une règle spécifique via <code>face(*)</code>.
           Les opérations s'enchaînent dans l'ordre du bloc sur la <em>face active</em> (note : sur <code>extrude</code> et <code>pyramid</code>, utiliser <code>bevel</code>, <code>round</code>, <code>outset ≠ 0</code>, <code>anchor ≠ out</code>, <code>baseScale ≠ 1</code> ou <code>roll ≠ 0</code> génère un solide fermé indépendant qui ne déplace pas la face active). Ajouter <code>hide()</code> masque temporairement la règle entière, et passer <code>hidden: 1</code> sur une opération individuelle la désactive sans perdre ses paramètres.
         </p>
+        <p data-t="r174">
+          <strong>Faces étoilées</strong> : <code>face(8/3)</code> ne vise que les octagrammes, <code>face(5/2)</code> les pentagrammes, <code>face(10/3)</code> les décagrammes. <code>n/d</code> est le symbole de Schläfli : <code>n</code> points répartis sur un cercle, chacun relié au <code>d</code>-ième suivant, ce qui fait <code>d</code> tours du centre. <code>face(8)</code> continue de viser toutes les faces à 8 sommets qui n'ont pas de règle <code>face(8/3)</code>.
+        </p>
         <table>
           <thead><tr><th data-t="r27">Opération</th><th data-t="r28">Paramètres principaux</th><th data-t="r29">Effet</th></tr></thead>
           <tbody>

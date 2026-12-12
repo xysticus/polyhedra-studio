@@ -139,12 +139,36 @@ export function faceRuleKey(rule) {
   return `face:${rule.sides}:${rule.zone}${rule.zoneAngle === undefined ? '' : `@${rule.zoneAngle}`}`;
 }
 
-export function selectMatchingFaceRules(sides, normal, rules) {
+/**
+ * What `face(…)` calls a face: its number of corners, or "n/d" for a star {n/d} that turns d times
+ * around its centre (8/3: the octagram). A bow tie does not turn one way: it keeps its number.
+ */
+export function faceKind(vertices, face) {
+  const n = face.length;
+  if (n < 5) return n;
+  const c = computePolygonCentroid(vertices, face);
+  const normal = computePolygonNormal(vertices, face);
+  let turn = 0;
+  let way = 0;
+  for (let i = 0; i < n; i++) {
+    const a = sub(vertices[face[i]], c);
+    const b = sub(vertices[face[(i + 1) % n]], c);
+    const angle = Math.atan2(dot(cross(a, b), normal), dot(a, b));
+    if (way * angle < 0) return n;
+    way ||= Math.sign(angle);
+    turn += angle;
+  }
+  const d = Math.round(Math.abs(turn) / (2 * Math.PI));
+  return d >= 2 && 2 * d < n ? `${n}/${d}` : n;
+}
+
+/** `kind`: see faceKind(). face(8/3) wins over face(8), which wins over face(*). */
+export function selectMatchingFaceRules(kind, normal, rules) {
   let best = [];
   let bestSpec = -1;
   for (const r of rules) {
-    if ((r.sides !== '*' && r.sides !== sides) || !zoneMatches(normal, r)) continue;
-    const spec = (r.sides === '*' ? 0 : 1) + (r.zone ? ZONE_SPECIFICITY : 0);
+    if ((r.sides !== '*' && r.sides !== kind && r.sides !== parseInt(kind, 10)) || !zoneMatches(normal, r)) continue;
+    const spec = (r.sides === '*' ? 0 : r.sides === kind ? 2 : 1) + (r.zone ? ZONE_SPECIFICITY : 0);
     if (spec > bestSpec) {
       bestSpec = spec;
       best = [r];

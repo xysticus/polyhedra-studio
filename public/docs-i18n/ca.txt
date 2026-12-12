@@ -27,6 +27,7 @@ m24 **Políedre propi**: fes servir `⬆ Importa` per carregar qualsevol fitxer 
 m25 **Botó `Dual`**: calcula al vol el dual topològic per centroides. Per a un sòlid de Catalan exacte amb cares perfectament planes, tria'l directament a la categoria *Catalan Solids*.
 m80 **🎨 Recomençar amb cares de color** (sota el selector de políedre): després de confirmar, substitueix el model pel políedre actual en la forma més simple, cares sense extrusió ni material, amb un color per tipus de cara. Es perden tots els ajustos actuals; els models desats es conserven.
 m26 **Filtratge de cares**: cada bloc {1} s'aplica a totes les cares de {2} costats (p. ex. {3} per als pentàgons, {4} per als hexàgons). La regla genèrica {5} fa de xarxa de seguretat: només s'aplica a les cares sense regla específica {6}. Una cara sense regla activa queda buida (oberta).
+m81 **Cares estrellades**: les estrelles són un tipus de cara a part, {1} per a l’octagrama (8 punts units de 3 en 3), {2} per al pentagrama. Tenen la seva pròpia regla al dissenyador.
 m27 **Filtratge d'arestes i vèrtexs**: pots triar totes les arestes base ({1}), les que separen dos tipus de cares ({2}), una classe de longitud ({3}) o totes les arestes generades després d'esculpir ({4}). El mateix per als vèrtexs: per grau ({5}) o per la configuració exacta de cares al seu voltant ({6}). Si hi ha diverses regles compatibles, guanya la més específica.
 m28 **Operacions de superfície encadenables** ({1}): construeixen les parets laterals a partir de la cara activa i després **desplacen la cara activa** a la nova tapa. L'operació següent parteix d'aquesta nova tapa (per exemple: {2}).
 m29 **Operacions finals**: {1} tanca la cara activa en punta (ja no queda polígon pla per continuar) i {2} treu la tapa final per deixar una obertura.
@@ -100,6 +101,7 @@ r23 Ajusta la llum de farciment (Fill) a la vista 3D, l'exportació GLB i l'esce
 r24 Personalitza el suport del mode `Recolzat` `+ Peanya`: color hexadecimal, material PBR (p. ex. {2}), diàmetre relatiu (àlies {3}) i gruix/alçada relatius (àlies {4}).
 r25 3. Regles de cares — {1}
 r26 Selecciona totes les cares de {1} costats ({2}…) o, amb {3}, totes les que no tenen regla específica. Les operacions s'encadenen en ordre sobre la *cara activa* (nota: a {4} i {5}, usar {6} o {7} genera un sòlid tancat independent que no desplaça la cara activa). Afegir {8} amaga temporalment tota la regla, i {9} en una operació la desactiva sense perdre'n els paràmetres.
+r174 **Cares estrellades**: {1} apunta només als octagrames, {2} als pentagrames, {3} als decagrames. {4} és el símbol de Schläfli: {5} punts repartits en un cercle, cadascun unit al {6}è següent, cosa que fa {7} voltes al centre. {8} continua apuntant a totes les cares de 8 vèrtexs que no tenen regla {9}.
 r27 Operació
 r28 Paràmetres principals
 r29 Efecte

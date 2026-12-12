@@ -27,6 +27,7 @@ m24 **Poliedro próprio**: use `⬆ Importar` para carregar qualquer arquivo {2}
 m25 **Botão `Dual`**: calcula na hora o dual topológico por centroides. Para um sólido de Catalan exato, com faces perfeitamente planas, escolha-o diretamente na categoria *Catalan Solids*.
 m80 **🎨 Recomeçar com faces coloridas** (abaixo da escolha do poliedro): após confirmação, substitui o modelo pelo poliedro atual na forma mais simples, faces sem extrusão nem material, com uma cor por tipo de face. Todos os ajustes atuais são perdidos; os modelos salvos são mantidos.
 m26 **Filtragem de faces**: cada bloco {1} se aplica a todas as faces de {2} lados (ex. {3} para os pentágonos, {4} para os hexágonos). A regra genérica {5} é uma rede de segurança: só se aplica às faces sem regra específica {6}. Uma face sem regra ativa fica vazia (aberta).
+m81 **Faces estreladas**: as estrelas são um tipo de face à parte, {1} para o octagrama (8 pontos ligados de 3 em 3), {2} para o pentagrama. Têm a sua própria regra no designer.
 m27 **Filtragem de arestas e vértices**: você pode escolher todas as arestas de base ({1}), as que separam dois tipos de faces ({2}), uma classe de comprimento ({3}) ou todas as arestas geradas após esculpir ({4}). O mesmo para os vértices: por grau ({5}) ou pela configuração exata das faces ao redor ({6}). Se várias regras forem compatíveis, vale a mais específica.
 m28 **Operações de superfície encadeáveis** ({1}): constroem as paredes laterais a partir da face ativa e depois **deslocam a face ativa** para a nova tampa. A operação seguinte parte dessa nova tampa (por exemplo: {2}).
 m29 **Operações finais**: {1} fecha a face ativa em ponta (não resta polígono plano para continuar) e {2} remove a tampa final para deixar uma abertura.
@@ -100,6 +101,7 @@ r23 Ajusta a luz de preenchimento (Fill) na vista 3D, na exportação GLB e na c
 r24 Personaliza o suporte do modo `Apoiado` `+ Base`: cor hexadecimal, material PBR (ex. {2}), diâmetro relativo (apelido {3}) e espessura/altura relativas (apelido {4}).
 r25 3. Regras de faces — {1}
 r26 Seleciona todas as faces de {1} lados ({2}…) ou, com {3}, todas as que não têm regra específica. As operações se encadeiam em ordem sobre a *face ativa* (nota: em {4} e {5}, usar {6} ou {7} gera um sólido fechado independente que não desloca a face ativa). Adicionar {8} oculta temporariamente a regra inteira, e {9} em uma operação a desativa sem perder os parâmetros.
+r174 **Faces estreladas**: {1} atinge apenas os octagramas, {2} os pentagramas, {3} os decagramas. {4} é o símbolo de Schläfli: {5} pontos repartidos num círculo, cada um ligado ao {6}.º seguinte, o que dá {7} voltas ao centro. {8} continua a atingir todas as faces de 8 vértices sem regra {9}.
 r27 Operação
 r28 Parâmetros principais
 r29 Efeito

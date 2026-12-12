@@ -252,6 +252,7 @@ BLENDER::smooth = true                   # Smooth normals for GLB/OBJ export
     # An oriented rule REPLACES the general rule on its elements: repeat the general operations in it
 
 ## Face rules: face(N) { ... } or face(*) { ... }
+  # Star faces {n/d}: face(8/3) octagrams, face(5/2) pentagrams, face(10/3) decagrams. face(8) still covers the 8-cornered faces that have no face(8/3) rule.
   color(#38bdf8)
   frame(thickness: 0.12, ratio: 0.34, outset: 0.025, scale: 1.0, backScale: 1.0, holeSides: 6, holeScale: 0.6, holeTwist: 0, roll: 0, twist: 0, steps: 1, round: 2, roundSize: 0.25, bevel: 0.015, bevelSteps: 6, color: #38bdf8, innerColor: #0369a1)
   extrude(height: 0.2, scale: 0.7, baseScale: 1.0, outset: 0, roll: 0, twist: 20, steps: 6, round: 0, bevel: 0.01, color: #f59e0b)

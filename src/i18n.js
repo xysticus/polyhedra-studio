@@ -1285,22 +1285,22 @@ export function applyStaticI18n(root = document) {
 }
 
 const FACE_NAMES_I18N = {
-  fr: { '*': 'Toutes les faces', 3: 'Triangles', 4: 'Carrés', 5: 'Pentagones', 6: 'Hexagones', 7: 'Heptagones', 8: 'Octogones', 9: 'Ennéagones', 10: 'Décagones', 12: 'Dodécagones', n: '{n} côtés' },
-  en: { '*': 'All faces', 3: 'Triangles', 4: 'Squares', 5: 'Pentagons', 6: 'Hexagons', 7: 'Heptagons', 8: 'Octagons', 9: 'Nonagons', 10: 'Decagons', 12: 'Dodecagons', n: '{n}-gons' },
-  es: { '*': 'Todas las caras', 3: 'Triángulos', 4: 'Cuadrados', 5: 'Pentágonos', 6: 'Hexágonos', 7: 'Heptágonos', 8: 'Octógonos', 9: 'Eneágonos', 10: 'Decágonos', 12: 'Dodecágonos', n: '{n} lados' },
-  ca: { '*': 'Totes les cares', 3: 'Triangles', 4: 'Quadrats', 5: 'Pentàgons', 6: 'Hexàgons', 7: 'Heptàgons', 8: 'Octògons', 9: 'Eneàgons', 10: 'Decàgons', 12: 'Dodecàgons', n: '{n} costats' },
-  pt: { '*': 'Todas as faces', 3: 'Triângulos', 4: 'Quadrados', 5: 'Pentágonos', 6: 'Hexágonos', 7: 'Heptágonos', 8: 'Octógonos', 9: 'Eneágonos', 10: 'Decágonos', 12: 'Dodecágonos', n: '{n} lados' },
-  it: { '*': 'Tutte le facce', 3: 'Triangoli', 4: 'Quadrati', 5: 'Pentagoni', 6: 'Esagoni', 7: 'Ettagoni', 8: 'Ottagoni', 9: 'Ennagoni', 10: 'Decagoni', 12: 'Dodecagoni', n: '{n} lati' },
-  ru: { '*': 'Все грани', 3: 'Треугольники', 4: 'Квадраты', 5: 'Пятиугольники', 6: 'Шестиугольники', 7: 'Семиугольники', 8: 'Восьмиугольники', 9: 'Девятиугольники', 10: 'Десятиугольники', 12: 'Двенадцатиугольники', n: '{n}-угольники' },
-  uk: { '*': 'Усі грані', 3: 'Трикутники', 4: 'Квадрати', 5: 'П’ятикутники', 6: 'Шестикутники', 7: 'Семикутники', 8: 'Восьмикутники', 9: 'Дев’ятикутники', 10: 'Десятикутники', 12: 'Дванадцятикутники', n: '{n}-кутники' },
-  zh: { '*': '所有面', 3: '三角形', 4: '四边形', 5: '五边形', 6: '六边形', 7: '七边形', 8: '八边形', 9: '九边形', 10: '十边形', 12: '十二边形', n: '{n} 边形' },
-  ja: { '*': 'すべての面', 3: '三角形', 4: '四角形', 5: '五角形', 6: '六角形', 7: '七角形', 8: '八角形', 9: '九角形', 10: '十角形', 12: '十二角形', n: '{n} 角形' },
+  fr: { '*': 'Toutes les faces', 3: 'Triangles', 4: 'Carrés', 5: 'Pentagones', 6: 'Hexagones', 7: 'Heptagones', 8: 'Octogones', 9: 'Ennéagones', 10: 'Décagones', 12: 'Dodécagones', n: '{n} côtés', star: 'Étoiles {s}' },
+  en: { '*': 'All faces', 3: 'Triangles', 4: 'Squares', 5: 'Pentagons', 6: 'Hexagons', 7: 'Heptagons', 8: 'Octagons', 9: 'Nonagons', 10: 'Decagons', 12: 'Dodecagons', n: '{n}-gons', star: 'Star polygons {s}' },
+  es: { '*': 'Todas las caras', 3: 'Triángulos', 4: 'Cuadrados', 5: 'Pentágonos', 6: 'Hexágonos', 7: 'Heptágonos', 8: 'Octógonos', 9: 'Eneágonos', 10: 'Decágonos', 12: 'Dodecágonos', n: '{n} lados', star: 'Estrellas {s}' },
+  ca: { '*': 'Totes les cares', 3: 'Triangles', 4: 'Quadrats', 5: 'Pentàgons', 6: 'Hexàgons', 7: 'Heptàgons', 8: 'Octògons', 9: 'Eneàgons', 10: 'Decàgons', 12: 'Dodecàgons', n: '{n} costats', star: 'Estrelles {s}' },
+  pt: { '*': 'Todas as faces', 3: 'Triângulos', 4: 'Quadrados', 5: 'Pentágonos', 6: 'Hexágonos', 7: 'Heptágonos', 8: 'Octógonos', 9: 'Eneágonos', 10: 'Decágonos', 12: 'Dodecágonos', n: '{n} lados', star: 'Estrelas {s}' },
+  it: { '*': 'Tutte le facce', 3: 'Triangoli', 4: 'Quadrati', 5: 'Pentagoni', 6: 'Esagoni', 7: 'Ettagoni', 8: 'Ottagoni', 9: 'Ennagoni', 10: 'Decagoni', 12: 'Dodecagoni', n: '{n} lati', star: 'Stelle {s}' },
+  ru: { '*': 'Все грани', 3: 'Треугольники', 4: 'Квадраты', 5: 'Пятиугольники', 6: 'Шестиугольники', 7: 'Семиугольники', 8: 'Восьмиугольники', 9: 'Девятиугольники', 10: 'Десятиугольники', 12: 'Двенадцатиугольники', n: '{n}-угольники', star: 'Звёзды {s}' },
+  uk: { '*': 'Усі грані', 3: 'Трикутники', 4: 'Квадрати', 5: 'П’ятикутники', 6: 'Шестикутники', 7: 'Семикутники', 8: 'Восьмикутники', 9: 'Дев’ятикутники', 10: 'Десятикутники', 12: 'Дванадцятикутники', n: '{n}-кутники', star: 'Зірки {s}' },
+  zh: { '*': '所有面', 3: '三角形', 4: '四边形', 5: '五边形', 6: '六边形', 7: '七边形', 8: '八边形', 9: '九边形', 10: '十边形', 12: '十二边形', n: '{n} 边形', star: '星形 {s}' },
+  ja: { '*': 'すべての面', 3: '三角形', 4: '四角形', 5: '五角形', 6: '六角形', 7: '七角形', 8: '八角形', 9: '九角形', 10: '十角形', 12: '十二角形', n: '{n} 角形', star: '星形 {s}' },
 };
 
 export function tFaceLabel(sides, count) {
   const map = FACE_NAMES_I18N[currentLang] || FACE_NAMES_I18N.en;
   if (sides === '*') return `${map['*']} face(*)`;
-  const name = map[sides] || map.n.replace('{n}', String(sides));
+  const name = map[sides] || (String(sides).includes('/') ? map.star.replace('{s}', `{${sides}}`) : map.n.replace('{n}', String(sides)));
   return count !== undefined ? `${count}× ${name} — face(${sides})` : `${name} — face(${sides})`;
 }
 

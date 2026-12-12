@@ -27,6 +27,7 @@ m24 **Poliedro proprio**: usa `⬆ Importa` per caricare qualsiasi file {2} o {3
 m25 **Pulsante `Duale`**: calcola al volo il duale topologico per centroidi. Per un solido di Catalan esatto, con facce perfettamente piane, sceglilo direttamente nella categoria *Catalan Solids*.
 m80 **🎨 Ripartire da facce colorate** (sotto la scelta del poliedro): dopo conferma, sostituisce il modello con il poliedro attuale nella forma più semplice, facce né estruse né con materiale, un colore per tipo di faccia. Tutte le impostazioni attuali vanno perse; i modelli salvati restano.
 m26 **Filtro delle facce**: ogni blocco {1} si applica a tutte le facce con {2} lati (es. {3} per i pentagoni, {4} per gli esagoni). La regola generica {5} fa da rete di sicurezza: vale solo per le facce senza regola specifica {6}. Una faccia senza regola attiva resta vuota (aperta).
+m81 **Facce stellate**: le stelle sono un tipo di faccia a sé, {1} per l’ottagramma (8 punti uniti di 3 in 3), {2} per il pentagramma. Hanno una regola propria nel designer.
 m27 **Filtro di spigoli e vertici**: puoi scegliere tutti gli spigoli di base ({1}), quelli fra due tipi di facce ({2}), una classe di lunghezza ({3}) o tutti gli spigoli generati dopo la scultura ({4}). Lo stesso per i vertici: per grado ({5}) o per la configurazione esatta delle facce attorno ({6}). Se più regole sono compatibili, vince la più specifica.
 m28 **Operazioni di superficie concatenabili** ({1}): costruiscono le pareti laterali a partire dalla faccia attiva, poi **spostano la faccia attiva** sul nuovo tappo. L'operazione successiva riparte da lì (per esempio: {2}).
 m29 **Operazioni finali**: {1} chiude la faccia attiva a punta (non resta alcun poligono piano per continuare) e {2} toglie il tappo finale lasciando un'apertura.
@@ -100,6 +101,7 @@ r23 Regola la luce di riempimento (Fill) nella vista 3D, nell'esportazione GLB e
 r24 Personalizza il supporto della modalità `Appoggiato` `+ Base`: colore esadecimale, materiale PBR (es. {2}), diametro relativo (alias {3}) e spessore/altezza relativi (alias {4}).
 r25 3. Regole delle facce — {1}
 r26 Seleziona tutte le facce con {1} lati ({2}…) o, con {3}, tutte quelle senza regola specifica. Le operazioni si concatenano in ordine sulla *faccia attiva* (nota: su {4} e {5}, usare {6} o {7} genera un solido chiuso indipendente che non sposta la faccia attiva). Aggiungere {8} nasconde temporaneamente tutta la regola, e {9} su un'operazione la disattiva senza perderne i parametri.
+r174 **Facce stellate**: {1} riguarda solo gli ottagrammi, {2} i pentagrammi, {3} i decagrammi. {4} è il simbolo di Schläfli: {5} punti distribuiti su un cerchio, ciascuno unito al {6}º successivo, il che fa {7} giri attorno al centro. {8} continua a riguardare tutte le facce con 8 vertici senza regola {9}.
 r27 Operazione
 r28 Parametri principali
 r29 Effetto

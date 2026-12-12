@@ -27,6 +27,7 @@ m24 **Poliedro propio**: usa `⬆ Importar` para cargar cualquier archivo {2} o 
 m25 **Botón `Dual`**: calcula al vuelo el dual topológico por centroides. Para un sólido de Catalan exacto con caras perfectamente planas, elígelo directamente en la categoría *Catalan Solids*.
 m80 **🎨 Empezar con caras de color** (bajo el selector de poliedro): tras confirmar, sustituye el modelo por el poliedro actual en su forma más simple, caras sin extrusión ni material, con un color por tipo de cara. Se pierden todos los ajustes actuales; los modelos guardados se conservan.
 m26 **Filtrado de caras**: cada bloque {1} se aplica a todas las caras de {2} lados (p. ej. {3} para los pentágonos, {4} para los hexágonos). La regla genérica {5} sirve de red de seguridad: solo se aplica a las caras sin regla específica {6}. Una cara sin regla activa queda vacía (abierta).
+m81 **Caras estrelladas**: las estrellas son un tipo de cara aparte, {1} para el octagrama (8 puntos unidos de 3 en 3), {2} para el pentagrama. Tienen su propia regla en el diseñador.
 m27 **Filtrado de aristas y vértices**: puedes elegir todas las aristas base ({1}), las que separan dos tipos de caras ({2}), una clase de longitud ({3}) o todas las aristas generadas tras esculpir ({4}). Lo mismo para los vértices: por grado ({5}) o por la configuración exacta de caras a su alrededor ({6}). Si varias reglas son compatibles, gana la más específica.
 m28 **Operaciones de superficie encadenables** ({1}): construyen las paredes laterales a partir de la cara activa y luego **desplazan la cara activa** a la nueva tapa. La operación siguiente parte de esa nueva tapa (por ejemplo: {2}).
 m29 **Operaciones finales**: {1} cierra la cara activa en punta (ya no queda polígono plano para continuar) y {2} quita la tapa final para dejar una abertura.
@@ -100,6 +101,7 @@ r23 Ajusta la luz de relleno (Fill) en la vista 3D, la exportación GLB y la esc
 r24 Personaliza el soporte del modo `Apoyado` `+ Base`: color hexadecimal, material PBR (p. ej. {2}), diámetro relativo (alias {3}) y grosor/altura relativos (alias {4}).
 r25 3. Reglas de caras — {1}
 r26 Selecciona todas las caras de {1} lados ({2}…) o, con {3}, todas las que no tienen regla específica. Las operaciones se encadenan en orden sobre la *cara activa* (nota: en {4} y {5}, usar {6} o {7} genera un sólido cerrado independiente que no desplaza la cara activa). Añadir {8} oculta temporalmente toda la regla, y {9} en una operación la desactiva sin perder sus parámetros.
+r174 **Caras estrelladas**: {1} apunta solo a los octagramas, {2} a los pentagramas, {3} a los decagramas. {4} es el símbolo de Schläfli: {5} puntos repartidos en un círculo, cada uno unido al {6}.º siguiente, lo que da {7} vueltas al centro. {8} sigue apuntando a todas las caras de 8 vértices que no tienen regla {9}.
 r27 Operación
 r28 Parámetros principales
 r29 Efecto

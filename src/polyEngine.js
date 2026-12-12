@@ -8,7 +8,7 @@ import { filledOutlines } from './filledOutlines.js';
 import { roundedOutline } from './roundedOutline.js';
 import { computePolygonCentroid, computePolygonNormal } from './mccooey.js';
 import { buildEngraveSolidsOnFace, tryCarveMotifIntoFaceCap, isMotifMoved } from './engraveMotifs.js';
-import { directionVector, drawVariants, faceRuleKeys, findFaceRule, perpendicular, sameSelector, selectMatchingFaceRules, standPolyhedron, zoneMatches } from './orientation.js';
+import { directionVector, drawVariants, faceKind, faceRuleKeys, findFaceRule, perpendicular, sameSelector, selectMatchingFaceRules, standPolyhedron, zoneMatches } from './orientation.js';
 import { faceApothem, meanEdge } from './lengths.js';
 import { isRandomExpr, resolveOpParams, seededUnitFloat, spreadIndices } from './rng.js';
 import { encodeInlineMaterial } from './materials.js';
@@ -338,14 +338,15 @@ export function extractVertexTopology(vertices, faces) {
  */
 export function summarizePolyhedron(poly) {
   const counts = new Map();
-  for (const f of poly.faces) {
-    counts.set(f.length, (counts.get(f.length) || 0) + 1);
+  const kinds = poly.faces.map((f) => faceKind(poly.vertices, f));
+  for (const kind of kinds) {
+    counts.set(kind, (counts.get(kind) || 0) + 1);
   }
   const faceTypes = [...counts.entries()]
-    .sort((a, b) => a[0] - b[0])
+    .sort((a, b) => parseInt(a[0], 10) - parseInt(b[0], 10) || String(a[0]).length - String(b[0]).length)
     .map(([sides, count]) => {
       // apothem of the first face of this type (radius of the polyhedron = 1)
-      return { sides, count, apothem: faceApothem(poly.vertices, poly.faces.find((f) => f.length === sides)) };
+      return { sides, count, apothem: faceApothem(poly.vertices, poly.faces[kinds.indexOf(sides)]) };
     });
 
   const { edges, lengthClassCount } = extractEdgeTopology(poly.vertices, poly.faces);
@@ -515,7 +516,7 @@ export function buildPolyhedronMesh(basePoly, program) {
 
   let shellWillBeOpen = Boolean(program.isolated);
   const faceRulesOf = workingPoly.faces.map((f, idx) => drawVariants(
-    selectMatchingFaceRules(f.length, computePolygonNormal(workingPoly.vertices, f), program.faceRules),
+    selectMatchingFaceRules(faceKind(workingPoly.vertices, f), computePolygonNormal(workingPoly.vertices, f), program.faceRules),
     { seed: progSeed, kind: 'face', idx }
   ));
   const faceKeys = faceRuleKeys(program.faceRules);
@@ -3430,12 +3431,14 @@ export function analyzeRuleActivity(program, summary) {
   );
 
   const faceKeys = faceRuleKeys(program.faceRules || []);
+  // face(8) also covers the octagrams (8/3) that have no rule of their own
+  const matches = (sides, ft) => ft.sides === sides || (parseInt(ft.sides, 10) === sides && !specificSides.has(ft.sides));
   (program.faceRules || []).forEach((r, idx) => {
     let active;
     if (r.sides === '*') {
-      active = faceTypes.some((ft) => r.zone || !specificSides.has(ft.sides));
+      active = faceTypes.some((ft) => r.zone || (!specificSides.has(ft.sides) && !specificSides.has(parseInt(ft.sides, 10))));
     } else {
-      active = faceTypes.some((ft) => ft.sides === r.sides);
+      active = faceTypes.some((ft) => matches(r.sides, ft));
     }
     if (!active) inactiveKeys.add(faceKeys[idx]);
   });
@@ -3513,7 +3516,9 @@ export function buildRepresentativeSample(basePoly, program, target) {
     const wantSides = target.sides;
     const found = findFaceRule(target.ruleKey, program.faceRules);
     const rule = found || { sides: wantSides };
-    let fIdx = faces.findIndex((f) => (wantSides === '*' || f.length === wantSides) && zoneMatches(computePolygonNormal(verts, f), rule));
+    const fits = (ok) => faces.findIndex((f) => ok(f) && zoneMatches(computePolygonNormal(verts, f), rule));
+    let fIdx = fits((f) => wantSides === '*' || faceKind(verts, f) === wantSides);
+    if (fIdx < 0) fIdx = fits((f) => f.length === wantSides);
     if (fIdx < 0) fIdx = 0;
     const face = faces[fIdx];
     const center = computePolygonCentroid(verts, face);

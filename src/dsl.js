@@ -2102,10 +2102,13 @@ export function parseFaceSelector(raw) {
   const { positional, named } = parseArgs(raw.trim());
   const zone = takeZone(positional, named);
   const s = String(positional[0] ?? '').trim();
-  if (positional.length > 1 || !/^(\*|\d+)$/.test(s || (zone.zone ? '*' : ''))) {
+  const star = /^(\d+)\/(\d+)$/.exec(s);
+  const isStar = star && Number(star[2]) >= 2 && 2 * Number(star[2]) < Number(star[1]);
+  if (positional.length > 1 || (!isStar && !/^(\*|\d+)$/.test(s || (zone.zone ? '*' : '')))) {
     throw new Error(`Sélecteur face() invalide : "${raw}"`);
   }
-  return { sides: !s || s === '*' ? '*' : parseInt(s, 10), ...zone, ...takeWeight(named) };
+  const sides = !s || s === '*' ? '*' : isStar ? `${Number(star[1])}/${Number(star[2])}` : parseInt(s, 10);
+  return { sides, ...zone, ...takeWeight(named) };
 }
 
 function parseEdgeSelector(raw) {

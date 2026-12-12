@@ -129,6 +129,7 @@
         </p>
         <ul>
           <li data-t="m26"><strong>Filtrage des faces</strong> : chaque bloc <code>face(N)</code> cible toutes les faces à <code>N</code> côtés (ex. <code>face(5)</code> pour les pentagones, <code>face(6)</code> pour les hexagones). La règle générique <code>face(*)</code> sert de filet de sécurité et ne s'applique qu'aux faces qui n'ont pas de règle spécifique <code>face(N)</code>. Une face sans règle active est laissée vide (ouverte).</li>
+          <li data-t="m81"><strong>Faces étoilées</strong> : les étoiles sont un type de face à part, <code>face(8/3)</code> pour l'octagramme (8 points reliés de 3 en 3), <code>face(5/2)</code> pour le pentagramme. Elles ont leur propre règle dans le concepteur.</li>
           <li data-t="m27"><strong>Filtrage des arêtes et sommets</strong> : tu peux cibler toutes les arêtes de base (<code>edges</code>), celles qui séparent deux types de faces précis (<code>edges(5, 6)</code>, <code>edges(5, *)</code>), une classe de longueur (<code>edges(len: 1)</code>), ou toutes les arêtes générées après sculpture (<code>edges(all)</code>). De même pour les sommets : par degré (<code>vertices(3)</code>) ou par configuration exacte des faces autour du sommet (<code>vertices(3, 4, 4, 5)</code>). En cas de plusieurs règles compatibles, la règle la plus spécifique l'emporte.</li>
         </ul>
 
