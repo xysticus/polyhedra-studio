@@ -119,7 +119,7 @@ function encodeManifoldToSTLBuffer(manifoldResult) {
   const numTris = triVerts.length / 3;
   const buf = Buffer.alloc(84 + numTris * 50);
 
-  const header = 'Polyhedra Studio CLI (hedra) - Manifold-3D Watertight STL';
+  const header = 'Polyhedra Studio CLI (hedra) - Manifold-3D STL';
   buf.write(header, 0, Math.min(header.length, 80), 'ascii');
   buf.writeUInt32LE(numTris, 80);
 
@@ -808,6 +808,7 @@ async function main() {
           isManifold: cachedManifold.isManifold,
           // triangles that are not part of a closed volume, written as they are
           looseTriangles: cachedManifold.looseTriangles,
+          note: 'Raw mesh: check it in your slicer, or repair it (MeshLab, Blender), before printing. Manifold-3D does not repair a piece that passes through itself.',
         });
       } else if (target.format === 'glb') {
         const buf = await ensureGlbBuffer();
@@ -888,6 +889,9 @@ async function main() {
             ? ` · ${w.backend}${w.gpuDevices?.length ? ` (${w.gpuDevices.join(', ')})` : ''}`
             : '';
         console.log(`✓ [${w.format.toUpperCase()}] ${w.path} (${(w.bytes / 1024).toFixed(1)} Ko${extra})`);
+      }
+      if (written.some((w) => w.format === 'stl')) {
+        console.log('Note : le STL est un maillage brut ; vérifiez-le dans votre slicer, ou réparez-le (MeshLab, Blender), avant d’imprimer.');
       }
       console.log(`Terminé en ${elapsedMs} ms.`);
     }

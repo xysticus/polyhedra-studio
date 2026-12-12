@@ -1119,8 +1119,8 @@ btnSTL.addEventListener('click', async () => {
     const poseText = poseData ? `, ${t(poseData.mode === 'resting' ? 'poseResting' : 'poseHanging').toLowerCase()}` : '';
     setStatus(
       res.looseTriangles
-        ? `STL exporté (Ø ${diameterMM} mm${poseText}), mais pas en un volume fermé : ${res.looseTriangles.toLocaleString(getLang())} triangles n’ont pas pu être fusionnés et y sont tels quels.`
-        : `STL étanche exporté (Ø ${diameterMM} mm${poseText}) ! ${res.numTri.toLocaleString(getLang())} triangles · ${volCM3} cm³ · ${dt} ms`
+        ? `STL exporté (Ø ${diameterMM} mm${poseText}), mais pas en un volume fermé : ${res.looseTriangles.toLocaleString(getLang())} triangles n’ont pas pu être fusionnés et y sont tels quels. Réparez le STL avant d’imprimer (MeshLab, Blender).`
+        : `STL exporté (Ø ${diameterMM} mm${poseText}) : ${res.numTri.toLocaleString(getLang())} triangles · ${volCM3} cm³ · ${dt} ms. Maillage brut : vérifiez-le dans votre slicer avant d’imprimer.`
     );
   } catch (err) {
     showError(`Export STL Manifold : ${err.message}`);

@@ -2,7 +2,7 @@
 
 [Version française](LISEZMOI.md)
 
-A JavaScript web studio (`Three.js` + `manifold-3d` WASM) for designing and sculpting artistic polyhedra from the geometric coordinates of [David I. McCooey](https://dmccooey.com/polyhedra/), with the declarative **Hedra** language (`.hedra`), an interactive visual editor, and exports ready for **Blender** (`.glb`, `.obj`), **3D printing** (`.stl`, guaranteed watertight by Manifold-3D) and **image capture** (`.png`).
+A JavaScript web studio (`Three.js` + `manifold-3d` WASM) for designing and sculpting artistic polyhedra from the geometric coordinates of [David I. McCooey](https://dmccooey.com/polyhedra/), with the declarative **Hedra** language (`.hedra`), an interactive visual editor, and exports ready for **Blender** (`.glb`, `.obj`), **3D printing** (`.stl`, fused by Manifold-3D: a raw mesh to check in your slicer before printing) and **image capture** (`.png`).
 
 > **Note**: this software is **vibe-coded with Google Gemini, then Claude**.
 
@@ -42,6 +42,7 @@ A JavaScript web studio (`Three.js` + `manifold-3d` WASM) for designing and scul
 - **MeshLab-style 3D view and physical poses**:
   - Layers: `Vertices`, `Wireframe`, `Faces` / `Smooth faces` (or neither), orthogonal `XYZ Axes`, `Rotate`.
   - **`Resting`** (stable support computed from the 3D convex hull and center of gravity, with an optional **`+ Stand`**) and **`Hanging`** (with an optional **`+ Ring`**) modes, included in STL / GLB / OBJ / PNG exports.
+  - **`⬇ STL` export for 3D printing**: a raw mesh, not a file ready to print. Manifold-3D fuses the pieces but does not repair a piece that passes through itself (the body of a star polyhedron, plates on star faces), and the line of facts under the 3D view counts such crossings. Check the file in your slicer, or repair it (MeshLab, Blender), before printing: see the user manual.
   - **`⬇ PNG` image export**: instant high-resolution PNG capture of the current WebGL rendering (keeps the camera angle, theme, active layers and pose).
 - **Languages and themes**:
   - Interface, manual and reference translated into **10 languages** (French, English, Spanish, Catalan, Portuguese, Italian, Russian, Ukrainian, Chinese, Japanese), detected automatically from the browser.

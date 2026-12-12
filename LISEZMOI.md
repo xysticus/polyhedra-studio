@@ -2,7 +2,7 @@
 
 [English version](README.md)
 
-Studio web en JavaScript (`Three.js` + `manifold-3d` WASM) pour concevoir et sculpter des polyèdres artistiques à partir des coordonnées géométriques de [David I. McCooey](https://dmccooey.com/polyhedra/), avec le langage déclaratif **Hedra** (`.hedra`), un éditeur visuel interactif et des exports prêts pour **Blender** (`.glb`, `.obj`), l'**impression 3D** (`.stl` étanche garanti par Manifold-3D) et la **capture d'image** (`.png`).
+Studio web en JavaScript (`Three.js` + `manifold-3d` WASM) pour concevoir et sculpter des polyèdres artistiques à partir des coordonnées géométriques de [David I. McCooey](https://dmccooey.com/polyhedra/), avec le langage déclaratif **Hedra** (`.hedra`), un éditeur visuel interactif et des exports prêts pour **Blender** (`.glb`, `.obj`), l'**impression 3D** (`.stl` fusionné par Manifold-3D : un maillage brut à vérifier dans votre slicer avant d'imprimer) et la **capture d'image** (`.png`).
 
 > **Note** : Ce logiciel est **vibe-codé avec Google Gemini, puis Claude**.
 
@@ -42,6 +42,7 @@ Studio web en JavaScript (`Three.js` + `manifold-3d` WASM) pour concevoir et scu
 - **Vue 3D façon MeshLab & poses physiques** :
   - Couches `Sommets`, `Fil de fer`, `Faces` / `Faces lissées` (ou rien), `Repère XYZ` orthogonal, `Rotation`.
   - Modes **`Posé`** (calcul d'appui stable par enveloppe convexe 3D + centre de gravité, avec option **`+ Socle`**) et **`Suspendu`** (avec option **`+ Anneau`**), intégrés aux exports STL / GLB / OBJ / PNG.
+  - **Export `⬇ STL` pour l'impression 3D** : un maillage brut, pas un fichier prêt à imprimer. Manifold-3D fusionne les pièces mais ne répare pas une pièce qui se traverse elle-même (corps d'un polyèdre étoilé, plaques sur des faces étoilées), et la ligne de faits sous la vue 3D compte ces croisements. Vérifiez le fichier dans votre slicer, ou réparez-le (MeshLab, Blender), avant d'imprimer : voir le manuel.
   - **Export image `⬇ PNG`** : capture instantanée en PNG haute résolution du rendu WebGL courant (respecte l'angle de caméra, le thème, les couches actives et la pose).
 - **Multilingue & Thèmes** :
   - Interface, manuel et référence traduits en **10 langues** (français, anglais, espagnol, catalan, portugais, italien, russe, ukrainien, chinois, japonais) avec détection automatique du navigateur.

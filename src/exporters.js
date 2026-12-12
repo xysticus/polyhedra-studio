@@ -27,7 +27,7 @@ export function exportManifoldToSTL(manifoldResult, filename = 'polyhedron.stl')
   const view = new DataView(buffer);
 
   // 80-byte header
-  const header = 'Polyhedra Studio - Manifold-3D Watertight STL';
+  const header = 'Polyhedra Studio - Manifold-3D STL';
   for (let i = 0; i < header.length && i < 80; i++) {
     view.setUint8(i, header.charCodeAt(i));
   }

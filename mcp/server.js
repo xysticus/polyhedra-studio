@@ -77,7 +77,7 @@ function encodeManifoldToBinarySTL(manifoldResult) {
   const numTris = triVerts.length / 3;
   const buffer = Buffer.alloc(84 + numTris * 50);
 
-  const header = 'Polyhedra Studio MCP - Manifold-3D Watertight STL';
+  const header = 'Polyhedra Studio MCP - Manifold-3D STL';
   buffer.write(header, 0, Math.min(header.length, 80), 'ascii');
   buffer.writeUInt32LE(numTris, 80);
 
@@ -361,7 +361,7 @@ const TOOLS = [
   },
   {
     name: 'export_stl',
-    description: 'Compile a Hedra script into a guaranteed-watertight binary STL file on disk (Z-up when pose is resting/hanging).',
+    description: 'Compile a Hedra script into a binary STL file on disk (Z-up when pose is resting/hanging), fused by Manifold-3D. It is a raw mesh: pieces that pass through themselves (star polyhedra, plates on star faces) are not repaired, and what cannot be fused is written as it is (looseTriangles). Check it in a slicer, or repair it (MeshLab, Blender), before printing.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -572,8 +572,10 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
                 outputPath: outPath,
                 bytes: stlBuf.length,
                 isManifold: manifold.isManifold,
+                looseTriangles: manifold.looseTriangles,
                 numTriangles: manifold.numTri,
                 volumeMM3: Math.round(manifold.volumeMM3 * 10) / 10,
+                note: 'Raw mesh: check it in your slicer, or repair it (MeshLab, Blender), before printing. Manifold-3D does not repair a piece that passes through itself.',
               },
               null,
               2
