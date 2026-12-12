@@ -14,6 +14,7 @@ import { getManifoldModule, resolveCutsNow } from './manifoldBuilder.js';
 import { findFaceRule } from './orientation.js';
 import { EDGE_OP_SCHEMAS, FACE_OP_SCHEMAS, VERTEX_OP_SCHEMAS } from './visualSchema.js';
 import { tr, t, tFieldLabel, tFieldTip } from './i18n.js';
+import { sliderControl } from './sliderControl.js';
 
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
@@ -896,6 +897,7 @@ export class DesignSubView {
           const clamped = clamp(parsed, minVal, maxVal);
           setParam(kind, liveOp, field.key, clamped, this.currentSample?.lengths);
           range.value = String(clamped);
+          rangeBox.sync();
           if (document.activeElement !== numIn) {
             numIn.value = fmt(clamped);
           }
@@ -918,7 +920,8 @@ export class DesignSubView {
           numIn.value = fmt(v);
           applyValue(v, true);
         });
-        row.append(range, numIn);
+        const rangeBox = sliderControl(range);
+        row.append(rangeBox.el, numIn);
       }
 
       grid.appendChild(row);

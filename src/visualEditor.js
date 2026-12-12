@@ -21,6 +21,7 @@ import { DEFAULT_STRIPES, isStepped } from './stepColors.js';
 import { PBR_PROP_DEFS, MATERIAL_PRESETS, resolveMaterialProps } from './materials.js';
 import { formatRuleLabel, programRules } from './inspector.js';
 import { t, tr, tExtra, tFaceLabel, tFieldLabel, tFieldTip, tOpLabel, tOpTip } from './i18n.js';
+import { sliderControl } from './sliderControl.js';
 
 const FACE_NAMES = {
   3: 'Triangles',
@@ -1052,8 +1053,10 @@ export class VisualEditor {
         def[propDef.key] = rounded;
         range.value = String(Math.min(propDef.max, rounded));
         numInput.value = fmtDisplay(rounded, propDef.step);
+        slider.sync();
         this._emit(false);
       };
+      const slider = sliderControl(range);
 
       range.addEventListener('input', () => commitVal(Number(range.value)));
       numInput.addEventListener('focus', () => numInput.select());
@@ -1072,7 +1075,7 @@ export class VisualEditor {
         }
       });
 
-      ctrl.append(range, numInput);
+      ctrl.append(slider.el, numInput);
       row.append(lbl, ctrl);
       fieldsWrap.appendChild(row);
     }
@@ -2818,9 +2821,11 @@ export class VisualEditor {
           if (next < Number(slider.min)) slider.min = String(next);
           if (next > Number(slider.max)) slider.max = String(next);
           slider.value = String(next);
+          sliderBox.sync();
           numInput.value = fmtDisplay(next, step);
           this._emit(false);
         };
+        const sliderBox = sliderControl(slider);
 
         slider.addEventListener('input', () => {
           const next = parseFloat(slider.value);
@@ -2846,7 +2851,7 @@ export class VisualEditor {
           }
         });
 
-        ctrlWrap.append(slider, numInput, ...unitSel, randBtn);
+        ctrlWrap.append(sliderBox.el, numInput, ...unitSel, randBtn);
       }
     }
 

@@ -1032,3 +1032,43 @@ test('E2E: a material setting with no effect is pointed out under the designer, 
   await editor.dispatchEvent('input');
   await expect(box).toBeHidden({ timeout: 10_000 });
 });
+
+test('E2E: sliders have arrows, and dots to click for whole numbers', async ({ page }) => {
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  frame(thickness: 0.1, steps: 3)\n}', 'Cube');
+  await openOp(page, 'frame');
+  const editor = page.locator('#visual-editor-right');
+  const code = page.locator('#code-editor');
+
+  // steps: whole numbers from 1 to 24, one dot each
+  const steps = editor.locator('.ve-slider.has-dots').filter({ has: page.locator('input[min="1"][max="24"]') }).first();
+  await expect(steps.locator('.ve-slider-dot')).toHaveCount(24);
+  await expect(steps.locator('.ve-slider-dot.is-on')).toHaveAttribute('data-value', '3');
+  await steps.locator('.ve-slider-dot[data-value="7"]').click();
+  await expect(code).toHaveValue(/steps: 7/);
+  await expect(steps.locator('.ve-slider-dot.is-on')).toHaveAttribute('data-value', '7');
+  // each dot stands under the thumb of its value
+  const range = steps.locator('input[type="range"]');
+  const box = await range.boundingBox();
+  for (const v of [1, 12, 24]) {
+    const dot = await steps.locator(`.ve-slider-dot[data-value="${v}"]`).boundingBox();
+    const at = 8 + ((v - 1) / 23) * (box.width - 16);
+    expect(Math.abs(dot.x + dot.width / 2 - (box.x + at))).toBeLessThan(1.5);
+  }
+
+  // arrows: one step, Shift ten steps, and they stay within the slider
+  await steps.locator('.ve-slider-arrow.is-up').click();
+  await expect(code).toHaveValue(/steps: 8/);
+  await steps.locator('.ve-slider-arrow.is-down').click({ modifiers: ['Shift'] });
+  await expect(steps.locator('.ve-slider-dot.is-on')).toHaveAttribute('data-value', '1');
+  await expect(code).not.toHaveValue(/steps:/); // 1 is the default
+  await steps.locator('.ve-slider-arrow.is-down').click();
+  await expect(steps.locator('input[type="range"]')).toHaveValue('1');
+
+  // a slider of decimals has arrows but no dots
+  const thickness = editor.locator('.ve-slider').filter({ has: page.locator('input[step="0.005"]') }).first();
+  await expect(thickness.locator('.ve-slider-dot')).toHaveCount(0);
+  await thickness.locator('.ve-slider-arrow.is-up').click();
+  await expect(code).toHaveValue(/thickness: 0\.105/);
+  if (process.env.SHOT) await editor.screenshot({ path: process.env.SHOT });
+});
