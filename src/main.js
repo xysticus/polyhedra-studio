@@ -6,6 +6,7 @@ import { analyzeRuleActivity, buildPolyhedronMesh, computeDual, summarizePolyhed
 import { PRESETS, parseDSL } from './dsl.js';
 import { findUnknownMotifs, registerCustomSvgMotif, registerMotifShapes } from './engraveMotifs.js';
 import { findRuleBlocks, isProgramReplaced, isWholeProgram, joinRules, plainColorsProgram, splitRules, withPolyhedron } from './ruleReserve.js';
+import { faceRuleKeys } from './orientation.js';
 import { PolyViewer } from './viewer.js';
 import { DesignSubViewManager } from './designSubView.js';
 import { computeGeometrySignature, computePose } from './poseSolver.js';
@@ -33,6 +34,7 @@ const codeDrawerEl = document.getElementById('code-drawer');
 const PRESET_KEEP_KEY = 'polyhedra_studio_preset_keep_v1';
 const presetSelect = document.getElementById('preset-select');
 const btnPlainFaces = document.getElementById('btn-plain-faces');
+const btnPaperFaces = document.getElementById('btn-paper-faces');
 const polyPickerHost = document.getElementById('poly-picker-host');
 const catalogCount = document.getElementById('catalog-count');
 const mccooeyFile = document.getElementById('mccooey-file');
@@ -203,6 +205,7 @@ function dropReserve() {
 }
 
 function setCode(code) {
+  showNewLookHint(false);
   droppedReserve = '';
   setMainCode(code);
   setReserve('');
@@ -466,7 +469,31 @@ function refreshSavedSelect(selectedId = activeSavedId) {
   btnDeleteSave.disabled = !activeSavedId;
 }
 
-function selectBasePolyhedron(id) {
+const newLookRow = document.getElementById('new-look-row');
+const newLookVeil = document.getElementById('new-look-veil');
+const btnOwnFaces = document.getElementById('btn-own-faces');
+
+function showNewLookHint(on) {
+  newLookRow.classList.toggle('is-hinted', on);
+  newLookRow.querySelector('.new-look-hint').classList.toggle('hidden', !on);
+  newLookVeil.classList.toggle('hidden', !on);
+  btnOwnFaces.classList.toggle('hidden', !on);
+  if (on) newLookRow.scrollIntoView({ block: 'nearest' });
+}
+newLookVeil.addEventListener('click', () => showNewLookHint(false));
+btnOwnFaces.addEventListener('click', () => showNewLookHint(false));
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') showNewLookHint(false);
+});
+
+/** No face rule of the program matches a face of the polyhedron just opened. */
+function hasNoFaceRule() {
+  if (!currentProgram || !currentSummary || currentProgram.hideBody) return false;
+  const { inactiveKeys } = analyzeRuleActivity(currentProgram, currentSummary);
+  return faceRuleKeys(currentProgram.faceRules).every((key) => inactiveKeys.has(key));
+}
+
+async function selectBasePolyhedron(id) {
   if (!id) return;
   if (/^\s*POLYHEDRA::base\s*=/im.test(codeEditor.value)) {
     setMainCode(codeEditor.value.replace(/^(\s*POLYHEDRA::base\s*=\s*)[^\s\n;]+/im, `$1${id}`));
@@ -477,7 +504,8 @@ function selectBasePolyhedron(id) {
   }
   saveDraft(getCode());
   updateDocTitle();
-  rebuild();
+  await rebuild();
+  if (currentProgram?.base === id) showNewLookHint(hasNoFaceRule());
 }
 
 const polyPicker = new PolyPicker(polyPickerHost, {
@@ -486,12 +514,13 @@ const polyPicker = new PolyPicker(polyPickerHost, {
   },
 });
 
-btnPlainFaces.addEventListener('click', () => {
+function startOver(options) {
   if (!currentProgram || !currentBasePoly) return;
+  showNewLookHint(false);
   if (!window.confirm(tr('Êtes-vous sûr ? Le preset et tous les réglages actuels seront perdus.'))) return;
   const { base, dual } = currentProgram;
   const { faceTypes } = summarizePolyhedron(dual ? computeDual(currentBasePoly) : currentBasePoly);
-  const code = plainColorsProgram({ base, dual }, faceTypes);
+  const code = plainColorsProgram({ base, dual }, faceTypes, options);
   activeSavedId = null;
   activeDocName = null;
   savedSelect.value = '';
@@ -502,7 +531,9 @@ btnPlainFaces.addEventListener('click', () => {
   saveDraft(code);
   updateDocTitle();
   rebuild();
-});
+}
+btnPlainFaces.addEventListener('click', () => startOver());
+btnPaperFaces.addEventListener('click', () => startOver({ extruded: true }));
 
 function showError(msg) {
   if (!msg) {

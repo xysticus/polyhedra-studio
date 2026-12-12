@@ -77,9 +77,13 @@
             </div>
           </section>
 
-          <button id="btn-plain-faces" class="btn small plain-faces-btn" type="button" data-i18n="plainFaces" data-i18n-title="plainFacesTitle" title="Repartir de faces simples, une couleur par type de face (les réglages actuels sont perdus)">
-            🎨 Repartir de faces colorées
-          </button>
+          <div class="new-look-row" id="new-look-row">
+            <span class="new-look-hint hidden" data-i18n="newLookHint">Aucune règle ne concerne les faces de ce polyèdre : choisissez un nouvel habillage.</span>
+            <span class="poly-picker-label" data-i18n="newLook">Nouvel habillage</span>
+            <button id="btn-plain-faces" class="btn small" type="button" data-i18n="plainFaces" data-i18n-title="plainFacesTitle" title="Repartir de faces simples, une couleur par type de face (les réglages actuels sont perdus)">Faces colorées</button>
+            <button id="btn-paper-faces" class="btn small" type="button" data-i18n="paperFaces" data-i18n-title="paperFacesTitle" title="Repartir de plaques de plastique mat d’épaisseur 0,02, une couleur par type de face (les réglages actuels sont perdus)">Faces extrudées</button>
+            <button id="btn-own-faces" class="btn small hidden" type="button" data-i18n="ownFaces" data-i18n-title="ownFacesTitle" title="Garder les réglages actuels et créer les règles des faces soi-même">Je ferai mes propres faces</button>
+          </div>
 
           <section class="editor-section">
             <div id="visual-editor-left" class="visual-editor"></div>
@@ -247,6 +251,7 @@ vertices {        # ou vertices(3), vertices(5), vertices(3, 4, 4, 5)
         </aside>
       </div>
     </div>
+    <div id="new-look-veil" class="new-look-veil hidden"></div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

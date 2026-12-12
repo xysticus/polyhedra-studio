@@ -953,3 +953,48 @@ test('E2E: plain coloured faces replace the settings, after confirmation', async
   await expect(page.locator('#error-box')).toBeHidden();
   await page.screenshot({ path: 'test-results/plain-faces.png' });
 });
+
+test('E2E: extruded faces of matte plastic, printable even on a star polyhedron', async ({ page }) => {
+  await waitForStudioReady(page);
+  page.once('dialog', (d) => d.accept());
+  await page.locator('#btn-paper-faces').click();
+  await expect(page.locator('#code-editor')).toHaveValue(/face\(5\) \{\n  material\(matte\)\n  color\(#\w{6}\)\n  extrude\(height: 0\.02, scale: 1, anchor: center\)\n\}/);
+  await expect(page.locator('#error-box')).toBeHidden();
+  await page.screenshot({ path: 'test-results/paper-faces.png' });
+});
+
+test('E2E: a polyhedron without any rule for its faces points at the two buttons', async ({ page }) => {
+  await waitForStudioReady(page);
+  const veil = page.locator('#new-look-veil');
+  const choose = async (id) => {
+    await page.locator('.poly-picker-trigger').click();
+    await page.locator('#pm-search').fill(id);
+    await page.locator('#pm-thumb-grid .poly-thumb-card').first().click();
+  };
+  // the draft only has rules for the faces of a dodecahedron
+  await choose('Octahedron');
+  await expect(veil).toBeHidden(); // the first example has a rule for triangles
+  page.once('dialog', (d) => d.accept());
+  await page.locator('#btn-plain-faces').click();
+
+  await choose('Cube');
+  await expect(veil).toBeVisible();
+  await page.screenshot({ path: 'test-results/new-look-hint.png' });
+  await veil.click({ position: { x: 700, y: 450 } });
+  await expect(veil).toBeHidden();
+  await expect(page.locator('#btn-own-faces')).toBeHidden();
+
+  await choose('Octahedron');
+  await choose('Cube');
+  const code = await page.locator('#code-editor').inputValue();
+  await page.locator('#btn-own-faces').click();
+  await expect(veil).toBeHidden();
+  expect(await page.locator('#code-editor').inputValue()).toBe(code);
+
+  await choose('Dodecahedron');
+  await expect(veil).toBeVisible();
+  page.once('dialog', (d) => d.accept());
+  await page.locator('#btn-paper-faces').click();
+  await expect(veil).toBeHidden();
+  await expect(page.locator('#code-editor')).toHaveValue(/face\(5\)/);
+});

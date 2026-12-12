@@ -144,10 +144,17 @@ export function joinRules(main, reserve) {
 
 export const DEFAULT_FACE_COLORS = ['#f59e0b', '#38bdf8', '#f472b6', '#22c55e', '#a78bfa', '#fb7185'];
 
-/** A blank start: flat faces, no material, one colour per face type (`faceTypes`: [{ sides }]). */
-export function plainColorsProgram({ base, dual = false }, faceTypes) {
+/**
+ * A blank start, one colour per face type (`faceTypes`: [{ sides }]): flat faces without material, or with
+ * `extruded` plates of matte plastic 0.02 thick, centred on the face.
+ */
+export function plainColorsProgram({ base, dual = false }, faceTypes, { extruded = false } = {}) {
   const rules = faceTypes.map(
-    ({ sides }, i) => `face(${sides}) {\n  color(${DEFAULT_FACE_COLORS[i % DEFAULT_FACE_COLORS.length]})\n}`
+    ({ sides }, i) => {
+      const color = `color(${DEFAULT_FACE_COLORS[i % DEFAULT_FACE_COLORS.length]})`;
+      const ops = extruded ? ['material(matte)', color, 'extrude(height: 0.02, scale: 1, anchor: center)'] : [color];
+      return `face(${sides}) {\n  ${ops.join('\n  ')}\n}`;
+    }
   );
   return withPolyhedron(`${rules.join('\n\n')}\n`, { base, dual });
 }
