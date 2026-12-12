@@ -93,7 +93,7 @@ npm run test:coverage:all  # Couverture V8 combinée Node + Playwright (~93 % su
 
 ### Serveur MCP (pilotage par un agent IA)
 
-Polyhedra Studio inclut un serveur **MCP** (`stdio` + pont WebSocket live sur `ws://127.0.0.1:5180`) dans [mcp/server.js](mcp/server.js) permettant à un agent IA (Antigravity, Claude Desktop, Cursor…) d'explorer les 792 polyèdres, valider l'étanchéité Manifold, exporter des STL, **envoyer du code Hedra en direct dans l'onglet navigateur** et **capturer des rendus PNG 3D** pour itérer visuellement.
+Polyhedra Studio inclut un serveur **MCP** (`stdio` + pont WebSocket live sur `ws://127.0.0.1:5180`) dans [mcp/server.js](mcp/server.js) permettant à un agent IA (Antigravity, Claude Desktop, Cursor…) d'explorer les 792 polyèdres, valider l'étanchéité Manifold, exporter des STL, **envoyer du code Hedra en direct dans l'onglet navigateur** et **capturer des rendus PNG 3D** pour itérer visuellement. Plusieurs serveurs MCP peuvent tourner en même temps (un par session d'agent) : le premier tient le pont avec le navigateur, les autres passent par lui, et l'un d'eux le reprend quand il s'arrête.
 
 ```json
 {

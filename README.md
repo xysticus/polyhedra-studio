@@ -93,7 +93,7 @@ npm run test:coverage:all  # Combined Node + Playwright V8 coverage (~93% on src
 
 ### MCP server (control by an AI agent)
 
-Polyhedra Studio includes an **MCP** server (`stdio` + live WebSocket bridge on `ws://127.0.0.1:5180`) in [mcp/server.js](mcp/server.js). It lets an AI agent (Antigravity, Claude Desktop, Cursor…) explore the 792 polyhedra, check Manifold watertightness, export STL files, **send Hedra code live to the browser tab** and **capture 3D PNG renders** to iterate visually.
+Polyhedra Studio includes an **MCP** server (`stdio` + live WebSocket bridge on `ws://127.0.0.1:5180`) in [mcp/server.js](mcp/server.js). It lets an AI agent (Antigravity, Claude Desktop, Cursor…) explore the 792 polyhedra, check Manifold watertightness, export STL files, **send Hedra code live to the browser tab** and **capture 3D PNG renders** to iterate visually. Several MCP servers can run at once (one per agent session): the first one holds the browser bridge, the others relay through it, and one of them takes it over when it stops.
 
 ```json
 {

@@ -19,7 +19,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { WebSocketServer } from 'ws';
+import { createLiveBridge } from './liveBridge.js';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import {
@@ -125,65 +125,9 @@ function encodeManifoldToBinarySTL(manifoldResult) {
 
 // ---------- Live Browser WebSocket Bridge ----------
 
-let liveSocket = null;
-let rpcSeq = 1;
-const pendingRpcs = new Map();
-
-function startWebSocketBridge() {
-  try {
-    const wss = new WebSocketServer({ host: '127.0.0.1', port: WS_PORT });
-    wss.on('listening', () => {
-      console.error(`[polyhedra-mcp] Live browser bridge listening on ws://127.0.0.1:${WS_PORT}`);
-    });
-    wss.on('error', (err) => {
-      console.error(`[polyhedra-mcp] WebSocket bridge warning (${err.code || err.message}) — headless tools remain active.`);
-    });
-    wss.on('connection', (ws) => {
-      liveSocket = ws;
-      console.error('[polyhedra-mcp] Browser tab connected.');
-      ws.on('message', (raw) => {
-        try {
-          const msg = JSON.parse(String(raw));
-          if (msg.id && pendingRpcs.has(msg.id)) {
-            const { resolve, reject, timer } = pendingRpcs.get(msg.id);
-            clearTimeout(timer);
-            pendingRpcs.delete(msg.id);
-            if (msg.error) reject(new Error(msg.error));
-            else resolve(msg.result);
-          }
-        } catch (err) {
-          console.error('[polyhedra-mcp] Bad message from browser:', err.message);
-        }
-      });
-      ws.on('close', () => {
-        if (liveSocket === ws) liveSocket = null;
-        console.error('[polyhedra-mcp] Browser tab disconnected.');
-      });
-    });
-  } catch (err) {
-    console.error(`[polyhedra-mcp] Could not start WS bridge: ${err.message}`);
-  }
-}
-
-function callBrowser(method, params = {}, timeoutMs = 10000) {
-  return new Promise((resolve, reject) => {
-    if (!liveSocket || liveSocket.readyState !== 1) {
-      reject(
-        new Error(
-          `Aucun onglet Polyhedra Studio connecté sur ws://127.0.0.1:${WS_PORT}. Ouvre l'application en local (npm run dev → http://localhost:5179) pour utiliser les outils live.`
-        )
-      );
-      return;
-    }
-    const id = rpcSeq++;
-    const timer = setTimeout(() => {
-      pendingRpcs.delete(id);
-      reject(new Error(`Timeout (${timeoutMs} ms) sur la commande navigateur "${method}".`));
-    }, timeoutMs);
-    pendingRpcs.set(id, { resolve, reject, timer });
-    liveSocket.send(JSON.stringify({ id, method, params }));
-  });
-}
+// started at the end of this file; several MCP servers share the port (see liveBridge.js)
+let bridge = null;
+const callBrowser = (method, params = {}, timeoutMs = 10000) => bridge.call(method, params, timeoutMs);
 
 // ---------- Syntax Guide ----------
 
@@ -589,7 +533,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
     }
 
     if (name === 'live_status') {
-      if (!liveSocket || liveSocket.readyState !== 1) {
+      if (!(await bridge.connected())) {
         return {
           content: [
             {
@@ -597,7 +541,8 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
               text: JSON.stringify(
                 {
                   connected: false,
-                  wsUrl: `ws://127.0.0.1:${WS_PORT}`,
+                  wsUrl: bridge.url,
+                  bridge: bridge.mode, // hub: this server holds the port; peer: it relays through the one that does
                   hint: 'Start Polyhedra Studio locally (npm run dev) and open http://localhost:5179 to connect.',
                 },
                 null,
@@ -609,7 +554,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
       }
       const state = await callBrowser('get_state');
       return {
-        content: [{ type: 'text', text: JSON.stringify({ connected: true, ...state }, null, 2) }],
+        content: [{ type: 'text', text: JSON.stringify({ connected: true, bridge: bridge.mode, ...state }, null, 2) }],
       };
     }
 
@@ -658,7 +603,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
   }
 });
 
-startWebSocketBridge();
+bridge = createLiveBridge({ port: WS_PORT, log: (msg) => console.error(`[polyhedra-mcp] ${msg}`) });
 const transport = new StdioServerTransport();
 await server.connect(transport);
 console.error('[polyhedra-mcp] MCP stdio server ready.');
