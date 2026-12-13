@@ -24,8 +24,8 @@ test('46.1 scatterPoints: count points inside the outline, spread apart, the sam
   for (const [x, y] of pts) assert.ok(Math.abs(x) < 1 && Math.abs(y) < 1);
   let closest = Infinity;
   for (const [i, p] of pts.entries()) for (const q of pts.slice(i + 1)) closest = Math.min(closest, Math.hypot(p[0] - q[0], p[1] - q[1]));
-  // nine points spread over a square of side 2: a grid would put them 1 apart
-  assert.ok(closest > 0.5, `closest ${closest}`);
+  // nine points spread over a square of side 2: a grid would put them 1 apart, chance puts them a little nearer
+  assert.ok(closest > 0.4, `closest ${closest}`);
   assert.deepEqual(scatterPoints(square, 9, randomStream('a')), pts);
   assert.notDeepEqual(scatterPoints(square, 9, randomStream('b')), pts);
 });
@@ -119,4 +119,15 @@ test('46.7 crossing triangles: the needles Manifold leaves on the rim of a hole 
   }
   const cutStar = await printable('SmallStellatedDodecahedron', 'face(*) { scatter(count: 2, radius: 0.06e, form: dome, height: -0.06e) }');
   assert.ok(cutStar.crossingTriangles > 100, cutStar.reason);
+});
+
+test('46.8 scatterPoints: a few points lie as chance puts them, not always in the same symmetric pattern', () => {
+  const hexagon = [...Array(6)].map((_, i) => [Math.cos((i * Math.PI) / 3), Math.sin((i * Math.PI) / 3)]);
+  // four points as far apart as they can be make a figure centred on the face; drawn at random, they lean to one side
+  let offCentre = 0;
+  for (let s = 0; s < 30; s++) {
+    const pts = scatterPoints(hexagon, 4, randomStream(`s${s}`));
+    offCentre += Math.hypot(pts.reduce((a, p) => a + p[0], 0) / 4, pts.reduce((a, p) => a + p[1], 0) / 4) / 30;
+  }
+  assert.ok(offCentre > 0.05, `the four points are centred on the face on average by ${offCentre}`);
 });
