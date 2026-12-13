@@ -81,10 +81,16 @@ des triangles qui se croisent, qui voit parfois deux aiguilles minuscules laiss�
 
 ## 5. Des formes plates : nageoires, ailes, pétales
 
-- [ ] Une mise à l'échelle différente selon les deux axes de la face sur `extrude` (par exemple `scaleX`, `scaleY`).
+- [x] Une mise à l'échelle différente selon les deux axes de la face sur `extrude` (par exemple `scaleX`, `scaleY`).
 
 `extrude` rétrécit pareil dans toutes les directions : la queue de la rascasse est un cône évasé, pas une nageoire plate.
 Une mise à l'échelle par axe suffirait pour une vraie nageoire, une aile ou une lame.
+
+Fait le 2026-12-13 : `scaleX` et `scaleY` sur `extrude` et `twist` (règles de faces), à la place de `scale` sur chaque
+axe. x est l'horizontale de la face (l'axe x de la scène sur une face à plat), y monte le long de la face. Les axes
+tournent avec `roll` et avec la vrille, qui tord une lame d'un bloc. Sur la peau comme pour les extrusions à part, en
+marches et pour le dessus où la suite continue. Les longueurs relatives (`0.1e`) se comptent sur l'apothème, comme pour
+`scale`.
 
 ## 6. Le cadrage automatique
 

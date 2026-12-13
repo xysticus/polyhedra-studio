@@ -7,8 +7,8 @@
 const LENGTHS = new Set(['height', 'depth', 'thickness', 'outset', 'radius', 'bevel', 'fillet', 'spacing', 'major', 'minor', 'arc', 'extend', 'x', 'y', 'tile']);
 const BORDERS = { inset: ['ratio'], hollow: ['ratio'], frame: ['ratio'] };
 const OFFSETS = {
-  extrude: ['scale', 'baseScale'],
-  twist: ['scale', 'baseScale'],
+  extrude: ['scale', 'baseScale', 'scaleX', 'scaleY'],
+  twist: ['scale', 'baseScale', 'scaleX', 'scaleY'],
   pyramid: ['baseScale'],
   frame: ['scale', 'baseScale', 'holeScale'],
   hollow: ['scale'],

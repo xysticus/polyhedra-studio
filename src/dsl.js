@@ -1654,6 +1654,7 @@ function unitsOf(val) {
 function checkLengths(op, kind) {
   if (op.type === 'dome' && kind !== 'face') throw new Error('dome(…) ne s’emploie que dans les règles de faces');
   if (op.type === 'scatter' && kind !== 'face') throw new Error('scatter(…) ne s’emploie que dans les règles de faces');
+  if ((op.scaleX !== undefined || op.scaleY !== undefined) && kind !== 'face') throw new Error('scaleX et scaleY ne s’emploient que dans les règles de faces');
   for (const [key, val] of Object.entries(op)) {
     const units = unitsOf(val);
     if (!units.length) continue;
@@ -1758,6 +1759,8 @@ function parseOps(block, kind) {
         height: toNum(named.height ?? positional[0], 0.2),
         scale: toNum(named.scale ?? positional[1], 1.0),
         baseScale: toNum(named.baseScale ?? named.base_scale, 1.0),
+        ...(named.scaleX !== undefined ? { scaleX: toNum(named.scaleX, 1.0) } : {}),
+        ...(named.scaleY !== undefined ? { scaleY: toNum(named.scaleY, 1.0) } : {}),
         outset: toNum(named.outset, 0),
         anchor: parseAnchor(named.anchor),
         roll: toNum(named.roll, 0),
@@ -1788,6 +1791,8 @@ function parseOps(block, kind) {
         height: toNum(named.height ?? positional[1], 0.25),
         scale: toNum(named.scale ?? positional[2], 0.7),
         baseScale: toNum(named.baseScale ?? named.base_scale, 1.0),
+        ...(named.scaleX !== undefined ? { scaleX: toNum(named.scaleX, 0.7) } : {}),
+        ...(named.scaleY !== undefined ? { scaleY: toNum(named.scaleY, 0.7) } : {}),
         outset: toNum(named.outset, 0),
         anchor: parseAnchor(named.anchor),
         roll: toNum(named.roll, 0),

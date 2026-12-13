@@ -185,6 +185,8 @@ export const FACE_OP_SCHEMAS = {
     fields: [
       { key: 'height', label: 'Hauteur', type: 'range', min: -0.4, max: 0.8, step: 0.01, default: 0.22 },
       { key: 'scale', label: 'Échelle sommet', type: 'range', min: 0.1, max: 1.8, step: 0.01, default: 1.0 },
+      { key: 'scaleX', label: 'Échelle sommet en x', type: 'range', min: 0, max: 1.8, step: 0.01, optional: true, default: 1.0 },
+      { key: 'scaleY', label: 'Échelle sommet en y', type: 'range', min: 0, max: 1.8, step: 0.01, optional: true, default: 1.0 },
       { key: 'twist', label: 'Vrille (°)', type: 'range', min: -180, max: 180, step: 1, default: 0 },
       { key: 'steps', label: 'Étapes', type: 'range', min: 1, max: 24, step: 1, default: 1 },
       STEPPED_FIELD,
@@ -228,6 +230,8 @@ export const FACE_OP_SCHEMAS = {
       { key: 'twist', label: 'Angle (°)', type: 'range', min: -180, max: 180, step: 1, default: 30 },
       { key: 'height', label: 'Hauteur', type: 'range', min: -0.4, max: 0.8, step: 0.01, default: 0.25 },
       { key: 'scale', label: 'Échelle sommet', type: 'range', min: 0.1, max: 1.8, step: 0.01, default: 0.7 },
+      { key: 'scaleX', label: 'Échelle sommet en x', type: 'range', min: 0, max: 1.8, step: 0.01, optional: true, default: 1.0 },
+      { key: 'scaleY', label: 'Échelle sommet en y', type: 'range', min: 0, max: 1.8, step: 0.01, optional: true, default: 1.0 },
       { key: 'steps', label: 'Étapes', type: 'range', min: 1, max: 24, step: 1, default: 6 },
       STEPPED_FIELD,
       { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#38bdf8' },
@@ -528,9 +532,9 @@ const EDGE_SHIFT_FIELDS = [
   DIRECTION_FIELD,
 ];
 
-/** A vertex has no corners of its own to paint. */
+/** A vertex has no corners of its own to paint, nor a face whose axes scaleX and scaleY would follow. */
 function withoutCorners(fields) {
-  return fields.filter((f) => f !== CORNER_COLOR_FIELD);
+  return fields.filter((f) => f !== CORNER_COLOR_FIELD && f.key !== 'scaleX' && f.key !== 'scaleY');
 }
 
 // On an edge or a vertex, what one wants to cut is usually something else: the faces around
@@ -1012,6 +1016,8 @@ function serializeFaceOp(op) {
     if (op.sides !== undefined) args.push(['sides', op.sides]);
     if (op.star !== undefined) args.push(['star', op.star]);
     args.push(['height', op.height], ['scale', op.scale]);
+    if (op.scaleX !== undefined) args.push(['scaleX', op.scaleX]);
+    if (op.scaleY !== undefined) args.push(['scaleY', op.scaleY]);
     if (op.baseScale !== undefined && op.baseScale !== 1) args.push(['baseScale', op.baseScale]);
     if (op.outset) args.push(['outset', op.outset]);
     if (op.anchor && op.anchor !== 'out') args.push(['anchor', op.anchor]);

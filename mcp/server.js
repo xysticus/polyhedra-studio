@@ -210,6 +210,7 @@ CAMERA::roll = -20                       # Optional: camera tilt about its line 
   extrude(height: 0.2, scale: 0.7, baseScale: 1.0, outset: 0, roll: 0, twist: 20, steps: 6, round: 0, bevel: 0.01, color: #f59e0b)
     # fillet: 0.04e rounds the outward corners with true arcs of that radius (inward corners, as in stars, stay sharp). Rounded plate: extrude(anchor: center, outset: 0.015e, height: 0.05e, bevel: 0.02e, fillet: 0.05e)
     # Made apart (outset ≠ 0, anchor ≠ out, baseScale ≠ 1, roll, round, fillet, bevel, cornerColor, stepped): a separate closed solid. The next operations go on on its top, leaving the face of the polyhedron alone (e.g. extrude(outset: 0.2e, height: 0.3e) pyramid(height: 0.4e)). After a begin(), each operation starts again from the base face
+  extrude(height: 0.8e, scaleX: 0.1, scaleY: 0.6)  # scaleX / scaleY (face rules, extrude and twist): the top scale along each axis of the face, in place of scale. x: the horizontal of the face (on a face lying flat, the x axis of the scene); y: up the face. A flat fin, a wing, a blade. The axes turn with roll and the twist
   extrude(height: 0.5e, scale: 0.3, steps: 5, stepped: true)  # stepped: a staircase of straight slabs (first one at baseScale, last one at scale and twist) instead of a slope; a separate closed solid
   pyramid(height: 0.25, baseScale: 1.0, outset: 0, roll: 0, twist: 0, steps: 8, round: 0, color: #f43f5e)
   scatter(form: sphere|cone|cylinder|dome, count: 7, radius: 0.05e, height: 0.2e, sides: 8, stretch: 1, scale: 1, outset: 0, seed: 1, color: pick(#2f6b2f, #4c8b3a))

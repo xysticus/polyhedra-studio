@@ -909,7 +909,9 @@ export function buildPolyhedronMesh(basePoly, program) {
 
       if (op.type === 'extrude' || op.type === 'twist') {
         const height = op.height ?? (op.type === 'twist' ? 0.25 : 0.2);
-        const scale = op.scale ?? 1.0;
+        // scaleX and scaleY take the place of scale along the two axes of the face (see faceAxisX)
+        const scale = op.scaleY ?? op.scale ?? 1.0;
+        const scaleX = op.scaleX ?? op.scale ?? 1.0;
         const baseScale = op.baseScale ?? 1.0;
         const outset = op.outset ?? 0;
         const anchor = op.anchor ?? 'out';
@@ -940,6 +942,7 @@ export function buildPolyhedronMesh(basePoly, program) {
           const made = (isStepped(op) ? buildSteppedExtrude : buildDetachedExtrude)(vertices, currentRing, {
             height,
             scale,
+            scaleX,
             baseScale,
             outset,
             anchor,
@@ -966,7 +969,7 @@ export function buildPolyhedronMesh(basePoly, program) {
             if (!branch) {
               aside ||= { currentRing, closed, hasDetachedSolid, hasSurfaceOp, vertexCount: vertices.length };
               currentRing = extrusionEndRing(vertices, currentRing, {
-                height, scale, outset, anchor, rollRad: (roll * Math.PI) / 180, twistRad: (twist * Math.PI) / 180,
+                height, scale, scaleX, outset, anchor, rollRad: (roll * Math.PI) / 180, twistRad: (twist * Math.PI) / 180,
               });
               closed = false;
             }
@@ -978,6 +981,7 @@ export function buildPolyhedronMesh(basePoly, program) {
         currentRing = extrudeRing(vertices, outFaces, currentRing, {
           height,
           scale,
+          scaleX,
           twist,
           steps,
           material: op.sideMaterial || currentMat,
@@ -1470,14 +1474,15 @@ function chaikinSubdivide(offsets, iterations) {
  * The far end of an extrusion made apart (outset, anchor, bevel…), as a ring of new points of `vertices`: where the next
  * operations of the rule go on, as on the top of a plain extrusion. Its sides turn the way the extrusion goes.
  */
-function extrusionEndRing(vertices, ring, { height, scale, outset, anchor, rollRad, twistRad }) {
+function extrusionEndRing(vertices, ring, { height, scale, scaleX = scale, outset, anchor, rollRad, twistRad }) {
   const centroid = computePolygonCentroid(vertices, ring);
   const normal = computePolygonNormal(vertices, ring);
   const { zStart, zEnd } = resolveAnchoredSpan(outset, height, anchor);
   const center = add(centroid, scaleVec(normal, zEnd));
+  const axis = rotateAroundAxis(faceAxisX(normal), normal, rollRad + twistRad);
   const end = ring.map((vi) => {
     const off = rotateAroundAxis(sub(vertices[vi], centroid), normal, rollRad + twistRad);
-    vertices.push(add(center, scaleVec(off, scale)));
+    vertices.push(add(center, scaleAlong(off, axis, scale, scaleX)));
     return vertices.length - 1;
   });
   return zEnd < zStart ? end.reverse() : end;
@@ -1815,6 +1820,8 @@ function buildSimpleExtrude(
     height = 0.2,
     scale = 1.0,
     baseScale = 1.0,
+    scaleX = scale,
+    baseScaleX = baseScale,
     outset = 0,
     anchor = 'out',
     rollRad = 0,
@@ -1869,6 +1876,10 @@ function buildSimpleExtrude(
   const span = zHigh - zLow;
   const sLow = flip ? scale : baseScale;
   const sHigh = flip ? baseScale : scale;
+  // scaleX: another scale along the horizontal of the face, turned with roll and twist
+  const xLow = flip ? scaleX : baseScaleX;
+  const xHigh = flip ? baseScaleX : scaleX;
+  const axisX = rotateAroundAxis(faceAxisX(normal), normal, rollRad);
   const twLow = flip ? twistRad : 0;
   const twHigh = flip ? 0 : twistRad;
 
@@ -1918,11 +1929,14 @@ function buildSimpleExtrude(
     const offsets = arcs ? ringOffsets(Math.max(0.02, size), sample.inset) : baseOffsets;
     const ang = twLow + (twHigh - twLow) * t;
     const center = add(centroid, scaleVec(normal, sample.z));
+    const sizeX = xLow + (xHigh - xLow) * t;
+    const stretchX = Math.max(0.02, sizeX) / Math.max(0.02, size);
+    const axis = rotateAroundAxis(axisX, normal, ang);
     const r = [];
     for (let i = 0; i < n; i++) {
-      const rot = rotateAroundAxis(offsets[i], normal, ang);
+      const rot = scaleVec(rotateAroundAxis(offsets[i], normal, ang), s);
       r.push(localVerts.length);
-      localVerts.push(add(center, scaleVec(rot, s)));
+      localVerts.push(add(center, scaleAlong(rot, axis, 1, stretchX)));
     }
     rings.push(r);
   }
@@ -1964,6 +1978,7 @@ function buildSimpleExtrude(
  */
 function buildSteppedExtrude(globalVertices, ring, opts) {
   const { height = 0.2, scale = 1, baseScale = 1, outset = 0, anchor = 'out', rollRad = 0, twistRad = 0, steps, color, stepPaint, cornerPaint } = opts;
+  const { scaleX = scale, baseScaleX = baseScale } = opts;
   if (Math.abs(height) < 1e-5) return null;
   const { zStart } = resolveAnchoredSpan(outset, height, anchor);
   const slab = height / steps;
@@ -1972,6 +1987,7 @@ function buildSteppedExtrude(globalVertices, ring, opts) {
     const t = steps > 1 ? k / (steps - 1) : 0;
     const overlap = k ? Math.sign(height) * 1e-4 : 0;
     const size = baseScale + (scale - baseScale) * t;
+    const sizeX = baseScaleX + (scaleX - baseScaleX) * t;
     const stripe = stepPaint?.at(k, steps);
     return buildDetachedExtrude(globalVertices, ring, {
       ...opts,
@@ -1980,6 +1996,8 @@ function buildSteppedExtrude(globalVertices, ring, opts) {
       anchor: 'out',
       scale: size,
       baseScale: size,
+      scaleX: sizeX,
+      baseScaleX: sizeX,
       rollRad: rollRad + twistRad * t,
       twistRad: 0,
       steps: 1,
@@ -2356,11 +2374,29 @@ function wallColorAt(stepPaint, sideColor, cornerPaint, step, steps) {
   return stepPaint?.at(step, steps) || sideColor || cornerPaint?.at(step, steps);
 }
 
-function extrudeRing(vertices, outFaces, ring, { height, scale, twist, steps, material, color, stepPaint = null, stripes = steps }) {
+/**
+ * The axis of a face along which scaleX works: its horizontal, or the x axis of the scene on a face lying flat. scaleY
+ * works along the other one, up the face (normal × x).
+ */
+export function faceAxisX(normal) {
+  const x = cross([0, 1, 0], normal);
+  const len = Math.hypot(...x);
+  if (len > 1e-3) return scaleVec(x, 1 / len);
+  const p = sub([1, 0, 0], scaleVec(normal, normal[0]));
+  return scaleVec(p, 1 / (Math.hypot(...p) || 1));
+}
+
+/** `off` scaled by `s`, but by `sx` along `axis`. */
+function scaleAlong(off, axis, s, sx) {
+  return sx === s ? scaleVec(off, s) : add(scaleVec(off, s), scaleVec(axis, dot(off, axis) * (sx - s)));
+}
+
+function extrudeRing(vertices, outFaces, ring, { height, scale, scaleX = scale, twist, steps, material, color, stepPaint = null, stripes = steps }) {
   const centroid = computePolygonCentroid(vertices, ring);
   const normal = computePolygonNormal(vertices, ring);
   const n = ring.length;
   const baseOffsets = ring.map((idx) => sub(vertices[idx], centroid));
+  const axisX = faceAxisX(normal);
 
   let prevRing = ring;
 
@@ -2368,13 +2404,16 @@ function extrudeRing(vertices, outFaces, ring, { height, scale, twist, steps, ma
     const t = step / steps;
     const h = height * t;
     const s = 1 + (scale - 1) * t;
+    const sx = 1 + (scaleX - 1) * t;
     const angleRad = ((twist * Math.PI) / 180) * t;
     const centerAtStep = add(centroid, scaleVec(normal, h));
+    // the axes turn with the twist: a flat fin twists as a whole
+    const axis = rotateAroundAxis(axisX, normal, angleRad);
 
     const nextRing = [];
     for (let i = 0; i < n; i++) {
       const rotated = rotateAroundAxis(baseOffsets[i], normal, angleRad);
-      const pos = add(centerAtStep, scaleVec(rotated, s));
+      const pos = add(centerAtStep, scaleAlong(rotated, axis, s, sx));
       const newIdx = vertices.length;
       vertices.push(pos);
       nextRing.push(newIdx);

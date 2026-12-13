@@ -178,6 +178,8 @@ const PARAM_CLAMPS = {
   vary: [0, 1],
   depth: [0.004, 0.25],
   scale: [0.05, 3.0],
+  scaleX: [0.0, 3.0],
+  scaleY: [0.0, 3.0],
   ratio: [0.02, 0.95],
   thickness: [0.005, 1.0],
   radius: [0.003, 0.5],
