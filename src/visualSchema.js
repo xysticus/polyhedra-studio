@@ -440,6 +440,42 @@ export const FACE_OP_SCHEMAS = {
       { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#fde047' },
     ],
   },
+  scatter: {
+    label: 'Semer (scatter)',
+    badge: '🌲',
+    defaults: () => ({
+      type: 'scatter',
+      form: 'sphere',
+      count: 7,
+      radius: 0.05,
+      outset: 0,
+      seed: 1,
+      color: undefined,
+    }),
+    fields: [
+      {
+        key: 'form',
+        label: 'Forme',
+        type: 'select',
+        options: [
+          { value: 'sphere', label: 'Sphère (sphere)' },
+          { value: 'cone', label: 'Cône (cone)' },
+          { value: 'cylinder', label: 'Cylindre (cylinder)' },
+          { value: 'dome', label: 'Dôme (dome)' },
+        ],
+        default: 'sphere',
+      },
+      { key: 'count', label: 'Nombre', type: 'range', min: 1, max: 40, step: 1, default: 7 },
+      { key: 'radius', label: 'Rayon', type: 'range', min: 0.005, max: 0.3, step: 0.005, default: 0.05 },
+      { key: 'height', label: 'Hauteur', type: 'range', min: 0.01, max: 1.0, step: 0.01, optional: true, default: 0.1 },
+      { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#3e7d32' },
+      { key: 'outset', label: 'Décalage (outset)', type: 'range', min: -0.2, max: 0.5, step: 0.005, default: 0, group: 'transform' },
+      { key: 'seed', label: 'Tirage', type: 'range', min: 1, max: 99, step: 1, default: 1, group: 'transform' },
+      { key: 'sides', label: 'Côtés', type: 'range', min: 3, max: 32, step: 1, optional: true, default: 8, group: 'transform' },
+      { key: 'stretch', label: 'Allongement', type: 'range', min: 0.25, max: 3, step: 0.05, optional: true, default: 1, group: 'transform' },
+      { key: 'scale', label: 'Échelle', type: 'range', min: 0.05, max: 3, step: 0.05, optional: true, default: 1, group: 'transform' },
+    ],
+  },
   begin: {
     label: 'Repartir de la face (begin)',
     badge: '↺',
@@ -941,6 +977,17 @@ function serializeFaceOp(op) {
     args.push(...h);
     if (args.length === 1 && args[0][0] === 'height' && !isRandomExpr(op.height)) return `pyramid(${fmtNum(op.height)})`;
     return `pyramid(${formatArgs(args)})`;
+  }
+  if (op.type === 'scatter') {
+    const args = [];
+    if (op.form && op.form !== 'sphere') args.push(['form', op.form]);
+    args.push(['count', op.count], ['radius', op.radius]);
+    for (const key of ['height', 'sides', 'stretch', 'scale']) if (op[key] !== undefined) args.push([key, op[key]]);
+    if (op.outset) args.push(['outset', op.outset]);
+    if (op.seed !== undefined && op.seed !== 1) args.push(['seed', op.seed]);
+    if (op.color) args.push(['color', op.color]);
+    args.push(...h);
+    return `scatter(${formatArgs(args)})`;
   }
   if (op.type === 'dome') {
     const args = [['height', op.height]];

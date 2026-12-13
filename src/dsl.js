@@ -1653,6 +1653,7 @@ function unitsOf(val) {
 
 function checkLengths(op, kind) {
   if (op.type === 'dome' && kind !== 'face') throw new Error('dome(…) ne s’emploie que dans les règles de faces');
+  if (op.type === 'scatter' && kind !== 'face') throw new Error('scatter(…) ne s’emploie que dans les règles de faces');
   for (const [key, val] of Object.entries(op)) {
     const units = unitsOf(val);
     if (!units.length) continue;
@@ -1691,6 +1692,8 @@ function scanOpCalls(block) {
   }
   return calls;
 }
+
+const SCATTER_FORMS = ['sphere', 'cone', 'cylinder', 'dome'];
 
 function toIntClamped(v, fallback, lo, hi) {
   if (isRandomExpr(v)) return v;
@@ -1855,6 +1858,25 @@ function parseOps(block, kind) {
         steps: toIntClamped(named.steps, 12, 2, 64),
         color: named.color,
         stepColor,
+      });
+    } else if (name === 'scatter') {
+      const form = named.form === undefined || isRandomExpr(named.form) ? named.form ?? 'sphere' : String(named.form).toLowerCase();
+      if (typeof form === 'string' && !SCATTER_FORMS.includes(form)) {
+        throw new Error(`scatter(…) : form inconnu "${form}" (sphere, cone, cylinder ou dome)`);
+      }
+      const given = (key, value) => (named[key] === undefined ? {} : { [key]: value });
+      pushOp({
+        type: 'scatter',
+        form,
+        count: toIntClamped(named.count ?? positional[0], 7, 1, 40),
+        radius: toNum(named.radius ?? positional[1], 0.05),
+        ...given('height', toNum(named.height, 0.1)),
+        ...given('sides', toIntClamped(named.sides, 8, 3, 32)),
+        ...given('stretch', clampVal(toNum(named.stretch, 1), 0.25, 3)),
+        ...given('scale', clampVal(toNum(named.scale, 1), 0.05, 3)),
+        outset: toNum(named.outset, 0),
+        seed: toIntClamped(named.seed, 1, 1, 999),
+        color: named.color,
       });
     } else if (name === 'frame' || name === 'pierce') {
       const twistVal = toNum(named.twist, 0);

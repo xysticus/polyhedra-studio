@@ -65,11 +65,19 @@ rendu à facettes (Manifold perd le lissage), et un contour très concave qui ne
 
 ## 4. Semer des éléments sur une face
 
-- [ ] Une opération `scatter(count: 7, radius: …)` qui pose des sphères, des cônes ou des petites extrusions à des
+- [x] Une opération `scatter(count: 7, radius: …)` qui pose des sphères, des cônes ou des petites extrusions à des
   positions tirées au hasard avec la `seed`, sans qu'ils se chevauchent.
 
 `corners()` place toujours six objets, aux coins. Semer donnerait des forêts plus denses, des fleurs éparses, des
 cratérettes, des fenêtres, des verrues.
+
+Fait le 2026-12-13 : `scatter(form, count, radius, height, sides, stretch, scale, outset, seed, color)`, avec quatre
+formes (`sphere`, `cone`, `cylinder`, `dome`). Les places sont tirées au « meilleur candidat » (chacune la plus éloignée
+des autres et du bord), puis écartées par quelques passes de relaxation : toujours `count` pièces, sans chevauchement tant
+que la face a la place. Chaque pièce tire ses propres `rand()` et `pick()`. Les places ne dépendent que de la face, de
+`count` et de `seed` : deux `scatter` pareils sur ces points font des troncs puis des houppiers. Une hauteur négative
+creuse (cratères, fenêtres). Reste : semer une forme `shape` de l'utilisateur plutôt qu'une forme simple, et le contrôle
+des triangles qui se croisent, qui voit parfois deux aiguilles minuscules laissées par Manifold au bord d'un trou.
 
 ## 5. Des formes plates : nageoires, ailes, pétales
 

@@ -5,6 +5,7 @@
  */
 
 import { filledOutlines } from './filledOutlines.js';
+import { randomStream, scatterPoints } from './scatter.js';
 import { roundedOutline } from './roundedOutline.js';
 import { computePolygonCentroid, computePolygonNormal } from './mccooey.js';
 import { buildEngraveSolidsOnFace, tryCarveMotifIntoFaceCap, isMotifMoved } from './engraveMotifs.js';
@@ -483,7 +484,7 @@ export function buildPolyhedronMesh(basePoly, program) {
     const op = Object.values(rawOp).some(isRandomExpr)
       ? Object.fromEntries(Object.entries(rawOp).map(([k, v]) => [k, isRandomExpr(v) ? (k === 'baseScale' ? 2 : 1) : v]))
       : rawOp;
-    if (op.type === 'frame' || op.type === 'corners' || op.type === 'dome') return true;
+    if (op.type === 'frame' || op.type === 'corners' || op.type === 'dome' || op.type === 'scatter') return true;
     if (op.type === 'extrude' || op.type === 'twist') {
       return (
         Math.abs(op.outset ?? 0) > 1e-6 ||
@@ -524,6 +525,7 @@ export function buildPolyhedronMesh(basePoly, program) {
   // them, closed, and holds them to the body
   const restsOnFace = (rawOp) =>
     rawOp.type === 'dome' ||
+    rawOp.type === 'scatter' ||
     (isStepped(rawOp) && !(rawOp.height <= 0) && !opIsInherentlyDetached({ ...rawOp, stepped: false })) ||
     (opIsInherentlyDetached(rawOp) && standsOnFace(rawOp));
 
@@ -764,6 +766,23 @@ export function buildPolyhedronMesh(basePoly, program) {
             closed = false;
           } else ended = true;
         }
+        continue;
+      }
+      if (op.type === 'scatter') {
+        const lengths = () => ({ e: program.edgeUnit, a: faceApothem(vertices, origFace), ring: faceApothem(vertices, currentRing) });
+        const random = randomStream(`${progSeed}:${faceIdx}:${rawOp.seed ?? 1}`);
+        for (const [i, { at, normal }] of scatterSpots(vertices, currentRing, op.count ?? 7, random).entries()) {
+          // each piece draws its own values: rand() and pick() differ from one to the next
+          const item = resolveOpParams(rawOp, { seed: progSeed, palettes: progPalettes, kind: 'face', elemIdx: faceIdx, opIdx: `${opIdx}.${i}`, lengths });
+          const solid = buildScatterPiece(at, normal, item, { material: currentMat, color: item.color || currentColor, turn: random() * Math.PI * 2 });
+          if (!solid) continue;
+          if (item.form !== 'sphere' && item.height < 0 && branch?.mode !== 'subtract') {
+            // going in: a hole cut from the body and from the shapes of the face (craters, windows)
+            for (const x of solids.slice(solidStartIdx)) if (x.booleanOp !== 'subtract') x.cuts = [...(x.cuts || []), solid];
+            faceCuts.push(solid);
+          } else solids.push(solid);
+        }
+        if (!aside && (shellWillBeOpen || branch)) hasDetachedSolid = true;
         continue;
       }
       if (op.type === 'engrave' && (op.mode === 'through' || (op.mode === 'carve' && isMotifMoved(op)))) {
@@ -2106,6 +2125,55 @@ function buildDomes(globalVertices, ring, options) {
   const made = outlines.map((points) => buildDomeSolid(points, points.map((_, i) => i), options)).filter(Boolean);
   if (!made.length) return null;
   return { solids: made.map((m) => m.solid), top: made.length === 1 ? made[0].top : null };
+}
+
+/** Where scatter(…) puts its pieces on a face: `count` places, with the normal of the face. */
+function scatterSpots(vertices, ring, count, random) {
+  // a face whose sides cross: its largest simple outline (the filled star)
+  const outlines = crossedFaceOutlines(vertices, ring) || [ring.map((i) => vertices[i])];
+  const area = (pts) => {
+    const c = pts.reduce((acc, p) => add(acc, p), [0, 0, 0]).map((x) => x / pts.length);
+    return pts.reduce((acc, p, i) => acc + Math.hypot(...cross(sub(p, c), sub(pts[(i + 1) % pts.length], c))), 0);
+  };
+  const pts = outlines.reduce((a, b) => (area(b) > area(a) ? b : a));
+  const idx = pts.map((_, i) => i);
+  const centre = computePolygonCentroid(pts, idx);
+  const normal = computePolygonNormal(pts, idx);
+  const first = sub(pts[0], centre);
+  const u = scaleVec(first, 1 / (Math.hypot(...first) || 1));
+  const v = cross(normal, u);
+  const flat = pts.map((p) => [dot(sub(p, centre), u), dot(sub(p, centre), v)]);
+  return scatterPoints(flat, count, random).map(([x, y]) => ({ at: add(centre, add(scaleVec(u, x), scaleVec(v, y))), normal }));
+}
+
+/** One piece of scatter(…), standing at `at` on a face of normal `normal`. */
+function buildScatterPiece(at, normal, op, { material, color, turn = 0 }) {
+  const form = op.form ?? 'sphere';
+  const radius = Math.max(1e-4, op.radius ?? 0.05);
+  const outset = op.outset ?? 0;
+  if (form === 'sphere') {
+    return buildSphereSolid(at, normal, { radius, segments: op.sides ?? 12, stretch: op.stretch ?? 1, outset, material, color });
+  }
+  const sides = op.sides ?? (form === 'dome' ? 16 : 8);
+  const height = op.height ?? (form === 'dome' ? radius : 2 * radius);
+  // its base: a regular polygon, turned at random so that the pieces do not all line up
+  const ref = Math.abs(normal[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+  const u = cross(normal, ref);
+  const uu = scaleVec(u, 1 / Math.hypot(...u));
+  const vv = cross(normal, uu);
+  // a hair into the face, so that it holds to it (a base right on a slanted face is not joined to it); going in, a hair
+  // out of it, so that the hole opens
+  const SINK = 0.004;
+  const base = add(at, scaleVec(normal, outset - Math.sign(height || 1) * SINK));
+  const pts = Array.from({ length: sides }, (_, k) => {
+    const t = turn + (2 * Math.PI * k) / sides;
+    return add(base, add(scaleVec(uu, radius * Math.cos(t)), scaleVec(vv, radius * Math.sin(t))));
+  });
+  const ring = pts.map((_, i) => i);
+  const tall = height + Math.sign(height) * SINK;
+  if (form === 'cone') return buildDetachedPyramid(pts, ring, { height: tall, material, color });
+  if (form === 'dome') return buildDomeSolid(pts, ring, { height: tall, circle: 1, material, color })?.solid ?? null;
+  return buildSimpleExtrude(pts, ring, { height: tall, scale: op.scale ?? 1, material, color });
 }
 
 function buildDetachedPyramid(

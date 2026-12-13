@@ -131,7 +131,7 @@ function flatOpFlow(ops) {
       };
     }
 
-    if (t === 'frame' || t === 'corners') {
+    if (t === 'frame' || t === 'corners' || t === 'scatter') {
       return { flow: 'solid', closedAfter: closed, reasons: [] };
     }
 
