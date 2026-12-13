@@ -2087,6 +2087,8 @@ function buildDomeSolid(globalVertices, ring, {
   }
   const { th0, th1 } = cap;
   const sign = height < 0 ? -1 : 1;
+  // a hollow starts a hair above the face, so that it opens: a tenth of its depth at most, for the tiny ones
+  const lift = Math.min(0.006, Math.abs(height) * 0.1);
   const count = Math.max(2, Math.min(64, Math.round(steps)));
   const closes = top0 < 1e-6;
 
@@ -2096,7 +2098,7 @@ function buildDomeSolid(globalVertices, ring, {
   for (let k = 0; k <= last; k++) {
     const th = th0 + ((th1 - th0) * k) / count;
     const size = k === 0 ? 1 : cap.size(th);
-    const z = k === 0 ? (sign < 0 ? 0.006 : 0) : sign * cap.z(th);
+    const z = k === 0 ? (sign < 0 ? lift : 0) : sign * cap.z(th);
     const w = clamp(circle, 0, 1) * (k / count);
     const at = add(centroid, scaleVec(normal, z));
     rings.push(outline.map((o, i) => {
@@ -2108,7 +2110,7 @@ function buildDomeSolid(globalVertices, ring, {
   const faces = [];
   const paint = (k) => stepPaint?.at(k, count) || color;
   // the base, in a fan from its centre: its sides are cut into points in a line, which make flat triangles otherwise
-  verts.push(add(centroid, scaleVec(normal, sign < 0 ? 0.006 : 0)));
+  verts.push(add(centroid, scaleVec(normal, sign < 0 ? lift : 0)));
   const centre = verts.length - 1;
   for (let i = 0; i < m; i++) faces.push({ indices: [rings[0][(i + 1) % m], rings[0][i], centre], material, color });
   for (let k = 1; k < rings.length; k++) {
@@ -2181,7 +2183,7 @@ function buildScatterPiece(at, normal, op, { material, color, turn = 0 }) {
   const vv = cross(normal, uu);
   // a hair into the face, so that it holds to it (a base right on a slanted face is not joined to it); going in, a hair
   // out of it, so that the hole opens
-  const SINK = 0.004;
+  const SINK = Math.min(0.004, radius * 0.05, Math.abs(height) * 0.1);
   const base = add(at, scaleVec(normal, outset - Math.sign(height || 1) * SINK));
   const pts = Array.from({ length: sides }, (_, k) => {
     const t = turn + (2 * Math.PI * k) / sides;
@@ -2190,7 +2192,8 @@ function buildScatterPiece(at, normal, op, { material, color, turn = 0 }) {
   const ring = pts.map((_, i) => i);
   const tall = height + Math.sign(height) * SINK;
   if (form === 'cone') return buildDetachedPyramid(pts, ring, { height: tall, material, color });
-  if (form === 'dome') return buildDomeSolid(pts, ring, { height: tall, circle: 1, material, color })?.solid ?? null;
+  // as many rings up the dome as half its sides: small pieces stay light
+  if (form === 'dome') return buildDomeSolid(pts, ring, { height: tall, circle: 1, steps: Math.max(3, Math.round(sides / 2)), material, color })?.solid ?? null;
   return buildSimpleExtrude(pts, ring, { height: tall, scale: op.scale ?? 1, material, color });
 }
 
