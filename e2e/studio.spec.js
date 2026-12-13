@@ -1183,7 +1183,45 @@ test('E2E: Couleurs du rendu shows a saturated red as the Blender render does, s
   const toggle = page.locator('#toggle-render-colors');
   await expect(toggle).not.toBeChecked();
   await expect(page.locator('label', { has: toggle })).toHaveAttribute('title', /AgX/);
+  await page.waitForTimeout(800); // the camera eases in after a load
   const before = await page.locator('#viewport canvas').screenshot();
   await toggle.check();
-  await expect.poll(async () => Buffer.compare(before, await page.locator('#viewport canvas').screenshot())).not.toBe(0);
+  await expect.poll(async () => shareChanged(page, before, await page.locator('#viewport canvas').screenshot())).toBeGreaterThan(0.05);
+});
+
+/** The share of pixels that differ clearly (by more than 24 levels on a channel) between two PNG captures. */
+async function shareChanged(page, a, b) {
+  return page.evaluate(async ([x, y]) => {
+    const load = async (b64) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${b64}`;
+      await img.decode();
+      const c = document.createElement('canvas');
+      [c.width, c.height] = [img.width, img.height];
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      return g.getImageData(0, 0, c.width, c.height).data;
+    };
+    const [p, q] = [await load(x), await load(y)];
+    let changed = 0;
+    for (let i = 0; i < p.length; i += 4) {
+      if (Math.abs(p[i] - q[i]) > 24 || Math.abs(p[i + 1] - q[i + 1]) > 24 || Math.abs(p[i + 2] - q[i + 2]) > 24) changed++;
+    }
+    return changed / (p.length / 4);
+  }, [a.toString('base64'), b.toString('base64')]);
+}
+
+test('E2E: Nuit darkens the view, lets what glows light the model, and gives the day back as it was', async ({ page }) => {
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nMATERIAL::lampe = emissive: 4\nface(4) {\n  color(#8a8a8a)\n}\nface(4, n: 1) {\n  material(lampe) color(#ffb347)\n}', 'Cube');
+  const toggle = page.locator('#toggle-night');
+  await expect(toggle).not.toBeChecked();
+  await expect(page.locator('label', { has: toggle })).toHaveAttribute('title', /Blender/);
+  const canvas = page.locator('#viewport canvas');
+  await page.waitForTimeout(800); // the camera eases in after a load
+  const day = await canvas.screenshot();
+  await toggle.check();
+  await expect.poll(async () => shareChanged(page, day, await canvas.screenshot())).toBeGreaterThan(0.05);
+  await toggle.uncheck();
+  await expect.poll(async () => shareChanged(page, day, await canvas.screenshot())).toBeLessThan(0.01);
 });

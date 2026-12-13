@@ -119,5 +119,9 @@ la vue, fait de même en gardant l'angle de vue.
   2026-12-13 : la case « Couleurs du rendu » de la vue passe du tone mapping ACES Filmic à l'AgX de three.js (celui de
   Blender, d'après Filament), exposition 1,3. Mesuré sur un nuancier : #D62828 sort #c5051e en ACES, #bf4d44 en AgX,
   #d64e41 au rendu. La lumière de la vue reste celle du studio : les teintes suivent, pas tous les reflets.
-- [ ] L'éclairage de nuit (`--lighting night`) n'existe qu'au rendu Blender. Un aperçu de nuit dans la vue permettrait de
-  régler les matières émissives sans faire de rendu.
+- [x] L'éclairage de nuit (`--lighting night`) n'existe qu'au rendu Blender. Un aperçu de nuit dans la vue permettrait de
+  régler les matières émissives sans faire de rendu. Fait le 2026-12-13 : la case « Nuit » de la vue baisse les lampes
+  comme le rendu (4 %, en clair de lune), le ciel et les reflets (8 %). La lumière des matières émissives, que la vue ne
+  trace pas, passe par au plus 12 lampes ponctuelles placées devant les groupes de surfaces qui brillent (k-means,
+  [nightLights.js](../src/nightLights.js)), de leur couleur, d'une puissance qui suit leur aire et leur `emissive`
+  (gain réglé sur un rendu de nuit de la ville). Pas d'ombres : les teintes et l'ambiance, pas tous les détails.

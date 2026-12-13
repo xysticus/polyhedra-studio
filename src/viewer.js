@@ -12,6 +12,7 @@ import { buildPoseAccessory } from './poseSolver.js';
 import { createThreeMaterial, createVeilMaterial, isStackedGlass, realGlass, resolveMaterialProps } from './materials.js';
 import { paintColor, withSurfaceUVs } from './surfaceTextures.js';
 import { softNormals } from './softNormals.js';
+import { clusterEmitters } from './nightLights.js';
 
 /** The light that a material gives out by itself (neon), after an element was highlighted or dimmed. */
 function setGlow(material, glow) {
@@ -19,6 +20,16 @@ function setGlow(material, glow) {
   else material.emissive.set('#000000');
   material.emissiveIntensity = glow || 0;
 }
+
+// Night preview, as the Blender render at night (scripts/export_blend.py): the lamps at 4 %, turned to moonlight, the
+// sky and the reflections at 8 %; what glows lights the model through a few point lights (nightLights.js)
+const NIGHT_LAMPS = 0.04;
+const NIGHT_SKY = 0.08;
+const MOONLIGHT = new THREE.Color().setRGB(0.55, 0.66, 1.0, THREE.LinearSRGBColorSpace);
+const NIGHT_MAX_LIGHTS = 12;
+// candela for a glow of 1 over one square unit of the model: against a night render of the night city, its stone
+// buildings take the warm light of the windows nearby (a unit of area lit from a unit away: the same at any size)
+const NIGHT_LIGHT_GAIN = 0.1;
 
 // The exposure under AgX that gives about the brightness of the Blender render: measured on a swatch of saturated
 // faces, the render lies between 1.1 and 1.5
@@ -61,6 +72,7 @@ export class PolyViewer {
 
     // Studio 3-point lighting
     const hemi = new THREE.HemisphereLight('#e0f2fe', '#1e293b', 0.85);
+    this.hemiLight = hemi;
     this.scene.add(hemi);
 
     const key = new THREE.DirectionalLight('#ffffff', 1.6);
@@ -75,7 +87,11 @@ export class PolyViewer {
 
     const rim = new THREE.DirectionalLight('#fde68a', 0.55);
     rim.position.set(0, -5, -4);
+    this.rimLight = rim;
     this.scene.add(rim);
+    // the lamps as the studio and the code set them, before the night turns them down
+    this.lampBase = { key: 1.6, keyColor: '#ffffff', fill: 0.65, fillColor: '#93c5fd' };
+    this.night = false;
 
     this.poseRoot = new THREE.Group();
     this.poseRoot.name = 'PoseRoot';
@@ -88,6 +104,11 @@ export class PolyViewer {
     this.accessoryGroup = new THREE.Group();
     this.accessoryGroup.name = 'PoseAccessory';
     this.poseRoot.add(this.accessoryGroup);
+
+    // the light of what glows, at night: beside the model and its accessory, so that no export takes it
+    this.nightLightGroup = new THREE.Group();
+    this.nightLightGroup.name = 'NightLights';
+    this.poseRoot.add(this.nightLightGroup);
 
     this.stageGroup = new THREE.Group();
     this.stageGroup.name = 'PoseStageHelpers';
@@ -219,6 +240,104 @@ export class PolyViewer {
     this.renderer.toneMappingExposure = this.renderColors ? RENDER_COLORS_EXPOSURE : 1.1;
   }
 
+  /**
+   * Night preview: the lamps, the sky and the reflections turned down as in the Blender render at night, and the
+   * light of emissive materials (windows, lamps, neon) given by a few point lights, so that it lights the model.
+   */
+  setNight(enabled) {
+    this.night = Boolean(enabled);
+    this._applyNightLamps();
+    this._applyEnvironment(this.poseRoot);
+    this._buildNightLights();
+  }
+
+  _applyNightLamps() {
+    const lamps = this.night ? NIGHT_LAMPS : 1;
+    const sky = this.night ? NIGHT_SKY : 1;
+    const { key, keyColor, fill, fillColor } = this.lampBase;
+    if (this.keyLight) {
+      this.keyLight.intensity = key * lamps;
+      if (this.night) this.keyLight.color.copy(MOONLIGHT);
+      else this.keyLight.color.set(keyColor);
+    }
+    if (this.fillLight) {
+      this.fillLight.intensity = fill * lamps;
+      if (this.night) this.fillLight.color.copy(MOONLIGHT);
+      else this.fillLight.color.set(fillColor);
+    }
+    if (this.rimLight) this.rimLight.intensity = 0.55 * lamps;
+    if (this.hemiLight) this.hemiLight.intensity = 0.85 * sky;
+    this.scene.environmentIntensity = ENV_INTENSITY_BASE * sky;
+  }
+
+  /** The point lights of what glows, in the space of poseRoot (they follow the pose); none by day. */
+  _buildNightLights() {
+    for (const light of [...this.nightLightGroup.children]) {
+      this.nightLightGroup.remove(light);
+      light.dispose?.();
+    }
+    if (!this.night) return;
+    this.poseRoot.updateMatrixWorld(true);
+    const toPose = new THREE.Matrix4().copy(this.poseRoot.matrixWorld).invert();
+    const extent = this.modelExtent();
+    if (!extent) return;
+    // the glowing triangles, gathered in cells (a tower of windows is thousands of them)
+    const cell = Math.max(extent.radius / 12, 1e-6);
+    const cells = new Map();
+    const m = new THREE.Matrix4();
+    const [a, b, c] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+    const [ab, ac] = [new THREE.Vector3(), new THREE.Vector3()];
+    for (const group of [this.modelGroup, this.accessoryGroup]) {
+      group.traverse((mesh) => {
+        const glow = mesh.userData?.glow;
+        if (!mesh.isMesh || !(glow > 0)) return;
+        const pos = mesh.geometry?.getAttribute('position');
+        if (!pos) return;
+        const colour = new THREE.Color(mesh.userData.baseColor ?? mesh.material.color);
+        const peak = Math.max(colour.r, colour.g, colour.b);
+        if (!(peak > 1e-4)) return;
+        m.multiplyMatrices(toPose, mesh.matrixWorld);
+        const index = mesh.geometry.getIndex();
+        const count = index ? index.count : pos.count;
+        const at = (i) => (index ? index.getX(i) : i);
+        for (let i = 0; i + 2 < count; i += 3) {
+          a.fromBufferAttribute(pos, at(i)).applyMatrix4(m);
+          b.fromBufferAttribute(pos, at(i + 1)).applyMatrix4(m);
+          c.fromBufferAttribute(pos, at(i + 2)).applyMatrix4(m);
+          const n = ab.subVectors(b, a).cross(ac.subVectors(c, a));
+          const area = n.length() / 2;
+          if (!(area > 0)) continue;
+          const power = area * glow * peak;
+          const p = [(a.x + b.x + c.x) / 3, (a.y + b.y + c.y) / 3, (a.z + b.z + c.z) / 3];
+          const key = p.map((x) => Math.floor(x / cell)).join(',');
+          let e = cells.get(key);
+          if (!e) cells.set(key, (e = { p: [0, 0, 0], n: [0, 0, 0], power: 0, color: [0, 0, 0] }));
+          e.power += power;
+          for (let k = 0; k < 3; k++) e.p[k] += p[k] * power;
+          // the normal weighted by the area already (half the cross product), then by the glow
+          e.n[0] += (n.x / 2) * glow * peak;
+          e.n[1] += (n.y / 2) * glow * peak;
+          e.n[2] += (n.z / 2) * glow * peak;
+          e.color[0] += (colour.r / peak) * power;
+          e.color[1] += (colour.g / peak) * power;
+          e.color[2] += (colour.b / peak) * power;
+        }
+      });
+    }
+    const emitters = [...cells.values()].map((e) => ({
+      p: e.p.map((x) => x / e.power),
+      n: e.n,
+      power: e.power,
+      color: e.color.map((x) => x / e.power),
+    }));
+    for (const l of clusterEmitters(emitters, { maxLights: NIGHT_MAX_LIGHTS, offset: extent.radius * 0.06 })) {
+      const light = new THREE.PointLight(0xffffff, NIGHT_LIGHT_GAIN * l.power, 0, 2);
+      light.color.setRGB(...l.color, THREE.LinearSRGBColorSpace);
+      light.position.set(...l.position);
+      this.nightLightGroup.add(light);
+    }
+  }
+
   setAxesVisible(enabled) {
     this.showAxes = Boolean(enabled);
   }
@@ -253,7 +372,7 @@ export class PolyViewer {
       for (const mat of Array.isArray(obj.material) ? obj.material : [obj.material]) {
         if (!mat?.isMeshStandardMaterial || mat.userData.metal === undefined) continue;
         mat.envMap = this.envTexture;
-        mat.envMapIntensity = envIntensityFor(mat.userData.metal);
+        mat.envMapIntensity = envIntensityFor(mat.userData.metal) * (this.night ? NIGHT_SKY : 1);
       }
     });
   }
@@ -580,6 +699,7 @@ export class PolyViewer {
         this.controls.target.set(0, 0, 0);
       }
       this.controls.update();
+      if (this.night) this._buildNightLights();
       return;
     }
 
@@ -701,6 +821,7 @@ export class PolyViewer {
     }
 
     this.controls.update();
+    if (this.night) this._buildNightLights();
   }
 
   getExportScaleRadius() {
@@ -954,6 +1075,7 @@ export class PolyViewer {
     if (this.focusRuleKey) {
       this._syncRenderOverlays();
     }
+    if (this.night) this._buildNightLights();
   }
 
   getExportGroup({ includeHangingCord = false } = {}) {
@@ -1072,6 +1194,13 @@ export class PolyViewer {
         this.fillLight.position.set(-5, 2, -3);
       }
     }
+    this.lampBase = {
+      key: this.keyLight?.intensity ?? 1.6,
+      keyColor: lg.keyColor || '#ffffff',
+      fill: this.fillLight?.intensity ?? 0.65,
+      fillColor: lg.fillColor || '#93c5fd',
+    };
+    this._applyNightLamps();
     if (this.keyLight && this._envKey !== undefined) this._rebuildEnvironment(this.keyLight.position.toArray());
     const cam = program?.camera || {};
     if (typeof cam.fov === 'number' && cam.fov >= 10 && cam.fov <= 120 && this.camera.fov !== cam.fov) {
