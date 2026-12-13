@@ -6,6 +6,7 @@ import { buildPolyhedronMesh } from '../src/polyEngine.js';
 import { analyzePrintability, resolveCuts } from '../src/manifoldBuilder.js';
 import { computeFaceOpFlow } from '../src/visualEditor.js';
 import { randomStream, scatterPoints } from '../src/scatter.js';
+import { countCrossingTriangles } from '../src/selfCrossing.js';
 import { loadPoly } from './helpers.js';
 
 const parse = (base, code) => parseDSL(`POLYHEDRA::base = ${base}\n${code}`);
@@ -100,4 +101,22 @@ test('46.5 scatter: printable in one piece, every form, on slanted faces too; cr
 test('46.6 scatter: the badge of the designer, a solid that does not move the face', () => {
   const flows = computeFaceOpFlow(parse('Cube', 'face(up) { scatter(count: 3) extrude(0.2) }').faceRules[0].ops);
   assert.deepEqual(flows.map((f) => f.flow), ['solid', 'cap']);
+});
+
+test('46.7 crossing triangles: the needles Manifold leaves on the rim of a hole are not counted, real crossings are', async () => {
+  // two needles 1e-6 wide that go through each other, two big triangles that do
+  const needles = [[-0.5, 0, 0], [0.5, 0, 0], [0, 1e-6, 0], [0, 5e-7, -0.5], [0, 5e-7, 0.5], [1e-6, 5e-7, 0]];
+  const big = [[2, -1, 0], [4, -1, 0], [3, 1, 0], [3, 0, -1], [3, 0, 1], [3.5, 0.5, 0]];
+  assert.equal(countCrossingTriangles(big), 2);
+  assert.equal(countCrossingTriangles([...needles, ...big]), 2);
+  // the cut left two needles crossing each other on the rim of one crater
+  const holes = await printable('Icosahedron', 'face(*) { scatter(count: 4, radius: 0.06e, form: dome, height: -0.06e) }');
+  assert.equal(holes.crossingTriangles, 0, holes.reason);
+  assert.ok(holes.printable, JSON.stringify(holes.problems));
+  // star polyhedra still cross themselves, cut or not
+  for (const base of ['SmallStellatedDodecahedron', 'GreatStellatedDodecahedron']) {
+    assert.equal((await printable(base, 'face(*) { color(#888888) }')).crossingTriangles, 120, base);
+  }
+  const cutStar = await printable('SmallStellatedDodecahedron', 'face(*) { scatter(count: 2, radius: 0.06e, form: dome, height: -0.06e) }');
+  assert.ok(cutStar.crossingTriangles > 100, cutStar.reason);
 });
