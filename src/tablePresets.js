@@ -45,8 +45,6 @@ edges {
 // ---------- Polyhedra ----------
 
 const TRUNCATED_QUASI_REGULAR = [
-  ['GreatTruncatedIcosidodecahedron', 'Great Truncated Icosidodecahedron'],
-  ['GreatTruncatedCuboctahedron', 'Great Truncated Cuboctahedron'],
   ['CubitruncatedCuboctahedron', 'Cubitruncated Cuboctahedron'],
   ['TruncatedDodecadodecahedron', 'Truncated Dodecadodecahedron'],
   ['IcositruncatedDodecadodecahedron', 'Icositruncated Dodecadodecahedron'],
@@ -61,14 +59,9 @@ const TRUNCATED_REGULAR = [
 ];
 
 const AUTUMN = ['orange', 'rouge', 'prune'];
-const FRESH = ['jaune', 'vertPomme', 'turquoise'];
 const TRUNCATED_CATALAN = [
   { base: '45TruncatedDeltoidalHexecontahedron1', label: '4-5-Truncated Deltoidal Hexecontahedron',
     colors: { 4: 'bleu', 5: 'orange', 7: ['violet', 'turquoise', 'vertPomme'] }, metal: 'yellow_gold', big: true },
-  { base: 'TruncatedDisdyakisDodecahedron2', label: 'Truncated Disdyakis Dodecahedron',
-    colors: { 4: 'bleu', 6: FRESH, 8: 'framboise' }, metal: 'white_gold' },
-  { base: '10TruncatedTriakisIcosahedron2', label: '10-Truncated Triakis Icosahedron',
-    colors: { 5: AUTUMN, 10: 'vert' }, metal: 'rose_gold' },
   { base: '8TruncatedTriakisOctahedron2', label: '8-Truncated Triakis Octahedron',
     colors: { 5: AUTUMN, 8: 'framboise' }, metal: 'yellow_gold' },
   { base: '6TruncatedTriakisTetrahedron2', label: '6-Truncated Triakis Tetrahedron',

@@ -12,7 +12,6 @@ Faces épaisses creusées (fenêtres) | Thick pierced faces (windows) | Caras gr
 Fleurs vrillées (pétales doux aux sommets) | Twisted flowers (soft petals at the vertices) | Flores retorcidas (pétalos suaves en los vértices) | Flors cargolades (pètals suaus als vèrtexs) | Flores torcidas (pétalas suaves nos vértices) | Fiori ritorti (petali morbidi ai vertici) | Витые цветы (мягкие лепестки у вершин) | Кручені квіти (м’які пелюстки біля вершин) | 扭转花朵（顶点处柔和花瓣） | ねじれ花（頂点のやわらかな花びら）
 Cadres percés hybrides (trous triangles & ronds) | Hybrid pierced frames (triangular & round holes) | Marcos perforados híbridos (huecos triangulares y redondos) | Marcs foradats híbrids (forats triangulars i rodons) | Molduras vazadas híbridas (furos triangulares e redondos) | Cornici forate ibride (fori triangolari e tondi) | Смешанные рамки (треугольные и круглые отверстия) | Змішані рамки (трикутні й круглі отвори) | 混合镂空框（三角孔与圆孔） | 混合の枠（三角と丸の穴）
 Cadres épais qui débordent (interlocking) | Thick overhanging frames (interlocking) | Marcos gruesos que sobresalen (entrelazados) | Marcs gruixuts que sobresurten (entrellaçats) | Molduras espessas salientes (entrelaçadas) | Cornici spesse sporgenti (intrecciate) | Толстые выступающие рамки (сцепленные) | Товсті виступаючі рамки (зчеплені) | 外伸厚框（互锁） | はみ出す厚い枠（かみ合わせ）
-Ballon twisté + tubes & sphères | Twisted ball + tubes & spheres | Balón retorcido + tubos y esferas | Pilota cargolada + tubs i esferes | Bola torcida + tubos e esferas | Pallone ritorto + tubi e sfere | Витой мяч + трубки и сферы | Кручений м’яч + трубки та сфери | 扭转足球 + 管与球 | ねじれボール + 管と球
 Joyau Rhombicosidodécaèdre (3, 4, 5) | Rhombicosidodecahedron jewel (3, 4, 5) | Joya Rombicosidodecaedro (3, 4, 5) | Joia Rombicosidodecaedre (3, 4, 5) | Joia Rombicosidodecaedro (3, 4, 5) | Gioiello Rombicosidodecaedro (3, 4, 5) | Самоцвет: ромбоикосододекаэдр (3, 4, 5) | Самоцвіт: ромбоікосододекаедр (3, 4, 5) | 小斜方截半二十面体宝石（3, 4, 5） | 斜方二十・十二面体の宝石（3, 4, 5）
 Dodécaèdre flèches torsadées | Dodecahedron with twisted spires | Dodecaedro de agujas torcidas | Dodecaedre d’agulles torçades | Dodecaedro com agulhas torcidas | Dodecaedro a guglie ritorte | Додекаэдр с витыми шпилями | Додекаедр із крученими шпилями | 扭转尖塔十二面体 | ねじれ尖塔の十二面体
 Cage ouverte (arêtes + sphères) | Open cage (edges + spheres) | Jaula abierta (aristas + esferas) | Gàbia oberta (arestes + esferes) | Gaiola aberta (arestas + esferas) | Gabbia aperta (spigoli + sfere) | Открытая клетка (рёбра + сферы) | Відкрита клітка (ребра + сфери) | 开放笼架（棱 + 球） | 開いたかご（辺 + 球）
@@ -106,6 +105,12 @@ Chercher un exemple… | Search an example… | Buscar un ejemplo… | Cercar un
 Tous les exemples | All examples | Todos los ejemplos | Tots els exemples | Todos os exemplos | Tutti gli esempi | Все примеры | Усі приклади | 全部示例 | すべての作例
 Classiques | Classics | Clásicos | Clàssics | Clássicos | Classici | Классика | Класика | 经典 | 定番
 Fermer | Close | Cerrar | Tancar | Fechar | Chiudi | Закрыть | Закрити | 关闭 | 閉じる
+Scènes | Scenes | Escenas | Escenes | Cenas | Scene | Сцены | Сцени | 场景 | シーン
+Forêt et clairière | Forest and glade | Bosque y claro | Bosc i clariana | Floresta e clareira | Foresta e radura | Лес и поляна | Ліс і галявина | 森林与林间空地 | 森と空き地
+Lune | Moon | Luna | Lluna | Lua | Luna | Луна | Місяць | 月球 | 月
+Rascasse | Scorpionfish | Cabracho | Escórpora | Rascasso | Scorfano | Скорпена | Скорпена | 鲉鱼 | カサゴ
+Corail | Coral | Coral | Corall | Coral | Corallo | Коралл | Корал | 珊瑚 | サンゴ
+Mini-planète ville | Mini-planet city | Miniplaneta ciudad | Miniplaneta ciutat | Miniplaneta cidade | Mini-pianeta città | Мини-планета город | Міні-планета місто | 迷你星球城市 | ミニ惑星の街
 Bois | Wood | Madera | Fusta | Madeira | Legno | Дерево | Дерево | 木材 | 木材
 Flammé | Figure | Veteado | Vetejat | Figurado | Fiammatura | Свилеватость | Звилястість | 花纹 | 木目の揺れ
 Nœuds | Knots | Nudos | Nusos | Nós | Nodi | Сучки | Сучки | 木节 | 節

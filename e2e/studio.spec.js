@@ -321,14 +321,14 @@ test('E2E: rules unused by the polyhedron wait in the reserve; presets can keep 
 
   // "Keep polyhedron": only the style changes, and rules come back from the reserve
   await page.locator('#preset-keep').check();
-  await chooseExample(page, 'soccer_twist');
+  await chooseExample(page, 'dodeca_spire');
   await expect(main).toHaveValue(/base = Rhombicosidodecahedron/);
-  await expect(main).toHaveValue(/face\(3\)[\s\S]*twist: 60/);
+  await expect(main).toHaveValue(/face\(3\)[\s\S]*twist: 120/);
   await expect(page.locator('#doc-title')).not.toContainText('•');
 
   // Editing a reserve rule keeps it there and marks the document as modified
   await page.locator('#code-reserve-summary').click();
-  await reserve.fill((await reserve.inputValue()).replace('#6366f1', '#abcdef'));
+  await reserve.fill((await reserve.inputValue()).replace('#4f46e5', '#abcdef'));
   await expect(page.locator('#doc-title')).toContainText('•');
   await expect(reserve).toHaveValue(/#abcdef/);
 
@@ -379,7 +379,7 @@ test('E2E: a replaced program leaves nothing of its reserve behind', async ({ pa
   const panel = page.locator('#code-reserve-panel');
   const cube = 'POLYHEDRA::base = Cube\nface(4) {\n  color(#ffffff)\n}\n';
   const load = async () => {
-    await chooseExample(page, 'soccer_twist');
+    await chooseExample(page, 'dodeca_spire');
     await chooseExample(page, 'rhombicosi_jewel');
     await expect(main).toHaveValue(/base = Rhombicosidodecahedron/);
     await expect(panel).toBeVisible();

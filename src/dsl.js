@@ -307,58 +307,6 @@ edges {
 }`,
   },
   {
-    id: 'soccer_twist',
-    label: 'Ballon twisté + tubes & sphères',
-    code: `# Icosaèdre tronqué : pentagones twistés, hexagones creusés
-POLYHEDRA::base = TruncatedIcosahedron
-
-face(5) {
-  color(#e05d44)
-  inset(0.18)
-  extrude(height: 0.32, scale: 0.52, twist: 36, steps: 8)
-}
-
-face(6) {
-  color(#3b82f6)
-  hollow(ratio: 0.22, depth: 0.14, scale: 0.85)
-}
-
-face(3) {
-  color(#fbbf24)
-  inset(0.16)
-  extrude(height: 0.2, scale: 0.5, twist: 60, steps: 8)
-}
-
-face(4) {
-  color(#22c55e)
-  inset(0.18)
-  extrude(height: 0.26, scale: 0.52, twist: 45, steps: 8)
-}
-
-face(8) {
-  color(#6366f1)
-  hollow(ratio: 0.2, depth: 0.14, scale: 0.85)
-}
-
-face(10) {
-  color(#8b5cf6)
-  hollow(ratio: 0.18, depth: 0.16, scale: 0.85)
-}
-
-face(*) {
-  color(#0ea5e9)
-  hollow(ratio: 0.22, depth: 0.12, scale: 0.85)
-}
-
-edges {
-  tube(radius: 0.022, segments: 10, color: #f59e0b)
-}
-
-vertices {
-  sphere(radius: 0.042, segments: 14, color: #fbbf24)
-}`,
-  },
-  {
     id: 'rhombicosi_jewel',
     label: 'Joyau Rhombicosidodécaèdre (3, 4, 5)',
     code: `# 3 types de faces : triangles en pointes, carrés creusés, pentagones en cristal
@@ -972,6 +920,189 @@ vertices {
   color(#2E3036)
   sphere(radius: 0.06e)
 }`,
+  },
+  {
+    id: 'scene_forest_glade',
+    group: 'Scènes',
+    label: 'Forêt et clairière',
+    code: `# Forêt et clairière : sapins à étages et feuillus tout autour, au sommet une clairière d'herbe tendre, de fleurs et de champignons
+POLYHEDRA::base = DualGeodesicIcosahedron10
+POLYHEDRA::seed = 21
+POLYHEDRA::stand = face
+CAMERA::target = auto
+BLENDER::smooth = true
+PALETTE::sapin = #1F4D2B, #24553A, #2B5E33, #1C4428
+PALETTE::feuillu = #4F8A2E, #5E9B34, #6FA83D, #8AAE3A, #B8A23A
+PALETTE::fleurs = #F4D03F, #FFFFFF, #E85D9E, #9B6DD6, #F08A4B, #E8E3F7
+MATERIAL::sol = roughness: 0.95, grain: 0.5
+MATERIAL::feuilles = roughness: 0.85, grain: 0.7, textureScale: 0.5
+MATERIAL::ecorce = roughness: 0.9, grain: 0.4
+MATERIAL::chapeau = roughness: 0.45
+
+shape tronc { material(ecorce) color(#5B3A22) inset(0.3) extrude(height: rand(0.6e, 0.9e), scale: 0.5) }
+shape sapin { tronc() material(feuilles) color(pick(sapin)) extrude(height: 0.03e, scale: 2.6) extrude(height: rand(0.5e, 0.8e), scale: 0.45) extrude(height: 0.03e, scale: 1.7) extrude(height: 0.5e, scale: 0.4) extrude(height: 0.03e, scale: 1.8) pyramid(height: 0.6e) }
+shape feuillu { tronc() material(feuilles) color(pick(feuillu)) extrude(height: 0.05e, scale: 2.4) extrude(height: rand(0.15e, 0.3e), scale: 1.1) pyramid(height: rand(1.5e, 2e), steps: 10, round: 2, roundSize: 0.9) }
+shape fleurs { material(sol) color(#7CC45A) extrude(height: 0.04e, scale: 0.97) scatter(form: sphere, count: 9, radius: rand(0.08e, 0.12e), stretch: 0.7, sides: 10, color: pick(fleurs)) }
+# un champignon : le pied, puis le chapeau aux mêmes places (même count, même seed), posé sur le pied par outset
+shape amanite { material(sol) color(#7CC45A) material(chapeau) scatter(form: cylinder, count: 3, radius: 0.1e, height: 0.5e, sides: 10, seed: 4, color: #F2EDE1) scatter(form: dome, count: 3, radius: 0.3e, height: 0.3e, sides: 14, seed: 4, outset: 0.5e, color: #D62828) }
+shape cepe { material(sol) color(#7CC45A) material(chapeau) scatter(form: cylinder, count: 2, radius: 0.16e, height: 0.4e, scale: 1.15, sides: 10, seed: 7, color: #E8DCC0) scatter(form: dome, count: 2, radius: 0.32e, height: 0.25e, sides: 14, seed: 7, outset: 0.4e, color: #7A4A23) }
+
+face(*, weight: 3) { material(sol) color(#3E5A2A) sapin() }
+face(*, weight: 2) { material(sol) color(#4A6B2E) feuillu() }
+face(*) { material(sol) color(#4A6B2E) }
+face(up: 40, weight: 3) { material(sol) color(#7CC45A) }
+face(up: 40, weight: 3) { material(sol) color(#7CC45A) fleurs() }
+face(up: 40) { amanite() }
+face(up: 40) { cepe() }`,
+  },
+  {
+    id: 'scene_moon',
+    group: 'Scènes',
+    label: 'Lune',
+    code: `# La Lune : régolithe gris, mers à peine plus sombres, cratères ronds de toutes tailles semés au hasard
+POLYHEDRA::base = DualGeodesicIcosahedron14
+POLYHEDRA::seed = 1969
+POLYHEDRA::stand = face
+BLENDER::smooth = true
+PALETTE::plaine = #ABAAA5, #AEADA8, #A9A8A3
+PALETTE::mer = #A09F9A, #A2A19C, #9E9D98
+MATERIAL::regolithe = roughness: 0.97, grain: 0.5, textureScale: 0.25
+
+# des cratères : des puits ronds à parois droites creusées au hasard sur la face
+shape crateres { scatter(form: cylinder, count: 2, radius: rand(0.25e, 0.4e), height: rand(-0.12e, -0.07e), sides: 20, color: #85837E) }
+shape grandcratere { scatter(form: cylinder, count: 1, radius: 0.75e, height: -0.22e, sides: 28, color: #7A7873) }
+# une poussière de petits impacts
+shape poussiere { scatter(form: cylinder, count: 4, radius: rand(0.07e, 0.12e), height: -0.04e, sides: 10, color: #8E8C87) }
+
+face(*, weight: 4) { material(regolithe) color(pick(plaine)) }
+face(*, weight: 2) { material(regolithe) color(pick(mer)) }
+face(*, weight: 3) { material(regolithe) color(pick(plaine)) crateres() }
+face(*, weight: 3) { material(regolithe) color(pick(plaine)) poussiere() }
+face(*, weight: 2) { material(regolithe) color(pick(mer)) grandcratere() }`,
+  },
+  {
+    id: 'scene_scorpionfish',
+    group: 'Scènes',
+    label: 'Rascasse',
+    code: `# Rascasse : corps rouge marbré et verruqueux, grosse tête, grande dorsale épineuse, pectorales en éventail, lambeaux de peau
+POLYHEDRA::base = ElongatedPentagonalPyramid
+POLYHEDRA::seed = 13
+BLENDER::smooth = true
+# le cadrage trouvé à la souris : de trois quarts face, la caméra penchée
+CAMERA::azimuth = 36.39
+CAMERA::elevation = 28.58
+CAMERA::distance = 5.146
+CAMERA::target = 0.063, 0.189, -0.121
+CAMERA::roll = -20.3
+PALETTE::peau = #C1272D, #D9472B, #B5321F, #E0663A, #A61E22, #E8A07A
+MATERIAL::peau = roughness: 0.6, grain: 0.9, textureScale: 0.4
+MATERIAL::nageoire = roughness: 0.5
+# l'œil, verni et très lisse : les boîtes à lumière s'y reflètent
+MATERIAL::oeil = roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.02, metalness: 0.2
+
+# l'arrière du corps s'effile et s'aplatit sur les côtés, puis la queue s'évase en une nageoire plate, haute et mince
+face(5) { material(peau) color(#B5321F) extrude(height: 1.3e, scaleX: 0.3, scaleY: 0.5, steps: 6, stepColor: pick(peau)) material(nageoire) color(#E0663A) extrude(height: 0.9e, scaleX: 0.5, scaleY: 3.4, steps: 8, stepColor: cycle(#E0663A, #E0663A, #8E1B1B)) }
+# la tête : de gros yeux ronds, saillants et brillants, sur les faces du dessus, une bouche sombre dessous
+face(3, up: 70) { material(peau) color(pick(peau)) inset(0.4) material(oeil) extrude(height: 0.15e, round: 3, roundSize: 1, bevel: 0.06e, bevelSteps: 4, color: #F2C14E) begin() inset(0.4) inset(0.45) extrude(height: 0.2e, round: 3, roundSize: 1, bevel: 0.05e, bevelSteps: 4, color: #0A0A0A) }
+face(3, down: 70) { material(peau) color(pick(peau)) inset(0.3) hollow(ratio: 0.12, depth: 0.25e, scale: 0.7, innerColor: #3A0A0A) }
+face(3) { material(peau) color(pick(peau)) }
+face(*) { material(peau) color(pick(peau)) }
+
+# la dorsale : de longues épines sur l'arête du dos
+edges(up: 15) { material(nageoire) spikes(outset: -0.05e, count: 10, radius: 0.05e, height: rand(0.6e, 1.1e), vary: 0.4, sides: 6, margin: 0.04, direction: up, color: #C1272D) }
+# les pectorales : un éventail de rayons sur les arêtes des flancs
+edges(side: 25) { material(nageoire) spikes(outset: -0.05e, count: 8, radius: 0.04e, height: rand(0.5e, 0.8e), vary: 0.3, sides: 6, margin: 0.1, direction: out, color: #E0663A) }
+# les pelviennes
+edges(down: 45) { material(nageoire) spikes(outset: -0.05e, count: 4, radius: 0.04e, height: 0.4e, vary: 0.2, sides: 6, margin: 0.3, direction: down, color: #D9472B) }
+# des lambeaux de peau, courts et pointus, sur les autres arêtes
+edges(weight: 2) { material(peau) spikes(outset: -0.05e, count: rand(1, 3), radius: 0.04e, height: rand(0.12e, 0.25e), vary: 0.5, sides: 5, margin: 0.2, direction: out, color: pick(peau)) }
+edges { none() }`,
+  },
+  {
+    id: 'scene_coral',
+    group: 'Scènes',
+    label: 'Corail',
+    code: `# Corail : des branches qui s'effilent en se tordant, une bouche de polype au bout
+POLYHEDRA::base = DualGeodesicIcosahedron3
+POLYHEDRA::seed = 7
+BLENDER::smooth = true
+PALETTE::corail = #FF7F50, #F25C6E, #E8875F, #F4A6A0, #D9466F
+MATERIAL::calcaire = roughness: 0.75, grain: 0.55, textureScale: 0.6
+
+# une branche : un tronc qui s'effile et se tord, une tête qui s'évase, une bouche creuse
+shape branche {
+  material(calcaire)
+  inset(0.18)
+  extrude(height: rand(0.6e, 1.5e), scale: rand(0.45, 0.6), twist: rand(-35, 35), steps: 14, stepColor: gradient(#7A1F3D, #C2324F, #FF7F50))
+  extrude(height: 0.18e, scale: 1.35, steps: 3)
+  hollow(ratio: 0.25, depth: 0.12e, scale: 0.8, innerColor: #5A0F2A)
+}
+
+# un polype bas, un dôme
+shape polype {
+  material(calcaire)
+  inset(0.12)
+  pyramid(height: rand(0.25e, 0.45e), steps: 8, round: 1)
+}
+
+face(6, weight: 3) {
+  color(pick(corail))
+  branche()
+}
+
+face(6) {
+  color(pick(corail))
+  polype()
+}
+
+face(5) {
+  color(#F4A6A0)
+  polype()
+}
+
+# sur un autre polyèdre, ses autres faces : des branches aussi
+face(*) {
+  color(pick(corail))
+  branche()
+}
+
+vertices {
+  material(calcaire)
+  sphere(radius: rand(0.08e, 0.13e), segments: 14, color: pick(#FFD6A5, #FFB4A2, #F7C59F))
+}`,
+  },
+  {
+    id: 'scene_city_planet',
+    group: 'Scènes',
+    label: 'Mini-planète ville',
+    code: `# Mini-planète : une ville de gratte-ciel, ses parcs et ses lacs, des lampadaires aux carrefours
+POLYHEDRA::base = DualGeodesicIcosahedron10
+POLYHEDRA::seed = 12
+PALETTE::verre = #9DB4C8, #6E8CA8, #8FA3B8, #A7B9C9
+PALETTE::beton = #D9D4C7, #BFB8A8, #E6DFD0, #C9B79C
+MATERIAL::vitre = metalness: 0.55, roughness: 0.18
+MATERIAL::pierre = roughness: 0.8, grain: 0.25
+MATERIAL::bitume = roughness: 0.95, grain: 0.4
+MATERIAL::eau = roughness: 0.05, metalness: 0.1
+MATERIAL::feuillage = roughness: 0.9, grain: 0.6
+
+shape gratteciel { color(pick(verre)) material(vitre) extrude(height: rand(1.2e, 2.8e), scale: rand(0.78, 0.9), steps: 24, stepColor: cycle(#5A6F84, #A9C1D6)) extrude(height: 0.1e, scale: 0.8, color: #E5E7EB) }
+shape tordue { color(pick(verre)) material(vitre) extrude(height: rand(1.8e, 2.6e), scale: 0.7, twist: rand(-50, 50), steps: 24, stepColor: cycle(#4E6274, #C3D4E2)) pyramid(height: 0.4e, color: #E5E7EB) }
+shape artdeco { color(pick(beton)) material(pierre) extrude(height: rand(0.9e, 1.6e), scale: 0.45, steps: 4, stepped: true) }
+shape immeuble { color(pick(beton)) material(pierre) extrude(height: rand(0.3e, 0.7e), scale: 0.92, steps: 6, stepColor: cycle(#8A8F96, #E2DCCD)) }
+shape parc { color(#6BAA4C) material(feuillage) extrude(height: 0.05e, scale: 0.96) inset(0.35) corners(radius: rand(0.16e, 0.22e), stretch: 1.4, outset: 0.08e, segments: 12, color: pick(#2F6B2F, #3E7D32, #4C8B3A)) }
+shape lac { color(#6BAA4C) material(feuillage) extrude(height: 0.04e, scale: 0.97) inset(0.15) color(#2E78C7) material(eau) extrude(height: 0.01e, scale: 0.97) }
+
+face(6, weight: 4) { material(bitume) color(#3A3F47) inset(0.12) gratteciel() }
+face(6, weight: 3) { material(bitume) color(#3A3F47) inset(0.12) immeuble() }
+face(6, weight: 2) { material(bitume) color(#3A3F47) inset(0.12) artdeco() }
+face(6) { material(bitume) color(#3A3F47) inset(0.12) tordue() }
+face(6, weight: 3) { material(bitume) color(#3A3F47) inset(0.08) parc() }
+face(6) { material(bitume) color(#3A3F47) inset(0.08) lac() }
+face(5) { material(bitume) color(#3A3F47) inset(0.12) color(#B8C4CC) material(vitre) extrude(height: 2.8e, scale: 0.4, twist: 36, steps: 24, stepColor: gradient(#3A4B5C, #6E8CA8, #DCE6EE)) pyramid(height: 0.9e, color: #F3F4F6) }
+# sur un autre polyèdre, ses autres faces : des immeubles
+face(*) { material(bitume) color(#3A3F47) inset(0.12) immeuble() }
+vertices { material(emissive) sphere(radius: 0.035e, segments: 8, color: #FDE68A) }`,
   },
   {
     id: 'wood_marquetry',
