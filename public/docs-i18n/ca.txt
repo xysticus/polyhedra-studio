@@ -101,7 +101,8 @@ r17 Amaga tots els vèrtexs (sincronitzat amb l'ull de la secció Vèrtexs).
 r18 Directiva d'impressió 3D: fixa el diàmetre (en mm) de l'esfera envolupant.
 r19 Directiva de Blender: activa les normals suavitzades a GLB i OBJ (sense efecte a STL).
 r20 Nombre de mostres Cycles per defecte per a les imatges de Blender amb {1}.
-r21 Enquadra la càmera d'exportació GLB i Blender (angles en graus, distància, camp de visió vertical en graus).
+r21 Enquadra la càmera: la vista 3D la pren en carregar el model i quan canvien aquestes línies, i també l'exportació GLB i el render de Blender (angles en graus, distància al punt mirat, camp de visió vertical en graus).
+r177 El punt mirat (x, y, z; l'origen per defecte) i la inclinació de la càmera al voltant del seu eix de visió, en graus (positiu: s'inclina cap a la dreta; la vista passa llavors a rotació lliure). Per conservar un enquadrament trobat amb el ratolí, un agent MCP el llegeix a {1}.
 r22 Ajusta la llum principal (Key) a la vista 3D, l'exportació GLB i l'escena {1}.
 r23 Ajusta la llum de farciment (Fill) a la vista 3D, l'exportació GLB i l'escena {1}.
 r24 Personalitza el suport del mode `Recolzat` `+ Peanya`: color hexadecimal, material PBR (p. ex. {2}), diàmetre relatiu (àlies {3}) i gruix/alçada relatius (àlies {4}).

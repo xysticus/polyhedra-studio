@@ -30,6 +30,7 @@ import { loadProgramMotifs, svgSearchDirs } from './svg-motifs.js';
 import { createThreeMaterial } from '../src/materials.js';
 import { paintColor, withSurfaceUVs } from '../src/surfaceTextures.js';
 import { encodePNG } from '../scripts/png.mjs';
+import { cameraFromFraming } from '../src/cameraFraming.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -314,34 +315,17 @@ function buildCameraStateFromCLI(values, programCamera = {}, targetY = 0) {
   const h = values.height ? Number(values.height) : 1024;
   const aspect = w > 0 && h > 0 ? w / h : 1;
 
-  const hasSpherical =
-    values.azimuth !== undefined ||
-    values.elevation !== undefined ||
-    values.distance !== undefined ||
-    programCamera.azimuth !== undefined ||
-    programCamera.elevation !== undefined ||
-    programCamera.distance !== undefined;
-
-  if (hasSpherical) {
-    const azDeg = values.azimuth !== undefined ? Number(values.azimuth) : (programCamera.azimuth ?? 35);
-    const elDeg = values.elevation !== undefined ? Number(values.elevation) : (programCamera.elevation ?? 28);
-    const dist = values.distance !== undefined ? Number(values.distance) : (programCamera.distance ?? 4.1);
-    const az = (azDeg * Math.PI) / 180;
-    const el = (Math.max(-85, Math.min(85, elDeg)) * Math.PI) / 180;
-    const cosEl = Math.cos(el);
-    return {
-      position: [dist * cosEl * Math.sin(az), targetY + dist * Math.sin(el), dist * cosEl * Math.cos(az)],
-      target: [0, targetY, 0],
-      fov,
-      aspect,
-    };
+  // the CAMERA::* framing, which --azimuth, --elevation and --distance override; without any, the default 3/4 view
+  const framing = { ...programCamera };
+  if (values.azimuth !== undefined) framing.azimuth = Number(values.azimuth);
+  if (values.elevation !== undefined) framing.elevation = Number(values.elevation);
+  if (values.distance !== undefined) framing.distance = Number(values.distance);
+  const framed = ['azimuth', 'elevation', 'distance', 'target', 'roll'].some((k) => framing[k] !== undefined);
+  if (!framed) {
+    return { position: [2.4, targetY + 1.9, 2.8], target: [0, targetY, 0], up: [0, 1, 0], fov, aspect };
   }
-  return {
-    position: [2.4, targetY + 1.9, 2.8],
-    target: [0, targetY, 0],
-    fov,
-    aspect,
-  };
+  const { position, target, up } = cameraFromFraming(framing, { targetOffset: [0, targetY, 0] });
+  return { position, target, up, fov, aspect };
 }
 
 function resolveBlenderRunner(explicitCmd = null) {

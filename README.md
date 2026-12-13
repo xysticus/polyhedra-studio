@@ -34,7 +34,7 @@ A JavaScript web studio (`Three.js` + `manifold-3d` WASM) for designing and scul
   - **Cutting and combining shapes**: `begin(subtract)` starts again from the face and removes the next shapes from the previous ones, on screen as well as in exports. With `from: all`, they are removed from the whole model, for instance to pierce the vertices.
   - **Several colors on one operation**: stripes, gradients or random layers along the steps (`stepColor`), or one color per vertex, shared by all faces around it (`cornerColor`).
   - **Surface textures**: polystyrene beads (`grain`) and chipped, rusty paint (`chips`, `rust`), wood (`wood`, with its knots, splits and worm holes), stone (`marble`, `granite`), fabric (`weave`, `twill`, `sheen`) and paper (`paper`) on any material. They are kept in the `.glb` and in Blender.
-  - **Global and export directives** (CFDG3 syntax `NAMESPACE::key = value`): `POLYHEDRA::base`, `POLYHEDRA::dual`, `VIEW::hide_body/hide_edges/hide_vertices`, `STL::size = 80` (target diameter in mm) and `BLENDER::smooth = true` (smooth normals).
+  - **Global and export directives** (CFDG3 syntax `NAMESPACE::key = value`): `POLYHEDRA::base`, `POLYHEDRA::dual`, `VIEW::hide_body/hide_edges/hide_vertices`, `STL::size = 80` (target diameter in mm), `BLENDER::smooth = true` (smooth normals) and `CAMERA::*` (the framing, tilt included, that the view takes when the model loads and that the export keeps).
   - **Inactive rules**: automatically folded and dimmed when the base polyhedron changes, then reactivated as soon as they apply again. In the Code drawer, they wait in an “In reserve” panel. Examples cover all faces and can optionally be applied while keeping the current polyhedron.
 - **Plan on the left, settings on the right**: the left column lists the rules and their operations, one line each. Click one, or a part of the model, to tune it in the right column.
 - **Two-way highlighting and multiple 3D tuning windows**:
@@ -94,7 +94,7 @@ npm run test:coverage:all  # Combined Node + Playwright V8 coverage (~93% on src
 
 ### MCP server (control by an AI agent)
 
-Polyhedra Studio includes an **MCP** server (`stdio` + live WebSocket bridge on `ws://127.0.0.1:5180`) in [mcp/server.js](mcp/server.js). It lets an AI agent (Antigravity, Claude Desktop, Cursor…) explore the 792 polyhedra, check Manifold watertightness, export STL files, **send Hedra code live to the browser tab**, **capture 3D PNG renders** to iterate visually, and export the tab's model as a `.glb`, exactly as its GLB button does, to render it in Blender. Several MCP servers can run at once (one per agent session): the first one holds the browser bridge, the others relay through it, and one of them takes it over when it stops.
+Polyhedra Studio includes an **MCP** server (`stdio` + live WebSocket bridge on `ws://127.0.0.1:5180`) in [mcp/server.js](mcp/server.js). It lets an AI agent (Antigravity, Claude Desktop, Cursor…) explore the 792 polyhedra, check Manifold watertightness, export STL files, **send Hedra code live to the browser tab**, **capture 3D PNG renders** to iterate visually, read the view's camera and put back an exact one, tilt included, and export the tab's model as a `.glb`, exactly as its GLB button does, to render it in Blender. Several MCP servers can run at once (one per agent session): the first one holds the browser bridge, the others relay through it, and one of them takes it over when it stops.
 
 ```json
 {

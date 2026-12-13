@@ -1,0 +1,86 @@
+/**
+ * Camera framing, between the CAMERA::* directives and a camera.
+ *
+ * The directives say where the camera looks from: azimuth and elevation (degrees) and distance, around a target
+ * (CAMERA::target, the origin by default), and how much it is tilted about its line of sight (CAMERA::roll, degrees;
+ * positive: the camera leans to the right, so the picture turns the other way). A camera is a position, a target and
+ * an up vector, as three.js and the GLB export hold it.
+ *
+ * Plain arrays, no three.js: the studio, the hedra command and the tests share it.
+ */
+
+const DEG = Math.PI / 180;
+
+export const DEFAULT_FRAMING = { azimuth: 35, elevation: 28, distance: 4.1 };
+
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const len = (a) => Math.hypot(a[0], a[1], a[2]);
+const scale = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const norm = (a) => {
+  const l = len(a);
+  return l > 1e-12 ? scale(a, 1 / l) : [0, 0, 0];
+};
+const round = (x, digits) => {
+  const k = 10 ** digits;
+  return Math.round(x * k) / k;
+};
+
+/** The upright up vector for a camera looking along `forward`, and its right vector. */
+function uprightBasis(forward) {
+  let up = sub([0, 1, 0], scale(forward, forward[1]));
+  // looking straight up or down: the vertical gives no up; any horizontal one will do
+  if (len(up) < 1e-9) up = sub([0, 0, -1], scale(forward, forward[2]));
+  up = norm(up);
+  return { up, right: norm(cross(forward, up)) };
+}
+
+/** Whether a camera made by cameraFromFraming leans: its up vector is not the vertical one. */
+export function isRolled(up) {
+  return Array.isArray(up) && Math.abs(up[0]) + Math.abs(up[2]) > 1e-6;
+}
+
+/**
+ * A camera from the directives: { position, target, up }. Missing angles and distance take `defaults`
+ * (DEFAULT_FRAMING); `targetOffset` moves the target, the camera with it (the lift of a posed model).
+ */
+export function cameraFromFraming(framing = {}, { defaults = DEFAULT_FRAMING, targetOffset = [0, 0, 0] } = {}) {
+  const azimuth = framing.azimuth ?? defaults.azimuth;
+  const elevation = Math.max(-85, Math.min(85, framing.elevation ?? defaults.elevation));
+  const distance = framing.distance ?? defaults.distance;
+  const t = framing.target || [0, 0, 0];
+  const target = [t[0] + targetOffset[0], t[1] + targetOffset[1], t[2] + targetOffset[2]];
+  const az = azimuth * DEG;
+  const el = elevation * DEG;
+  const position = [
+    target[0] + distance * Math.cos(el) * Math.sin(az),
+    target[1] + distance * Math.sin(el),
+    target[2] + distance * Math.cos(el) * Math.cos(az),
+  ];
+  const forward = norm(sub(target, position));
+  const { up: upright, right } = uprightBasis(forward);
+  const r = (framing.roll ?? 0) * DEG;
+  const up = [0, 1, 2].map((i) => upright[i] * Math.cos(r) + right[i] * Math.sin(r));
+  return { position, target, up };
+}
+
+/** The directives of a camera { position, target, up }: azimuth, elevation, distance, target and roll, rounded. */
+export function framingFromCamera({ position, target = [0, 0, 0], up = [0, 1, 0] }) {
+  const offset = sub(position, target);
+  const distance = len(offset) || 1;
+  const elevation = Math.asin(Math.max(-1, Math.min(1, offset[1] / distance))) / DEG;
+  const azimuth = Math.atan2(offset[0], offset[2]) / DEG;
+  const forward = scale(offset, -1 / distance);
+  const { up: upright, right } = uprightBasis(forward);
+  // the camera's up, put square to its line of sight, then measured against the upright one
+  const u = norm(sub(up, scale(forward, dot(up, forward))));
+  const roll = Math.atan2(dot(u, right), dot(u, upright)) / DEG;
+  return {
+    azimuth: round(azimuth, 2),
+    elevation: round(elevation, 2),
+    distance: round(distance, 3),
+    target: target.map((x) => round(x, 3)),
+    roll: round(roll, 2),
+  };
+}

@@ -101,7 +101,8 @@ r17 Hides all vertices (synced with the eye of the Vertices section).
 r18 3D printing export directive: sets the target diameter (in mm) of the bounding sphere.
 r19 Blender export directive: enables smooth normals in GLB and OBJ exports (no effect on STL).
 r20 Default number of Cycles samples for Blender renders through {1}.
-r21 Frames the GLB and Blender export camera (angles in degrees, distance, vertical field of view in degrees).
+r21 Frames the camera: the 3D view takes it when the model loads and when these lines change, and so do the GLB export and the Blender render (angles in degrees, distance to the point looked at, vertical field of view in degrees).
+r177 The point looked at (x, y, z; the origin by default) and the tilt of the camera about its line of sight, in degrees (positive: it leans to the right; the view then switches to free rotation). To keep a framing found with the mouse, an MCP agent reads it in {1}.
 r22 Sets the key light in the 3D view, the GLB export and the {1} scene.
 r23 Sets the fill light in the 3D view, the GLB export and the {1} scene.
 r24 Customizes the stand of `Resting` `+ Stand` mode: hexadecimal color, PBR material (e.g. {2}), relative diameter (alias {3}) and relative thickness/height (alias {4}).

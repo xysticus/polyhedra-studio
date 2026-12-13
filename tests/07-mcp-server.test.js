@@ -126,7 +126,9 @@ test('7.4 MCP live WebSocket bridge: disconnected fallback, RPC round-trip & dis
       } else if (msg.method === 'set_hedra') {
         ws.send(JSON.stringify({ id: msg.id, result: { ok: true, base: 'Dodecahedron' } }));
       } else if (msg.method === 'set_view') {
-        ws.send(JSON.stringify({ id: msg.id, result: { ok: true } }));
+        // the camera as asked: position, target and up must reach the tab
+        const { position, target, up } = msg.params || {};
+        ws.send(JSON.stringify({ id: msg.id, result: { ok: true, camera: { position, target, up } } }));
       } else if (msg.method === 'screenshot') {
         ws.send(JSON.stringify({ id: msg.id, result: { base64: TINY_PNG_B64, width: 1, height: 1, base: 'Cube' } }));
       } else if (msg.method === 'export_glb') {
@@ -153,6 +155,9 @@ test('7.4 MCP live WebSocket bridge: disconnected fallback, RPC round-trip & dis
         arguments: { azimuth: 30, elevation: 25, pose: 'resting' },
       });
       assert.equal(JSON.parse(sv.content[0].text).ok, true);
+      const exact = { position: [2.7, 2.6, 3.5], target: [0.06, 0.19, -0.12], up: [-0.39, 0.92, 0.03] };
+      const svExact = await client.callTool({ name: 'live_set_view', arguments: exact });
+      assert.deepEqual(JSON.parse(svExact.content[0].text).camera, exact);
 
       const sc = await client.callTool({ name: 'live_screenshot', arguments: {} });
       assert.equal(sc.content[0].type, 'image');

@@ -7,6 +7,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { TrackballControls } from 'three/examples/jsm/controls/TrackballControls.js';
 import { createStudioEnvironment, DEFAULT_KEY_POSITION, ENV_INTENSITY_BASE, envIntensityFor } from './studioEnvironment.js';
 import { triangulateFaces } from './polyEngine.js';
+import { framingFromCamera, isRolled } from './cameraFraming.js';
 import { buildPoseAccessory } from './poseSolver.js';
 import { createThreeMaterial, createVeilMaterial, isStackedGlass, realGlass, resolveMaterialProps } from './materials.js';
 import { paintColor, withSurfaceUVs } from './surfaceTextures.js';
@@ -51,6 +52,8 @@ export class PolyViewer {
     // detail where one wants it. Made on first use.
     this.trackballControls = null;
     this.freeRotation = false;
+    // told when setCameraView turns free rotation on by itself (a leaning camera), so that the toggle follows
+    this.onFreeRotationChange = null;
 
     // Studio 3-point lighting
     const hemi = new THREE.HemisphereLight('#e0f2fe', '#1e293b', 0.85);
@@ -1012,6 +1015,23 @@ export class PolyViewer {
     this.controls.update();
   }
 
+  /**
+   * Put the camera at a position, looking at a target, with an up vector (each optional: what is missing stays).
+   * A leaning up vector needs free rotation, which an orbit camera would set upright again: it is turned on.
+   */
+  setCameraView({ position, target, up } = {}) {
+    const ok = (v) => Array.isArray(v) && v.length === 3 && v.every((x) => Number.isFinite(Number(x)));
+    if (ok(up) && isRolled(up.map(Number)) && !this.freeRotation) {
+      this.setFreeRotation(true);
+      if (this.onFreeRotationChange) this.onFreeRotationChange(true);
+    }
+    if (ok(target)) this.controls.target.set(Number(target[0]), Number(target[1]), Number(target[2]));
+    if (ok(position)) this.camera.position.set(Number(position[0]), Number(position[1]), Number(position[2]));
+    if (ok(up)) this.camera.up.set(Number(up[0]), Number(up[1]), Number(up[2])).normalize();
+    this.camera.lookAt(this.controls.target);
+    this.controls.update();
+  }
+
   applyStudioDirectives(program) {
     const lg = program?.lights || {};
     if (this.keyLight) {
@@ -1056,6 +1076,7 @@ export class PolyViewer {
     const distance = Math.hypot(dx, dy, dz) || 1;
     const elevation = (Math.asin(Math.max(-1, Math.min(1, dy / distance))) * 180) / Math.PI;
     const azimuth = (Math.atan2(dx, dz) * 180) / Math.PI;
+    const { roll } = framingFromCamera({ position: pos.toArray(), target: tgt.toArray(), up: this.camera.up.toArray() });
     return {
       position: pos.toArray(),
       target: tgt.toArray(),
@@ -1065,6 +1086,7 @@ export class PolyViewer {
       azimuth: Math.round(azimuth * 100) / 100,
       elevation: Math.round(elevation * 100) / 100,
       distance: Math.round(distance * 1000) / 1000,
+      roll,
     };
   }
 

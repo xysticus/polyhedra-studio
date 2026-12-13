@@ -22,6 +22,7 @@ import { initMcpBridge } from './mcpBridge.js';
 import { initPanelResize } from './panelResize.js';
 import { LOOKS } from './newLooks.js';
 import { ExamplePicker } from './examplePicker.js';
+import { cameraFromFraming } from './cameraFraming.js';
 
 const workspaceEl = document.querySelector('.workspace');
 initPanelResize(workspaceEl);
@@ -121,6 +122,24 @@ function updatePoseUI() {
   // free rotation only in the free pose: a posed or hung model keeps its vertical (viewer.setPose turns it off)
   toggleFreeRotate.disabled = poseMode !== 'free';
   if (poseMode !== 'free') toggleFreeRotate.checked = false;
+}
+
+// The CAMERA::* framing of the code, last put on the view: it is put again only when it changes (a model loaded, a
+// CAMERA line edited), so that the view stays free between two edits.
+let appliedFramingSig = '';
+
+function applyCameraFraming(program) {
+  const cam = program?.camera || {};
+  const framing = {};
+  for (const key of ['azimuth', 'elevation', 'distance', 'target', 'roll']) {
+    if (cam[key] !== undefined) framing[key] = cam[key];
+  }
+  const sig = Object.keys(framing).length ? JSON.stringify(framing) : '';
+  if (sig === appliedFramingSig) return;
+  appliedFramingSig = sig;
+  // a posed or hung model is moved and framed by its pose: the framing waits for the free view
+  if (!sig || poseMode !== 'free') return;
+  viewer.setCameraView(cameraFromFraming(framing));
 }
 
 function clearPoseToFree() {
@@ -773,6 +792,7 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
     }
     viewer.setModel(meshData, program);
     viewer.applyStudioDirectives(program);
+    applyCameraFraming(program);
 
     currentMeshData = meshData;
     currentBasePoly = basePoly;
@@ -1072,6 +1092,9 @@ toggleSmooth.addEventListener('change', () => {
 toggleAxes.addEventListener('change', () => viewer.setAxesVisible(toggleAxes.checked));
 toggleRotate.addEventListener('change', () => viewer.setAutoRotate(toggleRotate.checked));
 toggleFreeRotate.addEventListener('change', () => viewer.setFreeRotation(toggleFreeRotate.checked));
+viewer.onFreeRotationChange = (on) => {
+  toggleFreeRotate.checked = on;
+};
 
 poseFreeRadio.addEventListener('change', () => {
   if (poseFreeRadio.checked) {
@@ -1302,6 +1325,10 @@ async function init() {
       if (opts.azimuth !== undefined || opts.elevation !== undefined || opts.distance !== undefined) {
         viewer.setCameraSpherical(opts.azimuth, opts.elevation, opts.distance);
       }
+      // an exact camera, as live_status gives it: after the angles, so that it wins
+      if (opts.position || opts.target || opts.up) {
+        viewer.setCameraView({ position: opts.position, target: opts.target, up: opts.up });
+      }
       if (opts.wireframe !== undefined) {
         toggleWire.checked = Boolean(opts.wireframe);
         viewer.setWireframe(toggleWire.checked);
@@ -1324,7 +1351,7 @@ async function init() {
       } else if (opts.pose === 'resting' || opts.pose === 'hanging') {
         runPoseCalculation(opts.pose);
       }
-      return { ok: true };
+      return { ok: true, camera: viewer.getCameraState() };
     },
     screenshot: ({ azimuth, elevation, distance }) => {
       if (azimuth !== undefined || elevation !== undefined || distance !== undefined) {

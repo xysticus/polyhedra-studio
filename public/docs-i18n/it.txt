@@ -101,7 +101,8 @@ r17 Nasconde tutti i vertici (sincronizzato con l'occhio della sezione Vertici).
 r18 Direttiva di stampa 3D: fissa il diametro (in mm) della sfera circoscritta.
 r19 Direttiva per Blender: attiva le normali lisciate in GLB e OBJ (nessun effetto su STL).
 r20 Numero predefinito di campioni Cycles per le immagini Blender con {1}.
-r21 Inquadra la camera di esportazione GLB e Blender (angoli in gradi, distanza, campo visivo verticale in gradi).
+r21 Inquadra la camera: la vista 3D la adotta al caricamento del modello e quando queste righe cambiano, e così l'esportazione GLB e il render di Blender (angoli in gradi, distanza dal punto inquadrato, campo visivo verticale in gradi).
+r177 Il punto inquadrato (x, y, z; l'origine per impostazione predefinita) e l'inclinazione della camera attorno al suo asse visivo, in gradi (positivo: si inclina a destra; la vista passa allora alla rotazione libera). Per conservare un'inquadratura trovata col mouse, un agente MCP la legge in {1}.
 r22 Regola la luce principale (Key) nella vista 3D, nell'esportazione GLB e nella scena {1}.
 r23 Regola la luce di riempimento (Fill) nella vista 3D, nell'esportazione GLB e nella scena {1}.
 r24 Personalizza il supporto della modalità `Appoggiato` `+ Base`: colore esadecimale, materiale PBR (es. {2}), diametro relativo (alias {3}) e spessore/altezza relativi (alias {4}).

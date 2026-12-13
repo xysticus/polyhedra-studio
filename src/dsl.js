@@ -1376,6 +1376,18 @@ export function parseDSL(source) {
       continue;
     }
 
+    // The point the camera looks at: CAMERA::target = x, y, z (a list, so the line is read to its end)
+    const camTargetMatch = rest.match(/^CAMERA::target\s*=\s*([^\n;]+)/i);
+    if (camTargetMatch) {
+      const xyz = camTargetMatch[1].trim().split(/\s*,\s*/).map((v) => Number(v));
+      if (xyz.length !== 3 || !xyz.every((v) => Number.isFinite(v))) {
+        throw new Error(`CAMERA::target invalide : "${camTargetMatch[1].trim()}" (attendu : x, y, z)`);
+      }
+      program.camera.target = xyz;
+      pos += camTargetMatch[0].length;
+      continue;
+    }
+
     // Named custom PBR material directive: MATERIAL::name = metalness: 0.9, roughness: 0.2, ...
     const matDefMatch = rest.match(/^MATERIAL::([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*([^\n;]+)/i);
     if (matDefMatch) {
@@ -1432,7 +1444,8 @@ export function parseDSL(source) {
       } else if (ns === 'CAMERA') {
         const num = parseFloat(rawVal);
         if (!Number.isNaN(num)) {
-          if (key === 'azimuth') program.camera.azimuth = num;
+          if (key === 'roll') program.camera.roll = clampVal(num, -180, 180);
+          else if (key === 'azimuth') program.camera.azimuth = num;
           else if (key === 'elevation') program.camera.elevation = clampVal(num, -85, 85);
           else if (key === 'distance' && num > 0.2) program.camera.distance = num;
           else if (key === 'fov' && num >= 10 && num <= 120) program.camera.fov = num;

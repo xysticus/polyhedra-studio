@@ -14,7 +14,7 @@ import time
 
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 # Background of the studio's 3D view, by theme (src/viewer.js). The render is made on a transparent film and then laid on
 # this exact colour: the AgX view transform would grey any colour given to the world, the light theme most of all.
@@ -92,10 +92,22 @@ def spherical_to_three(az_deg, el_deg, dist):
     return [dist * cos_el * math.sin(az), dist * math.sin(el), dist * cos_el * math.cos(az)]
 
 
-def look_at(obj, target_vec):
+def look_at(obj, target_vec, up_vec=None):
+    """Turn obj (camera, light) to look at target_vec; up_vec (Blender axes) leans it, as a free rotation does."""
     direction = target_vec - obj.location
-    rot_quat = direction.to_track_quat("-Z", "Y")
-    obj.rotation_euler = rot_quat.to_euler()
+    if up_vec is None:
+        obj.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+        return
+    forward = direction.normalized()
+    right = forward.cross(up_vec)
+    if right.length < 1e-9:
+        obj.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+        return
+    right.normalize()
+    true_up = right.cross(forward)
+    # a camera looks down its -Z axis, with Y up and X to the right
+    rot = Matrix((right, true_up, -forward)).transposed()
+    obj.rotation_euler = rot.to_euler()
 
 
 def configure_cycles_gpu(scene, requested_device="auto"):
@@ -240,6 +252,7 @@ def main():
         cam_meta = cam_meta or {}
         cam_pos_three = cam_meta.get("position", [2.4, 1.9, 2.8])
         cam_tgt_three = cam_meta.get("target")
+        cam_up_three = cam_meta.get("up")
         fov_deg = float(cam_meta.get("fov", 42.0))
 
         cam_data = bpy.data.cameras.new("StudioCamera")
@@ -259,7 +272,7 @@ def main():
         else:
             target_bl = mesh_center
             cam_obj.location = mesh_center + three_to_blender(cam_pos_three) * scale_factor
-        look_at(cam_obj, target_bl)
+        look_at(cam_obj, target_bl, three_to_blender(cam_up_three) if cam_up_three else None)
         scene.camera = cam_obj
 
     # --- 2. Two calibrated studio AREA lights (Key warm + Fill cool) ---

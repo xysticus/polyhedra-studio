@@ -149,6 +149,9 @@ VIEW::hide_edges = true                  # Optional: hide edges (view & export)
 VIEW::hide_vertices = true               # Optional: hide vertices (view & export)
 STL::size = 80                           # Target bounding diameter in mm
 BLENDER::smooth = true                   # Smooth normals for GLB/OBJ export
+CAMERA::azimuth = 35                     # Optional framing, put on the view when the model loads and in the GLB/Blender export: azimuth, elevation (degrees), distance, fov
+CAMERA::target = 0, 0.2, 0               # Optional: the point looked at (x, y, z; the origin by default)
+CAMERA::roll = -20                       # Optional: camera tilt about its line of sight, degrees (positive: leans right). live_status gives the view's own framing (azimuth, elevation, distance, target, roll) to copy here
 
 ## Seeded random expressions (usable on any numeric or color parameter)
   rand(min, max)       # Per-element uniform random in [min, max]
@@ -326,7 +329,7 @@ const TOOLS = [
   },
   {
     name: 'live_status',
-    description: 'Check if a Polyhedra Studio browser tab is connected via the live WebSocket bridge, and read its current Hedra code, document name, and active pose.',
+    description: 'Check if a Polyhedra Studio browser tab is connected via the live WebSocket bridge, and read its current Hedra code, document name, active pose and camera (position, target, up, and as CAMERA::* framing: azimuth, elevation, distance, roll).',
     inputSchema: { type: 'object', properties: {} },
   },
   {
@@ -347,13 +350,16 @@ const TOOLS = [
   },
   {
     name: 'live_set_view',
-    description: 'Adjust the live 3D viewport camera angle, physical pose, or display layers in the open browser tab.',
+    description: 'Adjust the live 3D viewport camera, physical pose, or display layers in the open browser tab. azimuth, elevation and distance turn the camera around the point it looks at and set it upright; position, target and up (as live_status gives them) put back an exact camera, tilt included (a tilted one turns free rotation on). Returns the camera as it ends up.',
     inputSchema: {
       type: 'object',
       properties: {
         azimuth: { type: 'number', description: 'Camera horizontal angle in degrees (0-360).' },
         elevation: { type: 'number', description: 'Camera vertical angle in degrees (-85 to 85).' },
-        distance: { type: 'number', description: 'Camera distance from origin (default ~4.0).' },
+        distance: { type: 'number', description: 'Camera distance from the point looked at (default ~4.0).' },
+        position: { type: 'array', items: { type: 'number' }, minItems: 3, maxItems: 3, description: 'Exact camera position [x, y, z], applied after azimuth/elevation/distance.' },
+        target: { type: 'array', items: { type: 'number' }, minItems: 3, maxItems: 3, description: 'Point the camera looks at [x, y, z].' },
+        up: { type: 'array', items: { type: 'number' }, minItems: 3, maxItems: 3, description: 'Camera up vector [x, y, z]: [0, 1, 0] is upright, anything else tilts it.' },
         pose: { type: 'string', enum: ['free', 'resting', 'hanging'], description: 'Switch pose mode.' },
         withSocle: { type: 'boolean', description: 'Toggle pedestal (resting pose).' },
         withRing: { type: 'boolean', description: 'Toggle hanging ring (hanging pose).' },

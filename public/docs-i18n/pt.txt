@@ -101,7 +101,8 @@ r17 Oculta todos os vértices (sincronizado com o olho da seção Vértices).
 r18 Diretiva de impressão 3D: define o diâmetro (em mm) da esfera envolvente.
 r19 Diretiva do Blender: ativa as normais suavizadas em GLB e OBJ (sem efeito no STL).
 r20 Número padrão de amostras Cycles para as imagens do Blender com {1}.
-r21 Enquadra a câmera de exportação GLB e Blender (ângulos em graus, distância, campo de visão vertical em graus).
+r21 Enquadra a câmera: a vista 3D a adota ao carregar o modelo e quando estas linhas mudam, assim como a exportação GLB e o render do Blender (ângulos em graus, distância ao ponto visado, campo de visão vertical em graus).
+r177 O ponto visado (x, y, z; a origem por padrão) e a inclinação da câmera em torno do seu eixo de visão, em graus (positivo: inclina-se para a direita; a vista passa então à rotação livre). Para guardar um enquadramento encontrado com o rato, um agente MCP lê-o em {1}.
 r22 Ajusta a luz principal (Key) na vista 3D, na exportação GLB e na cena {1}.
 r23 Ajusta a luz de preenchimento (Fill) na vista 3D, na exportação GLB e na cena {1}.
 r24 Personaliza o suporte do modo `Apoiado` `+ Base`: cor hexadecimal, material PBR (ex. {2}), diâmetro relativo (apelido {3}) e espessura/altura relativas (apelido {4}).
