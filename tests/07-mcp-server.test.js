@@ -26,7 +26,7 @@ async function withMcpClient(fn) {
   }
 }
 
-test('7.1 MCP server registers all 10 expected tools', async () => {
+test('7.1 MCP server registers all 11 expected tools', async () => {
   await withMcpClient(async (client) => {
     const { tools } = await client.listTools();
     const names = tools.map((t) => t.name).sort();
@@ -35,6 +35,7 @@ test('7.1 MCP server registers all 10 expected tools', async () => {
       'get_polyhedron_topology',
       'hedra_syntax_guide',
       'live_export_glb',
+      'live_list_models',
       'live_screenshot',
       'live_set_hedra',
       'live_set_view',
@@ -123,6 +124,8 @@ test('7.4 MCP live WebSocket bridge: disconnected fallback, RPC round-trip & dis
       const msg = JSON.parse(String(raw));
       if (msg.method === 'get_state') {
         ws.send(JSON.stringify({ id: msg.id, result: { base: 'Cube', poseMode: 'free', documentName: 'Test' } }));
+      } else if (msg.method === 'list_models') {
+        ws.send(JSON.stringify({ id: msg.id, result: [{ name: 'Forêt', code: 'POLYHEDRA::base = Cube', updatedAt: 1 }] }));
       } else if (msg.method === 'set_hedra') {
         ws.send(JSON.stringify({ id: msg.id, result: { ok: true, base: 'Dodecahedron' } }));
       } else if (msg.method === 'set_view') {
@@ -149,6 +152,10 @@ test('7.4 MCP live WebSocket bridge: disconnected fallback, RPC round-trip & dis
         arguments: { code: 'POLYHEDRA::base = Dodecahedron\nface(5) { color(#fff) }' },
       });
       assert.equal(JSON.parse(sh.content[0].text).ok, true);
+
+      const lm = JSON.parse((await client.callTool({ name: 'live_list_models', arguments: {} })).content[0].text);
+      assert.equal(lm.count, 1);
+      assert.equal(lm.models[0].name, 'Forêt');
 
       const sv = await client.callTool({
         name: 'live_set_view',

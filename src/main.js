@@ -1289,6 +1289,7 @@ async function init() {
           }
         : null,
     }),
+    list_models: () => listSavedModels().map(({ name, code, updatedAt }) => ({ name, code, updatedAt })),
     set_hedra: async ({ code, saveAs, motifs }) => {
       for (const [name, shapes] of Object.entries(motifs || {})) registerMotifShapes(name, shapes);
       if (typeof code !== 'string' || !code.trim()) {

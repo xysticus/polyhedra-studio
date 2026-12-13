@@ -353,6 +353,11 @@ const TOOLS = [
     },
   },
   {
+    name: 'live_list_models',
+    description: 'List the models saved in the open Polyhedra Studio browser tab ("My Models", kept in its localStorage), most recent first, with their name and Hedra code. To change one, push the new code with live_set_hedra and saveAs set to its name: it is saved over it.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
     name: 'live_set_view',
     description: 'Adjust the live 3D viewport camera, physical pose, or display layers in the open browser tab. azimuth, elevation and distance turn the camera around the point it looks at and set it upright; position, target and up (as live_status gives them) put back an exact camera, tilt included (a tilted one turns free rotation on). Returns the camera as it ends up.',
     inputSchema: {
@@ -589,6 +594,11 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
       const motifs = args.svgDir ? readSvgMotifs(parseDSL(args.code), args.svgDir) : undefined;
       const res = await callBrowser('set_hedra', { code: args.code, saveAs: args.saveAs, motifs });
       return { content: [{ type: 'text', text: JSON.stringify(res, null, 2) }] };
+    }
+
+    if (name === 'live_list_models') {
+      const models = await callBrowser('list_models');
+      return { content: [{ type: 'text', text: JSON.stringify({ count: models.length, models }, null, 2) }] };
     }
 
     if (name === 'live_set_view') {
