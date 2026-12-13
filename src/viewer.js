@@ -20,6 +20,10 @@ function setGlow(material, glow) {
   material.emissiveIntensity = glow || 0;
 }
 
+// The exposure under AgX that gives about the brightness of the Blender render: measured on a swatch of saturated
+// faces, the render lies between 1.1 and 1.5
+const RENDER_COLORS_EXPOSURE = 1.3;
+
 export class PolyViewer {
   constructor(container) {
     this.container = container;
@@ -203,6 +207,16 @@ export class PolyViewer {
       new THREE.MeshBasicMaterial({ color: '#94a3b8' })
     );
     this._axesScene.add(originMesh);
+  }
+
+  /**
+   * Render colours: the AgX tone mapping of the Blender render instead of the studio's ACES Filmic, which saturates
+   * and darkens the bright reds and oranges that AgX turns pastel. Three.js picks the change up at the next frame.
+   */
+  setRenderColors(enabled) {
+    this.renderColors = Boolean(enabled);
+    this.renderer.toneMapping = this.renderColors ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = this.renderColors ? RENDER_COLORS_EXPOSURE : 1.1;
   }
 
   setAxesVisible(enabled) {

@@ -272,6 +272,7 @@ r160 Con {1}, una extrusión sube como una escalera en vez de en pendiente: un e
 m68 **Escalones y muescas**: en una extrusión, pon *Flancos* en *En escalones* y elige el número de escalones con *Pasos*. Con una escala menor en la cima se obtiene una pirámide escalonada; con torsión, una escalera de caracol.
 m91 **Aletas, alas y hojas**: en una extrusión, marca *Escala de la cima en x* o *Escala de la cima en y* para estrechar la cima en un solo eje de la cara (x: su horizontal; y: hacia arriba de la cara). Con 0.1 en x y 1 en y, una extrusión se vuelve una aleta plana; una torsión la tuerce de una pieza, y una *Rotación* gira los dos ejes.
 m92 **⌖ Recentrar**: mira al centro del modelo, desde lo bastante lejos para verlo entero, sin cambiar el ángulo de vista. Útil cuando una regla construye lejos del origen (una cola, un mástil) y el modelo se sale del encuadre. Para que el modelo se abra ya encuadrado así, y el {1} y el render de Blender también, escribir {2} en el código.
+m93 **Colores del render**: la vista muestra los colores como el render de Blender, que los transforma de otra manera (AgX): los tonos muy saturados, sobre todo rojos y naranjas, salen allí más suaves, casi pastel, mientras que la vista los muestra vivos y oscuros. Marcarla para elegir los colores de un modelo destinado al render; la captura {1} los conserva. La luz de la vista sigue siendo la del estudio: la vista previa da los tonos, no todos los reflejos.
 c1 Créditos — Polyhedra Studio
 c2 Manual
 c3 Los poliedros

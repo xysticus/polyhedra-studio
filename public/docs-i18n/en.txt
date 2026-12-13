@@ -272,6 +272,7 @@ r160 With {1}, an extrusion rises like a staircase instead of a slope: one tread
 m68 **Treads and notches**: in an extrusion, set *Sides* to *Stepped*, then the number of treads with *Steps*. With a smaller scale at the top, this makes a step pyramid; with a twist, a spiral staircase.
 m91 **Fins, wings and blades**: in an extrusion, tick *Top scale in x* or *Top scale in y* to shrink the top along one axis of the face only (x: its horizontal; y: up the face). With 0.1 in x and 1 in y, an extrusion becomes a flat fin; a twist twists it as a whole, and a *Roll* turns both axes.
 m92 **⌖ Recenter**: looks at the middle of the model, from far enough to see it whole, keeping the viewing angle. Handy when a rule builds far from the origin (a tail, a mast) and the model leaves the frame. For the model to open framed this way, and the {1} and the Blender render too, write {2} in the code.
+m93 **Render colours**: the view shows colours as the Blender render does, which transforms them differently (AgX): very saturated tones, reds and oranges above all, come out softer there, almost pastel, while the view shows them vivid and dark. Tick it to choose the colours of a model meant for rendering; the {1} capture keeps them. The light of the view stays that of the studio: the preview gives the hues, not every reflection.
 c1 Credits — Polyhedra Studio
 c2 Manual
 c3 The polyhedra

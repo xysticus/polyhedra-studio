@@ -57,6 +57,7 @@ const toggleWire = document.getElementById('toggle-wire');
 const toggleFaces = document.getElementById('toggle-faces');
 const toggleSmooth = document.getElementById('toggle-smooth');
 const toggleAxes = document.getElementById('toggle-axes');
+const toggleRenderColors = document.getElementById('toggle-render-colors');
 const toggleRotate = document.getElementById('toggle-rotate');
 const toggleFreeRotate = document.getElementById('toggle-free-rotate');
 const langSelect = document.getElementById('lang-select');
@@ -1097,6 +1098,7 @@ toggleSmooth.addEventListener('change', () => {
 });
 
 toggleAxes.addEventListener('change', () => viewer.setAxesVisible(toggleAxes.checked));
+toggleRenderColors.addEventListener('change', () => viewer.setRenderColors(toggleRenderColors.checked));
 toggleRotate.addEventListener('change', () => viewer.setAutoRotate(toggleRotate.checked));
 toggleFreeRotate.addEventListener('change', () => viewer.setFreeRotation(toggleFreeRotate.checked));
 document.getElementById('btn-recenter').addEventListener('click', recenterView);
@@ -1348,6 +1350,10 @@ async function init() {
       if (opts.axes !== undefined) {
         toggleAxes.checked = Boolean(opts.axes);
         viewer.setAxesVisible(toggleAxes.checked);
+      }
+      if (opts.renderColors !== undefined) {
+        toggleRenderColors.checked = Boolean(opts.renderColors);
+        viewer.setRenderColors(toggleRenderColors.checked);
       }
       if (opts.autoRotate !== undefined) {
         toggleRotate.checked = Boolean(opts.autoRotate);

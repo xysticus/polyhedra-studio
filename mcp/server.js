@@ -383,6 +383,7 @@ const TOOLS = [
         smooth: { type: 'boolean', description: 'Toggle smooth shading in viewport.' },
         axes: { type: 'boolean', description: 'Toggle XYZ axes gizmo.' },
         autoRotate: { type: 'boolean', description: 'Toggle turntable auto-rotation.' },
+        renderColors: { type: 'boolean', description: 'Render colours: the view transforms colours as the Blender render does (AgX), which softens very saturated tones, instead of showing them more vivid.' },
       },
     },
   },

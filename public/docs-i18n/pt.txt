@@ -272,6 +272,7 @@ r160 Com {1}, uma extrusão sobe como uma escada em vez de uma rampa: um degrau 
 m68 **Degraus e entalhes**: numa extrusão, ajuste *Flancos* para *Em degraus* e o número de degraus com *Passos*. Com uma escala menor no topo, obtém-se uma pirâmide de degraus; com torção, uma escada em caracol.
 m91 **Barbatanas, asas e lâminas**: numa extrusão, marca *Escala do topo em x* ou *Escala do topo em y* para estreitar o topo num só eixo da face (x: a sua horizontal; y: para cima da face). Com 0.1 em x e 1 em y, uma extrusão torna-se uma barbatana plana; uma torção torce-a de uma só vez, e uma *Rotação* roda os dois eixos.
 m92 **⌖ Recentrar**: olha para o meio do modelo, de longe o bastante para o ver inteiro, sem mudar o ângulo de vista. Útil quando uma regra constrói longe da origem (uma cauda, um mastro) e o modelo sai do enquadramento. Para que o modelo abra já enquadrado assim, e o {1} e o render do Blender também, escrever {2} no código.
+m93 **Cores do render**: a vista mostra as cores como o render do Blender, que as transforma de outra maneira (AgX): os tons muito saturados, sobretudo vermelhos e laranjas, saem ali mais suaves, quase pastel, enquanto a vista os mostra vivos e escuros. Marcar para escolher as cores de um modelo destinado ao render; a captura {1} conserva-as. A luz da vista continua a ser a do estúdio: a pré-visualização dá os tons, não todos os reflexos.
 c1 Créditos — Polyhedra Studio
 c2 Manual
 c3 Os poliedros

@@ -1176,3 +1176,14 @@ test('E2E: Recentrer looks at the middle of a model built far from the origin', 
   await expect.poll(async () => Buffer.compare(before, await page.locator('#viewport canvas').screenshot())).not.toBe(0);
 });
 
+
+test('E2E: Couleurs du rendu shows a saturated red as the Blender render does, softer', async ({ page }) => {
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nface(*) {\n  color(#d62828)\n}', 'Cube');
+  const toggle = page.locator('#toggle-render-colors');
+  await expect(toggle).not.toBeChecked();
+  await expect(page.locator('label', { has: toggle })).toHaveAttribute('title', /AgX/);
+  const before = await page.locator('#viewport canvas').screenshot();
+  await toggle.check();
+  await expect.poll(async () => Buffer.compare(before, await page.locator('#viewport canvas').screenshot())).not.toBe(0);
+});

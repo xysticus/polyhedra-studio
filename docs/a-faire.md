@@ -114,7 +114,10 @@ la vue, fait de même en gardant l'angle de vue.
   2026-12-13 : le guide le mentionnait déjà, mais un agent n'avait aucun moyen de trouver le numéro voulu.
   `get_polyhedron_topology` donne maintenant, avec `faces: true`, chaque face avec son numéro, son type, son centre et
   sa normale (filtre `kind`), et prend le code pour les placer comme dans sa scène (`stand`, `scale`) ; le guide le dit.
-- [ ] Les couleurs du studio et celles du rendu diffèrent : la transformation AgX de Blender rend pastel les tons très
-  saturés (les rouges d'une forêt d'automne). Un aperçu « couleurs du rendu » dans la vue éviterait la surprise.
+- [x] Les couleurs du studio et celles du rendu diffèrent : la transformation AgX de Blender rend pastel les tons très
+  saturés (les rouges d'une forêt d'automne). Un aperçu « couleurs du rendu » dans la vue éviterait la surprise. Fait le
+  2026-12-13 : la case « Couleurs du rendu » de la vue passe du tone mapping ACES Filmic à l'AgX de three.js (celui de
+  Blender, d'après Filament), exposition 1,3. Mesuré sur un nuancier : #D62828 sort #c5051e en ACES, #bf4d44 en AgX,
+  #d64e41 au rendu. La lumière de la vue reste celle du studio : les teintes suivent, pas tous les reflets.
 - [ ] L'éclairage de nuit (`--lighting night`) n'existe qu'au rendu Blender. Un aperçu de nuit dans la vue permettrait de
   régler les matières émissives sans faire de rendu.
