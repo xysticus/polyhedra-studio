@@ -54,6 +54,7 @@ m44 **Dibujar tu motivo**: {1} descarga el motivo actual; modifícalo en un prog
 m45 **Colores que no se tocan**: pulsa {1} junto a un color y luego {2}. Dos caras vecinas nunca tendrán el mismo, si la paleta tiene bastantes colores.
 m46 **Compartir un modelo con sus SVG**: los motivos importados se quedan en tu navegador. Entrega el {1} y sus archivos {2}; en el panel de código, `⬆ Importar .hedra` permite elegirlos todos juntos.
 m47 **Apoyar el poliedro**: arriba del panel izquierdo, pon el menú *Sin apoyar* en *Sobre una cara*. Arriba y abajo serán entonces los esperados.
+m88 **Estirar el poliedro**: junto al menú de apoyo, las tres casillas {1} estiran el poliedro según x, y (la vertical) y z, por ejemplo para un animal o un jarrón. Las caras siguen planas; {2} conserva la longitud de arista del sólido sin estirar.
 m48 **Elegir arriba o abajo**: haz clic en el nombre de una regla; en la columna derecha, un menú la limita a *Arriba*, *Abajo* o *Lados*; el número de al lado ajusta el ángulo. Los menús para añadir reglas también ofrecen algunas ya hechas.
 m49 **Una regla orientada sustituye a la regla general** en los elementos a los que se aplica. Repite en la nueva regla lo que quieras conservar, por ejemplo el tubo de la arista bajo la nieve.
 m50 **Nieve**: regla de aristas superiores, con un segundo `Tubo redondo` blanco, `Desfase` positivo y `Dirección` hacia arriba.
@@ -92,6 +93,7 @@ r8 Descripción
 r9 Poliedro base del catálogo (p. ej. {1}).
 r10 Pasa al dual topológico por centroides antes de aplicar las reglas.
 r11 Apoya el poliedro en su cara más estable (o {1}). Ver [Arriba, abajo y lados](#orientation).
+r178 Estira el poliedro según x, y (la vertical) y z, después de {1}: aquí, dos veces y media más profundo y algo más bajo. Las caras siguen planas y las reglas orientadas siguen las caras estiradas. La unidad {2} y las clases de longitud ({3}) siguen siendo las del sólido sin estirar; {4} sigue la cara estirada.
 r12 Semilla pseudoaleatoria determinista (entero o palabra) para las expresiones {1} y {2}.
 r13 Define una paleta con nombre, utilizable en todas las reglas con {1} o {2}.
 r14 Define un material PBR con nombre ({1}), utilizable con {2} y visible en el editor visual.

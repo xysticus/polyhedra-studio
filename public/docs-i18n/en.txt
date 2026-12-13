@@ -54,6 +54,7 @@ m44 **Draw your own motif**: {1} downloads the current motif; edit it in a drawi
 m45 **Colors that never touch**: click {1} next to a color, then {2}. Two neighboring faces then never share the same one, if the palette has enough colors.
 m46 **Share a model with its SVGs**: imported motifs stay in your browser. Give out the {1} file and its {2} files; in the Code drawer, `⬆ Import .hedra` lets you pick them all together.
 m47 **Stand the polyhedron**: at the top of the left panel, set the *Not standing* menu to *On a face*. Up and down are then where you expect them.
+m88 **Stretch the polyhedron**: next to the stand menu, the three {1} boxes stretch the polyhedron along x, y (the vertical) and z, for an animal or a vase for instance. The faces stay flat; {2} keeps the edge length of the unstretched solid.
 m48 **Target the top or the bottom**: click the name of a rule; in the right column, a menu limits it to *Up*, *Down* or *Side*; the number next to it sets the angle. The add-rule menus also offer ready-made ones.
 m49 **An oriented rule replaces the general rule** on the elements it targets. Repeat in the new rule whatever you want to keep, such as the edge tube under the snow.
 m50 **Snow**: an upper-edge rule with a second, white `Round tube`, a positive `Outset` and `Direction` set upwards.
@@ -92,6 +93,7 @@ r8 Description
 r9 Base polyhedron from the catalog (e.g. {1}).
 r10 Switches to the topological (centroid) dual before applying rules.
 r11 Stands the polyhedron on its most stable face (or {1}). See [Up, down and sides](#orientation).
+r178 Stretches the polyhedron along x, y (the vertical) and z, after {1}: here, two and a half times deeper and a little lower. The faces stay flat, and oriented rules follow the stretched faces. The unit {2} and the length classes ({3}) stay those of the unstretched solid; {4} follows the stretched face.
 r12 Deterministic pseudo-random seed (integer or word) for {1} and {2} expressions.
 r13 Defines a named palette usable in any rule through {1} or {2}.
 r14 Defines a named PBR material ({1}), usable through {2} and listed in the visual editor.

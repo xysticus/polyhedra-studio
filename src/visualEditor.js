@@ -650,6 +650,37 @@ export class VisualEditor {
     standWrap.append(standSel);
     bar.appendChild(standWrap);
 
+    // POLYHEDRA::scale — stretch along x, y (the vertical), z
+    const scale = Array.isArray(this.program.scale) ? this.program.scale : [1, 1, 1];
+    const scaleWrap = document.createElement('span');
+    scaleWrap.className = `ve-pill-toggle ve-pill-scale${Array.isArray(this.program.scale) ? '' : ' is-unset'}`;
+    scaleWrap.title = tr('Étirer le polyèdre selon x, y (la verticale) et z, après l’avoir posé (POLYHEDRA::scale)');
+    const scaleInputs = ['x', 'y', 'z'].map((axis, i) => {
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.className = 've-scale-input';
+      input.min = '0.05';
+      input.max = '20';
+      input.step = '0.1';
+      input.value = String(scale[i]);
+      input.title = tr(`Étirement selon ${axis}`);
+      return input;
+    });
+    for (const input of scaleInputs) {
+      input.addEventListener('change', () => {
+        const k = scaleInputs.map((el) => {
+          const v = Number(el.value);
+          return Number.isFinite(v) && v > 0 ? Math.max(0.05, Math.min(20, v)) : 1;
+        });
+        scaleInputs.forEach((el, i) => { el.value = String(k[i]); });
+        this.program.scale = k.every((v) => v === 1) ? null : k;
+        scaleWrap.classList.toggle('is-unset', !this.program.scale);
+        this._emit(true);
+      });
+    }
+    scaleWrap.append(document.createTextNode('↔'), ...scaleInputs);
+    bar.appendChild(scaleWrap);
+
     // STL target diameter (mm) — optional directive stl { size: N }
     const hasStlSize = typeof this.program.stl?.size === 'number' && this.program.stl.size > 0;
     const sizeLbl = document.createElement('label');

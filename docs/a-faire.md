@@ -8,14 +8,15 @@ Chaque point se termine avec sa documentation, ses infobulles et ses traductions
 
 ## 1. Déformer le solide de départ
 
-- [ ] Une directive pour étirer le polyèdre selon chaque axe, par exemple `POLYHEDRA::scale = 1, 0.7, 2.5`.
+- [x] Une directive pour étirer le polyèdre selon chaque axe, par exemple `POLYHEDRA::scale = 1, 0.7, 2.5`.
 
 Aujourd'hui, un sujet allongé oblige à trouver un solide qui l'est déjà. La rascasse est partie de la pyramide
 pentagonale allongée (J9), et l'avant de son corps reste une boîte à pans. Étirer ouvrirait les animaux, les véhicules,
 les bâtiments, les vases, les œufs.
 
-À régler : les longueurs relatives (`e`, `a`) après étirement, les règles orientées (`up`, `side`) qui doivent suivre les
-normales déformées, la pose et le STL.
+Fait le 2026-12-13. L'étirement suit les axes de la scène, après `stand` : la face posée reste à plat. Les règles
+orientées suivent les faces étirées ; `e` et les classes de longueur (`len`) restent celles du solide non étiré, `a`
+suit la face étirée. Le STL garde son diamètre de sphère englobante. Le cadrage ne suit pas encore (voir le point 6).
 
 ## 2. Des erreurs qui ne disent rien
 

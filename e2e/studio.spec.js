@@ -1139,3 +1139,28 @@ test('E2E: a click on a face gives its number, and a rule for that face only', a
   await page.locator('#btn-toggle-code').click();
   await expect(page.locator('#code-editor')).toHaveValue(new RegExp(`face\\(4, n: ${n}\\) \\{\\s*color\\(#3366cc\\)`));
 });
+
+test('E2E: the ↔ boxes stretch the polyhedron and write POLYHEDRA::scale', async ({ page }) => {
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  color(#aaccee)\n}', 'Cube');
+  const code = page.locator('#code-editor');
+  const pill = page.locator('#visual-editor-left .ve-pill-scale');
+  await expect(pill).toHaveClass(/is-unset/);
+
+  const boxes = pill.locator('.ve-scale-input');
+  await expect(boxes).toHaveCount(3);
+  await boxes.nth(1).fill('2.5');
+  await boxes.nth(1).press('Tab');
+  await expect(code).toHaveValue(/POLYHEDRA::scale = 1, 2\.5, 1/);
+  await expect(page.locator('#visual-editor-left .ve-pill-scale')).not.toHaveClass(/is-unset/);
+  await expect(page.locator('#error-box')).toBeHidden();
+
+  // back to 1, 1, 1: the directive goes away
+  await page.locator('#visual-editor-left .ve-scale-input').nth(1).fill('1');
+  await page.locator('#visual-editor-left .ve-scale-input').nth(1).press('Tab');
+  await expect(code).not.toHaveValue(/POLYHEDRA::scale/);
+
+  // a wrong value in the code says so
+  await setCode(page, 'POLYHEDRA::base = Cube\nPOLYHEDRA::scale = 1, 0\nface(4) {\n  color(#aaccee)\n}', 'Cube');
+  await expect(page.locator('#error-box')).toContainText('POLYHEDRA::scale');
+});

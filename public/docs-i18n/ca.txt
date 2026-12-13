@@ -54,6 +54,7 @@ m44 **Dibuixar el teu motiu**: {1} baixa el motiu actual; modifica'l en un progr
 m45 **Colors que no es toquen**: clica {1} al costat d'un color i després {2}. Dues cares veïnes no tindran mai el mateix, si la paleta té prou colors.
 m46 **Compartir un model amb els seus SVG**: els motius importats es queden al teu navegador. Dona el {1} i els seus fitxers {2}; al panell de codi, `⬆ Importa .hedra` permet triar-los tots junts.
 m47 **Recolzar el políedre**: a dalt del panell esquerre, posa el menú *Sense recolzar* a *Sobre una cara*. Dalt i baix seran llavors els esperats.
+m88 **Estirar el políedre**: al costat del menú de recolzament, les tres caselles {1} estiren el políedre segons x, y (la vertical) i z, per exemple per a un animal o un gerro. Les cares continuen planes; {2} conserva la longitud d’aresta del sòlid sense estirar.
 m48 **Triar dalt o baix**: clica el nom d'una regla; a la columna dreta, un menú la limita a *Dalt*, *Baix* o *Costats*; el número del costat n'ajusta l'angle. Els menús per afegir regles també en proposen de fetes.
 m49 **Una regla orientada substitueix la regla general** en els elements als quals s'aplica. Repeteix a la nova regla el que vulguis conservar, per exemple el tub de l'aresta sota la neu.
 m50 **Neu**: regla d'arestes de dalt, amb un segon `Tub rodó` blanc, `Desplaçament` positiu i `Direcció` cap amunt.
@@ -92,6 +93,7 @@ r8 Descripció
 r9 Políedre base del catàleg (p. ex. {1}).
 r10 Passa al dual topològic per centroides abans d'aplicar les regles.
 r11 Recolza el políedre en la seva cara més estable (o {1}). Vegeu [Dalt, baix i costats](#orientation).
+r178 Estira el políedre segons x, y (la vertical) i z, després de {1}: aquí, dues vegades i mitja més profund i una mica més baix. Les cares continuen planes i les regles orientades segueixen les cares estirades. La unitat {2} i les classes de longitud ({3}) continuen sent les del sòlid sense estirar; {4} segueix la cara estirada.
 r12 Llavor pseudoaleatòria determinista (enter o paraula) per a les expressions {1} i {2}.
 r13 Defineix una paleta amb nom, utilitzable a totes les regles amb {1} o {2}.
 r14 Defineix un material PBR amb nom ({1}), utilitzable amb {2} i visible a l'editor visual.

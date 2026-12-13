@@ -54,6 +54,7 @@ m44 **Desenhar seu motivo**: {1} baixa o motivo atual; edite-o em um programa de
 m45 **Cores que não se tocam**: clique em {1} ao lado de uma cor e depois em {2}. Duas faces vizinhas nunca terão a mesma, se a paleta tiver cores suficientes.
 m46 **Compartilhar um modelo com seus SVG**: os motivos importados ficam no seu navegador. Entregue o {1} e seus arquivos {2}; no painel de código, `⬆ Importar .hedra` permite escolher todos juntos.
 m47 **Apoiar o poliedro**: no alto do painel esquerdo, coloque o menu *Sem apoio* em *Sobre uma face*. O alto e o baixo serão então os esperados.
+m88 **Esticar o poliedro**: ao lado do menu de apoio, as três caixas {1} esticam o poliedro segundo x, y (a vertical) e z, por exemplo para um animal ou um vaso. As faces continuam planas; {2} mantém o comprimento de aresta do sólido não esticado.
 m48 **Escolher o alto ou o baixo**: clique no nome de uma regra; na coluna direita, um menu a limita a *Cima*, *Baixo* ou *Lados*; o número ao lado ajusta o ângulo. Os menus de adicionar regras também oferecem algumas prontas.
 m49 **Uma regra orientada substitui a regra geral** nos elementos a que se aplica. Repita na nova regra o que quiser manter, por exemplo o tubo da aresta sob a neve.
 m50 **Neve**: regra das arestas de cima, com um segundo `Tubo redondo` branco, `Deslocamento` positivo e `Direção` para cima.
@@ -92,6 +93,7 @@ r8 Descrição
 r9 Poliedro de base do catálogo (ex. {1}).
 r10 Passa para o dual topológico por centroides antes de aplicar as regras.
 r11 Apoia o poliedro na sua face mais estável (ou {1}). Ver [Alto, baixo e lados](#orientation).
+r178 Estica o poliedro segundo x, y (a vertical) e z, depois de {1}: aqui, duas vezes e meia mais profundo e um pouco mais baixo. As faces continuam planas e as regras orientadas seguem as faces esticadas. A unidade {2} e as classes de comprimento ({3}) continuam as do sólido não esticado; {4} segue a face esticada.
 r12 Semente pseudoaleatória determinística (inteiro ou palavra) para as expressões {1} e {2}.
 r13 Define uma paleta nomeada, utilizável em todas as regras com {1} ou {2}.
 r14 Define um material PBR nomeado ({1}), utilizável com {2} e listado no editor visual.

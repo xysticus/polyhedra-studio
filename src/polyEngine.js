@@ -334,6 +334,33 @@ export function extractVertexTopology(vertices, faces) {
 }
 
 /**
+ * The polyhedron the rules build on: the dual if asked, stood on a face, an edge or a vertex, then stretched along
+ * the three axes of the scene (POLYHEDRA::scale = x, y, z; y is the vertical). A stretch keeps the faces flat and
+ * the standing face horizontal. A stretched polyhedron keeps its unstretched vertices in `unstretched`: its
+ * selectors (classes of edge lengths) and its unit `e` stay those of the solid before the stretch.
+ */
+export function workingPolyhedron(basePoly, program) {
+  let poly = { name: basePoly.name, vertices: basePoly.vertices.map((v) => [...v]), faces: basePoly.faces.map((f) => [...f]) };
+  if (program.dual) poly = computeDual(poly);
+  poly = standPolyhedron(poly, program.stand);
+  const k = program.scale;
+  if (!Array.isArray(k) || k.every((x) => x === 1)) return poly;
+  return { ...poly, vertices: poly.vertices.map((v) => [v[0] * k[0], v[1] * k[1], v[2] * k[2]]), unstretched: poly.vertices };
+}
+
+/** Edge topology of a working polyhedron: its length classes are those of the polyhedron before the stretch. */
+function workingEdgeTopology(poly) {
+  const topo = extractEdgeTopology(poly.vertices, poly.faces);
+  if (!poly.unstretched) return topo;
+  const before = extractEdgeTopology(poly.unstretched, poly.faces);
+  topo.edges.forEach((e, i) => { e.lengthClass = before.edges[i].lengthClass; });
+  return { ...topo, lengthClassCount: before.lengthClassCount };
+}
+
+/** The unit `e` of a working polyhedron: its mean edge, before the stretch. */
+const workingEdgeUnit = (poly) => meanEdge(poly.unstretched ?? poly.vertices, poly.faces);
+
+/**
  * Inspect face, edge, and vertex types of a polyhedron.
  */
 export function summarizePolyhedron(poly) {
@@ -427,21 +454,12 @@ export function summarizePolyhedron(poly) {
  *   - isOpen: boolean (true if any face was deleted/opened)
  */
 export function buildPolyhedronMesh(basePoly, program) {
-  let workingPoly = {
-    name: basePoly.name,
-    vertices: basePoly.vertices.map((v) => [...v]),
-    faces: basePoly.faces.map((f) => [...f]),
-  };
-
-  if (program.dual) {
-    workingPoly = computeDual(workingPoly);
-  }
-  workingPoly = standPolyhedron(workingPoly, program.stand);
+  const workingPoly = workingPolyhedron(basePoly, program);
   // what the unit `e` stands for; a lone sample face keeps the one of its polyhedron
-  program = { ...program, edgeUnit: program.edgeUnit ?? meanEdge(workingPoly.vertices, workingPoly.faces) };
+  program = { ...program, edgeUnit: program.edgeUnit ?? workingEdgeUnit(workingPoly) };
 
   const baseVertices = workingPoly.vertices.map((v) => [...v]);
-  const baseEdgeTopo = extractEdgeTopology(workingPoly.vertices, workingPoly.faces);
+  const baseEdgeTopo = workingEdgeTopology(workingPoly);
   const baseVertexTopo = extractVertexTopology(workingPoly.vertices, workingPoly.faces);
   const baseEdges = baseEdgeTopo.edges.map((e) => [e.a, e.b]);
 
@@ -3495,12 +3513,12 @@ export function buildRepresentativeSample(basePoly, program, target) {
     const shape = findShape(target.ruleKey, program.shapes);
     return shape && buildRepresentativeSample(basePoly, ...shapeSample(program, shape, target));
   }
-  const working = standPolyhedron(program.dual ? computeDual(basePoly) : basePoly, program.stand);
+  const working = workingPolyhedron(basePoly, program);
   const verts = working.vertices;
   const faces = working.faces;
   if (!verts?.length || !faces?.length) return null;
 
-  const edgeUnit = meanEdge(verts, faces);
+  const edgeUnit = workingEdgeUnit(working);
   const vecLen = (v) => Math.hypot(v[0], v[1], v[2]);
   const vecNorm = (v) => {
     const l = vecLen(v) || 1;
@@ -3553,6 +3571,7 @@ export function buildRepresentativeSample(basePoly, program, target) {
       edgeUnit,
       dual: false,
       stand: null,
+      scale: null,
       faceRules: rule.zone || rule.faces
         ? [{ sides: rule.sides, hidden: rule.hidden, ops: rule.ops }]
         : (program.faceRules || []).filter((r) => !r.zone && !r.faces && (!found || r === rule || !sameSelector(r, rule))), // this variant only
@@ -3593,7 +3612,7 @@ export function buildRepresentativeSample(basePoly, program, target) {
   if (target.kind === 'edge') {
     const rule = (program.edgeRules || [])[target.ruleIdx];
     if (!rule) return null;
-    const edgeTopo = extractEdgeTopology(verts, faces);
+    const edgeTopo = workingEdgeTopology(working);
     let edge = edgeTopo.edges.find((e) => selectMatchingEdgeRules(e, [rule]).length > 0);
     if (!edge) edge = edgeTopo.edges[0];
     if (!edge) return null;
@@ -3622,6 +3641,7 @@ export function buildRepresentativeSample(basePoly, program, target) {
       edgeUnit,
       dual: false,
       stand: null,
+      scale: null,
       vertical: [axisX[1], axisY[1], axisZ[1]],
       hideBody: true,
       hideEdges: false,
@@ -3686,6 +3706,7 @@ export function buildRepresentativeSample(basePoly, program, target) {
       edgeUnit,
       dual: false,
       stand: null,
+      scale: null,
       vertical: [axisX[1], axisY[1], axisZ[1]],
       hideBody: true,
       hideEdges: true,

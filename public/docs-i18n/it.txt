@@ -54,6 +54,7 @@ m44 **Disegnare il tuo motivo**: {1} scarica il motivo corrente; modificalo in u
 m45 **Colori che non si toccano**: fai clic su {1} accanto a un colore, poi su {2}. Due facce vicine non avranno mai lo stesso, se la tavolozza ha abbastanza colori.
 m46 **Condividere un modello con i suoi SVG**: i motivi importati restano nel tuo browser. Consegna il {1} e i suoi file {2}; nel pannello del codice, `⬆ Importa .hedra` permette di sceglierli tutti insieme.
 m47 **Appoggiare il poliedro**: in alto nel pannello sinistro, imposta il menu *Non appoggiato* su *Su una faccia*. Sopra e sotto saranno allora quelli attesi.
+m88 **Allungare il poliedro**: accanto al menu di appoggio, le tre caselle {1} allungano il poliedro lungo x, y (la verticale) e z, per esempio per un animale o un vaso. Le facce restano piane; {2} mantiene la lunghezza dello spigolo del solido non allungato.
 m48 **Scegliere sopra o sotto**: clicca sul nome di una regola; nella colonna destra, un menu la limita a *Sopra*, *Sotto* o *Lati*; il numero accanto regola l'angolo. I menu per aggiungere regole ne propongono anche di pronte.
 m49 **Una regola orientata sostituisce la regola generale** sugli elementi a cui si applica. Ripeti nella nuova regola ciò che vuoi conservare, per esempio il tubo dello spigolo sotto la neve.
 m50 **Neve**: regola degli spigoli superiori, con un secondo `Tubo tondo` bianco, `Spostamento` positivo e `Direzione` verso l'alto.
@@ -92,6 +93,7 @@ r8 Descrizione
 r9 Poliedro di base del catalogo (es. {1}).
 r10 Passa al duale topologico per centroidi prima di applicare le regole.
 r11 Appoggia il poliedro sulla sua faccia più stabile (o {1}). Vedi [Sopra, sotto e lati](#orientation).
+r178 Allunga il poliedro lungo x, y (la verticale) e z, dopo {1}: qui, due volte e mezzo più profondo e un po’ più basso. Le facce restano piane e le regole orientate seguono le facce allungate. L’unità {2} e le classi di lunghezza ({3}) restano quelle del solido non allungato; {4} segue la faccia allungata.
 r12 Seme pseudocasuale deterministico (intero o parola) per le espressioni {1} e {2}.
 r13 Definisce una tavolozza con nome, utilizzabile in tutte le regole con {1} o {2}.
 r14 Definisce un materiale PBR con nome ({1}), utilizzabile con {2} ed elencato nell'editor visuale.

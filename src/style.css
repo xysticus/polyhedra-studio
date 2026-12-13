@@ -706,6 +706,22 @@ input[type="search"]:focus, select:focus {
   opacity: 0.85;
 }
 
+.ve-pill-scale.is-unset {
+  opacity: 0.5;
+  border-style: dashed;
+}
+
+.ve-pill-scale.is-unset:hover {
+  opacity: 0.85;
+}
+
+.ve-scale-input {
+  width: 42px !important;
+  padding: 1px 3px !important;
+  font-size: 0.74rem !important;
+  text-align: right;
+}
+
 .ve-size-input {
   width: 50px !important;
   padding: 1px 4px !important;

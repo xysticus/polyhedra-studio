@@ -1296,6 +1296,7 @@ export function parseDSL(source) {
     base: 'TruncatedIcosahedron',
     dual: false,
     stand: null,
+    scale: null,
     seed: null,
     palettes: {},
     materials: {},
@@ -1399,6 +1400,20 @@ export function parseDSL(source) {
       }
       program.materials[matName] = def;
       pos += matDefMatch[0].length;
+      continue;
+    }
+
+    // POLYHEDRA::scale = x, y, z: stretch the polyhedron along the axes of the scene
+    const scaleMatch = rest.match(/^POLYHEDRA::scale\s*=\s*([^\n;]*)/i);
+    if (scaleMatch) {
+      const rawVal = scaleMatch[1].trim();
+      const parts = rawVal.split(/\s*,\s*|\s+/).filter(Boolean);
+      const nums = parts.map(Number);
+      if (nums.length !== 3 || nums.some((x) => !Number.isFinite(x) || x <= 0)) {
+        throw new Error(`POLYHEDRA::scale invalide : "${rawVal}" (attendu : trois nombres positifs, par exemple 1, 0.7, 2.5)`);
+      }
+      program.scale = nums.every((x) => x === 1) ? null : nums.map((x) => clampVal(x, 0.05, 20));
+      pos += scaleMatch[0].length;
       continue;
     }
 

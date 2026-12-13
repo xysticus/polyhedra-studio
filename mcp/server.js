@@ -138,6 +138,7 @@ const HEDRA_GUIDE = `# Hedra DSL — Quick Reference (Polyhedra Studio)
 POLYHEDRA::base = TruncatedIcosahedron   # Any ID from search_polyhedra (792 solids)
 POLYHEDRA::dual = true                   # Optional: compute exact dual polyhedron
 POLYHEDRA::stand = face                  # Optional: rotate so that it stands on its most stable face (or: edge, vertex)
+POLYHEDRA::scale = 1, 0.7, 2.5           # Optional: stretch along x, y (vertical), z, after stand. Faces stay flat; up/down/side follow the stretched normals; e and len: classes stay those of the unstretched solid, a follows the stretched face. The model grows: widen CAMERA::distance if needed.
 POLYHEDRA::seed = 42                     # Optional: deterministic PRNG seed (int or word)
 PALETTE::noel = #1e3a5f, #fbbf24, #f43f5e # Optional: named reusable color palette
 MATERIAL::or = metalness: 0.96, roughness: 0.12 # Optional: custom PBR material (also built-ins: matte|satin|ceramic|metal|brushed|glass|frosted|emissive)
