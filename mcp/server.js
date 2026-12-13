@@ -31,7 +31,7 @@ import {
 import { parseDSL } from '../src/dsl.js';
 import { findIdleMaterialSettings } from '../src/materialChecks.js';
 import { translateUI } from '../src/i18n-ui.js';
-import { buildPolyhedronMesh, computeDual, summarizePolyhedron } from '../src/polyEngine.js';
+import { buildPolyhedronMesh, computeDual, listFaces, summarizePolyhedron, workingPolyhedron } from '../src/polyEngine.js';
 import { analyzePrintability, buildWatertightManifold, resolveCuts } from '../src/manifoldBuilder.js';
 import { listProgramMotifs, parseSVGToNormalizedShapes } from '../src/engraveMotifs.js';
 import { loadProgramMotifs, svgSearchDirs } from '../bin/svg-motifs.js';
@@ -204,7 +204,7 @@ CAMERA::roll = -20                       # Optional: camera tilt about its line 
 
 ## Face rules: face(N) { ... } or face(*) { ... }
   # Star faces {n/d}: face(8/3) octagrams, face(5/2) pentagrams, face(10/3) decagrams. face(8) still covers the 8-cornered faces that have no face(8/3) rule.
-  # One face: face(5/2, n: 3) targets face number 3 only, face(4, n: 2, 5) faces 2 and 5 (numbered from 1, in the order of the base polyhedron). A numbered rule wins over every other rule, oriented ones included, and REPLACES them on its faces: repeat their operations, or put them in a shape
+  # One face: face(5/2, n: 3) targets face number 3 only, face(4, n: 2, 5) faces 2 and 5 (numbered from 1, in the order of the base polyhedron). A numbered rule wins over every other rule, oriented ones included, and REPLACES them on its faces: repeat their operations, or put them in a shape. To find a number: get_polyhedron_topology with faces: true (and the code, for its stand and scale) lists each face with its n, centre and normal; the face on top has the largest normal y. In the studio, a click on a face gives its number
   color(#38bdf8)
   frame(thickness: 0.12, ratio: 0.34, outset: 0.025, scale: 1.0, backScale: 1.0, holeSides: 6, holeScale: 0.6, holeTwist: 0, roll: 0, twist: 0, steps: 1, round: 2, roundSize: 0.25, bevel: 0.015, bevelSteps: 6, color: #38bdf8, innerColor: #0369a1)
   extrude(height: 0.2, scale: 0.7, baseScale: 1.0, outset: 0, roll: 0, twist: 20, steps: 6, round: 0, bevel: 0.01, color: #f59e0b)
@@ -295,14 +295,16 @@ const TOOLS = [
   },
   {
     name: 'get_polyhedron_topology',
-    description: 'Return the exact topological summary (face types, edge types, vertex degrees) of a polyhedron so you know which face(N), edges(...), and vertices(...) selectors exist.',
+    description: 'Return the exact topological summary (face types, edge types, vertex degrees) of a polyhedron so you know which face(N), edges(...), and vertices(...) selectors exist. With faces: true, also list every face with its number (for face(N, n: …)), its kind, its centre and its outward normal: pass the Hedra code to get them as in its scene (stand, scale), to pick, say, the face on top (largest normal y).',
     inputSchema: {
       type: 'object',
       properties: {
-        name: { type: 'string', description: 'Polyhedron ID (e.g. "TruncatedCube", "Dodecahedron", "LsnubDodecahedron").' },
+        name: { type: 'string', description: 'Polyhedron ID (e.g. "TruncatedCube", "Dodecahedron", "LsnubDodecahedron"). May be left out when code is given.' },
         dual: { type: 'boolean', description: 'If true, summarize the dual polyhedron instead.' },
+        code: { type: 'string', description: 'Optional Hedra code: its POLYHEDRA::base, dual, stand and scale are used, so that the faces are numbered and placed as in its scene.' },
+        faces: { type: 'boolean', description: 'If true, add the list of faces: { n, kind, centre, normal }. y is the vertical.' },
+        kind: { type: 'string', description: 'With faces: only the faces of this kind, e.g. "6" or "5/2".' },
       },
-      required: ['name'],
     },
   },
   {
@@ -459,9 +461,20 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
     }
 
     if (name === 'get_polyhedron_topology') {
-      let poly = loadPolyhedronById(args.name);
-      if (args.dual) poly = computeDual(poly);
+      let poly;
+      if (args.code) {
+        const program = parseDSL(args.code);
+        poly = workingPolyhedron(loadPolyhedronById(program.base), program);
+      } else {
+        if (!args.name) throw new Error('get_polyhedron_topology: give name or code.');
+        poly = loadPolyhedronById(args.name);
+        if (args.dual) poly = computeDual(poly);
+      }
       const summary = summarizePolyhedron(poly);
+      if (args.faces) {
+        const kind = args.kind === undefined ? null : String(args.kind).trim();
+        summary.faces = listFaces(poly).filter((f) => kind === null || String(f.kind) === kind);
+      }
       return { content: [{ type: 'text', text: JSON.stringify(summary, null, 2) }] };
     }
 

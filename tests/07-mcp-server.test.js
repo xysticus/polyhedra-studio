@@ -67,6 +67,29 @@ test('7.2 MCP headless tools: hedra_syntax_guide, search_polyhedra, get_polyhedr
     assert.equal(topoJson.vertexCount, 60);
     assert.equal(topoJson.edgeCount, 90);
     assert.equal(topoJson.faceCount, 32);
+    assert.equal(topoJson.faces, undefined, 'the faces only when asked');
+
+    // the faces, numbered as face(…, n: …) numbers them, filtered by kind
+    const pentagons = JSON.parse((await client.callTool({
+      name: 'get_polyhedron_topology',
+      arguments: { name: 'TruncatedIcosahedron', faces: true, kind: '5' },
+    })).content[0].text).faces;
+    assert.equal(pentagons.length, 12);
+    for (const f of pentagons) {
+      assert.equal(f.kind, 5);
+      assert.ok(f.n >= 1 && f.n <= 32);
+      assert.ok(Math.abs(Math.hypot(...f.normal) - 1) < 0.01);
+    }
+
+    // with the code, as in its scene: a cube stood on a face has one face right on top
+    const stood = JSON.parse((await client.callTool({
+      name: 'get_polyhedron_topology',
+      arguments: { code: 'POLYHEDRA::base = Cube\nPOLYHEDRA::stand = face\nface(*) { color(#888888) }', faces: true },
+    })).content[0].text);
+    assert.equal(stood.faces.length, 6);
+    const top = stood.faces.reduce((a, b) => (b.normal[1] > a.normal[1] ? b : a));
+    assert.deepEqual(top.normal, [0, 1, 0]);
+    assert.ok(top.centre[1] > 0);
   });
 });
 

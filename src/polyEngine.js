@@ -364,6 +364,21 @@ const workingEdgeUnit = (poly) => meanEdge(poly.unstretched ?? poly.vertices, po
 /**
  * Inspect face, edge, and vertex types of a polyhedron.
  */
+/**
+ * Each face of a polyhedron, as the face(…, n: …) selector numbers it: { n (from 1), kind (4, or '5/2' for a star),
+ * centre, normal (outward, unit) }, rounded to 3 decimals. On a working polyhedron (workingPolyhedron), the centre and
+ * the normal are those of the scene: the normal tells which faces face(up), face(down) and face(side) select.
+ */
+export function listFaces(poly) {
+  const r3 = (v) => v.map((x) => Math.round(x * 1000) / 1000 + 0);
+  return poly.faces.map((f, i) => ({
+    n: i + 1,
+    kind: faceKind(poly.vertices, f),
+    centre: r3(computePolygonCentroid(poly.vertices, f)),
+    normal: r3(computePolygonNormal(poly.vertices, f)),
+  }));
+}
+
 export function summarizePolyhedron(poly) {
   const counts = new Map();
   const kinds = poly.faces.map((f) => faceKind(poly.vertices, f));

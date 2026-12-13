@@ -109,8 +109,11 @@ la vue, fait de même en gardant l'angle de vue.
 
 ## Plus petit
 
-- [ ] Le guide du serveur MCP (`hedra_syntax_guide`, dans [mcp/server.js](../mcp/server.js)) ne mentionne pas le
-  sélecteur `face(n: 5)`, qui vise une face par son numéro. Il aurait réglé le placement du module lunaire.
+- [x] Le guide du serveur MCP (`hedra_syntax_guide`, dans [mcp/server.js](../mcp/server.js)) ne mentionne pas le
+  sélecteur `face(n: 5)`, qui vise une face par son numéro. Il aurait réglé le placement du module lunaire. Fait le
+  2026-12-13 : le guide le mentionnait déjà, mais un agent n'avait aucun moyen de trouver le numéro voulu.
+  `get_polyhedron_topology` donne maintenant, avec `faces: true`, chaque face avec son numéro, son type, son centre et
+  sa normale (filtre `kind`), et prend le code pour les placer comme dans sa scène (`stand`, `scale`) ; le guide le dit.
 - [ ] Les couleurs du studio et celles du rendu diffèrent : la transformation AgX de Blender rend pastel les tons très
   saturés (les rouges d'une forêt d'automne). Un aperçu « couleurs du rendu » dans la vue éviterait la surprise.
 - [ ] L'éclairage de nuit (`--lighting night`) n'existe qu'au rendu Blender. Un aperçu de nuit dans la vue permettrait de
