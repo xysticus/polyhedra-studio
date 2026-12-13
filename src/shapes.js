@@ -7,7 +7,7 @@ import { drawVariants } from './orientation.js';
 
 /** More operations than this for a single element would only come from a mistake. */
 const MAX_OPS = 500;
-const RESERVED = new Set(('face edges vertices shape hide color material begin inset extrude twist hollow pyramid stellate frame pierce '
+const RESERVED = new Set(('face edges vertices shape hide color material begin inset extrude twist hollow pyramid stellate dome frame pierce '
   + 'open delete none tube prism beads rings chain spikes sphere corners nodes engrave motif').split(' '));
 const EDGE_ONLY = new Set(['tube', 'prism', 'beads', 'rings', 'spikes']);
 

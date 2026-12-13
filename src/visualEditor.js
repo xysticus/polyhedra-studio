@@ -83,11 +83,13 @@ function flatOpFlow(ops) {
   let closed = false;
   let branch = null;
   let aside = false; // after an extrusion made apart, outside a begin(): on its top, away from the shell
+  let ended = false; // after a dome closed in a point, outside a begin(): nothing more goes on
 
   return ops.map((op) => {
     if (op?.type === 'begin') {
       branch = op;
       aside = false;
+      ended = false;
       closed = false;
       return { flow: op.hidden ? 'hidden' : 'base', subKind: op.mode, closedAfter: closed, reasons: [] };
     }
@@ -100,6 +102,17 @@ function flatOpFlow(ops) {
       return { flow: 'state', closedAfter: closed, reasons: [] };
     }
 
+    if (ended) return { flow: 'ignored', closedAfter: closed, reasons: [] };
+    if (t === 'dome' && !branch) {
+      // a closed solid on the face; what follows goes on on its flat top, or nothing does when it ends in a point
+      const h = op.height?.expr === 'length' ? op.height.value : op.height;
+      const hollow = !isRandomExpr(h) && Number(h ?? 0.3) < 0;
+      const flatTop = isNonZero(op.top);
+      aside = true;
+      if (flatTop) closed = false;
+      else ended = true;
+      return { flow: 'solid', subKind: hollow ? 'carve' : null, onTop: flatTop, pointed: !flatTop, closedAfter: closed, reasons: [] };
+    }
     if (t === 'engrave' && op.mode === 'through') {
       const wide = branch?.mode === 'subtract' && branch.from === 'all';
       return { flow: 'solid', wide, subKind: 'subtract', closedAfter: closed, reasons: [] };
@@ -587,7 +600,9 @@ export class VisualEditor {
           ? info.wide
             ? tr('Retranché à tout le modèle, sauf aux formes qui suivent dans la règle.')
             : tr('Retranché aux formes précédentes de la même face.')
-          : info.onTop
+          : info.pointed
+            ? tr('Solide fermé indépendant, en pointe — rien ne peut le suivre, et la face reste telle quelle.')
+            : info.onTop
             ? tr(`Solide fermé indépendant${reasonTxt} — les opérations suivantes continuent sur son dessus, sans toucher à la face.`)
             : tr(`Solide fermé indépendant${reasonTxt} — ne déplace pas la face active.`);
       } else if (info.flow === 'base') {

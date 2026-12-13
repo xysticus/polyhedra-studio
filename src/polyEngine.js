@@ -483,7 +483,7 @@ export function buildPolyhedronMesh(basePoly, program) {
     const op = Object.values(rawOp).some(isRandomExpr)
       ? Object.fromEntries(Object.entries(rawOp).map(([k, v]) => [k, isRandomExpr(v) ? (k === 'baseScale' ? 2 : 1) : v]))
       : rawOp;
-    if (op.type === 'frame' || op.type === 'corners') return true;
+    if (op.type === 'frame' || op.type === 'corners' || op.type === 'dome') return true;
     if (op.type === 'extrude' || op.type === 'twist') {
       return (
         Math.abs(op.outset ?? 0) > 1e-6 ||
@@ -523,11 +523,12 @@ export function buildPolyhedronMesh(basePoly, program) {
   // Plain stairs rise from the face, and so does an extrusion standing on it: the face stays in place under
   // them, closed, and holds them to the body
   const restsOnFace = (rawOp) =>
+    rawOp.type === 'dome' ||
     (isStepped(rawOp) && !(rawOp.height <= 0) && !opIsInherentlyDetached({ ...rawOp, stepped: false })) ||
     (opIsInherentlyDetached(rawOp) && standsOnFace(rawOp));
 
   // An extrusion made apart: the operations after it go on on its end, and no longer touch the shell
-  const leavesTheShell = (rawOp) => (rawOp.type === 'extrude' || rawOp.type === 'twist') && opIsInherentlyDetached(rawOp);
+  const leavesTheShell = (rawOp) => rawOp.type === 'dome' || ((rawOp.type === 'extrude' || rawOp.type === 'twist') && opIsInherentlyDetached(rawOp));
 
   // Operations that build the shell of the polyhedron: those that follow a begin(...) only add or remove solids
   const mainBranch = (ops) => {
@@ -664,12 +665,14 @@ export function buildPolyhedronMesh(basePoly, program) {
     let mainState = null; // state of the first branch, found again at the end
     // after an extrusion made apart, the next operations go on on its end, away from the shell: the state of the face
     let aside = null;
+    let ended = false; // a dome closed in a point: nothing more can go on it
     const reliefs = []; // the reliefs engraved on the face so far: { solids, top }
     const backToFace = () => {
       if (!aside) return;
       ({ currentRing, closed, hasDetachedSolid, hasSurfaceOp } = aside);
       vertices.length = aside.vertexCount;
       aside = null;
+      ended = false;
     };
     const faceCuts = [];
     const faceWideCuts = []; // { cutters, start: index of the first solid made after them }
@@ -727,6 +730,40 @@ export function buildPolyhedronMesh(basePoly, program) {
       }
       if (op.type === 'material') {
         currentMat = encodeInlineMaterial(op.value, op);
+        continue;
+      }
+      if (ended) continue;
+
+      if (op.type === 'dome') {
+        const made = buildDomes(vertices, currentRing, {
+          height: op.height ?? 0.3,
+          profile: op.profile ?? 2,
+          overhang: op.overhang ?? 0,
+          circle: op.circle ?? 0.5,
+          top: op.top ?? 0,
+          slope: op.slope ?? 90,
+          steps: op.steps ?? 12,
+          material: currentMat,
+          color: op.color || currentColor,
+          stepPaint,
+        });
+        if (!made) continue;
+        if ((op.height ?? 0.3) < 0 && branch?.mode !== 'subtract') {
+          // a hollow: cut from the body and from the shapes of the face
+          for (const x of solids.slice(solidStartIdx)) if (x.booleanOp !== 'subtract') x.cuts = [...(x.cuts || []), ...made.solids];
+          faceCuts.push(...made.solids);
+        } else {
+          solids.push(...made.solids);
+          if (!aside && (shellWillBeOpen || branch)) hasDetachedSolid = true;
+        }
+        // what follows goes on on its flat top, if it has one; the face stays as it is
+        if (!branch) {
+          aside ||= { currentRing, closed, hasDetachedSolid, hasSurfaceOp, vertexCount: vertices.length };
+          if (made.top) {
+            currentRing = made.top.map((pt) => vertices.push(pt) - 1);
+            closed = false;
+          } else ended = true;
+        }
         continue;
       }
       if (op.type === 'engrave' && (op.mode === 'through' || (op.mode === 'carve' && isMotifMoved(op)))) {
@@ -1938,6 +1975,139 @@ function buildSteppedExtrude(globalVertices, ring, opts) {
  * Build a self-contained closed watertight pyramid/spire on a face
  * supporting outset, baseScale, roll, twist, steps, Chaikin round, and tip bevel.
  */
+/**
+ * dome(...): a closed solid that swells a face, following its outline: a cap of an ellipsoid, from the outline (its
+ * base, on the face) up to `height` along the normal. `profile`: 2 an ellipse, 1 straight sides (a cone), more than 2
+ * a cushion, flatter. `overhang`: the cap bulges out of the outline by this share before it closes (a mushroom cap).
+ * `circle`: the rings turn round as they rise (0: they keep the shape of the face). `top`: the cap stops at this share
+ * of the outline, flat; 0: it closes in a point. `slope`: the angle (°) it makes with the face at its base, 90 upright;
+ * lower, only the top of the superellipse is kept (without overhang). A negative height goes in: a cutter, its base a hair above the face.
+ * Returns { solid, top: the points of the flat top on the corners of the outline, or null }.
+ */
+function buildDomeSolid(globalVertices, ring, {
+  height = 0.5,
+  profile = 2,
+  overhang = 0,
+  circle = 0.5,
+  top = 0,
+  slope = 90,
+  steps = 12,
+  material,
+  color,
+  stepPaint = null,
+}) {
+  if (Math.abs(height) < 1e-5 || ring.length < 3) return null;
+  const centroid = computePolygonCentroid(globalVertices, ring);
+  const normal = computePolygonNormal(globalVertices, ring);
+  const n = ring.length;
+  // the outline, its sides cut into equal parts, so that the rings can turn round
+  const per = Math.max(1, Math.ceil(24 / n));
+  const outline = [];
+  for (let i = 0; i < n; i++) {
+    const a = sub(globalVertices[ring[i]], centroid);
+    const b = sub(globalVertices[ring[(i + 1) % n]], centroid);
+    // a hollow stops a little short of the sides: cut right along them, it would leave a rim of no thickness
+    const fit = height < 0 ? 0.98 : 1;
+    for (let k = 0; k < per; k++) outline.push(scaleVec(add(scaleVec(a, 1 - k / per), scaleVec(b, k / per)), fit));
+  }
+  const radius = outline.reduce((acc, o) => acc + Math.hypot(...o), 0) / outline.length;
+  const round = outline.map((o) => scaleVec(o, radius / (Math.hypot(...o) || 1)));
+
+  const e = 2 / clamp(profile, 0.5, 8);
+  const spow = (x, k) => Math.sign(x) * Math.abs(x) ** k;
+  const wide = 1 + clamp(overhang, 0, 2);
+  const top0 = clamp(top, 0, 0.95);
+  // The cap is the part of a superellipse from th0 to th1, scaled so that its base is the outline and its height
+  // `height`. Below the equator (th0 < 0) when it overhangs; above it (th0 > 0) when it meets the face at `slope`.
+  const shape = (th0) => {
+    const c0 = wide * spow(Math.cos(th0), e); // width of the superellipse at the base
+    const th1 = Math.acos(clamp(((top0 * c0) / wide) ** (1 / e), 0, 1));
+    const z0 = spow(Math.sin(th0), e);
+    const span = spow(Math.sin(th1), e) - z0;
+    return {
+      th0,
+      th1,
+      size: (th) => (wide * spow(Math.cos(th), e)) / c0,
+      z: (th) => (Math.abs(height) * (spow(Math.sin(th), e) - z0)) / span,
+    };
+  };
+  let cap = shape(-Math.acos(clamp((1 / wide) ** (1 / e), 0, 1)));
+  const slopeDeg = clamp(slope, 1, 90);
+  if (wide === 1 && slopeDeg < 89.9) {
+    // the angle at the base falls as the cap starts higher up: find where it is `slope`, as far as the height allows
+    const rimAngle = (c) => {
+      const d = (c.th1 - c.th0) * 1e-3;
+      return (Math.atan2(c.z(c.th0 + d), radius * (1 - c.size(c.th0 + d))) * 180) / Math.PI;
+    };
+    let [lo, hi] = [0, Math.PI / 2 - 1e-3];
+    for (let i = 0; i < 50; i++) {
+      const mid = (lo + hi) / 2;
+      const c = shape(mid);
+      if (c.th1 - c.th0 < 1e-6 || rimAngle(c) < slopeDeg) hi = mid;
+      else lo = mid;
+    }
+    cap = shape(lo);
+  }
+  const { th0, th1 } = cap;
+  const sign = height < 0 ? -1 : 1;
+  const count = Math.max(2, Math.min(64, Math.round(steps)));
+  const closes = top0 < 1e-6;
+
+  const verts = [];
+  const rings = [];
+  const last = closes ? count - 1 : count;
+  for (let k = 0; k <= last; k++) {
+    const th = th0 + ((th1 - th0) * k) / count;
+    const size = k === 0 ? 1 : cap.size(th);
+    const z = k === 0 ? (sign < 0 ? 0.006 : 0) : sign * cap.z(th);
+    const w = clamp(circle, 0, 1) * (k / count);
+    const at = add(centroid, scaleVec(normal, z));
+    rings.push(outline.map((o, i) => {
+      verts.push(add(at, scaleVec(add(scaleVec(o, 1 - w), scaleVec(round[i], w)), size)));
+      return verts.length - 1;
+    }));
+  }
+  const m = outline.length;
+  const faces = [];
+  const paint = (k) => stepPaint?.at(k, count) || color;
+  // the base, in a fan from its centre: its sides are cut into points in a line, which make flat triangles otherwise
+  verts.push(add(centroid, scaleVec(normal, sign < 0 ? 0.006 : 0)));
+  const centre = verts.length - 1;
+  for (let i = 0; i < m; i++) faces.push({ indices: [rings[0][(i + 1) % m], rings[0][i], centre], material, color });
+  for (let k = 1; k < rings.length; k++) {
+    for (let i = 0; i < m; i++) {
+      const j = (i + 1) % m;
+      faces.push({ indices: [rings[k - 1][i], rings[k - 1][j], rings[k][j], rings[k][i]], material, color: paint(k - 1) });
+    }
+  }
+  const lastRing = rings[rings.length - 1];
+  if (closes) {
+    verts.push(add(centroid, scaleVec(normal, height)));
+    const apex = verts.length - 1;
+    for (let i = 0; i < m; i++) faces.push({ indices: [lastRing[i], lastRing[(i + 1) % m], apex], material, color: paint(count - 1) });
+  } else {
+    faces.push({ indices: [...lastRing], material, color: paint(count - 1) });
+  }
+  // going in, every face turns the other way
+  if (sign < 0) for (const f of faces) f.indices.reverse();
+  return {
+    solid: { vertices: verts, faces, softEdges: true },
+    top: closes ? null : ring.map((_, i) => verts[lastRing[i * per]]),
+  };
+}
+
+/** A dome on each simple outline of the face (two for a bow tie, the filled star for a pentagram). */
+function buildDomes(globalVertices, ring, options) {
+  const outlines = crossedFaceOutlines(globalVertices, ring);
+  if (!outlines) {
+    const made = buildDomeSolid(globalVertices, ring, options);
+    return made && { solids: [made.solid], top: made.top };
+  }
+  const made = outlines.map((points) => buildDomeSolid(points, points.map((_, i) => i), options)).filter(Boolean);
+  if (!made.length) return null;
+  return { solids: made.map((m) => m.solid), top: made.length === 1 ? made[0].top : null };
+}
+
 function buildDetachedPyramid(
   globalVertices,
   ring,

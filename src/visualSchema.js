@@ -304,6 +304,32 @@ export const FACE_OP_SCHEMAS = {
       { key: 'roundSize', label: 'Portée arrondi', type: 'range', min: 0.05, max: 1.0, step: 0.05, default: 0.1, group: 'transform' },
     ],
   },
+  dome: {
+    label: 'Dôme (dome)',
+    badge: '🍄',
+    defaults: () => ({
+      type: 'dome',
+      height: 0.3,
+      profile: 2,
+      overhang: 0,
+      circle: 0.5,
+      top: 0,
+      slope: 90,
+      steps: 12,
+      color: undefined,
+    }),
+    fields: [
+      { key: 'height', label: 'Hauteur', type: 'range', min: -0.6, max: 1.5, step: 0.01, default: 0.3 },
+      { key: 'color', label: 'Couleur', type: 'color', optional: true, default: '#f43f5e' },
+      STEP_COLOR_FIELD,
+      { key: 'profile', label: 'Profil', type: 'range', min: 0.5, max: 8, step: 0.1, default: 2, group: 'transform' },
+      { key: 'overhang', label: 'Débord', type: 'range', min: 0, max: 2, step: 0.05, default: 0, group: 'transform' },
+      { key: 'circle', label: 'Vers le cercle', type: 'range', min: 0, max: 1, step: 0.05, default: 0.5, group: 'transform' },
+      { key: 'top', label: 'Plateau', type: 'range', min: 0, max: 0.95, step: 0.05, default: 0, group: 'transform' },
+      { key: 'slope', label: 'Pente au bord (°)', type: 'range', min: 5, max: 90, step: 1, default: 90, group: 'transform' },
+      { key: 'steps', label: 'Étapes (steps)', type: 'range', min: 2, max: 64, step: 1, default: 12, group: 'transform' },
+    ],
+  },
   engrave: {
     label: 'Gravure vectorielle (engrave)',
     badge: '✒️',
@@ -915,6 +941,23 @@ function serializeFaceOp(op) {
     args.push(...h);
     if (args.length === 1 && args[0][0] === 'height' && !isRandomExpr(op.height)) return `pyramid(${fmtNum(op.height)})`;
     return `pyramid(${formatArgs(args)})`;
+  }
+  if (op.type === 'dome') {
+    const args = [['height', op.height]];
+    const extra = (key, def) => {
+      if (op[key] !== undefined && (isRandomExpr(op[key]) || op[key] !== def)) args.push([key, op[key]]);
+    };
+    extra('profile', 2);
+    extra('overhang', 0);
+    extra('circle', 0.5);
+    extra('top', 0);
+    extra('slope', 90);
+    extra('steps', 12);
+    if (op.color) args.push(['color', op.color]);
+    pushStepColors(args, op);
+    args.push(...h);
+    if (args.length === 1 && !isRandomExpr(op.height)) return `dome(${fmtNum(op.height)})`;
+    return `dome(${formatArgs(args)})`;
   }
   if (op.type === 'extrude' || op.type === 'twist') {
     const args = [];

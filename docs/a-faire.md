@@ -36,7 +36,7 @@ Trois opérations échouent sans message. Il faut les corriger, ou au moins le d
 
 ## 3. Gonfler les faces : du dôme à la calotte d'ellipsoïde
 
-- [ ] Une opération qui bombe une face, en épousant son contour.
+- [x] Une opération qui bombe une face, en épousant son contour.
 
 `round` sur une pyramide n'arrondit que ses arêtes : les chapeaux de champignons, les houppiers et la tête du poisson
 restent des pyramides à pans.
@@ -51,6 +51,17 @@ Au-delà du dôme, aller jusqu'à la calotte d'ellipsoïde, pour faire « gonfle
 
 À étudier : la subdivision d'un contour quelconque (concave, étoilé), le raccord étanche avec la face d'origine pour
 Manifold, et le rendu lissé.
+
+Fait le 2026-12-13 : `dome(height, profile, overhang, circle, top, steps, color, stepColor)`. Le dôme est un solide fermé
+à part, posé sur la face, lissé à l'affichage. Ses anneaux sont le contour (côtés découpés en points) réduit vers le
+centre selon une superellipse (`profile` : 2 = ellipsoïde, moins = pointu, plus = aplati) et rapproché d'un cercle en
+montant (`circle`). `overhang` le fait déborder (chapeau de champignon, à poser sur une extrusion), `top` laisse un plateau
+sur lequel la suite continue ; en pointe, rien ne suit. Une hauteur négative creuse la face : le creux s'arrête à 2 % des
+côtés, pour ne pas laisser de rebord d'épaisseur nulle ; sur des faces voisines, des creux profonds détachent les arêtes
+(un `inset` d'abord). Sur une face étoilée, le dôme suit le contour rempli de l'étoile, comme `extrude`. `slope` donne l'angle au bord (90 = droit) :
+le dôme n'est alors que le haut de la superellipse, pour une face à peine gonflée, comme sous pression ; une grande hauteur
+ne permet pas une pente très faible (un dôme bombé ne descend pas sous environ atan(2·hauteur/rayon)). Reste : un creux
+rendu à facettes (Manifold perd le lissage), et un contour très concave qui ne serait pas étoilé autour de son centre.
 
 ## 4. Semer des éléments sur une face
 

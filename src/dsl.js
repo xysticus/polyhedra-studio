@@ -1652,6 +1652,7 @@ function unitsOf(val) {
 }
 
 function checkLengths(op, kind) {
+  if (op.type === 'dome' && kind !== 'face') throw new Error('dome(…) ne s’emploie que dans les règles de faces');
   for (const [key, val] of Object.entries(op)) {
     const units = unitsOf(val);
     if (!units.length) continue;
@@ -1841,6 +1842,19 @@ function parseOps(block, kind) {
         sideMaterial: named.sideMaterial ?? named.side_material,
         stepColor,
         cornerColor,
+      });
+    } else if (name === 'dome') {
+      pushOp({
+        type: 'dome',
+        height: toNum(named.height ?? positional[0], 0.3),
+        profile: clampVal(toNum(named.profile, 2), 0.5, 8),
+        overhang: clampVal(toNum(named.overhang, 0), 0, 2),
+        circle: clampVal(toNum(named.circle, 0.5), 0, 1),
+        top: clampVal(toNum(named.top, 0), 0, 0.95),
+        slope: clampVal(toNum(named.slope, 90), 5, 90),
+        steps: toIntClamped(named.steps, 12, 2, 64),
+        color: named.color,
+        stepColor,
       });
     } else if (name === 'frame' || name === 'pierce') {
       const twistVal = toNum(named.twist, 0);
