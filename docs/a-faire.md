@@ -22,12 +22,17 @@ suit la face étirée. Le STL garde son diamètre de sphère englobante. Le cadr
 
 Trois opérations échouent sans message. Il faut les corriger, ou au moins le dire.
 
-- [ ] Deux `engrave` à la suite sur une face (relief, puis creux) : seul le premier s'applique. Il faudrait les deux, par
-  exemple pour un cratère avec son rebord.
-- [ ] Après un `extrude(outset: …)`, les opérations suivantes de la règle disparaissent. Il faudrait qu'elles continuent
-  sur le dessus de l'extrusion, ou un message.
-- [ ] `corners(stretch: …)` étire les sphères à plat, le long de la face, et non selon la normale. Pour des pieds ou des
-  piquets, il faudrait étirer selon la normale ; documenter le sens dans tous les cas.
+- [x] Deux `engrave` à la suite sur une face (relief, puis creux) : seul le premier s'applique. Il faudrait les deux, par
+  exemple pour un cratère avec son rebord. Fait le 2026-12-13 : le creux entaille aussi le relief posé avant lui.
+- [x] Après un `extrude(outset: …)`, les opérations suivantes de la règle disparaissent. Il faudrait qu'elles continuent
+  sur le dessus de l'extrusion, ou un message. Fait le 2026-12-13 : après toute extrusion détachée (`outset`, `anchor`,
+  `bevel`, `round`, `baseScale`…), la suite continue sur son dessus, sans toucher à la face. Dans un `begin()`, rien ne
+  change : chaque opération repart de la face. L'exemple des plaques à tenons et les modèles `tenons_technic` ont perdu
+  leur `outset` de rattrapage.
+- [x] `corners(stretch: …)` étire les sphères à plat, le long de la face, et non selon la normale. Pour des pieds ou des
+  piquets, il faudrait étirer selon la normale ; documenter le sens dans tous les cas. Vérifié le 2026-12-13 : l'étirement
+  suit déjà la normale de chaque face ; l'impression contraire vient des sphères des faces voisines, qui partagent le coin.
+  Le sens est maintenant documenté, avec l'`outset` qui sort la sphère à moitié enfoncée.
 
 ## 3. Gonfler les faces : du dôme à la calotte d'ellipsoïde
 

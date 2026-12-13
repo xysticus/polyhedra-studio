@@ -82,10 +82,12 @@ function flatOpFlow(ops) {
 
   let closed = false;
   let branch = null;
+  let aside = false; // after an extrusion made apart, outside a begin(): on its top, away from the shell
 
   return ops.map((op) => {
     if (op?.type === 'begin') {
       branch = op;
+      aside = false;
       closed = false;
       return { flow: op.hidden ? 'hidden' : 'base', subKind: op.mode, closedAfter: closed, reasons: [] };
     }
@@ -102,7 +104,10 @@ function flatOpFlow(ops) {
       const wide = branch?.mode === 'subtract' && branch.from === 'all';
       return { flow: 'solid', wide, subKind: 'subtract', closedAfter: closed, reasons: [] };
     }
-    if (branch && t === 'open') return { flow: 'ignored', closedAfter: closed, reasons: [] };
+    if ((branch || aside) && t === 'open') return { flow: 'ignored', closedAfter: closed, reasons: [] };
+    if (aside && t !== 'inset' && t !== 'extrude' && t !== 'twist') {
+      return { flow: 'solid', subKind: t === 'engrave' && op.mode === 'carve' ? 'carve' : null, closedAfter: closed, reasons: [] };
+    }
     if (branch && t !== 'inset') {
       return {
         flow: 'solid',
@@ -138,8 +143,11 @@ function flatOpFlow(ops) {
       if (isStepped(op)) reasons.push('stepped');
       if (op.cornerColor) reasons.push('cornerColor');
 
-      if (reasons.length > 0) {
-        return { flow: 'solid', closedAfter: closed, reasons };
+      if (reasons.length > 0 || aside) {
+        // what follows goes on on its top
+        aside = true;
+        closed = false;
+        return { flow: 'solid', onTop: true, closedAfter: closed, reasons };
       }
       if (closed) {
         return { flow: 'ignored', closedAfter: closed, reasons: [] };
@@ -579,7 +587,9 @@ export class VisualEditor {
           ? info.wide
             ? tr('Retranché à tout le modèle, sauf aux formes qui suivent dans la règle.')
             : tr('Retranché aux formes précédentes de la même face.')
-          : tr(`Solide fermé indépendant${reasonTxt} — ne déplace pas la face active.`);
+          : info.onTop
+            ? tr(`Solide fermé indépendant${reasonTxt} — les opérations suivantes continuent sur son dessus, sans toucher à la face.`)
+            : tr(`Solide fermé indépendant${reasonTxt} — ne déplace pas la face active.`);
       } else if (info.flow === 'base') {
         pill.textContent = info.subKind === 'subtract' ? tr('↺ Base (−)') : tr('↺ Base (+)');
         pill.title = tr('Les opérations suivantes repartent de la face de base.');

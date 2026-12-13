@@ -209,6 +209,7 @@ CAMERA::roll = -20                       # Optional: camera tilt about its line 
   frame(thickness: 0.12, ratio: 0.34, outset: 0.025, scale: 1.0, backScale: 1.0, holeSides: 6, holeScale: 0.6, holeTwist: 0, roll: 0, twist: 0, steps: 1, round: 2, roundSize: 0.25, bevel: 0.015, bevelSteps: 6, color: #38bdf8, innerColor: #0369a1)
   extrude(height: 0.2, scale: 0.7, baseScale: 1.0, outset: 0, roll: 0, twist: 20, steps: 6, round: 0, bevel: 0.01, color: #f59e0b)
     # fillet: 0.04e rounds the outward corners with true arcs of that radius (inward corners, as in stars, stay sharp). Rounded plate: extrude(anchor: center, outset: 0.015e, height: 0.05e, bevel: 0.02e, fillet: 0.05e)
+    # Made apart (outset ≠ 0, anchor ≠ out, baseScale ≠ 1, roll, round, fillet, bevel, cornerColor, stepped): a separate closed solid. The next operations go on on its top, leaving the face of the polyhedron alone (e.g. extrude(outset: 0.2e, height: 0.3e) pyramid(height: 0.4e)). After a begin(), each operation starts again from the base face
   extrude(height: 0.5e, scale: 0.3, steps: 5, stepped: true)  # stepped: a staircase of straight slabs (first one at baseScale, last one at scale and twist) instead of a slope; a separate closed solid
   pyramid(height: 0.25, baseScale: 1.0, outset: 0, roll: 0, twist: 0, steps: 8, round: 0, color: #f43f5e)
   hollow(ratio: 0.2, depth: 0.15, scale: 0.85, outset: 0, roll: 0, twist: 0, steps: 1, bevel: 0, innerColor: #1e293b)
@@ -220,8 +221,10 @@ CAMERA::roll = -20                       # Optional: camera tilt about its line 
     # tile: 0.25e repeats the motif (also svg:<name>, page against page) all over the face, that far apart, cut at its outline; scale then defaults to 1: copies touch
     # symmetry (with tile): one of the 17 wallpaper groups, which turns and mirrors the copies: p1 (default, side by side), p2, pm, pg, cm, pmm, pmg, pgg, cmm, p4, p4m, p4g, p3, p3m1, p31m, p6, p6m; at scale 1 they are as big as they can be without overlapping
     # fit: face (optional): scale 1 covers the whole face, cut at its outline. Without it: scale 1 = inscribed circle, up to 3, never cut
+    # A carve after a relief also cuts that relief: a crater and its rim, e.g. engrave(motif: circle, mode: relief, scale: 0.8, depth: 0.08) engrave(motif: circle, mode: carve, scale: 0.5, depth: 0.08)
     # Textures, always covering the face (scale = mesh size): weave_warp + weave_weft, bricks_a..bricks_d, studs, checker, stripes, hexagons
   corners(radius: 0.032, outset: 0, stretch: 1.0, segments: 12, color: #fde047)
+    # stretch: along the normal of the face (above 1 a drop, below 1 a flat disc). Centred on the corner, each sphere is half sunk in the body: outset brings it out
   open()
 
 ## Edge rules: edges { ... } | edges(5, 6) | edges(5, *) | edges(len: 1) | edges(all)

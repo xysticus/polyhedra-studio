@@ -34,8 +34,8 @@ m27 **Filtrado de aristas y vértices**: puedes elegir todas las aristas base ({
 m28 **Operaciones de superficie encadenables** ({1}): construyen las paredes laterales a partir de la cara activa y luego **desplazan la cara activa** a la nueva tapa. La operación siguiente parte de esa nueva tapa (por ejemplo: {2}).
 m29 **Operaciones finales**: {1} cierra la cara activa en punta (ya no queda polígono plano para continuar) y {2} quita la tapa final para dejar una abertura.
 m30 **Operaciones con sólidos independientes** ({1}): en lugar de deformar la piel del poliedro, generan **sólidos cerrados autónomos** (marco grueso perforado, perlas en las esquinas o grabado vectorial 3D) que se fusionan —o se restan, en modo {2} para {3}— mediante booleanas Manifold-3D al exportar el STL. Con {4} puedes elegir un motivo o una textura estándar (ver *Motivos, texturas y colores*) o **importar tu propio archivo {5}** ({6}). No consumen la cara activa, así que puedes combinarlas libremente con {7}, {8} o {9} en la misma cara. Si una regla *solo* contiene {10} o {11}, sin otra operación de superficie, la piel base no se cierra, para que el marco quede calado.
-m31 En {1} y {2}, añadir un **bisel** ({3}), **esquinas redondeadas** ({4}), {5}, {6}, {7} o {8} convierte la operación en un **sólido cerrado independiente** (como {9}). En este modo la pieza se bisela en ambos extremos, pero **no desplaza la cara activa**: una operación posterior (p. ej. {10} o {11}) parte del contorno anterior y no de la cima de la extrusión.
-m32 Para encadenar bien (p. ej. {1} o {2}), deja el primer {3} sin {4} para que desplace la cara activa a su tapa.
+m31 En {1} y {2}, añadir un **chaflán** ({3}), **esquinas redondeadas** ({4}), {5}, {6}, {7} o {8} convierte la operación en un **sólido cerrado independiente** (como {9}), biselado en ambos extremos. Tras un {10} así, la cara activa pasa **a su parte superior**: una operación colocada después (p. ej. {11} o {12}) se apoya en ella, sin tocar la cara del poliedro. Tras una {13} así, se queda en el contorno anterior.
+m32 Tras un {1}, en cambio, cada operación vuelve a partir de la cara de base: así se apilan en una misma cara piezas colocadas con {2} o {3}.
 m33 En {1}, el parámetro {2} bisela el borde de entrada del hueco y **desplaza normalmente la cara activa** hacia el fondo.
 m76 En el diseñador, una insignia dice lo que hace cada operación de cara: *↳ Tapa*, mueve la cara activa, y la siguiente parte de ahí; *◆ Sólido* o *◆ Grabado*, añade una pieza aparte; *◇ Restado*, quita material; *↺ Base*, lo que sigue vuelve a partir de la cara base; *⏹ Fin*, cierra la cara activa; *∅ Ignorado*, viene después de un fin y no hace nada. Pasa el ratón sobre una insignia para leer el motivo.
 m34 **En el diseñador**: pulsa el botón **lupa** de una regla para fijar su resaltado en la vista 3D (pasar el ratón por la cabecera ya no hace nada); esto activa también el modo lupa de la vista 3D.
@@ -109,7 +109,7 @@ r22 Ajusta la luz principal (Key) en la vista 3D, la exportación GLB y la escen
 r23 Ajusta la luz de relleno (Fill) en la vista 3D, la exportación GLB y la escena {1}.
 r24 Personaliza el soporte del modo `Apoyado` `+ Base`: color hexadecimal, material PBR (p. ej. {2}), diámetro relativo (alias {3}) y grosor/altura relativos (alias {4}).
 r25 3. Reglas de caras — {1}
-r26 Selecciona todas las caras de {1} lados ({2}…) o, con {3}, todas las que no tienen regla específica. Las operaciones se encadenan en orden sobre la *cara activa* (nota: en {4} y {5}, usar {6} o {7} genera un sólido cerrado independiente que no desplaza la cara activa). Añadir {8} oculta temporalmente toda la regla, y {9} en una operación la desactiva sin perder sus parámetros.
+r26 Selecciona todas las caras de {1} lados ({2}…) o, con {3}, todas las que no tienen regla específica. Las operaciones se encadenan en orden sobre la *cara activa* (nota: en {4} y {5}, usar {6} o {7} genera un sólido cerrado independiente. Tras un {8} así, las operaciones siguientes continúan sobre su parte superior, sin tocar la cara; tras un {9}, cada una vuelve a partir de la cara de base). Añadir {10} oculta temporalmente toda la regla, y {11} en una operación la desactiva sin perder sus parámetros.
 r174 **Caras estrelladas**: {1} apunta solo a los octagramas, {2} a los pentagramas, {3} a los decagramas. {4} es el símbolo de Schläfli: {5} puntos repartidos en un círculo, cada uno unido al {6}.º siguiente, lo que da {7} vueltas al centro. {8} sigue apuntando a todas las caras de 8 vértices que no tienen regla {9}.
 r27 Operación
 r28 Parámetros principales
@@ -124,8 +124,8 @@ r36 Levanta una pirámide sobre la cara (hacia fuera por defecto, centrada o hac
 r37 Excava un hueco con borde hacia el interior del poliedro.
 r38 Crea un retranqueo concéntrico en el plano de la cara.
 r39 {1} ({2}|motivo estándar|{3}), {4} ({5}), {6}
-r40 Graba un motivo vectorial adaptado a la simetría de la cara (o importado de un {1}): {2} añade volumen 3D, {3} vacía la cara por sustracción booleana al exportar el STL. Ver [Motivos y texturas](#motifs).
-r41 Pone una perla/esfera en cada esquina del anillo actual de la cara.
+r40 Graba un motivo vectorial adaptado a la simetría de la cara (o importado de un {1}): {2} añade volumen 3D, {3} vacía la cara por sustracción booleana al exportar el STL. Un {4} tras un {5} vacía también ese relieve: un cráter y su borde. Ver [Motivos y texturas](#motifs).
+r41 Pone una perla/esfera en cada esquina del anillo actual de la cara. {1} la estira según la normal de la cara (por encima de 1, una gota; por debajo, un disco plano). Centrada en la esquina, se hunde a medias en el cuerpo: {2} la saca.
 r42 Quita la tapa final de la cara (deja una abertura).
 r43 Motivos y texturas — {1}
 r44 Familia

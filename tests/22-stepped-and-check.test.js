@@ -57,7 +57,7 @@ test('22.4 Colours, default number of steps, vertices, flow', () => {
   assert.equal(build('face(4) { extrude(height: 0.3, scale: 0.4, stepped: true) }').solids.length, 36);
   assert.equal(build('vertices { extrude(radius: 0.1, height: 0.1, scale: 0.5, steps: 3, stepped: true) }').vertexSolids.length, 24);
   assert.equal(build('face(4) { extrude(height: 0.3, steps: 3, stepped: false) }').solids.length, 0);
-  assert.deepEqual(computeFaceOpFlow(parseDSL('face(4) { extrude(height: 0.2, stepped: true)\npyramid(0.2) }').faceRules[0].ops).map((f) => f.flow), ['solid', 'end']);
+  assert.deepEqual(computeFaceOpFlow(parseDSL('face(4) { extrude(height: 0.2, stepped: true)\npyramid(0.2) }').faceRules[0].ops).map((f) => f.flow), ['solid', 'solid']);
 });
 
 test('22.5 Lossless round-trip, value of the studio menu included', () => {

@@ -34,8 +34,8 @@ m27 **Filtro di spigoli e vertici**: puoi scegliere tutti gli spigoli di base ({
 m28 **Operazioni di superficie concatenabili** ({1}): costruiscono le pareti laterali a partire dalla faccia attiva, poi **spostano la faccia attiva** sul nuovo tappo. L'operazione successiva riparte da lì (per esempio: {2}).
 m29 **Operazioni finali**: {1} chiude la faccia attiva a punta (non resta alcun poligono piano per continuare) e {2} toglie il tappo finale lasciando un'apertura.
 m30 **Operazioni con solidi indipendenti** ({1}): invece di deformare la pelle del poliedro, generano **solidi chiusi autonomi** (cornice spessa forata, perle agli angoli o incisione vettoriale 3D), uniti — o sottratti, in modalità {2} per {3} — con booleane Manifold-3D nell'esportazione STL. Con {4} puoi scegliere un motivo o una trama standard (vedi *Motivi, trame e colori*) o **importare il tuo file {5}** ({6}). Non consumano la faccia attiva: puoi combinarle liberamente con {7}, {8} o {9} sulla stessa faccia! Se una regola contiene *solo* {10} o {11}, senza altre operazioni di superficie, la pelle di base non viene chiusa, così la cornice resta traforata.
-m31 Su {1} e {2}, aggiungere uno **smusso** ({3}), **angoli arrotondati** ({4}), {5}, {6}, {7} o {8} trasforma l'operazione in un **solido chiuso indipendente** (come {9}). In questa modalità il pezzo è smussato alle due estremità, ma **non sposta la faccia attiva**: un'operazione successiva (es. {10} o {11}) riparte dal contorno precedente e non dalla cima dell'estrusione.
-m32 Per concatenare bene (es. {1} o {2}), lascia il primo {3} senza {4}, così sposta la faccia attiva sul suo tappo.
+m31 Su {1} e {2}, aggiungere uno **smusso** ({3}), **angoli arrotondati** ({4}), {5}, {6}, {7} o {8} trasforma l'operazione in un **solido chiuso indipendente** (come {9}), smussato alle due estremità. Dopo un tale {10}, la faccia attiva passa **sulla sua cima**: un'operazione messa dopo (es. {11} o {12}) vi si appoggia, senza toccare la faccia del poliedro. Dopo una tale {13}, resta sul contorno precedente.
+m32 Dopo un {1}, invece, ogni operazione riparte dalla faccia di base: è così che si impilano su una stessa faccia pezzi posizionati con {2} o {3}.
 m33 Su {1}, il parametro {2} smussa il bordo d'ingresso dell'incavo e **sposta normalmente la faccia attiva** verso il fondo.
 m76 Nel designer, un'etichetta dice che cosa fa ogni operazione di faccia: *↳ Tappo*, sposta la faccia attiva, e la successiva riparte da lì; *◆ Solido* o *◆ Inciso*, aggiunge un pezzo a parte; *◇ Sottratto*, toglie materia; *↺ Base*, ciò che segue riparte dalla faccia di base; *⏹ Fine*, chiude la faccia attiva; *∅ Ignorato*, viene dopo una fine e non fa nulla. Passa il mouse su un'etichetta per leggerne il motivo.
 m34 **Nell'editor visuale**: fai clic sul pulsante **lente** di una regola per bloccarne l'evidenziazione nella vista 3D (passare il mouse sull'intestazione non fa più nulla); si attiva anche la modalità lente della vista 3D.
@@ -109,7 +109,7 @@ r22 Regola la luce principale (Key) nella vista 3D, nell'esportazione GLB e nell
 r23 Regola la luce di riempimento (Fill) nella vista 3D, nell'esportazione GLB e nella scena {1}.
 r24 Personalizza il supporto della modalità `Appoggiato` `+ Base`: colore esadecimale, materiale PBR (es. {2}), diametro relativo (alias {3}) e spessore/altezza relativi (alias {4}).
 r25 3. Regole delle facce — {1}
-r26 Seleziona tutte le facce con {1} lati ({2}…) o, con {3}, tutte quelle senza regola specifica. Le operazioni si concatenano in ordine sulla *faccia attiva* (nota: su {4} e {5}, usare {6} o {7} genera un solido chiuso indipendente che non sposta la faccia attiva). Aggiungere {8} nasconde temporaneamente tutta la regola, e {9} su un'operazione la disattiva senza perderne i parametri.
+r26 Seleziona tutte le facce con {1} lati ({2}…) o, con {3}, tutte quelle senza regola specifica. Le operazioni si concatenano in ordine sulla *faccia attiva* (nota: su {4} e {5}, usare {6} o {7} genera un solido chiuso indipendente. Dopo un tale {8}, le operazioni seguenti proseguono sulla sua cima, senza toccare la faccia; dopo un {9}, ciascuna riparte dalla faccia di base). Aggiungere {10} nasconde temporaneamente tutta la regola, e {11} su un'operazione la disattiva senza perderne i parametri.
 r174 **Facce stellate**: {1} riguarda solo gli ottagrammi, {2} i pentagrammi, {3} i decagrammi. {4} è il simbolo di Schläfli: {5} punti distribuiti su un cerchio, ciascuno unito al {6}º successivo, il che fa {7} giri attorno al centro. {8} continua a riguardare tutte le facce con 8 vertici senza regola {9}.
 r27 Operazione
 r28 Parametri principali
@@ -124,8 +124,8 @@ r36 Innalza una piramide sulla faccia (verso l'esterno, centrata o verso l'inter
 r37 Scava un incavo bordato verso l'interno del poliedro.
 r38 Crea una rientranza concentrica nel piano della faccia.
 r39 {1} ({2}|motivo standard|{3}), {4} ({5}), {6}
-r40 Incide un motivo vettoriale adatto alla simmetria della faccia (o importato da un {1}): {2} aggiunge volume 3D, {3} scava la faccia per sottrazione booleana nell'esportazione STL. Vedi [Motivi e trame](#motifs).
-r41 Pone una perla/sfera a ogni angolo dell'anello corrente della faccia.
+r40 Incide un motivo vettoriale adatto alla simmetria della faccia (o importato da un {1}): {2} aggiunge volume 3D, {3} scava la faccia per sottrazione booleana nell'esportazione STL. Un {4} dopo un {5} scava anche quel rilievo: un cratere e il suo bordo. Vedi [Motivi e trame](#motifs).
+r41 Pone una perla/sfera a ogni angolo dell'anello corrente della faccia. {1} la allunga lungo la normale della faccia (sopra 1, una goccia; sotto, un disco piatto). Centrata sull'angolo, affonda a metà nel corpo: {2} la fa uscire.
 r42 Toglie il tappo finale della faccia (lascia un'apertura).
 r43 Motivi e trame — {1}
 r44 Famiglia

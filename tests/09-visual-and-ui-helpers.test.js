@@ -144,7 +144,16 @@ test('9.5 computeFaceOpFlow: distinguishes cap-moving ops, detached beveled soli
   assert.equal(flow[2].flow, 'cap');
   assert.equal(flow[3].flow, 'solid');
   assert.deepEqual(flow[3].reasons, ['bevel > 0']);
+  assert.equal(flow[3].onTop, true);
+  // after an extrusion made apart, what follows goes on on its top, as solids of their own
   assert.equal(flow[4].flow, 'solid');
-  assert.equal(flow[5].flow, 'end');
-  assert.equal(flow[6].flow, 'ignored');
+  assert.equal(flow[5].flow, 'solid');
+  assert.equal(flow[6].flow, 'solid');
+  // without it, the pyramid ends the face, and what follows is ignored
+  const plain = computeFaceOpFlow([
+    { type: 'extrude', height: 0.2, scale: 0.8 },
+    { type: 'pyramid', height: 0.2 },
+    { type: 'hollow', ratio: 0.2, depth: 0.1 },
+  ]);
+  assert.deepEqual(plain.map((f) => f.flow), ['cap', 'end', 'ignored']);
 });

@@ -34,8 +34,8 @@ m27 **Edge and vertex filtering**: you can target all base edges ({1}), those be
 m28 **Chainable surface operations** ({1}): they build side walls from the active face, then **move the active face** to the resulting cap. The next operation in the stack starts from that new cap (for example: {2}).
 m29 **Final operations**: {1} closes the active face to a point (no flat polygon is left to continue from), and {2} removes the final cap to leave an opening.
 m30 **Operations that create separate solids** ({1}): instead of reshaping the polyhedron's skin, they generate **standalone closed solids** (thick pierced frame, corner beads or 3D vector engraving), merged — or subtracted, in {2} mode for {3} — by Manifold-3D booleans on STL export. With {4}, you can pick a standard motif or texture (see *Motifs, textures and colors*) or **import your own {5} file** ({6}). They do not use up the active face, so you can freely combine them with {7}, {8} or {9} on the same face! If a rule contains *only* {10} or {11} and no other surface operation, the base skin is not closed, so that the frame stays open.
-m31 On {1} and {2}, adding a **bevel** ({3}), **rounded corners** ({4}), {5}, {6}, {7} or {8} turns the operation into a **separate closed solid** (like {9}). In this mode the part is beveled at both ends, but **it does not move the active face**: an operation placed after it (e.g. {10} or {11}) therefore starts from the previous outline, not from the top of the extrusion.
-m32 To chain cleanly (e.g. {1} or {2}), keep the first {3} without {4} so that it moves the active face to its cap.
+m31 On {1} and {2}, adding a **bevel** ({3}), **rounded corners** ({4}), {5}, {6}, {7} or {8} turns the operation into a **separate closed solid** (like {9}), beveled at both ends. After such an {10}, the active face moves **onto its top**: an operation placed after it (e.g. {11} or {12}) sits there, leaving the face of the polyhedron alone. After such a {13}, it stays on the previous outline.
+m32 After a {1}, on the contrary, each operation starts again from the base face: this is how pieces placed by {2} or {3} are stacked on one face.
 m33 On {1}, the {2} parameter bevels the rim of the recess while still **moving the active face** to the bottom as usual.
 m76 In the designer, a badge tells what each face operation does: *↳ Cap*, it moves the active face, and the next one starts from there; *◆ Solid* or *◆ Carved*, it adds a separate piece; *◇ Subtracted*, it removes material; *↺ Base*, what follows starts again from the base face; *⏹ End*, it closes the active face; *∅ Ignored*, it comes after an end and does nothing. Hover over a badge to read why.
 m34 **In the designer**: click a rule's **magnifier** button to lock its highlight in the 3D view (hovering the header no longer does anything); this also turns on magnifier mode in the 3D view.
@@ -109,7 +109,7 @@ r22 Sets the key light in the 3D view, the GLB export and the {1} scene.
 r23 Sets the fill light in the 3D view, the GLB export and the {1} scene.
 r24 Customizes the stand of `Resting` `+ Stand` mode: hexadecimal color, PBR material (e.g. {2}), relative diameter (alias {3}) and relative thickness/height (alias {4}).
 r25 3. Face rules — {1}
-r26 Selects all faces with {1} sides ({2}…) or, with {3}, all faces not covered by a specific rule. Operations chain in block order on the *active face* (note: on {4} and {5}, using {6} or {7} creates a separate closed solid that does not move the active face). Adding {8} temporarily hides the whole rule, and {9} on a single operation disables it without losing its parameters.
+r26 Selects all faces with {1} sides ({2}…) or, with {3}, all faces not covered by a specific rule. Operations chain in block order on the *active face* (note: on {4} and {5}, using {6} or {7} creates a separate closed solid. After such an {8}, the next operations go on on its top, leaving the face alone; after a {9}, each one starts again from the base face). Adding {10} temporarily hides the whole rule, and {11} on a single operation disables it without losing its parameters.
 r174 **Star faces**: {1} targets only the octagrams, {2} the pentagrams, {3} the decagrams. {4} is the Schläfli symbol: {5} points spread on a circle, each joined to the {6}-th one after it, which goes {7} times around the center. {8} still targets every face with 8 corners that has no {9} rule.
 r27 Operation
 r28 Main parameters
@@ -124,8 +124,8 @@ r36 Raises a pyramid on the face (outwards by default, centered or inwards accor
 r37 Carves a rimmed recess into the polyhedron.
 r38 Creates a concentric inset in the plane of the face.
 r39 {1} ({2}|standard motif|{3}), {4} ({5}), {6}
-r40 Engraves a vector motif fitted to the face's symmetry (or imported from an {1}): {2} adds 3D volume, {3} carves the face by boolean subtraction on Manifold STL export. See [Motifs and textures](#motifs).
-r41 Places a bead/sphere at each corner of the face's current ring.
+r40 Engraves a vector motif fitted to the face's symmetry (or imported from an {1}): {2} adds 3D volume, {3} carves the face by boolean subtraction on Manifold STL export. A {4} after a {5} carves that relief too: a crater and its rim. See [Motifs and textures](#motifs).
+r41 Places a bead/sphere at each corner of the face's current ring. {1} stretches it along the normal of the face (above 1, a drop; below, a flat disc). Centred on the corner, it sinks halfway into the body: {2} brings it out.
 r42 Removes the final cap of the face (leaves an opening).
 r43 Motifs and textures — {1}
 r44 Family

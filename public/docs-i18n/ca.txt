@@ -34,8 +34,8 @@ m27 **Filtratge d'arestes i vèrtexs**: pots triar totes les arestes base ({1}),
 m28 **Operacions de superfície encadenables** ({1}): construeixen les parets laterals a partir de la cara activa i després **desplacen la cara activa** a la nova tapa. L'operació següent parteix d'aquesta nova tapa (per exemple: {2}).
 m29 **Operacions finals**: {1} tanca la cara activa en punta (ja no queda polígon pla per continuar) i {2} treu la tapa final per deixar una obertura.
 m30 **Operacions amb sòlids independents** ({1}): en lloc de deformar la pell del políedre, generen **sòlids tancats autònoms** (marc gruixut foradat, perles a les cantonades o gravat vectorial 3D) que es fusionen —o es resten, en mode {2} per a {3}— amb booleanes Manifold-3D en exportar l'STL. Amb {4} pots triar un motiu o una textura estàndard (vegeu *Motius, textures i colors*) o **importar el teu fitxer {5}** ({6}). No consumeixen la cara activa, així que les pots combinar lliurement amb {7}, {8} o {9} a la mateixa cara. Si una regla *només* conté {10} o {11}, sense cap altra operació de superfície, la pell base no es tanca, perquè el marc quedi calat.
-m31 A {1} i {2}, afegir un **bisell** ({3}), **cantonades arrodonides** ({4}), {5}, {6}, {7} o {8} converteix l'operació en un **sòlid tancat independent** (com {9}). En aquest mode la peça es bisella als dos extrems, però **no desplaça la cara activa**: una operació posterior (p. ex. {10} o {11}) parteix del contorn anterior i no del cim de l'extrusió.
-m32 Per encadenar bé (p. ex. {1} o {2}), deixa el primer {3} sense {4} perquè desplaci la cara activa a la seva tapa.
+m31 A {1} i {2}, afegir un **xamfrà** ({3}), **cantonades arrodonides** ({4}), {5}, {6}, {7} o {8} converteix l'operació en un **sòlid tancat independent** (com {9}), bisellat als dos extrems. Després d'un {10} així, la cara activa passa **a la seva part superior**: una operació posada després (p. ex. {11} o {12}) s'hi recolza, sense tocar la cara del políedre. Després d'una {13} així, es queda al contorn anterior.
+m32 Després d'un {1}, en canvi, cada operació torna a partir de la cara de base: així s'apilen en una mateixa cara peces posades amb {2} o {3}.
 m33 A {1}, el paràmetre {2} bisella la vora d'entrada del clot i **desplaça normalment la cara activa** cap al fons.
 m76 Al dissenyador, una insígnia diu què fa cada operació de cara: *↳ Tapa*, mou la cara activa, i la següent parteix d'aquí; *◆ Sòlid* o *◆ Gravat*, afegeix una peça a part; *◇ Restat*, treu material; *↺ Base*, el que segueix torna a partir de la cara base; *⏹ Fi*, tanca la cara activa; *∅ Ignorat*, ve després d'un final i no fa res. Passa el ratolí per sobre d'una insígnia per llegir-ne el motiu.
 m34 **Al dissenyador**: clica el botó **lupa** d'una regla per fixar-ne el ressaltat a la vista 3D (passar el ratolí per la capçalera ja no fa res); això també activa el mode lupa de la vista 3D.
@@ -109,7 +109,7 @@ r22 Ajusta la llum principal (Key) a la vista 3D, l'exportació GLB i l'escena {
 r23 Ajusta la llum de farciment (Fill) a la vista 3D, l'exportació GLB i l'escena {1}.
 r24 Personalitza el suport del mode `Recolzat` `+ Peanya`: color hexadecimal, material PBR (p. ex. {2}), diàmetre relatiu (àlies {3}) i gruix/alçada relatius (àlies {4}).
 r25 3. Regles de cares — {1}
-r26 Selecciona totes les cares de {1} costats ({2}…) o, amb {3}, totes les que no tenen regla específica. Les operacions s'encadenen en ordre sobre la *cara activa* (nota: a {4} i {5}, usar {6} o {7} genera un sòlid tancat independent que no desplaça la cara activa). Afegir {8} amaga temporalment tota la regla, i {9} en una operació la desactiva sense perdre'n els paràmetres.
+r26 Selecciona totes les cares de {1} costats ({2}…) o, amb {3}, totes les que no tenen regla específica. Les operacions s'encadenen en ordre sobre la *cara activa* (nota: a {4} i {5}, usar {6} o {7} genera un sòlid tancat independent. Després d'un {8} així, les operacions següents continuen sobre la seva part superior, sense tocar la cara; després d'un {9}, cadascuna torna a partir de la cara de base). Afegir {10} amaga temporalment tota la regla, i {11} en una operació la desactiva sense perdre'n els paràmetres.
 r174 **Cares estrellades**: {1} apunta només als octagrames, {2} als pentagrames, {3} als decagrames. {4} és el símbol de Schläfli: {5} punts repartits en un cercle, cadascun unit al {6}è següent, cosa que fa {7} voltes al centre. {8} continua apuntant a totes les cares de 8 vèrtexs que no tenen regla {9}.
 r27 Operació
 r28 Paràmetres principals
@@ -124,8 +124,8 @@ r36 Aixeca una piràmide sobre la cara (cap enfora per defecte, centrada o cap e
 r37 Excava un clot amb vora cap a l'interior del políedre.
 r38 Crea una reculada concèntrica en el pla de la cara.
 r39 {1} ({2}|motiu estàndard|{3}), {4} ({5}), {6}
-r40 Grava un motiu vectorial adaptat a la simetria de la cara (o importat d'un {1}): {2} afegeix volum 3D, {3} buida la cara per sostracció booleana en exportar l'STL. Vegeu [Motius i textures](#motifs).
-r41 Posa una perla/esfera a cada cantonada de l'anell actual de la cara.
+r40 Grava un motiu vectorial adaptat a la simetria de la cara (o importat d'un {1}): {2} afegeix volum 3D, {3} buida la cara per sostracció booleana en exportar l'STL. Un {4} després d'un {5} buida també aquest relleu: un cràter i la seva vora. Vegeu [Motius i textures](#motifs).
+r41 Posa una perla/esfera a cada cantonada de l'anell actual de la cara. {1} l'estira segons la normal de la cara (per sobre d'1, una gota; per sota, un disc pla). Centrada a la cantonada, s'enfonsa a mitges al cos: {2} la treu.
 r42 Treu la tapa final de la cara (deixa una obertura).
 r43 Motius i textures — {1}
 r44 Família

@@ -6,5 +6,5 @@ face(*) {
   material(abs)
   color(spread(#0055BF, #5A93DB, #F4F4F4, #A0A5A9))
   extrude(outset: -0.1e, height: 0.2e, scale: -0.0025e, baseScale: -0.0025e, bevel: 0.0075e)
-  engrave(motif: studs, scale: 1.25, outset: 0.1e, depth: 0.0531e)
+  engrave(motif: studs, scale: 1.25, depth: 0.0531e)
 }

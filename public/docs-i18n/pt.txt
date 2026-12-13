@@ -34,8 +34,8 @@ m27 **Filtragem de arestas e vértices**: você pode escolher todas as arestas d
 m28 **Operações de superfície encadeáveis** ({1}): constroem as paredes laterais a partir da face ativa e depois **deslocam a face ativa** para a nova tampa. A operação seguinte parte dessa nova tampa (por exemplo: {2}).
 m29 **Operações finais**: {1} fecha a face ativa em ponta (não resta polígono plano para continuar) e {2} remove a tampa final para deixar uma abertura.
 m30 **Operações com sólidos independentes** ({1}): em vez de deformar a pele do poliedro, geram **sólidos fechados autônomos** (moldura espessa vazada, contas nos cantos ou gravação vetorial 3D), unidos — ou subtraídos, no modo {2} para {3} — por booleanas Manifold-3D na exportação STL. Com {4}, você pode escolher um motivo ou uma textura padrão (ver *Motivos, texturas e cores*) ou **importar seu próprio arquivo {5}** ({6}). Elas não consomem a face ativa: combine-as livremente com {7}, {8} ou {9} na mesma face! Se uma regra contém *apenas* {10} ou {11}, sem outra operação de superfície, a pele de base não é fechada, para que a moldura fique vazada.
-m31 Em {1} e {2}, adicionar um **chanfro** ({3}), **cantos arredondados** ({4}), {5}, {6}, {7} ou {8} transforma a operação em um **sólido fechado independente** (como {9}). Nesse modo a peça é chanfrada nas duas pontas, mas **não desloca a face ativa**: uma operação colocada depois (ex. {10} ou {11}) parte do contorno anterior, e não do topo da extrusão.
-m32 Para encadear bem (ex. {1} ou {2}), deixe o primeiro {3} sem {4}, para que ele desloque a face ativa até sua tampa.
+m31 Em {1} e {2}, adicionar um **chanfro** ({3}), **cantos arredondados** ({4}), {5}, {6}, {7} ou {8} transforma a operação num **sólido fechado independente** (como {9}), chanfrado nas duas pontas. Depois de um {10} assim, a face ativa passa **para o seu topo**: uma operação colocada depois (ex. {11} ou {12}) apoia-se nele, sem mexer na face do poliedro. Depois de uma {13} assim, ela fica no contorno anterior.
+m32 Depois de um {1}, ao contrário, cada operação volta a partir da face de base: é assim que se empilham numa mesma face peças colocadas por {2} ou {3}.
 m33 Em {1}, o parâmetro {2} chanfra a borda de entrada da cavidade e **desloca normalmente a face ativa** para o fundo.
 m76 No designer, um selo diz o que faz cada operação de face: *↳ Tampa*, ela move a face ativa, e a seguinte parte dali; *◆ Sólido* ou *◆ Gravado*, ela acrescenta uma peça à parte; *◇ Subtraído*, ela retira material; *↺ Base*, o que segue recomeça da face de base; *⏹ Fim*, ela fecha a face ativa; *∅ Ignorado*, vem depois de um fim e não faz nada. Passe o mouse sobre um selo para ler o motivo.
 m34 **No editor visual**: clique no botão **lupa** de uma regra para fixar seu destaque na vista 3D (passar o mouse sobre o cabeçalho não faz mais nada); isso também ativa o modo lupa da vista 3D.
@@ -109,7 +109,7 @@ r22 Ajusta a luz principal (Key) na vista 3D, na exportação GLB e na cena {1}.
 r23 Ajusta a luz de preenchimento (Fill) na vista 3D, na exportação GLB e na cena {1}.
 r24 Personaliza o suporte do modo `Apoiado` `+ Base`: cor hexadecimal, material PBR (ex. {2}), diâmetro relativo (apelido {3}) e espessura/altura relativas (apelido {4}).
 r25 3. Regras de faces — {1}
-r26 Seleciona todas as faces de {1} lados ({2}…) ou, com {3}, todas as que não têm regra específica. As operações se encadeiam em ordem sobre a *face ativa* (nota: em {4} e {5}, usar {6} ou {7} gera um sólido fechado independente que não desloca a face ativa). Adicionar {8} oculta temporariamente a regra inteira, e {9} em uma operação a desativa sem perder os parâmetros.
+r26 Seleciona todas as faces de {1} lados ({2}…) ou, com {3}, todas as que não têm regra específica. As operações se encadeiam em ordem sobre a *face ativa* (nota: em {4} e {5}, usar {6} ou {7} gera um sólido fechado independente. Depois de um {8} assim, as operações seguintes continuam sobre o seu topo, sem mexer na face; depois de um {9}, cada uma volta a partir da face de base). Adicionar {10} oculta temporariamente a regra inteira, e {11} em uma operação a desativa sem perder os parâmetros.
 r174 **Faces estreladas**: {1} atinge apenas os octagramas, {2} os pentagramas, {3} os decagramas. {4} é o símbolo de Schläfli: {5} pontos repartidos num círculo, cada um ligado ao {6}.º seguinte, o que dá {7} voltas ao centro. {8} continua a atingir todas as faces de 8 vértices sem regra {9}.
 r27 Operação
 r28 Parâmetros principais
@@ -124,8 +124,8 @@ r36 Ergue uma pirâmide sobre a face (para fora por padrão, centrada ou para de
 r37 Escava uma cavidade com borda para o interior do poliedro.
 r38 Cria um recuo concêntrico no plano da face.
 r39 {1} ({2}|motivo padrão|{3}), {4} ({5}), {6}
-r40 Grava um motivo vetorial adaptado à simetria da face (ou importado de um {1}): {2} adiciona volume 3D, {3} escava a face por subtração booleana na exportação STL. Ver [Motivos e texturas](#motifs).
-r41 Coloca uma conta/esfera em cada canto do anel atual da face.
+r40 Grava um motivo vetorial adaptado à simetria da face (ou importado de um {1}): {2} adiciona volume 3D, {3} escava a face por subtração booleana na exportação STL. Um {4} depois de um {5} escava também esse relevo: uma cratera e sua borda. Ver [Motivos e texturas](#motifs).
+r41 Coloca uma conta/esfera em cada canto do anel atual da face. {1} a estica segundo a normal da face (acima de 1, uma gota; abaixo, um disco achatado). Centrada no canto, ela afunda pela metade no corpo: {2} a faz sair.
 r42 Remove a tampa final da face (deixa uma abertura).
 r43 Motivos e texturas — {1}
 r44 Família

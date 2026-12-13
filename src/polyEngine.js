@@ -526,6 +526,9 @@ export function buildPolyhedronMesh(basePoly, program) {
     (isStepped(rawOp) && !(rawOp.height <= 0) && !opIsInherentlyDetached({ ...rawOp, stepped: false })) ||
     (opIsInherentlyDetached(rawOp) && standsOnFace(rawOp));
 
+  // An extrusion made apart: the operations after it go on on its end, and no longer touch the shell
+  const leavesTheShell = (rawOp) => (rawOp.type === 'extrude' || rawOp.type === 'twist') && opIsInherentlyDetached(rawOp);
+
   // Operations that build the shell of the polyhedron: those that follow a begin(...) only add or remove solids
   const mainBranch = (ops) => {
     const i = ops.findIndex((op) => op.type === 'begin');
@@ -559,9 +562,13 @@ export function buildPolyhedronMesh(basePoly, program) {
         shellWillBeOpen = true;
         break;
       }
-      if (restsOnFace(rawOp)) continue;
+      if (restsOnFace(rawOp)) {
+        if (leavesTheShell(rawOp)) break;
+        continue;
+      }
       if (opIsInherentlyDetached(rawOp)) {
         typeDetached = true;
+        if (leavesTheShell(rawOp)) break;
       } else if (
         rawOp.type === 'inset' ||
         rawOp.type === 'hollow' ||
@@ -584,6 +591,7 @@ export function buildPolyhedronMesh(basePoly, program) {
     for (let j = startIdx + 1; j < opsList.length; j++) {
       const next = opsList[j];
       if (!next || next.hidden) continue;
+      if (next.type === 'begin' || leavesTheShell(next)) return false;
       if (
         next.type === 'inset' ||
         next.type === 'hollow' ||
@@ -654,6 +662,15 @@ export function buildPolyhedronMesh(basePoly, program) {
     // begin(...): the next operations start again from the base face, and leave the shell alone
     let branch = null; // { mode, hidden, start: index of its first solid }
     let mainState = null; // state of the first branch, found again at the end
+    // after an extrusion made apart, the next operations go on on its end, away from the shell: the state of the face
+    let aside = null;
+    const reliefs = []; // the reliefs engraved on the face so far: { solids, top }
+    const backToFace = () => {
+      if (!aside) return;
+      ({ currentRing, closed, hasDetachedSolid, hasSurfaceOp } = aside);
+      vertices.length = aside.vertexCount;
+      aside = null;
+    };
     const faceCuts = [];
     const faceWideCuts = []; // { cutters, start: index of the first solid made after them }
     const endBranch = () => {
@@ -677,6 +694,7 @@ export function buildPolyhedronMesh(basePoly, program) {
       const rawOp = ops[opIdx];
       if (rawOp.type === 'begin') {
         endBranch();
+        backToFace();
         mainState ||= { currentRing, closed, hasDetachedSolid, hasSurfaceOp, currentColor, currentMat, vertexCount: vertices.length };
         branch = { mode: rawOp.mode, from: rawOp.from, hidden: Boolean(rawOp.hidden), start: solids.length };
         currentRing = [...origFace];
@@ -732,7 +750,14 @@ export function buildPolyhedronMesh(basePoly, program) {
       }
 
       if (op.type === 'engrave') {
-        if (op.mode === 'carve' && !closed && !branch) {
+        // a hollow after a relief on the face (a crater and its rim): it cuts the relief too
+        if (op.mode === 'carve' && reliefs.length) {
+          const top = Math.max(...reliefs.map((r) => r.top));
+          const depth = Math.max(0.004, Math.abs(op.depth ?? 0.03));
+          const cutters = buildEngraveSolidsOnFace(vertices, currentRing, op, currentColor, currentMat, [(op.outset ?? 0) - depth, top + 0.006]);
+          for (const r of reliefs) for (const s of r.solids) s.cuts = [...(s.cuts || []), ...cutters];
+        }
+        if (op.mode === 'carve' && !closed && !branch && !aside) {
           const carvedDirectly = tryCarveMotifIntoFaceCap(
             vertices,
             outFaces,
@@ -755,6 +780,9 @@ export function buildPolyhedronMesh(basePoly, program) {
           currentMat
         );
         for (const s of engraveSolids) solids.push(s);
+        if (op.mode !== 'carve' && engraveSolids.length) {
+          reliefs.push({ solids: engraveSolids, top: (op.outset ?? 0) + Math.max(0.004, Math.abs(op.depth ?? 0.03)) });
+        }
         continue;
       }
 
@@ -840,6 +868,7 @@ export function buildPolyhedronMesh(basePoly, program) {
 
         const isDetached =
           Boolean(branch) ||
+          Boolean(aside) ||
           isStepped(op) ||
           Math.abs(outset) > 1e-6 ||
           anchor !== 'out' ||
@@ -875,7 +904,16 @@ export function buildPolyhedronMesh(basePoly, program) {
           });
           if (made) {
             solids.push(...[made].flat());
-            if (shellWillBeOpen || branch || !restsOnFace(rawOp)) hasDetachedSolid = true;
+            if (!aside && (shellWillBeOpen || branch || !restsOnFace(rawOp))) hasDetachedSolid = true;
+            // what follows goes on on its end, and leaves the face as it is now. After a begin(), each operation
+            // starts again from the base face, as before.
+            if (!branch) {
+              aside ||= { currentRing, closed, hasDetachedSolid, hasSurfaceOp, vertexCount: vertices.length };
+              currentRing = extrusionEndRing(vertices, currentRing, {
+                height, scale, outset, anchor, rollRad: (roll * Math.PI) / 180, twistRad: (twist * Math.PI) / 180,
+              });
+              closed = false;
+            }
           }
           continue;
         }
@@ -908,6 +946,7 @@ export function buildPolyhedronMesh(basePoly, program) {
 
         const isDetached =
           Boolean(branch) ||
+          Boolean(aside) ||
           Math.abs(outset) > 1e-6 ||
           anchor !== 'out' ||
           Math.abs(baseScale - 1) > 1e-4 ||
@@ -940,7 +979,7 @@ export function buildPolyhedronMesh(basePoly, program) {
           });
           if (solid) {
             solids.push(solid);
-            hasDetachedSolid = true;
+            if (!aside) hasDetachedSolid = true;
           }
           continue;
         }
@@ -984,7 +1023,7 @@ export function buildPolyhedronMesh(basePoly, program) {
       if (op.type === 'inset') {
         const ratio = clamp(op.ratio ?? 0.25, 0.01, 0.98);
         const scale = 1 - ratio;
-        currentRing = extrudeRing(vertices, branch ? [] : outFaces, currentRing, {
+        currentRing = extrudeRing(vertices, branch || aside ? [] : outFaces, currentRing, {
           height: op.outset ?? 0,
           scale,
           twist: op.roll ?? 0,
@@ -1002,7 +1041,7 @@ export function buildPolyhedronMesh(basePoly, program) {
         const bevel = Math.max(0, op.bevel ?? 0);
         const steps = Math.max(1, Math.min(32, Math.round(op.steps ?? (Math.abs(twist) > 0 ? 4 : 1))));
         // Step 1: inset rim (with optional outset & roll)
-        currentRing = extrudeRing(vertices, branch ? [] : outFaces, currentRing, {
+        currentRing = extrudeRing(vertices, branch || aside ? [] : outFaces, currentRing, {
           height: outset,
           scale: 1 - ratio,
           twist: roll,
@@ -1011,7 +1050,7 @@ export function buildPolyhedronMesh(basePoly, program) {
           color: op.color || currentColor,
         });
         const hollowInnerMat = op.innerMaterial || `${currentMat}_inner`;
-        if (branch) {
+        if (branch || aside) {
           // the recess alone, as a closed solid
           const solid = buildDetachedExtrude(vertices, currentRing, {
             height: -depth,
@@ -1046,7 +1085,7 @@ export function buildPolyhedronMesh(basePoly, program) {
           color: op.innerColor || op.color || currentColor,
         });
         hasSurfaceOp = true;
-      } else if (!branch && (op.type === 'open' || op.type === 'delete')) {
+      } else if (!branch && !aside && (op.type === 'open' || op.type === 'delete')) {
         closed = true;
         explicitlyOpened = true;
         isOpen = true;
@@ -1054,6 +1093,7 @@ export function buildPolyhedronMesh(basePoly, program) {
     }
 
     endBranch();
+    backToFace();
     for (const { cutters, start } of faceWideCuts) {
       for (const c of cutters) c.ruleKey = ruleKey;
       wideCuts.push({ cutters, spared: new Set(solids.slice(start)) });
@@ -1368,6 +1408,23 @@ function chaikinSubdivide(offsets, iterations) {
     pts = next;
   }
   return pts;
+}
+
+/**
+ * The far end of an extrusion made apart (outset, anchor, bevel…), as a ring of new points of `vertices`: where the next
+ * operations of the rule go on, as on the top of a plain extrusion. Its sides turn the way the extrusion goes.
+ */
+function extrusionEndRing(vertices, ring, { height, scale, outset, anchor, rollRad, twistRad }) {
+  const centroid = computePolygonCentroid(vertices, ring);
+  const normal = computePolygonNormal(vertices, ring);
+  const { zStart, zEnd } = resolveAnchoredSpan(outset, height, anchor);
+  const center = add(centroid, scaleVec(normal, zEnd));
+  const end = ring.map((vi) => {
+    const off = rotateAroundAxis(sub(vertices[vi], centroid), normal, rollRad + twistRad);
+    vertices.push(add(center, scaleVec(off, scale)));
+    return vertices.length - 1;
+  });
+  return zEnd < zStart ? end.reverse() : end;
 }
 
 function resolveAnchoredSpan(outset, size, anchor = 'out') {
