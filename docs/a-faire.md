@@ -1,0 +1,79 @@
+# À faire : plus de liberté créative
+
+Relevé le 2026-12-13, en modélisant des sujets variés (Lune et module lunaire, ville de nuit, forêt et clairière, forêt en
+automne, rascasse) : ce qui a manqué, ce qui a échoué sans message, ce qu'il a fallu contourner. Par ordre d'importance.
+
+Chaque point se termine avec sa documentation, ses infobulles et ses traductions (voir
+[regles-de-conception.md](regles-de-conception.md)).
+
+## 1. Déformer le solide de départ
+
+- [ ] Une directive pour étirer le polyèdre selon chaque axe, par exemple `POLYHEDRA::scale = 1, 0.7, 2.5`.
+
+Aujourd'hui, un sujet allongé oblige à trouver un solide qui l'est déjà. La rascasse est partie de la pyramide
+pentagonale allongée (J9), et l'avant de son corps reste une boîte à pans. Étirer ouvrirait les animaux, les véhicules,
+les bâtiments, les vases, les œufs.
+
+À régler : les longueurs relatives (`e`, `a`) après étirement, les règles orientées (`up`, `side`) qui doivent suivre les
+normales déformées, la pose et le STL.
+
+## 2. Des erreurs qui ne disent rien
+
+Trois opérations échouent sans message. Il faut les corriger, ou au moins le dire.
+
+- [ ] Deux `engrave` à la suite sur une face (relief, puis creux) : seul le premier s'applique. Il faudrait les deux, par
+  exemple pour un cratère avec son rebord.
+- [ ] Après un `extrude(outset: …)`, les opérations suivantes de la règle disparaissent. Il faudrait qu'elles continuent
+  sur le dessus de l'extrusion, ou un message.
+- [ ] `corners(stretch: …)` étire les sphères à plat, le long de la face, et non selon la normale. Pour des pieds ou des
+  piquets, il faudrait étirer selon la normale ; documenter le sens dans tous les cas.
+
+## 3. Gonfler les faces : du dôme à la calotte d'ellipsoïde
+
+- [ ] Une opération qui bombe une face, en épousant son contour.
+
+`round` sur une pyramide n'arrondit que ses arêtes : les chapeaux de champignons, les houppiers et la tête du poisson
+restent des pyramides à pans.
+
+Au-delà du dôme, aller jusqu'à la calotte d'ellipsoïde, pour faire « gonfler » une face avec beaucoup de liberté :
+
+- la hauteur de la calotte (`height`, en `e` ou `a`) ;
+- le profil, de la calotte sphérique à l'ellipsoïde plus ou moins aplati ou pointu ;
+- éventuellement un renflement qui déborde du contour (le chapeau d'un champignon), ou un creux (une hauteur négative) ;
+- la finesse du maillage (`steps`) ;
+- `color`, `stepColor`, et la suite des opérations sur le sommet, comme pour `extrude`.
+
+À étudier : la subdivision d'un contour quelconque (concave, étoilé), le raccord étanche avec la face d'origine pour
+Manifold, et le rendu lissé.
+
+## 4. Semer des éléments sur une face
+
+- [ ] Une opération `scatter(count: 7, radius: …)` qui pose des sphères, des cônes ou des petites extrusions à des
+  positions tirées au hasard avec la `seed`, sans qu'ils se chevauchent.
+
+`corners()` place toujours six objets, aux coins. Semer donnerait des forêts plus denses, des fleurs éparses, des
+cratérettes, des fenêtres, des verrues.
+
+## 5. Des formes plates : nageoires, ailes, pétales
+
+- [ ] Une mise à l'échelle différente selon les deux axes de la face sur `extrude` (par exemple `scaleX`, `scaleY`).
+
+`extrude` rétrécit pareil dans toutes les directions : la queue de la rascasse est un cône évasé, pas une nageoire plate.
+Une mise à l'échelle par axe suffirait pour une vraie nageoire, une aile ou une lame.
+
+## 6. Le cadrage automatique
+
+- [ ] Un bouton « Recentrer », ou `CAMERA::target = auto`, qui vise le centre de la boîte englobante de ce qui a été
+  construit, et non l'origine du solide.
+
+La caméra vise l'origine du polyèdre. Quand une règle construit loin d'elle (la queue de la rascasse), le modèle sort du
+cadre, dans la vue comme au rendu.
+
+## Plus petit
+
+- [ ] Le guide du serveur MCP (`hedra_syntax_guide`, dans [mcp/server.js](../mcp/server.js)) ne mentionne pas le
+  sélecteur `face(n: 5)`, qui vise une face par son numéro. Il aurait réglé le placement du module lunaire.
+- [ ] Les couleurs du studio et celles du rendu diffèrent : la transformation AgX de Blender rend pastel les tons très
+  saturés (les rouges d'une forêt d'automne). Un aperçu « couleurs du rendu » dans la vue éviterait la surprise.
+- [ ] L'éclairage de nuit (`--lighting night`) n'existe qu'au rendu Blender. Un aperçu de nuit dans la vue permettrait de
+  régler les matières émissives sans faire de rendu.
