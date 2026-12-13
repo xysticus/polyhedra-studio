@@ -7,7 +7,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { TrackballControls } from 'three/examples/jsm/controls/TrackballControls.js';
 import { createStudioEnvironment, DEFAULT_KEY_POSITION, ENV_INTENSITY_BASE, envIntensityFor } from './studioEnvironment.js';
 import { triangulateFaces } from './polyEngine.js';
-import { framingFromCamera, isRolled } from './cameraFraming.js';
+import { extentOfPoints, framingFromCamera, isRolled } from './cameraFraming.js';
 import { buildPoseAccessory } from './poseSolver.js';
 import { createThreeMaterial, createVeilMaterial, isStackedGlass, realGlass, resolveMaterialProps } from './materials.js';
 import { paintColor, withSurfaceUVs } from './surfaceTextures.js';
@@ -1064,6 +1064,27 @@ export class PolyViewer {
       this.camera.fov = cam.fov;
       this.camera.updateProjectionMatrix();
     }
+  }
+
+  /** Where the model lies, as it is shown (pose and socle included): { centre, radius }, or null when empty. */
+  modelExtent() {
+    const meshes = [];
+    for (const group of [this.modelGroup, this.accessoryGroup]) {
+      group.updateMatrixWorld(true);
+      group.traverse((c) => {
+        if (c.isMesh && c.geometry?.getAttribute('position')) meshes.push(c);
+      });
+    }
+    const v = new THREE.Vector3();
+    return extentOfPoints((visit) => {
+      for (const mesh of meshes) {
+        const p = mesh.geometry.getAttribute('position');
+        for (let i = 0; i < p.count; i++) {
+          v.fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld);
+          visit(v.x, v.y, v.z);
+        }
+      }
+    });
   }
 
   getCameraState() {

@@ -30,7 +30,7 @@ import { loadProgramMotifs, svgSearchDirs } from './svg-motifs.js';
 import { createThreeMaterial } from '../src/materials.js';
 import { paintColor, withSurfaceUVs } from '../src/surfaceTextures.js';
 import { encodePNG } from '../scripts/png.mjs';
-import { cameraFromFraming } from '../src/cameraFraming.js';
+import { autoFraming, cameraFromFraming, extentOfPoints } from '../src/cameraFraming.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -309,7 +309,27 @@ function encodeGroupToGLBBuffer(group, { diameterMM = 80, referenceMaxRadius = 1
   });
 }
 
-function buildCameraStateFromCLI(values, programCamera = {}, targetY = 0) {
+/** Where the exported model lies (pose and socle included, not the hanging cord): { centre, radius }. */
+function groupExtent(group) {
+  group.updateMatrixWorld(true);
+  const meshes = [];
+  group.traverse((c) => {
+    if (c.isMesh && c.name !== 'HangingCord' && c.geometry?.getAttribute('position')) meshes.push(c);
+  });
+  const v = new THREE.Vector3();
+  return extentOfPoints((visit) => {
+    for (const mesh of meshes) {
+      const p = mesh.geometry.getAttribute('position');
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld);
+        visit(v.x, v.y, v.z);
+      }
+    }
+  });
+}
+
+/** `group`: the export group, for CAMERA::target = auto. */
+function buildCameraStateFromCLI(values, programCamera = {}, targetY = 0, group = null) {
   const fov = values.fov !== undefined ? Number(values.fov) : (programCamera.fov ?? 42);
   const w = values.width ? Number(values.width) : 1024;
   const h = values.height ? Number(values.height) : 1024;
@@ -323,6 +343,11 @@ function buildCameraStateFromCLI(values, programCamera = {}, targetY = 0) {
   const framed = ['azimuth', 'elevation', 'distance', 'target', 'roll'].some((k) => framing[k] !== undefined);
   if (!framed) {
     return { position: [2.4, targetY + 1.9, 2.8], target: [0, targetY, 0], up: [0, 1, 0], fov, aspect };
+  }
+  if (framing.target === 'auto') {
+    // the middle of the model is measured where it stands, pose included: no offset to add
+    const { position, target, up } = cameraFromFraming(autoFraming(framing, group ? groupExtent(group) : null, { fov, aspect }));
+    return { position, target, up, fov, aspect };
   }
   const { position, target, up } = cameraFromFraming(framing, { targetOffset: [0, targetY, 0] });
   return { position, target, up, fov, aspect };
@@ -758,7 +783,8 @@ async function main() {
       poseData && poseMode === 'resting'
         ? (poseData.position?.y || 0) + (buildPoseAccessory(poseData, poseOptions).polyLiftY || 0)
         : 0;
-    const cameraState = buildCameraStateFromCLI(values, program.camera || {}, poseTargetY);
+    // made with the export group, which CAMERA::target = auto measures
+    let cameraState = null;
     const effectiveSamples = values.samples ? Number(values.samples) : (program.blender?.samples ?? 32);
     const written = [];
     let blendTargetPath = null;
@@ -767,6 +793,7 @@ async function main() {
       if (!cachedExportGroup) {
         cachedExportGroup = buildExportGroup(meshData, program, { smooth, poseData, poseOptions });
       }
+      cameraState ??= buildCameraStateFromCLI(values, program.camera || {}, poseTargetY, cachedExportGroup.group);
       if (!cachedGlbBuf) {
         cachedGlbBuf = await encodeGroupToGLBBuffer(cachedExportGroup.group, {
           diameterMM,

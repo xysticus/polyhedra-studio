@@ -22,7 +22,7 @@ import { initMcpBridge } from './mcpBridge.js';
 import { initPanelResize } from './panelResize.js';
 import { LOOKS } from './newLooks.js';
 import { ExamplePicker } from './examplePicker.js';
-import { cameraFromFraming } from './cameraFraming.js';
+import { autoFraming, cameraFromFraming, framingFromCamera } from './cameraFraming.js';
 
 const workspaceEl = document.querySelector('.workspace');
 initPanelResize(workspaceEl);
@@ -139,6 +139,13 @@ function applyCameraFraming(program) {
   appliedFramingSig = sig;
   // a posed or hung model is moved and framed by its pose: the framing waits for the free view
   if (!sig || poseMode !== 'free') return;
+  viewer.setCameraView(cameraFromFraming(autoFraming(framing, viewer.modelExtent(), { fov: viewer.camera.fov, aspect: viewer.camera.aspect })));
+}
+
+// Recentrer: the camera keeps its angles and looks at the middle of the model, from a distance that holds it all
+function recenterView() {
+  const { azimuth, elevation, roll } = framingFromCamera(viewer.getCameraState());
+  const framing = autoFraming({ azimuth, elevation, roll, target: 'auto' }, viewer.modelExtent(), { fov: viewer.camera.fov, aspect: viewer.camera.aspect });
   viewer.setCameraView(cameraFromFraming(framing));
 }
 
@@ -1092,6 +1099,7 @@ toggleSmooth.addEventListener('change', () => {
 toggleAxes.addEventListener('change', () => viewer.setAxesVisible(toggleAxes.checked));
 toggleRotate.addEventListener('change', () => viewer.setAutoRotate(toggleRotate.checked));
 toggleFreeRotate.addEventListener('change', () => viewer.setFreeRotation(toggleFreeRotate.checked));
+document.getElementById('btn-recenter').addEventListener('click', recenterView);
 viewer.onFreeRotationChange = (on) => {
   toggleFreeRotate.checked = on;
 };

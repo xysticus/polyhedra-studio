@@ -1377,12 +1377,18 @@ export function parseDSL(source) {
       continue;
     }
 
-    // The point the camera looks at: CAMERA::target = x, y, z (a list, so the line is read to its end)
+    // The point the camera looks at: CAMERA::target = x, y, z (a list, so the line is read to its end), or auto: the
+    // middle of what was built
     const camTargetMatch = rest.match(/^CAMERA::target\s*=\s*([^\n;]+)/i);
     if (camTargetMatch) {
+      if (/^auto$/i.test(camTargetMatch[1].trim())) {
+        program.camera.target = 'auto';
+        pos += camTargetMatch[0].length;
+        continue;
+      }
       const xyz = camTargetMatch[1].trim().split(/\s*,\s*/).map((v) => Number(v));
       if (xyz.length !== 3 || !xyz.every((v) => Number.isFinite(v))) {
-        throw new Error(`CAMERA::target invalide : "${camTargetMatch[1].trim()}" (attendu : x, y, z)`);
+        throw new Error(`CAMERA::target invalide : "${camTargetMatch[1].trim()}" (attendu : x, y, z ou auto)`);
       }
       program.camera.target = xyz;
       pos += camTargetMatch[0].length;

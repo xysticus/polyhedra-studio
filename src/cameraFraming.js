@@ -2,7 +2,7 @@
  * Camera framing, between the CAMERA::* directives and a camera.
  *
  * The directives say where the camera looks from: azimuth and elevation (degrees) and distance, around a target
- * (CAMERA::target, the origin by default), and how much it is tilted about its line of sight (CAMERA::roll, degrees;
+ * (CAMERA::target, the origin by default; `auto`: the middle of what was built, see autoFraming), and how much it is tilted about its line of sight (CAMERA::roll, degrees;
  * positive: the camera leans to the right, so the picture turns the other way). A camera is a position, a target and
  * an up vector, as three.js and the GLB export hold it.
  *
@@ -12,6 +12,8 @@
 const DEG = Math.PI / 180;
 
 export const DEFAULT_FRAMING = { azimuth: 35, elevation: 28, distance: 4.1 };
+const DEFAULT_FOV = 42;
+const FIT_MARGIN = 1.1;
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -49,7 +51,7 @@ export function cameraFromFraming(framing = {}, { defaults = DEFAULT_FRAMING, ta
   const azimuth = framing.azimuth ?? defaults.azimuth;
   const elevation = Math.max(-85, Math.min(85, framing.elevation ?? defaults.elevation));
   const distance = framing.distance ?? defaults.distance;
-  const t = framing.target || [0, 0, 0];
+  const t = Array.isArray(framing.target) ? framing.target : [0, 0, 0];
   const target = [t[0] + targetOffset[0], t[1] + targetOffset[1], t[2] + targetOffset[2]];
   const az = azimuth * DEG;
   const el = elevation * DEG;
@@ -82,5 +84,49 @@ export function framingFromCamera({ position, target = [0, 0, 0], up = [0, 1, 0]
     distance: round(distance, 3),
     target: target.map((x) => round(x, 3)),
     roll: round(roll, 2),
+  };
+}
+
+/**
+ * Where a model lies: the middle of its bounding box and the radius of the sphere around that middle that holds it.
+ * `eachPoint(visit)` calls visit(x, y, z) for every point; it is called twice. Null without any point.
+ */
+export function extentOfPoints(eachPoint) {
+  const min = [Infinity, Infinity, Infinity];
+  const max = [-Infinity, -Infinity, -Infinity];
+  eachPoint((x, y, z) => {
+    if (!(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z))) return;
+    const p = [x, y, z];
+    for (let i = 0; i < 3; i++) {
+      if (p[i] < min[i]) min[i] = p[i];
+      if (p[i] > max[i]) max[i] = p[i];
+    }
+  });
+  if (!(min[0] <= max[0])) return null;
+  const centre = [0, 1, 2].map((i) => (min[i] + max[i]) / 2);
+  let r2 = 0;
+  eachPoint((x, y, z) => {
+    if (!(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z))) return;
+    const d2 = (x - centre[0]) ** 2 + (y - centre[1]) ** 2 + (z - centre[2]) ** 2;
+    if (d2 > r2) r2 = d2;
+  });
+  return { centre, radius: Math.sqrt(r2) };
+}
+
+/**
+ * The framing with CAMERA::target = auto made plain: the target is the middle of the model (`extent`, from
+ * extentOfPoints), and without CAMERA::distance, the camera stands just far enough for the sphere that holds the model
+ * to fit in its field of view (`fov`, vertical, degrees; `aspect`, width over height: a tall picture is narrower than
+ * high), with a margin. Any other framing is returned as is.
+ */
+export function autoFraming(framing = {}, extent, { fov = DEFAULT_FOV, aspect = 1 } = {}) {
+  if (framing.target !== 'auto') return framing;
+  const { target, ...rest } = framing;
+  if (!extent) return rest;
+  const half = Math.min(fov / 2, Math.atan(Math.tan((fov / 2) * DEG) * aspect) / DEG);
+  return {
+    ...rest,
+    target: extent.centre.map((x) => round(x, 3)),
+    distance: framing.distance ?? round((FIT_MARGIN * Math.max(extent.radius, 0.05)) / Math.sin(half * DEG), 3),
   };
 }

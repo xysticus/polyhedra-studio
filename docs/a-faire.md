@@ -16,7 +16,7 @@ les bâtiments, les vases, les œufs.
 
 Fait le 2026-12-13. L'étirement suit les axes de la scène, après `stand` : la face posée reste à plat. Les règles
 orientées suivent les faces étirées ; `e` et les classes de longueur (`len`) restent celles du solide non étiré, `a`
-suit la face étirée. Le STL garde son diamètre de sphère englobante. Le cadrage ne suit pas encore (voir le point 6).
+suit la face étirée. Le STL garde son diamètre de sphère englobante. Le cadrage suit avec `CAMERA::target = auto` (point 6).
 
 ## 2. Des erreurs qui ne disent rien
 
@@ -72,9 +72,10 @@ rendu à facettes (Manifold perd le lissage), et un contour très concave qui ne
 cratérettes, des fenêtres, des verrues.
 
 Fait le 2026-12-13 : `scatter(form, count, radius, height, sides, stretch, scale, outset, seed, color)`, avec quatre
-formes (`sphere`, `cone`, `cylinder`, `dome`). Les places sont tirées au « meilleur candidat » (chacune la plus éloignée
-des autres et du bord), puis écartées par quelques passes de relaxation : toujours `count` pièces, sans chevauchement tant
-que la face a la place. Chaque pièce tire ses propres `rand()` et `pick()`. Les places ne dépendent que de la face, de
+formes (`sphere`, `cone`, `cylinder`, `dome`). Chaque place est tirée n'importe où sur la face et gardée si elle n'est
+trop près ni des autres ni du bord ; l'écart minimal baisse quand la face est trop pleine : toujours `count` pièces, sans
+chevauchement tant que la face a la place, et sans motif régulier (le « meilleur candidat » du début, avec sa
+relaxation, donnait les mêmes figures symétriques sur chaque face). Chaque pièce tire ses propres `rand()` et `pick()`. Les places ne dépendent que de la face, de
 `count` et de `seed` : deux `scatter` pareils sur ces points font des troncs puis des houppiers. Une hauteur négative
 creuse (cratères, fenêtres). Reste : semer une forme `shape` de l'utilisateur plutôt qu'une forme simple, et le contrôle
 des triangles qui se croisent, qui voit parfois deux aiguilles minuscules laissées par Manifold au bord d'un trou.
@@ -94,11 +95,17 @@ marches et pour le dessus où la suite continue. Les longueurs relatives (`0.1e`
 
 ## 6. Le cadrage automatique
 
-- [ ] Un bouton « Recentrer », ou `CAMERA::target = auto`, qui vise le centre de la boîte englobante de ce qui a été
+- [x] Un bouton « Recentrer », ou `CAMERA::target = auto`, qui vise le centre de la boîte englobante de ce qui a été
   construit, et non l'origine du solide.
 
 La caméra vise l'origine du polyèdre. Quand une règle construit loin d'elle (la queue de la rascasse), le modèle sort du
 cadre, dans la vue comme au rendu.
+
+Fait le 2026-12-13 : les deux. `CAMERA::target = auto` vise le centre de la boîte englobante de ce qui est affiché (pose
+et socle compris, pas le fil de suspension) et, sans `CAMERA::distance`, recule juste assez pour que la sphère qui
+contient le modèle tienne dans le champ (10 % de marge, le champ horizontal compte pour une image haute). La vue le
+prend au chargement, et la commande `hedra` pour le GLB et le rendu Blender. Le bouton `⌖ Recentrer`, dans la barre de
+la vue, fait de même en gardant l'angle de vue.
 
 ## Plus petit
 

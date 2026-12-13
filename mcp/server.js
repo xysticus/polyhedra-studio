@@ -138,7 +138,7 @@ const HEDRA_GUIDE = `# Hedra DSL — Quick Reference (Polyhedra Studio)
 POLYHEDRA::base = TruncatedIcosahedron   # Any ID from search_polyhedra (792 solids)
 POLYHEDRA::dual = true                   # Optional: compute exact dual polyhedron
 POLYHEDRA::stand = face                  # Optional: rotate so that it stands on its most stable face (or: edge, vertex)
-POLYHEDRA::scale = 1, 0.7, 2.5           # Optional: stretch along x, y (vertical), z, after stand. Faces stay flat; up/down/side follow the stretched normals; e and len: classes stay those of the unstretched solid, a follows the stretched face. The model grows: widen CAMERA::distance if needed.
+POLYHEDRA::scale = 1, 0.7, 2.5           # Optional: stretch along x, y (vertical), z, after stand. Faces stay flat; up/down/side follow the stretched normals; e and len: classes stay those of the unstretched solid, a follows the stretched face. The model grows: CAMERA::target = auto frames it.
 POLYHEDRA::seed = 42                     # Optional: deterministic PRNG seed (int or word)
 PALETTE::noel = #1e3a5f, #fbbf24, #f43f5e # Optional: named reusable color palette
 MATERIAL::or = metalness: 0.96, roughness: 0.12 # Optional: custom PBR material (also built-ins: matte|satin|ceramic|metal|brushed|glass|frosted|emissive)
@@ -151,7 +151,7 @@ VIEW::hide_vertices = true               # Optional: hide vertices (view & expor
 STL::size = 80                           # Target bounding diameter in mm
 BLENDER::smooth = true                   # Smooth normals for GLB/OBJ export
 CAMERA::azimuth = 35                     # Optional framing, put on the view when the model loads and in the GLB/Blender export: azimuth, elevation (degrees), distance, fov
-CAMERA::target = 0, 0.2, 0               # Optional: the point looked at (x, y, z; the origin by default)
+CAMERA::target = 0, 0.2, 0               # Optional: the point looked at (x, y, z; the origin by default). CAMERA::target = auto looks at the middle of what was built and, without CAMERA::distance, stands just far enough to see it all: use it when a rule builds far from the origin
 CAMERA::roll = -20                       # Optional: camera tilt about its line of sight, degrees (positive: leans right). live_status gives the view's own framing (azimuth, elevation, distance, target, roll) to copy here
 
 ## Seeded random expressions (usable on any numeric or color parameter)

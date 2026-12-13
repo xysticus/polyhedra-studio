@@ -655,6 +655,31 @@ input[type="search"]:focus, select:focus {
   border-color: rgba(245, 158, 11, 0.75);
 }
 
+.btn-recenter {
+  background: transparent;
+  color: #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  border-radius: 5px;
+  padding: 1px 8px;
+  font-size: 0.76rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-recenter:hover {
+  background: rgba(148, 163, 184, 0.16);
+  border-color: rgba(148, 163, 184, 0.7);
+}
+
+[data-theme="light"] .btn-recenter {
+  color: #334155;
+  border-color: rgba(71, 85, 105, 0.35);
+}
+
+[data-theme="light"] .btn-recenter:hover {
+  background: rgba(71, 85, 105, 0.1);
+}
+
 /* Focus & Sub-View buttons in rule headers */
 .ve-focus-btn {
   display: inline-flex;

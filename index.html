@@ -98,6 +98,7 @@
               <label class="toggle" data-tr-title title="Afficher le mini repère orthogonal X-Y-Z"><input type="checkbox" id="toggle-axes" /> <span data-i18n="axesXYZ">Repère XYZ</span></label>
               <label class="toggle" data-tr-title title="Rotation automatique de la caméra"><input type="checkbox" id="toggle-rotate" /> <span data-i18n="rotate">Rotation</span></label>
               <label class="toggle" id="toggle-free-rotate-label" data-tr-title title="Rotation libre : la souris tourne le modèle dans tous les sens, roulis compris, pour amener un détail où l’on veut (vue libre seulement)"><input type="checkbox" id="toggle-free-rotate" /> <span data-i18n="freeRotate">Rotation libre</span></label>
+              <button id="btn-recenter" class="btn-recenter" type="button" data-tr-title title="Recentrer : viser le milieu du modèle, d’assez loin pour le voir en entier, sans changer d’angle de vue (comme CAMERA::target = auto)"><span aria-hidden="true">⌖</span> <span data-i18n="recenter">Recentrer</span></button>
               <span class="tool-sep" aria-hidden="true"></span>
               <span class="pose-group" id="pose-group">
                 <label class="toggle toggle-pose-free" data-tr-title title="Vue libre standard">
@@ -187,7 +188,7 @@ VIEW::hide_vertices = true # masque les sommets (vue & export)
 STL::size = 80            # diamètre cible (mm) pour l'export STL
 BLENDER::smooth = true    # normales lissées pour GLB/OBJ
 CAMERA::azimuth = 35      # cadrage : aussi elevation, distance, fov
-CAMERA::target = 0, 0.2, 0 # le point visé
+CAMERA::target = 0, 0.2, 0 # le point visé (auto : le milieu du modèle)
 CAMERA::roll = -20        # inclinaison de la caméra (degrés)
 MATERIAL::or_satine = metalness: 0.94, roughness: 0.22, clearcoat: 0.25
 MATERIAL::peinture = roughness: 0.3, chips: 0.1, rust: 0.3  # éclats, rouille ; grain: 0.4 (polystyrène)

@@ -1164,3 +1164,15 @@ test('E2E: the ↔ boxes stretch the polyhedron and write POLYHEDRA::scale', asy
   await setCode(page, 'POLYHEDRA::base = Cube\nPOLYHEDRA::scale = 1, 0\nface(4) {\n  color(#aaccee)\n}', 'Cube');
   await expect(page.locator('#error-box')).toContainText('POLYHEDRA::scale');
 });
+
+test('E2E: Recentrer looks at the middle of a model built far from the origin', async ({ page }) => {
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  extrude(height: 4)\n}', 'Cube');
+  const button = page.locator('#btn-recenter');
+  await expect(button).toBeVisible();
+  await expect(button).toHaveAttribute('title', /CAMERA::target = auto/);
+  const before = await page.locator('#viewport canvas').screenshot();
+  await button.click();
+  await expect.poll(async () => Buffer.compare(before, await page.locator('#viewport canvas').screenshot())).not.toBe(0);
+});
+

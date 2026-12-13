@@ -1313,6 +1313,7 @@ export function serializeProgramToDSL(program) {
   if (cam.elevation !== undefined) lines.push(`CAMERA::elevation = ${fmtNum(cam.elevation)}`);
   if (cam.distance !== undefined) lines.push(`CAMERA::distance = ${fmtNum(cam.distance)}`);
   if (Array.isArray(cam.target)) lines.push(`CAMERA::target = ${cam.target.map(fmtNum).join(', ')}`);
+  else if (cam.target === 'auto') lines.push('CAMERA::target = auto');
   if (cam.roll !== undefined) lines.push(`CAMERA::roll = ${fmtNum(cam.roll)}`);
   if (cam.fov !== undefined) lines.push(`CAMERA::fov = ${fmtNum(cam.fov)}`);
 

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseDSL } from '../src/dsl.js';
 import { serializeProgramToDSL } from '../src/visualSchema.js';
-import { cameraFromFraming, framingFromCamera, isRolled } from '../src/cameraFraming.js';
+import { autoFraming, cameraFromFraming, extentOfPoints, framingFromCamera, isRolled } from '../src/cameraFraming.js';
 
 const close = (a, b, eps = 1e-6) => a.every((x, i) => Math.abs(x - b[i]) < eps);
 
@@ -46,4 +46,32 @@ test('42.3 camera → framing → camera gives the same view back, tilt included
     return p.map((x) => x / l);
   };
   assert.ok(close(square(back.up), square(cam.up), 2e-3));
+});
+
+test('42.4 CAMERA::target = auto: read and written back, made plain from the middle and the size of the model', () => {
+  const program = parseDSL('POLYHEDRA::base = Cube\nCAMERA::azimuth = 20\nCAMERA::target = auto\nface(4) { color(#ff0000) }');
+  assert.equal(program.camera.target, 'auto');
+  assert.ok(serializeProgramToDSL(program).includes('CAMERA::target = auto'));
+  assert.throws(() => parseDSL('CAMERA::target = automatic'), /x, y, z ou auto/);
+
+  // a box from (1, 0, 0) to (3, 2, 0): its middle, and the farthest corner from it
+  const corners = [[1, 0, 0], [3, 0, 0], [1, 2, 0], [3, 2, 0]];
+  const extent = extentOfPoints((visit) => corners.forEach((c) => visit(...c)));
+  assert.ok(close(extent.centre, [2, 1, 0]));
+  assert.ok(Math.abs(extent.radius - Math.SQRT2) < 1e-9);
+  assert.equal(extentOfPoints(() => {}), null);
+
+  const framed = autoFraming({ azimuth: 20, target: 'auto' }, extent, { fov: 60 });
+  assert.deepEqual(framed.target, [2, 1, 0]);
+  assert.equal(framed.azimuth, 20);
+  // the sphere of radius √2 fits in a field of 60°, with a margin: sin(30°) = 0.5
+  assert.ok(Math.abs(framed.distance - 1.1 * Math.SQRT2 * 2) < 1e-3, `${framed.distance}`);
+  // a tall picture is narrower than high: the camera stands farther
+  assert.ok(autoFraming({ target: 'auto' }, extent, { fov: 60, aspect: 0.5 }).distance > framed.distance);
+  // a distance given stays; any other framing is left as it is
+  assert.equal(autoFraming({ target: 'auto', distance: 7 }, extent).distance, 7);
+  const fixed = { target: [1, 2, 3] };
+  assert.equal(autoFraming(fixed, extent), fixed);
+  // with nothing built, the target is dropped: the origin
+  assert.deepEqual(cameraFromFraming(autoFraming({ target: 'auto' }, null)).target, [0, 0, 0]);
 });
