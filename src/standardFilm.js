@@ -67,11 +67,20 @@ function valueText(v) {
   return null;
 }
 
+/** Whether a value is a length (0.2e, or a draw of lengths). */
+function hasUnit(v) {
+  if (!v || typeof v !== 'object') return false;
+  if (v.unit || v.expr === 'length') return true;
+  return Array.isArray(v.values) && v.values.some(hasUnit);
+}
+
 /**
  * The value v, animated: 'grow' from 2 % of it, 'one' from 1, 'zero' from 0, between t = a and t = b. The value
  * itself when it does not change (a twist at 0, a scale at 1) or cannot be written so.
  */
 function animatedValue(v, mode, [a, b]) {
+  // a scale written as a length (+0.01e) is an overhang: it starts from 0, not from 1
+  if (mode === 'one' && hasUnit(v)) mode = 'zero';
   if (mode === 'one' ? v === 1 : v === 0) return v;
   // spread(…): its values, one by one (a spread is not a draw that an expression can hold)
   if (v?.expr === 'spread' && Array.isArray(v.values)) return { ...v, values: v.values.map((x) => animatedValue(x, mode, [a, b])) };

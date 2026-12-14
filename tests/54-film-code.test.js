@@ -73,3 +73,17 @@ test('54.5 An extrusion grown down to nothing leaves the face as it is', () => {
 test('54.6 A pyramid keeps its steps written back, even without a twist', () => {
   assert.match(serializeProgramToDSL(parseDSL('POLYHEDRA::base = Cube\nface(*) { pyramid(height: 0.3, steps: 8, round: 1) }')), /steps: 8/);
 });
+
+test('54.7 A scale written as a length (+0.01e) is an overhang: the film grows it from 0, not from 1', () => {
+  const program = parseDSL('POLYHEDRA::base = Cube\nface(*) { extrude(height: 0.05e, scale: +0.01e, baseScale: +0.01e) }');
+  const code = filmCode(program);
+  assert.match(code, /scale: ease\(0, 0\.01e, 0, 0\.4\)/);
+  assert.match(code, /baseScale: ease\(0, 0\.01e, 0, 0\.4\)/);
+  const radius = (t) => {
+    const mesh = buildPolyhedronMesh(loadPoly('Cube'), animate(program).at(t));
+    let r = 0;
+    for (const part of [mesh, ...mesh.solids]) for (const v of part.vertices || []) r = Math.max(r, Math.hypot(...v));
+    return r;
+  };
+  assert.ok(radius(0) <= radius(1) + 1e-9, `the film starts no bigger than the model: ${radius(0)} > ${radius(1)}`);
+});
