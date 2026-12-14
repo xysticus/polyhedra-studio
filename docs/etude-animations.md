@@ -226,3 +226,21 @@ dans le code du modèle pour le modifier à la main (le bandeau Annuler le défa
 
 Vérifié sur les 91 exemples sans animation propre : relu, le code du film finit sur le modèle exact et donne à chaque
 instant la même image que le bouton. Au passage, la pyramide ne perd plus son `steps` à la réécriture du code.
+
+## La suite : la caméra, les lumières et l'étirement du polyèdre (prévu le 2026-12-15)
+
+Les échelles d'une extrusion selon les deux axes de la face (`scaleX`, `scaleY`) prennent déjà une expression de `t`.
+Ne prennent encore qu'un nombre fixe, parce que leur ligne est lue jusqu'au premier espace :
+
+1. **La caméra** : `CAMERA::azimuth`, `elevation`, `distance`, `roll` et `target`, pour une caméra qui tourne autour du
+   modèle ou s'en approche (à distinguer d'`ANIM::turn`, où le modèle tourne et la lumière reste fixe).
+2. **Les lumières** (`LIGHT::*`) : intensité, direction, couleur.
+3. **L'étirement du polyèdre entier** : `POLYHEDRA::scale = 1, ease(0.3, 1), 1`, pour un polyèdre qui se déplie selon un
+   axe de la scène.
+
+Pistes à voir ensuite : l'opacité des matières, le socle (hauteur, couleur), l'arrière-plan.
+
+Comment : lire la ligne jusqu'au bout, comme `ANIM::turn`, et résoudre l'expression dans `programAtTime`
+([src/timeExpr.js](../src/timeExpr.js)) ; la caméra et les lumières doivent aussi suivre le temps dans la vue 3D (curseur
+du temps, ▶) et dans le rendu en ligne de commande. Puis la référence, l'aide-mémoire, le guide MCP, le manuel, les
+infobulles et les 10 langues.
