@@ -239,6 +239,14 @@ export function programAtTime(program, t = 0) {
   return out || program;
 }
 
+/** The turn of the model on itself at time t, in degrees: ANIM::turn = 360 turns by 360 × t; an expression gives it. */
+export function turnAt(turn, t) {
+  if (!turn) return 0;
+  if (typeof turn === 'number') return turn * t;
+  const v = atTime(turn, t);
+  return typeof v === 'number' ? v : 0;
+}
+
 /** The time of image i of an animation: from 0 to 1; a loop stops one step before 1, which is image 0 again. */
 export function frameTime(i, frames, loop = false) {
   if (frames <= 1) return 0;

@@ -4,6 +4,7 @@
  */
 
 import { isRandomExpr, formatRandomExpr } from './rng.js';
+import { COLOR_ADJUST_KEYS } from './colorAdjust.js';
 import { lengthRole } from './lengths.js';
 import { formatFaceSelector, formatWeight, formatZone } from './orientation.js';
 import { isStepped } from './stepColors.js';
@@ -89,12 +90,20 @@ const MOTIF_SHIFT_FIELDS = [
   { key: 'y', label: 'Position y', type: 'range', min: -0.5, max: 0.5, step: 0.005, default: 0 },
 ];
 
+// relative settings of a colour, as in CFDG (colorAdjust.js)
+const COLOR_ADJUST_FIELDS = [
+  { key: 'hue', label: 'Teinte', type: 'range', min: -360, max: 360, step: 1, default: 0, optional: true },
+  { key: 'sat', label: 'Saturation', type: 'range', min: -1, max: 1, step: 0.05, default: 0, optional: true },
+  { key: 'bright', label: 'Luminosité', type: 'range', min: -1, max: 1, step: 0.05, default: 0, optional: true },
+  { key: 'chroma', label: 'Chroma', type: 'range', min: -1, max: 1, step: 0.05, default: 0, optional: true },
+];
+
 export const FACE_OP_SCHEMAS = {
   color: {
     label: 'Couleur',
     badge: '🎨',
     defaults: () => ({ type: 'color', value: '#38bdf8' }),
-    fields: [{ key: 'value', label: 'Couleur', type: 'color' }],
+    fields: [{ key: 'value', label: 'Couleur', type: 'color' }, ...COLOR_ADJUST_FIELDS],
   },
   material: MATERIAL_OP_SCHEMA,
   frame: {
@@ -748,7 +757,7 @@ export const EDGE_OP_SCHEMAS = {
     label: 'Couleur',
     badge: '🎨',
     defaults: () => ({ type: 'color', value: '#f59e0b' }),
-    fields: [{ key: 'value', label: 'Couleur', type: 'color' }],
+    fields: [{ key: 'value', label: 'Couleur', type: 'color' }, ...COLOR_ADJUST_FIELDS],
   },
   material: MATERIAL_OP_SCHEMA,
   corners: {
@@ -871,7 +880,7 @@ export const VERTEX_OP_SCHEMAS = {
     label: 'Couleur',
     badge: '🎨',
     defaults: () => ({ type: 'color', value: '#fbbf24' }),
-    fields: [{ key: 'value', label: 'Couleur', type: 'color' }],
+    fields: [{ key: 'value', label: 'Couleur', type: 'color' }, ...COLOR_ADJUST_FIELDS],
   },
   material: MATERIAL_OP_SCHEMA,
   engrave: engraveSchema({ radius: 0.02 }, [DIRECTION_FIELD]),
@@ -924,13 +933,18 @@ function serializeShapeCall(op) {
   return `${op.name}(${op.hidden ? 'hidden: 1' : ''})`;
 }
 
+/** color(#hex), with its relative settings: color(#e8a33d, hue: 30), color(bright: -0.4). */
+function serializeColorOp(op) {
+  const args = op.value !== undefined ? [fmtVal(op.value)] : [];
+  for (const k of COLOR_ADJUST_KEYS) if (op[k] !== undefined) args.push(`${k}: ${fmtVal(op[k])}`);
+  if (op.hidden) args.push('hidden: 1');
+  return `color(${args.join(', ')})`;
+}
+
 function serializeFaceOp(op) {
   const h = op.hidden ? [['hidden', 1]] : [];
   if (op.type === 'shape') return serializeShapeCall(op);
-  if (op.type === 'color') {
-    const v = fmtVal(op.value);
-    return op.hidden ? `color(${v}, hidden: 1)` : `color(${v})`;
-  }
+  if (op.type === 'color') return serializeColorOp(op);
   if (op.type === 'material') {
     return serializeMaterialOp(op);
   }
@@ -1138,10 +1152,7 @@ function serializeEdgeOpArgs(op) {
   const h = op.hidden ? [['hidden', 1]] : [];
   if (op.type === 'begin' || op.type === 'engrave') return serializeFaceOp(op);
   if (op.type === 'shape') return serializeShapeCall(op);
-  if (op.type === 'color') {
-    const v = fmtVal(op.value);
-    return op.hidden ? `color(${v}, hidden: 1)` : `color(${v})`;
-  }
+  if (op.type === 'color') return serializeColorOp(op);
   if (op.type === 'material') {
     return serializeMaterialOp(op);
   }
@@ -1320,7 +1331,7 @@ export function serializeProgramToDSL(program) {
   const anim = program.anim || {};
   if (anim.frames !== undefined) lines.push(`ANIM::frames = ${anim.frames}`);
   if (anim.fps !== undefined) lines.push(`ANIM::fps = ${fmtNum(anim.fps)}`);
-  if (anim.turn !== undefined) lines.push(`ANIM::turn = ${fmtNum(anim.turn)}`);
+  if (anim.turn !== undefined) lines.push(`ANIM::turn = ${typeof anim.turn === 'number' ? fmtNum(anim.turn) : anim.turn.src}`);
   if (anim.loop !== undefined) lines.push(`ANIM::loop = ${anim.loop}`);
 
   const lg = program.lights || {};

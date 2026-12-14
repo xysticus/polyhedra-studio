@@ -1643,6 +1643,7 @@ export function tOpLabel(opType, fallback) {
 
 const FIELD_LABELS_I18N = {
   fr: {
+    hue: 'Teinte', sat: 'Saturation', bright: 'Luminosité', chroma: 'Chroma',
     direction: 'Direction', vary: 'Irrégularité',
     fit: 'Étendue',
     tile: 'Pavage',
@@ -1663,6 +1664,7 @@ const FIELD_LABELS_I18N = {
     joint: 'Raccord', stepped: 'Flancs', stepColor: 'Couleur par étape', cornerColor: 'Couleur par coin',
   },
   en: {
+    hue: 'Hue', sat: 'Saturation', bright: 'Brightness', chroma: 'Chroma',
     direction: 'Direction', vary: 'Irregularity',
     fit: 'Extent',
     tile: 'Tiling',
@@ -1683,6 +1685,7 @@ const FIELD_LABELS_I18N = {
     joint: 'Joint', stepped: 'Sides', stepColor: 'Color per step', cornerColor: 'Color per corner',
   },
   es: {
+    hue: 'Tono', sat: 'Saturación', bright: 'Brillo', chroma: 'Croma',
     direction: 'Dirección', vary: 'Irregularidad',
     fit: 'Extensión',
     tile: 'Repetición',
@@ -1703,6 +1706,7 @@ const FIELD_LABELS_I18N = {
     joint: 'Unión', stepped: 'Flancos', stepColor: 'Color por paso', cornerColor: 'Color por esquina',
   },
   ca: {
+    hue: 'To', sat: 'Saturació', bright: 'Brillantor', chroma: 'Croma',
     direction: 'Direcció', vary: 'Irregularitat',
     fit: 'Extensió',
     tile: 'Repetició',
@@ -1723,6 +1727,7 @@ const FIELD_LABELS_I18N = {
     joint: 'Unió', stepped: 'Flancs', stepColor: 'Color per pas', cornerColor: 'Color per cantonada',
   },
   pt: {
+    hue: 'Matiz', sat: 'Saturação', bright: 'Brilho', chroma: 'Croma',
     direction: 'Direção', vary: 'Irregularidade',
     fit: 'Extensão',
     tile: 'Repetição',
@@ -1743,6 +1748,7 @@ const FIELD_LABELS_I18N = {
     joint: 'Junção', stepped: 'Flancos', stepColor: 'Cor por passo', cornerColor: 'Cor por canto',
   },
   it: {
+    hue: 'Tinta', sat: 'Saturazione', bright: 'Luminosità', chroma: 'Croma',
     direction: 'Direzione', vary: 'Irregolarità',
     fit: 'Estensione',
     tile: 'Ripetizione',
@@ -1763,6 +1769,7 @@ const FIELD_LABELS_I18N = {
     joint: 'Giunto', stepped: 'Fianchi', stepColor: 'Colore per passo', cornerColor: 'Colore per angolo',
   },
   ru: {
+    hue: 'Тон', sat: 'Насыщенность', bright: 'Яркость', chroma: 'Хрома',
     direction: 'Направление', vary: 'Неровность',
     fit: 'Охват',
     tile: 'Замощение',
@@ -1783,6 +1790,7 @@ const FIELD_LABELS_I18N = {
     joint: 'Стык', stepped: 'Боковины', stepColor: 'Цвет по шагам', cornerColor: 'Цвет по углам',
   },
   uk: {
+    hue: 'Тон', sat: 'Насиченість', bright: 'Яскравість', chroma: 'Хрома',
     direction: 'Напрямок', vary: 'Нерівність',
     fit: 'Охоплення',
     tile: 'Замощення',
@@ -1803,6 +1811,7 @@ const FIELD_LABELS_I18N = {
     joint: 'Стик', stepped: 'Боковини', stepColor: 'Колір за кроками', cornerColor: 'Колір за кутами',
   },
   zh: {
+    hue: '色相', sat: '饱和度', bright: '明度', chroma: '彩度',
     direction: '方向', vary: '不规则度',
     fit: '范围',
     tile: '平铺',
@@ -1823,6 +1832,7 @@ const FIELD_LABELS_I18N = {
     joint: '接合', stepped: '侧面形式', stepColor: '逐步颜色', cornerColor: '逐角颜色',
   },
   ja: {
+    hue: '色相', sat: '彩度', bright: '明度', chroma: 'クロマ',
     direction: '方向', vary: '不規則さ',
     fit: '範囲',
     tile: '敷き詰め',
@@ -1923,6 +1933,10 @@ export function tOpTip(opType) {
 
 const FIELD_TIPS_I18N = {
   fr: {
+    hue: 'Tourne la teinte de ce nombre de degrés (−360 à 360), sur le cercle des couleurs. Avec t, la couleur part d’ailleurs sur le cercle pour arriver à la sienne : hue: ease(-120, 0).',
+    sat: 'Saturation, comme dans CFDG : positif, la monte vers 1 de cette fraction de ce qui reste ; négatif, la descend vers 0. −1 donne un gris, plus clair que la couleur.',
+    bright: 'Luminosité, comme dans CFDG : négatif, éteint la couleur vers le noir ; positif, l’allume vers sa pleine puissance, sans la blanchir.',
+    chroma: 'Saturation à clarté constante (OKLCH) : négatif, vers le gris de même clarté ; positif, vers la couleur la plus vive de l’écran. chroma: t - 1 va du gris à la couleur.',
     place: 'Au centre de la face, à chaque coin, ou le long des côtés.',
     around: 'Fait tourner le motif autour du barreau : 0 = vers l’extérieur, 90 = sur le côté.',
     x: 'Déplace le motif : le long de l’arête ; sur une face, vers le premier coin, ou vers l’extérieur s’il est aux coins ou sur les côtés.',
@@ -2019,6 +2033,10 @@ const FIELD_TIPS_I18N = {
     textureAngle: 'Tourne la texture, par exemple le fil du bois, en degrés.',
   },
   en: {
+    hue: 'Turns the hue by this many degrees (−360 to 360), round the colour wheel. With t, the colour starts elsewhere on the wheel and arrives at its own: hue: ease(-120, 0).',
+    sat: 'Saturation, as in CFDG: positive brings it towards 1 by this fraction of what is left; negative, towards 0. −1 gives a grey, lighter than the colour.',
+    bright: 'Brightness, as in CFDG: negative dims the colour towards black; positive lights it up to full power, without turning it white.',
+    chroma: 'Saturation at constant lightness (OKLCH): negative, towards the grey of the same lightness; positive, towards the most vivid colour of the screen. chroma: t - 1 goes from grey to the colour.',
     place: 'At the centre of the face, at each corner, or along the sides.',
     around: 'Turns the motif around the bar: 0 = outwards, 90 = sideways.',
     x: 'Moves the motif: along the edge; on a face, towards the first corner, or outwards if it is at the corners or along the sides.',

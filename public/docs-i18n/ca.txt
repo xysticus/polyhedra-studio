@@ -125,7 +125,7 @@ r35 Extrudeix la cara des de {1} (segons {2}: {3} cap enfora, per defecte; {4} a
 r181 En lloc de {1}, una escala del cim per cada eix de la cara: {2} al llarg de la seva horitzontal, {3} cap amunt de la cara (en una cara plana, els eixos x i z de l’escena). Una aleta, una ala o una fulla: {4}. Els eixos giren amb {5} i amb la torsió ({6}), que torça la fulla d’una peça. Només a les regles de cares.
 r182 Mira al mig del que s’ha construït (el centre de la seva capsa englobant), i no a l’origen del sòlid: una cua, un pal o una torre construïts lluny d’ell queden dins l’enquadrament. Sense {1}, la càmera es posa just prou lluny per veure el model sencer. La vista en carregar, l’exportació GLB i el render de Blender enquadren així; a la vista, el botó **⌖ Recentra** fa el mateix sense canviar l’angle.
 r183 El nombre d’imatges i la cadència del vídeo calculat per {1} (per defecte 96 imatges a 24 per segon: 4 segons). Vegeu [Animar](#animation).
-r184 Fa girar el políedre sobre si mateix al voltant de la vertical, tants graus com s’indiqui al llarg de tota l’animació (positiu: en sentit antihorari, vist des de dalt). La càmera i els llums no es mouen: els reflexos llisquen sobre el model.
+r184 Fa girar el políedre sobre si mateix al voltant de la vertical: un nombre de graus al llarg de tota l’animació, a partir de la vista de l’estudi (positiu: en sentit antihorari, vist des de dalt), o l’angle escrit en funció de {1}. Aquí, el model parteix d’un quart de volta i s’atura amb suavitat a la vista de l’estudi. La càmera i els llums no es mouen: els reflexos llisquen sobre el model.
 r185 Per a un vídeo en bucle: la darrera imatge s’atura un pas abans de la primera, i {1} no arriba del tot a 1. Sense aquesta línia, la darrera imatge és la de {2}.
 r186 Animar
 r187 Un paràmetre d’operació pot canviar al llarg de l’animació: la variable {1} va de 0, a la primera imatge, a 1, a la darrera. El model es recalcula a cada imatge; l’estudi mostra la primera ({2}).
@@ -145,6 +145,18 @@ r200 L’animació serveix per al render. Un STL o un GLB es fa en un instant do
 r201 A l’editor visual, un valor animat es mostra tal com està escrit; es canvia al codi.
 r202 en calcula un vídeo (Blender i ffmpeg): .mp4, .webm o .gif
 r203 Per a un vídeo, {1} i {2} substitueixen {3} i {4}. {5} construeix el model en aquest instant, per a un STL, un GLB o una imatge fixa. Cada imatge del vídeo triga uns segons a renderitzar-se.
+r204 Ajustar un color
+r205 Com a CFDG, un color s’ajusta respecte a si mateix, en to, saturació i brillantor. Els ajustos segueixen el color a {1}; sense color, s’apliquen al color actual de la regla.
+r206 Gira el to 30° al cercle de colors (de −360 a 360).
+r207 Saturació: negativa, baixa cap a 0 aquesta fracció (−1 dona un gris); positiva, puja cap a 1 aquesta fracció del que queda.
+r208 Brillantor, amb la mateixa regla: −1 apaga el color fins al negre, 1 l’encén a plena potència sense blanquejar-lo.
+r209 Saturació a claredat constant (OKLCH): −1 dona el gris de la mateixa claredat que el color, 1 el color més viu de la pantalla amb aquesta claredat i aquest to.
+r210 Sense color: el color actual, més fosc.
+r211 Els ajustos s’apliquen en aquest ordre: to, saturació, brillantor, croma. Amb {1}, un color pot venir d’un altre punt del cercle, o encendre’s:
+r212 {1} parteix d’un blau i arriba al salmó.
+r213 {1} parteix del gris de la mateixa claredat i arriba al blau, sense aclarir-se ni enfosquir-se pel camí.
+r214 {1} s’encén partint del negre. Per a una llum que s’encengui de veritat, anima també {2}.
+r215 Un color gris no té to: {1} no el canvia. Per anar del gris a un color, parteix del color i dessatura’l ({2} o {3} negatius).
 r36 Aixeca una piràmide sobre la cara (cap enfora per defecte, centrada o cap endins segons {1}).
 r179 Infla la cara en una cúpula que segueix el seu contorn, com a sòlid a part. {1}: 2 = casquet d’el·lipsoide, menys = punxeguda, més = aixafada. {2}: sobresurt del contorn, com un barret de bolet. {3}: de 0 (conserva les cantonades) a 1 (cercle al cim). {4}: un replà al cim, on continuen les operacions següents; sense, res no segueix. {5}: l’angle amb la cara a la vora, de 90 (recta) a 5 (una cara a penes inflada, com sota pressió), sense voladís; com més alta és la cúpula, menys baix pot ser el pendent. Una alçada negativa buida la cara; en cares veïnes, buits profunds desprenen les arestes: reduir abans amb {6}.
 r180 Sembra peces a la cara en llocs tirats a l’atzar: cadascuna cau on la posa l’atzar, sempre que no quedi massa a prop de les altres ni de la vora, de manera que no s’encavalquen mentre la cara tingui lloc; no formen ni quadrícula ni un motiu repetit d’una cara a l’altra. Cada peça tira els seus propis valors: {1} o {2} canvien d’una peça a l’altra. Els llocs només depenen de la cara, de {3} i de {4}: dos {5} iguals en això cauen als mateixos llocs, per exemple troncs i després capçades amb {6}. L’esfera és mig enfonsada; {7} val per defecte dos radis (un per a la cúpula). Amb una {8} negativa, les peces (llevat de l’esfera) buiden la cara: cràters, finestres; després d’un {9}, totes la buiden.
@@ -296,6 +308,7 @@ m92 **⌖ Recentra**: mira al mig del model, des de prou lluny per veure’l sen
 m93 **Colors del render**: la vista mostra els colors com el render de Blender, que els transforma d’una altra manera (AgX): els tons molt saturats, sobretot vermells i taronges, hi surten més suaus, gairebé pastel, mentre que la vista els mostra vius i foscos. Cal marcar-la per triar els colors d’un model destinat al render; la captura {1} els conserva. La llum de la vista continua sent la de l’estudi: la previsualització dona els tons, no tots els reflexos.
 m94 **Nit**: la vista s’il·lumina com el render nocturn de Blender ({1} amb {2}): els llums baixen a llum de lluna, el cel i els reflexos gairebé a res, i el que emet llum (una matèria amb {3}: finestres, llums, neons) il·lumina el model. Per ajustar les matèries emissives sense fer un render. La vista no segueix la llum raig a raig: la dona amb uns quants llums posats davant dels grups de superfícies que brillen, i res no fa ombra.
 m95 **Vídeo**: un model animat ({1} als paràmetres, {2} perquè giri sobre si mateix) es renderitza en vídeo des de la línia d’ordres: {3} (Blender i ffmpeg). L’estudi en mostra la primera imatge; a l’editor visual, un valor animat es mostra tal com està escrit i es canvia al codi. Vegeu [Animar](./hedra-reference.html#animation).
+m96 **Ajustar un color**: sota el color d’una operació *Color*, marca *To*, *Saturació*, *Brillantor* o *Croma* per ajustar-lo respecte a si mateix: girar-ne el to, apagar-lo, encendre’l, tornar-lo gris sense aclarir-lo. Vegeu [Ajustar un color](./hedra-reference.html#reglages-couleur).
 c1 Crèdits — Polyhedra Studio
 c2 Manual
 c3 Els políedres

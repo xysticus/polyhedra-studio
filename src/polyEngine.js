@@ -13,6 +13,7 @@ import { directionVector, drawVariants, faceKind, faceRuleKeys, findFaceRule, pe
 import { faceApothem, meanEdge } from './lengths.js';
 import { isRandomExpr, resolveOpParams, seededUnitFloat, spreadIndices } from './rng.js';
 import { programAtTime } from './timeExpr.js';
+import { adjustColor } from './colorAdjust.js';
 import { encodeInlineMaterial } from './materials.js';
 import { expandOps, findShape, shapeUse } from './shapes.js';
 import { miterSection, miterSlopes } from './miter.js';
@@ -745,7 +746,7 @@ export function buildPolyhedronMesh(basePoly, program) {
       }, { perStep: true });
       const cornerPaint = op.cornerColor ? origFace.map((vi) => cornerPainter(op.cornerColor, vi)) : null;
       if (op.type === 'color') {
-        currentColor = op.value;
+        currentColor = adjustColor(op.value ?? currentColor, op);
         continue;
       }
       if (op.type === 'material') {
@@ -2733,7 +2734,7 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
           lengths: { e: program.edgeUnit },
         });
         if (op.type === 'color') {
-          currentColor = op.value;
+          currentColor = adjustColor(op.value ?? currentColor, op);
           continue;
         }
         if (op.type === 'material') {
@@ -3617,7 +3618,7 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
           lengths: { e: program.edgeUnit },
         });
         if (op.type === 'color') {
-          currentColor = op.value;
+          currentColor = adjustColor(op.value ?? currentColor, op);
           continue;
         }
         if (op.type === 'material') {

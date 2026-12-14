@@ -36,10 +36,9 @@ def parse_cli_args():
     p.add_argument(
         "--frames",
         default=None,
-        help="Animation: JSON list of {glb, t}, one per image; the scene is set up on --glb, the first one",
+        help="Animation: JSON list of {glb, t, turn}, one per image (turn: degrees about the vertical); the scene is set up on --glb, the first one",
     )
     p.add_argument("--frames-dir", default=None, help="Animation: folder for the images, frame_0000.png...")
-    p.add_argument("--turn", type=float, default=0.0, help="Animation: turn of the model on itself, in degrees, from t=0 to t=1")
     p.add_argument("--samples", type=int, default=32, help="Cycles render samples")
     p.add_argument("--width", type=int, default=1024, help="Render width in px")
     p.add_argument("--height", type=int, default=1024, help="Render height in px")
@@ -185,7 +184,7 @@ def render_animation(scene, args, model_names, theme):
             current = import_model(glb)
             adopt(current)
             current_glb = glb
-        turntable.rotation_euler = (0.0, 0.0, math.radians(args.turn * float(frame["t"])))
+        turntable.rotation_euler = (0.0, 0.0, math.radians(float(frame.get("turn", 0.0))))
         out = os.path.join(args.frames_dir, "frame_%04d.png" % i)
         scene.render.filepath = out
         bpy.ops.render.render(write_still=True)

@@ -31,7 +31,7 @@ import { createThreeMaterial } from '../src/materials.js';
 import { paintColor, withSurfaceUVs } from '../src/surfaceTextures.js';
 import { encodePNG } from '../scripts/png.mjs';
 import { autoFraming, cameraFromFraming, extentOfPoints } from '../src/cameraFraming.js';
-import { frameTime, programUsesTime } from '../src/timeExpr.js';
+import { frameTime, programUsesTime, turnAt } from '../src/timeExpr.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -402,7 +402,7 @@ function resolveBlenderRunner(explicitCmd = null) {
 }
 
 /**
- * Runs scripts/export_blend.py in Blender. `animation`: { frames: [{ glb, t }], turn, framesDir }, the images of a
+ * Runs scripts/export_blend.py in Blender. `animation`: { frames: [{ glb, t, turn }], framesDir }, turn in degrees, the images of a
  * video, rendered one after the other in this one Blender; the scene is set up on the first one.
  */
 async function runBlenderExport({ glbBuffer, outBlendPath, outRenderPath, meta, values, animation = null, onFrame = null }) {
@@ -431,7 +431,7 @@ async function runBlenderExport({ glbBuffer, outBlendPath, outRenderPath, meta, 
     if (animation) {
       const framesJson = path.join(tmpDir, 'frames.json');
       fs.writeFileSync(framesJson, JSON.stringify(animation.frames), 'utf8');
-      scriptArgs.push('--frames', framesJson, '--frames-dir', animation.framesDir, '--turn', String(animation.turn || 0));
+      scriptArgs.push('--frames', framesJson, '--frames-dir', animation.framesDir);
     }
 
     const cmdArgs =
@@ -999,9 +999,9 @@ async function main() {
             });
             const glb = path.join(tmpDir, `model_${String(i).padStart(4, '0')}.glb`);
             fs.writeFileSync(glb, buf);
-            frameList.push({ glb, t });
+            frameList.push({ glb, t, turn: turnAt(anim.turn, t) });
           } else {
-            frameList.push({ glb: frameList[0].glb, t });
+            frameList.push({ glb: frameList[0].glb, t, turn: turnAt(anim.turn, t) });
           }
         }
         const targetRadiusMeters = diameterMM / 2 / 1000;
@@ -1017,7 +1017,7 @@ async function main() {
             lights: program.lights || {},
           },
           values: { ...values, samples: String(effectiveSamples) },
-          animation: { frames: frameList, turn: anim.turn || 0, framesDir },
+          animation: { frames: frameList, framesDir },
           onFrame: (n, total) => progress(`Rendu : image ${n}/${total}`),
         });
         progress('');

@@ -18,6 +18,16 @@
   16 %) : l'effet se lit comme une extinction. Il faut une saturation **à clarté constante** (voir
   [plus bas](#allumer-en-partant-du-gris)).
 
+## Ce qui est fait (2026-12-14)
+
+- `color(#hex, hue: …, sat: …, bright: …, chroma: …)`, et `color(bright: …)` sans couleur pour régler la couleur courante
+  ([src/colorAdjust.js](../src/colorAdjust.js)). Règles de CFDG pour `hue`, `sat` et `bright` ; `chroma` en OKLCH (façon C).
+  Ordre : teinte, saturation, luminosité, chroma. Les quatre réglages s'animent avec `t`.
+- Réponses retenues aux questions ouvertes : les noms `hue`, `sat`, `bright` ; dans `color(…)`, sans nouvel opérateur ; pas
+  de cible (`|`) ; `emissive` reste à part ; `chroma` en plus de `sat`.
+- Pas encore fait : `hsb(h, s, b)`, les réglages sur un paramètre de couleur (`extrude(color: bright(-0.4))`),
+  `gradient(…, space: hsb)` avec le sens de rotation, les curseurs TSL à côté du sélecteur de couleur.
+
 ## Ce que fait CFDG, exactement
 
 Le code source de Context Free (`HSBColor.cpp` et `HSBColor.h`) définit les couleurs

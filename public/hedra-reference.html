@@ -125,6 +125,7 @@
         <a href="#longueurs" data-t="r139">Longueurs relatives</a>
         <a href="#begin" data-t="r131">Percer et combiner des formes</a>
         <a href="#couleurs" data-t="r120">Plusieurs couleurs sur une opération</a>
+        <a href="#reglages-couleur" data-t="r204">Régler une couleur</a>
         <a href="#animation" data-t="r186">Animer</a>
         <a href="#exemple" data-t="r118">Exemples</a>
         <a href="#cli" data-t="r119">Ligne de commande et MCP</a>
@@ -167,7 +168,7 @@
             <tr><td><code>CAMERA::target = 0, 0.2, 0</code> / <code>CAMERA::roll = -20</code></td><td data-t="r177">Le point visé (x, y, z ; l'origine par défaut) et l'inclinaison de la caméra autour de sa visée, en degrés (positif : elle penche vers la droite ; la vue passe alors en rotation libre). Pour garder un cadrage trouvé à la souris, un agent MCP le lit dans <code>live_status</code>.</td></tr>
             <tr><td><code>CAMERA::target = auto</code></td><td data-t="r182">Vise le milieu de ce qui a été construit (le centre de sa boîte englobante), et non l'origine du solide : une queue, un mât ou une tour bâtis loin de lui restent dans le cadre. Sans <code>CAMERA::distance</code>, la caméra se met juste assez loin pour voir le modèle en entier. La vue au chargement, l'export GLB et le rendu Blender cadrent ainsi ; dans la vue, le bouton <strong>⌖ Recentrer</strong> fait de même sans changer d'angle.</td></tr>
             <tr><td><code>ANIM::frames = 96</code> / <code>ANIM::fps = 24</code></td><td data-t="r183">Le nombre d'images et la cadence de la vidéo calculée par <code>hedra build --render film.mp4</code> (par défaut 96 images à 24 par seconde : 4 secondes). Voir <a href="#animation">Animer</a>.</td></tr>
-            <tr><td><code>ANIM::turn = 360</code></td><td data-t="r184">Fait tourner le polyèdre sur lui-même autour de la verticale, de ce nombre de degrés sur toute l'animation (positif : dans le sens inverse des aiguilles d'une montre, vu d'en haut). La caméra et les lumières restent fixes : les reflets glissent sur le modèle.</td></tr>
+            <tr><td><code>ANIM::turn = 360</code> / <code>ANIM::turn = ease(-90, 0)</code></td><td data-t="r184">Fait tourner le polyèdre sur lui-même autour de la verticale : un nombre de degrés sur toute l'animation, à partir de la vue du studio (positif : dans le sens inverse des aiguilles d'une montre, vu d'en haut), ou l'angle écrit en fonction de <code>t</code>. Ici, le modèle part d'un quart de tour et s'arrête en douceur sur la vue du studio. La caméra et les lumières restent fixes : les reflets glissent sur le modèle.</td></tr>
             <tr><td><code>ANIM::loop = true</code></td><td data-t="r185">Pour une vidéo qui tourne en boucle : la dernière image s'arrête un pas avant la première, et <code>t</code> n'atteint pas tout à fait 1. Sans cette ligne, la dernière image est celle de <code>t = 1</code>.</td></tr>
             <tr><td><code>LIGHT::key_color / key_intensity / key_azimuth / key_elevation</code></td><td data-t="r22">Paramètre la lumière principale (Key) dans la vue 3D, l'export GLB et la scène <code>.blend</code>.</td></tr>
             <tr><td><code>LIGHT::fill_color / fill_intensity / fill_azimuth / fill_elevation</code></td><td data-t="r23">Paramètre la lumière de débouchage (Fill) dans la vue 3D, l'export GLB et la scène <code>.blend</code>.</td></tr>
@@ -487,6 +488,30 @@ vertices {
   frame(thickness: 0.1, scale: 1.2, holeScale: 0.5, twist: 34, steps: 6, round: 2, roundSize: 0.2,
     cornerColor: cycle(spread(#c2327a, #e08a1e, #4f6fc0, #7a3f9d), spread(#f3b4d2, #f7d9a6, #b9c8ee, #d3b5e4)))
 }</pre>
+      </section>
+
+      <section id="reglages-couleur">
+        <h2 data-t="r204">Régler une couleur</h2>
+        <p data-t="r205">
+          Comme dans CFDG, une couleur se règle par rapport à elle-même, en teinte, saturation et luminosité. Les réglages suivent la couleur dans <code>color(…)</code> ; sans couleur, ils s'appliquent à la couleur courante de la règle.
+        </p>
+        <table>
+          <thead><tr><th data-t="r188">Écriture</th><th data-t="r29">Effet</th></tr></thead>
+          <tbody>
+            <tr><td><code>color(#e8a33d, hue: 30)</code></td><td data-t="r206">Tourne la teinte de 30° sur le cercle des couleurs (de −360 à 360).</td></tr>
+            <tr><td><code>color(#e8a33d, sat: -0.5)</code></td><td data-t="r207">Saturation : négative, elle descend vers 0 de cette fraction (−1 donne un gris) ; positive, elle monte vers 1 de cette fraction de ce qui reste.</td></tr>
+            <tr><td><code>color(#e8a33d, bright: -0.4)</code></td><td data-t="r208">Luminosité, avec la même règle : −1 éteint la couleur jusqu'au noir, 1 l'allume à pleine puissance sans la blanchir.</td></tr>
+            <tr><td><code>color(#2f6bd6, chroma: -1)</code></td><td data-t="r209">Saturation à clarté constante (OKLCH) : −1 donne le gris de même clarté que la couleur, 1 la couleur la plus vive de l'écran à cette clarté et cette teinte.</td></tr>
+            <tr><td><code>color(bright: -0.4)</code></td><td data-t="r210">Sans couleur : la couleur courante, plus sombre.</td></tr>
+          </tbody>
+        </table>
+        <p data-t="r211">Les réglages s'appliquent dans cet ordre : teinte, saturation, luminosité, chroma. Avec <code>t</code>, une couleur peut venir d'ailleurs sur le cercle, ou s'allumer :</p>
+        <ul>
+          <li data-t="r212"><code>color(#F5B98E, hue: ease(-150, 0))</code> part d'un bleu et arrive au saumon.</li>
+          <li data-t="r213"><code>color(#2f6bd6, chroma: t - 1)</code> part du gris de même clarté et arrive au bleu, ni plus clair ni plus sombre en chemin.</li>
+          <li data-t="r214"><code>color(#e8a33d, bright: ramp(-1, 0))</code> s'allume en partant du noir. Pour une lumière qui s'allume pour de bon, animer aussi <code>emissive</code>.</li>
+          <li data-t="r215">Une couleur grise n'a pas de teinte : <code>hue</code> ne la change pas. Pour aller du gris à une couleur, partir de la couleur et la désaturer (<code>chroma</code> ou <code>sat</code> négatif).</li>
+        </ul>
       </section>
 
       <section id="animation">

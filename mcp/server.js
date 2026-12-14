@@ -155,7 +155,7 @@ CAMERA::target = 0, 0.2, 0               # Optional: the point looked at (x, y, 
 CAMERA::roll = -20                       # Optional: camera tilt about its line of sight, degrees (positive: leans right). live_status gives the view's own framing (azimuth, elevation, distance, target, roll) to copy here
 ANIM::frames = 96                        # Optional: images of the video made by \`hedra build x.hedra --render x.mp4\` (.mp4, .webm, .gif); default 96
 ANIM::fps = 24                           # Optional: images per second; default 24
-ANIM::turn = 360                         # Optional: the whole polyhedron turns on itself about the vertical, this many degrees over the animation (positive: anticlockwise seen from above); camera and lights stay put
+ANIM::turn = 360                         # Optional: the whole polyhedron turns on itself about the vertical, this many degrees over the animation (positive: anticlockwise seen from above); camera and lights stay put. Or the angle as an expression of t: ANIM::turn = ease(-90, 0) starts a quarter turn away and comes to rest on the studio's view
 ANIM::loop = true                        # Optional: for a looping video, t stops one step before 1 (the last image is not a copy of the first)
 
 ## Seeded random expressions (usable on any numeric or color parameter)
@@ -166,6 +166,14 @@ ANIM::loop = true                        # Optional: for a looping video, t stop
   pick(a, b, c)        # Per-element random pick from inline list (numbers or #hex colors)
   pick_all(...)        # Global random pick (same value for all elements of the polyhedron)
   spread(palette) or spread(a, b, c)  # Like pick, but neighbouring elements get different values. Two spreads with lists of equal length agree on the index (e.g. dark face + matching light engraving)
+
+## Adjusting a colour (relative, as in CFDG), in color(...): color(#e8a33d, hue: 30, sat: -0.2, bright: 0.5, chroma: -0.5)
+  hue: 30          # turns the hue by 30 degrees round the colour wheel
+  sat: -0.5        # HSB saturation: negative, towards 0 by that fraction (-1: grey, lighter than the colour); positive, towards 1 by that fraction of what is left
+  bright: -0.4     # HSB brightness, same rule: -1 black, 1 full power without turning white
+  chroma: -1       # OKLCH chroma at constant lightness and hue: -1 the grey of the same lightness, 1 the most vivid colour of the screen
+  color(bright: -0.4)   # without a colour: the current colour of the rule, darker. Order: hue, sat, bright, chroma
+    # With t: color(#F5B98E, hue: ease(-150, 0)) comes round the wheel to its colour; color(#2f6bd6, chroma: t - 1) rises from the grey of the same lightness. A grey has no hue: start from the colour and desaturate it
 
 ## Animation: t, from 0 (first image) to 1 (last), in any operation parameter
   extrude(height: 0.1e + 0.3e * t)          # arithmetic: + - * / ^, parentheses, pi, sin, cos, abs, min, max, sqrt (radians). A unit (e, a) applies to the whole result

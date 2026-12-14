@@ -125,7 +125,7 @@ r35 Estrude la faccia da {1} (secondo {2}: {3} verso l'esterno, predefinito; {4}
 r181 Al posto di {1}, una scala della cima per ogni asse della faccia: {2} lungo la sua orizzontale, {3} verso l’alto della faccia (su una faccia piatta, gli assi x e z della scena). Una pinna, un’ala o una lama: {4}. Gli assi ruotano con {5} e con la torsione ({6}), che torce la lama tutta insieme. Solo nelle regole delle facce.
 r182 Guarda il centro di ciò che è stato costruito (il centro del suo riquadro di ingombro), e non l’origine del solido: una coda, un albero o una torre costruiti lontano da esso restano nell’inquadratura. Senza {1}, la camera si mette appena abbastanza lontano da vedere il modello intero. La vista al caricamento, l’esportazione GLB e il render di Blender inquadrano così; nella vista, il pulsante **⌖ Ricentra** fa lo stesso senza cambiare l’angolo.
 r183 Il numero di immagini e la cadenza del video calcolato da {1} (per impostazione 96 immagini a 24 al secondo: 4 secondi). Vedi [Animare](#animation).
-r184 Fa ruotare il poliedro su sé stesso attorno alla verticale, di tanti gradi quanti indicati su tutta l’animazione (positivo: in senso antiorario, visto dall’alto). La fotocamera e le luci restano ferme: i riflessi scorrono sul modello.
+r184 Fa ruotare il poliedro su sé stesso attorno alla verticale: un numero di gradi su tutta l’animazione, a partire dalla vista dello studio (positivo: in senso antiorario, visto dall’alto), oppure l’angolo scritto in funzione di {1}. Qui il modello parte da un quarto di giro e si ferma dolcemente sulla vista dello studio. La fotocamera e le luci restano ferme: i riflessi scorrono sul modello.
 r185 Per un video in loop: l’ultima immagine si ferma un passo prima della prima, e {1} non arriva proprio a 1. Senza questa riga, l’ultima immagine è quella di {2}.
 r186 Animare
 r187 Un parametro di operazione può cambiare nel corso dell’animazione: la variabile {1} va da 0, alla prima immagine, a 1, all’ultima. Il modello viene ricalcolato a ogni immagine; lo studio mostra la prima ({2}).
@@ -145,6 +145,18 @@ r200 L’animazione serve per il rendering. Un STL o un GLB si fa in un istante 
 r201 Nell’editor visuale, un valore animato si mostra come è scritto; si cambia nel codice.
 r202 ne calcola un video (Blender e ffmpeg): .mp4, .webm o .gif
 r203 Per un video, {1} e {2} sostituiscono {3} e {4}. {5} costruisce il modello in quell’istante, per un STL, un GLB o un’immagine fissa. Ogni immagine del video richiede qualche secondo di rendering.
+r204 Regolare un colore
+r205 Come in CFDG, un colore si regola rispetto a sé stesso, in tinta, saturazione e luminosità. Le regolazioni seguono il colore in {1}; senza colore, si applicano al colore corrente della regola.
+r206 Ruota la tinta di 30° sul cerchio dei colori (da −360 a 360).
+r207 Saturazione: negativa, scende verso 0 di questa frazione (−1 dà un grigio); positiva, sale verso 1 di questa frazione di ciò che resta.
+r208 Luminosità, con la stessa regola: −1 spegne il colore fino al nero, 1 lo accende a piena potenza senza sbiancarlo.
+r209 Saturazione a chiarezza costante (OKLCH): −1 dà il grigio della stessa chiarezza del colore, 1 il colore più vivo dello schermo con questa chiarezza e questa tinta.
+r210 Senza colore: il colore corrente, più scuro.
+r211 Le regolazioni si applicano in quest’ordine: tinta, saturazione, luminosità, croma. Con {1}, un colore può arrivare da un altro punto del cerchio, o accendersi:
+r212 {1} parte da un blu e arriva al salmone.
+r213 {1} parte dal grigio della stessa chiarezza e arriva al blu, senza schiarirsi né scurirsi lungo la strada.
+r214 {1} si accende partendo dal nero. Per una luce che si accenda davvero, anima anche {2}.
+r215 Un colore grigio non ha tinta: {1} non lo cambia. Per andare dal grigio a un colore, parti dal colore e desaturalo ({2} o {3} negativi).
 r36 Innalza una piramide sulla faccia (verso l'esterno, centrata o verso l'interno secondo {1}).
 r179 Gonfia la faccia in una cupola che ne segue il contorno, come solido a parte. {1}: 2 = calotta di ellissoide, meno = appuntita, più = schiacciata. {2}: sporge dal contorno, come un cappello di fungo. {3}: da 0 (mantiene gli angoli) a 1 (cerchio in cima). {4}: una sommità piatta, su cui continuano le operazioni successive; senza, nulla segue. {5}: l’angolo con la faccia al bordo, da 90 (dritta) a 5 (una faccia appena gonfia, come sotto pressione), senza sporgenza; più alta è la cupola, meno bassa può essere la pendenza. Un’altezza negativa scava la faccia; su facce vicine, cavità profonde staccano gli spigoli: restringere prima con {6}.
 r180 Semina pezzi sulla faccia in posti estratti a caso: ognuno cade dove lo mette il caso, purché non sia troppo vicino agli altri né al bordo, così non si sovrappongono finché la faccia ha spazio; non formano né una griglia né un motivo ripetuto da una faccia all’altra. Ogni pezzo estrae i propri valori: {1} o {2} cambiano da un pezzo all’altro. I posti dipendono solo dalla faccia, da {3} e da {4}: due {5} uguali su questi punti cadono negli stessi posti, per esempio tronchi e poi chiome con {6}. La sfera è per metà affondata; {7} vale per difetto due raggi (uno per la cupola). Con una {8} negativa, i pezzi (tranne la sfera) scavano la faccia: crateri, finestre; dopo un {9}, la scavano tutti.
@@ -296,6 +308,7 @@ m92 **⌖ Ricentra**: guarda il centro del modello, da abbastanza lontano per ve
 m93 **Colori del render**: la vista mostra i colori come il render di Blender, che li trasforma in un altro modo (AgX): i toni molto saturi, soprattutto rossi e arancioni, vi escono più morbidi, quasi pastello, mentre la vista li mostra vivi e scuri. Spuntarla per scegliere i colori di un modello destinato al render; la cattura {1} li conserva. La luce della vista resta quella dello studio: l’anteprima dà le tinte, non tutti i riflessi.
 m94 **Notte**: la vista si illumina come il render notturno di Blender ({1} con {2}): le lampade scendono a chiaro di luna, il cielo e i riflessi quasi a nulla, e ciò che emette luce (una materia con {3}: finestre, lampade, neon) illumina il modello. Per regolare le materie emissive senza fare un render. La vista non segue la luce raggio per raggio: la dà con alcune lampade poste davanti ai gruppi di superfici che brillano, e nulla fa ombra.
 m95 **Video**: un modello animato ({1} nei parametri, {2} per farlo ruotare su sé stesso) si rende in video dalla riga di comando: {3} (Blender e ffmpeg). Lo studio ne mostra la prima immagine; nell’editor visuale, un valore animato si mostra come è scritto e si cambia nel codice. Vedi [Animare](./hedra-reference.html#animation).
+m96 **Regolare un colore**: sotto il colore di un’operazione *Colore*, spunta *Tinta*, *Saturazione*, *Luminosità* o *Croma* per regolarlo rispetto a sé stesso: ruotarne la tinta, spegnerlo, accenderlo, renderlo grigio senza schiarirlo. Vedi [Regolare un colore](./hedra-reference.html#reglages-couleur).
 c1 Crediti — Polyhedra Studio
 c2 Manuale
 c3 I poliedri

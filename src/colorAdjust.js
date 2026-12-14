@@ -1,0 +1,128 @@
+/**
+ * Relative colour settings, as in CFDG (docs/etude-couleurs-tsl.md): color(#e8a33d, hue: 30, sat: -0.2, bright: 0.5).
+ *
+ *   hue      adds degrees to the hue, modulo 360
+ *   sat      positive: brings the saturation (HSB) towards 1 by that fraction of what is left, v + (1 − v) × s;
+ *            negative: towards 0, v + v × s. sat: -1 gives a grey, sat: 1 the purest colour of this hue
+ *   bright   the same for the brightness (HSB): bright: -1 is black, bright: 1 full power, without turning white
+ *   chroma   the same for the chroma in OKLCH, at constant lightness and hue: chroma: t - 1 goes from the grey of the
+ *            same lightness (t = 0) to the colour (t = 1); positive, towards the most colourful colour of the screen
+ *
+ * HSB is the HSV of CFDG, not the HSL of Three.js: there, bringing up the lightness washes the colour out to white.
+ * Colours stay #rrggbb strings: the engine applies the settings when it builds the model.
+ */
+
+export const COLOR_ADJUST_KEYS = ['hue', 'sat', 'bright', 'chroma'];
+
+const HEX = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
+
+function hexToRgb(hex) {
+  let h = String(hex).trim().replace(/^#/, '');
+  if (h.length === 3) h = [...h].map((c) => c + c).join('');
+  return [0, 2, 4].map((k) => parseInt(h.slice(k, k + 2), 16) / 255);
+}
+
+function rgbToHex(rgb) {
+  return `#${rgb.map((c) => Math.round(Math.max(0, Math.min(1, c)) * 255).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** [hue in degrees, saturation, brightness], from r, g, b between 0 and 1. */
+export function rgbToHsb([r, g, b]) {
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  let h = 0;
+  if (d > 0) {
+    if (max === r) h = 60 * (((g - b) / d) % 6);
+    else if (max === g) h = 60 * ((b - r) / d + 2);
+    else h = 60 * ((r - g) / d + 4);
+  }
+  return [(h + 360) % 360, max > 0 ? d / max : 0, max];
+}
+
+export function hsbToRgb([h, s, v]) {
+  const c = v * s;
+  const hp = (((h % 360) + 360) % 360) / 60;
+  const x = c * (1 - Math.abs((hp % 2) - 1));
+  const [r, g, b] = hp < 1 ? [c, x, 0] : hp < 2 ? [x, c, 0] : hp < 3 ? [0, c, x] : hp < 4 ? [0, x, c] : hp < 5 ? [x, 0, c] : [c, 0, x];
+  const m = v - c;
+  return [r + m, g + m, b + m];
+}
+
+/** CFDG's rule: positive, towards 1 by that fraction of what is left; negative, towards 0. */
+function towards(v, s, top = 1) {
+  const k = Math.max(-1, Math.min(1, s));
+  return k >= 0 ? v + (top - v) * k : v + v * k;
+}
+
+// ---------- OKLCH (Björn Ottosson's OKLab), for chroma ----------
+
+const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const toSrgb = (c) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
+
+function rgbToOklch(rgb) {
+  const [r, g, b] = rgb.map(toLinear);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+  const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+  const B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+  return [L, Math.hypot(A, B), Math.atan2(B, A)];
+}
+
+/** Linear r, g, b (may lie outside 0..1) from L, C, h (radians). */
+function oklchToLinear([L, C, h]) {
+  const A = C * Math.cos(h);
+  const B = C * Math.sin(h);
+  const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
+  const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
+  const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
+  return [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ];
+}
+
+const inGamut = (lin) => lin.every((c) => c >= -1e-6 && c <= 1 + 1e-6);
+
+/** The largest chroma of the screen (sRGB) at this lightness and hue. */
+function maxChroma(L, h) {
+  let lo = 0;
+  let hi = 0.5;
+  for (let i = 0; i < 30; i++) {
+    const mid = (lo + hi) / 2;
+    if (inGamut(oklchToLinear([L, mid, h]))) lo = mid;
+    else hi = mid;
+  }
+  return lo;
+}
+
+function withChroma(rgb, s) {
+  const [L, C, h] = rgbToOklch(rgb);
+  // a colour may lie a hair beyond the computed edge: the edge is then the colour itself
+  const target = towards(C, s, Math.max(maxChroma(L, h), C));
+  return oklchToLinear([L, target, h]).map((c) => toSrgb(Math.max(0, Math.min(1, c))));
+}
+
+/** Whether an operation (or a parameter list) carries a relative colour setting. */
+export function hasColorAdjust(op) {
+  return COLOR_ADJUST_KEYS.some((k) => op?.[k] !== undefined && op[k] !== 0);
+}
+
+/**
+ * The colour hex with the settings { hue, sat, bright, chroma } applied, in that order. A colour that is not #rgb or
+ * #rrggbb (a CSS name) is given back as it is.
+ */
+export function adjustColor(hex, { hue = 0, sat = 0, bright = 0, chroma = 0 } = {}) {
+  if (typeof hex !== 'string' || !HEX.test(hex.trim())) return hex;
+  const nums = [hue, sat, bright, chroma].map((x) => Number(x) || 0);
+  if (nums.every((x) => x === 0)) return hex;
+  let rgb = hexToRgb(hex);
+  if (nums[0] || nums[1] || nums[2]) {
+    const [h, s, v] = rgbToHsb(rgb);
+    rgb = hsbToRgb([h + nums[0], towards(s, nums[1]), towards(v, nums[2])]);
+  }
+  if (nums[3]) rgb = withChroma(rgb, nums[3]);
+  return rgbToHex(rgb);
+}

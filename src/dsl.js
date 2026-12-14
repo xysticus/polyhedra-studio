@@ -8,6 +8,7 @@ import { PBR_PROP_DEFS } from './materials.js';
 import { lengthRole } from './lengths.js';
 import { isRandomExpr } from './rng.js';
 import { parseTimeExpr } from './timeExpr.js';
+import { COLOR_ADJUST_KEYS } from './colorAdjust.js';
 import { checkShapes, isReservedName } from './shapes.js';
 import { DEFAULT_STRIPES, isStepExpr } from './stepColors.js';
 import { STANDS, takeFaceNumbers, takeWeight, takeZone, ZONE_SPECIFICITY } from './orientation.js';
@@ -1528,6 +1529,19 @@ export function parseDSL(source) {
       continue;
     }
 
+    // ANIM::turn = 360 (degrees over the animation, from 0) or an expression of t, read to the end of the line:
+    // ANIM::turn = ease(-90, 0) starts a quarter turn away and comes to rest on the studio's view
+    const turnMatch = rest.match(/^ANIM::turn\s*=\s*([^\n;]+)/i);
+    if (turnMatch) {
+      const raw = turnMatch[1].trim();
+      const node = parseTimeExpr(raw);
+      const num = Number(raw);
+      if (!node && !Number.isFinite(num)) throw new Error(`ANIM::turn invalide : "${raw}" (attendu : un nombre)`);
+      program.anim.turn = node || num;
+      pos += turnMatch[0].length;
+      continue;
+    }
+
     // Named custom PBR material directive: MATERIAL::name = metalness: 0.9, roughness: 0.2, ...
     const matDefMatch = rest.match(/^MATERIAL::([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*([^\n;]+)/i);
     if (matDefMatch) {
@@ -1611,7 +1625,6 @@ export function parseDSL(source) {
         else if (Number.isNaN(num)) throw new Error(`ANIM::${key} invalide : "${rawVal}" (attendu : un nombre)`);
         else if (key === 'frames') program.anim.frames = Math.round(clampVal(num, 1, 10000));
         else if (key === 'fps') program.anim.fps = clampVal(num, 1, 120);
-        else if (key === 'turn') program.anim.turn = num;
         else throw new Error(`Directive inconnue : ANIM::${key} (attendu : frames, fps, turn ou loop)`);
       } else if (ns === 'LIGHT') {
         if (key === 'key_color') program.lights.keyColor = rawVal;
@@ -1874,8 +1887,12 @@ function parseOps(block, kind) {
     if (name === 'hide') {
       ops.push({ type: 'hide' });
     } else if (name === 'color') {
-      const rawColor = named.value ?? positional[0] ?? '#5b8def';
-      pushOp({ type: 'color', value: isRandomExpr(rawColor) ? rawColor : String(rawColor) });
+      // hue, sat, bright, chroma: settings relative to this colour, or to the current one without a colour (colorAdjust.js)
+      const adjust = Object.fromEntries(COLOR_ADJUST_KEYS.filter((k) => named[k] !== undefined).map((k) => [k, toNum(named[k], 0)]));
+      const rawColor = named.value ?? positional[0] ?? (Object.keys(adjust).length ? undefined : '#5b8def');
+      const colorOp = { type: 'color', ...(rawColor !== undefined ? { value: isRandomExpr(rawColor) ? rawColor : String(rawColor) } : {}) };
+      for (const [k, v] of Object.entries(adjust)) colorOp[k] = k === 'hue' ? v : clampVal(v, -1, 1);
+      pushOp(colorOp);
     } else if (name === 'material') {
       const rawMat = named.name ?? named.value ?? positional[0] ?? 'matte';
       const matOp = { type: 'material', value: isRandomExpr(rawMat) ? rawMat : String(rawMat) };

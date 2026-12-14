@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { parseDSL } from '../src/dsl.js';
 import { buildPolyhedronMesh } from '../src/polyEngine.js';
 import { serializeProgramToDSL } from '../src/visualSchema.js';
-import { atTime, frameTime, parseTimeExpr, programAtTime, programUsesTime } from '../src/timeExpr.js';
+import { atTime, frameTime, parseTimeExpr, programAtTime, programUsesTime, turnAt } from '../src/timeExpr.js';
 import { ROOT_DIR, loadPoly } from './helpers.js';
 
 const at = (src, t) => atTime(parseTimeExpr(src), t);
@@ -65,7 +65,17 @@ face(*) {
   }
   assert.deepEqual(parseDSL(text).anim, program.anim);
   assert.throws(() => parseDSL('ANIM::fps = vite'), /ANIM::fps invalide/);
+  assert.throws(() => parseDSL('ANIM::turn = vite'), /ANIM::turn invalide/);
   assert.throws(() => parseDSL('ANIM::speed = 2'), /Directive inconnue : ANIM::speed/);
+});
+
+test('49.4b ANIM::turn: a number of degrees from 0, or an expression of t that may end on the studio view', () => {
+  assert.equal(turnAt(360, 0.25), 90);
+  assert.equal(turnAt(undefined, 0.5), 0);
+  const turn = parseDSL('ANIM::turn = ease(-90, 0)').anim.turn;
+  assert.equal(turnAt(turn, 0), -90);
+  assert.equal(turnAt(turn, 1), 0);
+  assert.ok(serializeProgramToDSL(parseDSL('POLYHEDRA::base = Cube\nANIM::turn = ease(-90, 0)')).includes('ANIM::turn = ease(-90, 0)'));
 });
 
 test('49.5 The program at a time: only the time expressions change', () => {
