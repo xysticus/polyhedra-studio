@@ -159,7 +159,11 @@ export function isFlatModel(program) {
   for (const r of program.faceRules || []) {
     for (const op of r.ops || []) {
       if (op.type === 'shape') return false;
-      for (const [k, v] of Object.entries(op)) if (RELIEF_KEYS.has(k)) relief = Math.max(relief, magnitude(v));
+      for (const [k, v] of Object.entries(op)) {
+        // the reach of a rounding counts only when the rounding is on (it has a default of its own)
+        if (k === 'roundSize' && !(op.round > 0)) continue;
+        if (RELIEF_KEYS.has(k)) relief = Math.max(relief, magnitude(v));
+      }
     }
   }
   return relief < FLAT_BELOW;
@@ -191,7 +195,7 @@ export function animate(program) {
       if (prism) {
         p.faceRules = p.faceRules.map((r) => {
           // hidden or removed faces stay so
-          if (r.ops.some((op) => op.type === 'hide' || op.type === 'delete')) return r;
+          if (r.hidden || r.ops.some((op) => op.type === 'hide' || op.type === 'delete')) return r;
           seen.add('assemblage:faces');
           let at = r.ops.findIndex((op) => op.type !== 'color' && op.type !== 'material');
           if (at < 0) at = r.ops.length;

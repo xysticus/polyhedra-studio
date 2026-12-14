@@ -72,3 +72,9 @@ Le lot de ce jour est le prototype de cette fonctionnalité : `src/animer.mjs` e
     - cadrage sur le modèle fini.
 
     Le studio pourrait proposer un bouton « Film » qui fait tout cela, avec deux réglages au plus : durée et qualité.
+
+**Fait le 2026-12-14** : les points 12 et 13 sont dans le studio. Le bouton ▶ Film calcule le film dans le navigateur
+avec la vue 3D, sans Blender (`src/film.js`), et la recette est `src/standardFilm.js`. Un modèle presque plat
+s'assemble : ses arêtes et ses sommets ne portent que couleur et matière, et rien sur ses faces ne dépasse 0,05. Ses
+faces partent en prismes détachés qui portent leur couleur et leur matière, et se referment à plat avant 60 % du film.
+Avec ce critère, 19 des 122 modèles s'assemblent, marqueteries comprises.

@@ -1225,3 +1225,40 @@ test('E2E: Nuit darkens the view, lets what glows light the model, and gives the
   await toggle.uncheck();
   await expect.poll(async () => shareChanged(page, day, await canvas.screenshot())).toBeLessThan(0.01);
 });
+
+test('E2E: ▶ Film computes the images in the browser, plays them, stops on the last one and saves an MP4', async ({ page }) => {
+  test.setTimeout(180_000);
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nANIM::frames = 12\nANIM::turn = 90\nface(4) {\n  color(ramp(#e63946, #457b9d))\n  extrude(height: ease(0.02, 0.3))\n}', 'Cube');
+  await page.locator('#btn-film').click();
+  const overlay = page.locator('.film-overlay');
+  await expect(overlay).toBeVisible();
+  await expect(overlay.locator('.film-controls')).toBeVisible({ timeout: 120_000 });
+  // the view, hidden while the images are drawn on its canvas, is back
+  await expect(page.locator('#viewport canvas')).toHaveCSS('visibility', 'visible');
+  // the model's own animation: 12 images, played once, the player stays on the last one
+  await expect(overlay.locator('.film-count')).toHaveText('12 / 12', { timeout: 10_000 });
+  await expect(overlay.locator('.film-play')).toHaveText('▶');
+  await page.keyboard.press('ArrowLeft');
+  await expect(overlay.locator('.film-count')).toHaveText('11 / 12');
+  const [download] = await Promise.all([page.waitForEvent('download'), overlay.locator('.film-mp4').click()]);
+  expect(download.suggestedFilename()).toMatch(/\.mp4$/);
+  const bytes = fs.readFileSync(await download.path());
+  expect(bytes.subarray(4, 8).toString('latin1')).toBe('ftyp');
+  expect(bytes.length).toBeGreaterThan(2000);
+  await page.keyboard.press('Escape');
+  await expect(overlay).toHaveCount(0);
+});
+
+test('E2E: a model without animation gets the standard film, 96 images', async ({ page }) => {
+  test.setTimeout(240_000);
+  await waitForStudioReady(page);
+  await chooseExample(page, 'stone_pink_marble');
+  await page.locator('#btn-film').click();
+  const overlay = page.locator('.film-overlay');
+  await expect(overlay.locator('.film-progress')).toContainText('96', { timeout: 30_000 });
+  await expect(overlay.locator('.film-controls')).toBeVisible({ timeout: 200_000 });
+  await expect(overlay.locator('.film-count')).toHaveText('96 / 96', { timeout: 15_000 });
+  await overlay.locator('.film-close').click();
+  await expect(overlay).toHaveCount(0);
+});

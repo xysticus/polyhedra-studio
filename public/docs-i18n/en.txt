@@ -143,6 +143,7 @@ r198 Draws ({1}) do not depend on time: a colour drawn at random stays the same 
 r199 The scale, the camera and the lights are those of the first image: a model that grows grows on screen.
 r200 Animation is for rendering. An STL or a GLB is made at one given time: {1}.
 r201 In the visual editor, an animated value is shown as it is written; change it in the code.
+r216 In the studio, the **▶ Film** button computes the film in the browser, with the 3D view, in a few seconds, and saves it as MP4; it is framed on the first and the last image. A model without animation gets the standard film there: see the manual.
 r202 renders a video of it (Blender and ffmpeg): .mp4, .webm or .gif
 r203 For a video, {1} and {2} replace {3} and {4}. {5} builds the model at that time, for an STL, a GLB or a still image. One video image takes a few seconds to render.
 r204 Adjusting a colour
@@ -309,6 +310,8 @@ m93 **Render colours**: the view shows colours as the Blender render does, which
 m94 **Night**: the view is lit as the Blender night render ({1} with {2}): the lamps turn down to moonlight, the sky and the reflections to almost nothing, and what gives out light (a material with {3}: windows, lamps, neon) lights the model. To tune emissive materials without rendering. The view does not follow the light ray by ray: it gives it through a few lamps put in front of the groups of glowing surfaces, and nothing casts a shadow.
 m95 **Video**: an animated model ({1} in the parameters, {2} to turn it on itself) is rendered as a video from the command line: {3} (Blender and ffmpeg). The studio shows its first image; in the visual editor, an animated value is shown as it is written and is changed in the code. See [Animate](./hedra-reference.html#animation).
 m96 **Adjusting a colour**: under the colour of a *Color* operation, tick *Hue*, *Saturation*, *Brightness* or *Chroma* to adjust it relative to itself: turn its hue, dim it, light it up, grey it without lightening it. See [Adjusting a colour](./hedra-reference.html#reglages-couleur).
+m97 **▶ Film**: the browser computes a short film of the model, image by image with the 3D view, without Blender: a few seconds. A player shows it while it is computed, then plays it: play, slider, loop, arrow keys to step image by image; it stops on the last image. {1} saves it (H.264, or AV1 if the browser cannot make H.264; on Linux, Firefox needs the {2} package). The film is square (720 px), seen from the angle of the view, framed on the first and the last image.
+m98 **What the film shows**: an animated model ({1}) gives its animation. Any other model gives the *standard film*, 4 seconds long: the bare base polyhedron grows into the model, faces first, then edges and vertices; bevels come next, textures appear, what glows lights up at the end; its colours start from the other side of the colour wheel and come back, and it makes a quarter turn on itself. An almost flat model (nothing extruded, nothing on edges and vertices) assembles: its faces start detached and thick and close in flat.
 c1 Credits — Polyhedra Studio
 c2 Manual
 c3 The polyhedra

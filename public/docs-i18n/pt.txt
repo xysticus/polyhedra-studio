@@ -143,6 +143,7 @@ r198 Os sorteios ({1}) não dependem do tempo: uma cor sorteada fica igual de um
 r199 A escala, a câmara e as luzes são as da primeira imagem: um modelo que cresce, cresce no ecrã.
 r200 A animação serve para o render. Um STL ou um GLB faz-se num instante dado: {1}.
 r201 No editor visual, um valor animado mostra-se tal como está escrito; altera-se no código.
+r216 No estúdio, o botão **▶ Filme** calcula o filme no navegador, com a vista 3D, em alguns segundos, e guarda-o em MP4; é enquadrado na primeira e na última imagem. Um modelo sem animação dá aí o filme padrão: ver o manual.
 r202 calcula um vídeo (Blender e ffmpeg): .mp4, .webm ou .gif
 r203 Para um vídeo, {1} e {2} substituem {3} e {4}. {5} constrói o modelo nesse instante, para um STL, um GLB ou uma imagem fixa. Cada imagem do vídeo leva alguns segundos a renderizar.
 r204 Ajustar uma cor
@@ -309,6 +310,8 @@ m93 **Cores do render**: a vista mostra as cores como o render do Blender, que a
 m94 **Noite**: a vista ilumina-se como o render noturno do Blender ({1} com {2}): as lâmpadas baixam para luar, o céu e os reflexos quase a nada, e o que emite luz (uma matéria com {3}: janelas, lâmpadas, néons) ilumina o modelo. Para ajustar as matérias emissivas sem fazer render. A vista não segue a luz raio a raio: dá-a com algumas lâmpadas colocadas diante dos grupos de superfícies que brilham, e nada faz sombra.
 m95 **Vídeo**: um modelo animado ({1} nos parâmetros, {2} para girar sobre si mesmo) renderiza-se em vídeo pela linha de comandos: {3} (Blender e ffmpeg). O estúdio mostra a primeira imagem; no editor visual, um valor animado mostra-se tal como está escrito e altera-se no código. Ver [Animar](./hedra-reference.html#animation).
 m96 **Ajustar uma cor**: sob a cor de uma operação *Cor*, marca *Matiz*, *Saturação*, *Brilho* ou *Croma* para a ajustar em relação a si mesma: girar a matiz, apagá-la, acendê-la, torná-la cinzenta sem a clarear. Ver [Ajustar uma cor](./hedra-reference.html#reglages-couleur).
+m97 **▶ Filme**: o navegador calcula um filme curto do modelo, imagem a imagem com a vista 3D, sem Blender: alguns segundos. Um leitor mostra-o durante o cálculo e depois reprodu-lo: reprodução, cursor, repetição, setas do teclado para avançar imagem a imagem; para na última imagem. {1} guarda-o (H.264, ou AV1 se o navegador não souber fazer H.264; no Linux, o Firefox precisa do pacote {2}). O filme é quadrado (720 px), visto do ângulo da vista, enquadrado na primeira e na última imagem.
+m98 **O que o filme mostra**: um modelo animado ({1}) dá a sua animação. Qualquer outro modelo dá o *filme padrão*, de 4 segundos: o poliedro base nu cresce até ao modelo, primeiro as faces, depois as arestas e os vértices; os chanfros vêm a seguir, as texturas aparecem e o que brilha acende-se no fim; as suas cores partem do outro lado do círculo de tons e voltam, e ele dá um quarto de volta sobre si mesmo. Um modelo quase plano (nada extrudido, nada nas arestas e nos vértices) monta-se: as suas faces partem destacadas e grossas e fecham-se planas.
 c1 Créditos — Polyhedra Studio
 c2 Manual
 c3 Os poliedros

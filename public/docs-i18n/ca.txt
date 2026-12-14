@@ -143,6 +143,7 @@ r198 Els sortejos ({1}) no depenen del temps: un color sortejat es manté igual 
 r199 L’escala, la càmera i els llums són els de la primera imatge: un model que creix, creix a la pantalla.
 r200 L’animació serveix per al render. Un STL o un GLB es fa en un instant donat: {1}.
 r201 A l’editor visual, un valor animat es mostra tal com està escrit; es canvia al codi.
+r216 A l'estudi, el botó **▶ Pel·lícula** calcula la pel·lícula al navegador, amb la vista 3D, en uns segons, i la desa en MP4; està enquadrada en la primera i l'última imatge. Un model sense animació hi dona la pel·lícula estàndard: vegeu el manual.
 r202 en calcula un vídeo (Blender i ffmpeg): .mp4, .webm o .gif
 r203 Per a un vídeo, {1} i {2} substitueixen {3} i {4}. {5} construeix el model en aquest instant, per a un STL, un GLB o una imatge fixa. Cada imatge del vídeo triga uns segons a renderitzar-se.
 r204 Ajustar un color
@@ -309,6 +310,8 @@ m93 **Colors del render**: la vista mostra els colors com el render de Blender, 
 m94 **Nit**: la vista s’il·lumina com el render nocturn de Blender ({1} amb {2}): els llums baixen a llum de lluna, el cel i els reflexos gairebé a res, i el que emet llum (una matèria amb {3}: finestres, llums, neons) il·lumina el model. Per ajustar les matèries emissives sense fer un render. La vista no segueix la llum raig a raig: la dona amb uns quants llums posats davant dels grups de superfícies que brillen, i res no fa ombra.
 m95 **Vídeo**: un model animat ({1} als paràmetres, {2} perquè giri sobre si mateix) es renderitza en vídeo des de la línia d’ordres: {3} (Blender i ffmpeg). L’estudi en mostra la primera imatge; a l’editor visual, un valor animat es mostra tal com està escrit i es canvia al codi. Vegeu [Animar](./hedra-reference.html#animation).
 m96 **Ajustar un color**: sota el color d’una operació *Color*, marca *To*, *Saturació*, *Brillantor* o *Croma* per ajustar-lo respecte a si mateix: girar-ne el to, apagar-lo, encendre’l, tornar-lo gris sense aclarir-lo. Vegeu [Ajustar un color](./hedra-reference.html#reglages-couleur).
+m97 **▶ Pel·lícula**: el navegador calcula una pel·lícula curta del model, imatge per imatge amb la vista 3D, sense Blender: uns segons. Un reproductor la mostra durant el càlcul i després la reprodueix: reproducció, cursor, bucle, fletxes del teclat per avançar imatge per imatge; s'atura a l'última imatge. {1} la desa (H.264, o AV1 si el navegador no sap fer H.264; a Linux, Firefox necessita el paquet {2}). La pel·lícula és quadrada (720 px), vista des de l'angle de la vista, enquadrada en la primera i l'última imatge.
+m98 **El que mostra la pel·lícula**: un model animat ({1}) dona la seva animació. Qualsevol altre model dona la *pel·lícula estàndard*, de 4 segons: el políedre base nu creix fins al model, primer les cares, després les arestes i els vèrtexs; després vénen els bisells, apareixen les textures i el que brilla s'encén al final; els seus colors surten de l'altre costat del cercle de tons i hi tornen, i fa un quart de volta sobre si mateix. Un model gairebé pla (res extrudit, res a les arestes ni als vèrtexs) s'acobla: les seves cares surten separades i gruixudes i es tanquen en pla.
 c1 Crèdits — Polyhedra Studio
 c2 Manual
 c3 Els políedres

@@ -143,6 +143,7 @@ r198 Le estrazioni ({1}) non dipendono dal tempo: un colore estratto a caso rest
 r199 La scala, la fotocamera e le luci sono quelle della prima immagine: un modello che cresce, cresce sullo schermo.
 r200 L’animazione serve per il rendering. Un STL o un GLB si fa in un istante dato: {1}.
 r201 Nell’editor visuale, un valore animato si mostra come è scritto; si cambia nel codice.
+r216 Nello studio, il pulsante **▶ Filmato** calcola il filmato nel browser, con la vista 3D, in pochi secondi, e lo salva in MP4; è inquadrato sulla prima e sull'ultima immagine. Un modello senza animazione vi dà il filmato standard: vedi il manuale.
 r202 ne calcola un video (Blender e ffmpeg): .mp4, .webm o .gif
 r203 Per un video, {1} e {2} sostituiscono {3} e {4}. {5} costruisce il modello in quell’istante, per un STL, un GLB o un’immagine fissa. Ogni immagine del video richiede qualche secondo di rendering.
 r204 Regolare un colore
@@ -309,6 +310,8 @@ m93 **Colori del render**: la vista mostra i colori come il render di Blender, c
 m94 **Notte**: la vista si illumina come il render notturno di Blender ({1} con {2}): le lampade scendono a chiaro di luna, il cielo e i riflessi quasi a nulla, e ciò che emette luce (una materia con {3}: finestre, lampade, neon) illumina il modello. Per regolare le materie emissive senza fare un render. La vista non segue la luce raggio per raggio: la dà con alcune lampade poste davanti ai gruppi di superfici che brillano, e nulla fa ombra.
 m95 **Video**: un modello animato ({1} nei parametri, {2} per farlo ruotare su sé stesso) si rende in video dalla riga di comando: {3} (Blender e ffmpeg). Lo studio ne mostra la prima immagine; nell’editor visuale, un valore animato si mostra come è scritto e si cambia nel codice. Vedi [Animare](./hedra-reference.html#animation).
 m96 **Regolare un colore**: sotto il colore di un’operazione *Colore*, spunta *Tinta*, *Saturazione*, *Luminosità* o *Croma* per regolarlo rispetto a sé stesso: ruotarne la tinta, spegnerlo, accenderlo, renderlo grigio senza schiarirlo. Vedi [Regolare un colore](./hedra-reference.html#reglages-couleur).
+m97 **▶ Filmato**: il browser calcola un breve filmato del modello, immagine per immagine con la vista 3D, senza Blender: pochi secondi. Un lettore lo mostra durante il calcolo, poi lo riproduce: riproduzione, cursore, ciclo, frecce della tastiera per avanzare immagine per immagine; si ferma sull'ultima immagine. {1} lo salva (H.264, o AV1 se il browser non sa fare H.264; su Linux, Firefox richiede il pacchetto {2}). Il filmato è quadrato (720 px), visto dall'angolo della vista, inquadrato sulla prima e sull'ultima immagine.
+m98 **Cosa mostra il filmato**: un modello animato ({1}) dà la sua animazione. Ogni altro modello dà il *filmato standard*, di 4 secondi: il poliedro di base nudo cresce fino al modello, prima le facce, poi gli spigoli e i vertici; poi vengono gli smussi, compaiono le texture e ciò che brilla si accende alla fine; i suoi colori partono dall'altro lato del cerchio delle tinte e vi ritornano, e compie un quarto di giro su se stesso. Un modello quasi piatto (niente estruso, niente su spigoli e vertici) si assembla: le sue facce partono staccate e spesse e si richiudono in piano.
 c1 Crediti — Polyhedra Studio
 c2 Manuale
 c3 I poliedri

@@ -185,6 +185,7 @@ ANIM::loop = true                        # Optional: for a looping video, t stop
     # The model is recomputed for each image; the studio and every tool here show t = 0 (hedra --time 0.5 builds another time). Draws (rand, pick, spread) do not change with t
     # Scale, camera and lights are those of the first image. Animation is for rendering: an STL is made at one time
     # Render: hedra build x.hedra --render x.mp4 [--frames 48 --fps 24 --width 1024 --samples 32]; one Blender renders every image (a few seconds each), ffmpeg writes the video
+    # In the studio, the ▶ Film button makes the film in the browser with the 3D view (seconds, no Blender), framed on the first and last image, and saves an MP4. A model without t gets the standard film: the bare base polyhedron grows into the model (faces, then edges, then vertices), colours coming round the wheel; an almost flat model assembles from detached faces
 
 ## Rules drawn at random
   face(4) { ... }  face(4, weight: 3) { ... }
