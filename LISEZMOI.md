@@ -36,6 +36,7 @@ Studio web en JavaScript (`Three.js` + `manifold-3d` WASM) pour concevoir et scu
   - **Plusieurs couleurs sur une opération** : rayures, dégradés ou strates au hasard le long des étapes (`stepColor`), ou une couleur par sommet, commune à toutes les faces qui l’entourent (`cornerColor`).
   - **Textures de surface** : billes de polystyrène (`grain`), peinture écaillée ou rouillée (`chips`, `rust`), bois (`wood`, avec ses nœuds, ses fentes et ses trous de vers), pierre (`marble`, `granite`), tissu (`weave`, `twill`, `sheen`) et papier (`paper`) sur n’importe quelle matière. Elles sont gardées dans le `.glb` et dans Blender.
   - **Directives globales & d'export** (syntaxe CFDG3 `NAMESPACE::clé = valeur`) : `POLYHEDRA::base`, `POLYHEDRA::dual`, `VIEW::hide_body/hide_edges/hide_vertices`, `STL::size = 80` (diamètre cible en mm), `BLENDER::smooth = true` (normales lissées) et `CAMERA::*` (le cadrage, inclinaison comprise, que la vue prend au chargement du modèle et que l'export garde ; `CAMERA::target = auto` vise le milieu de ce qui a été construit, d'assez loin pour tout voir).
+  - **Animation** : la variable `t` va de 0 à 1 au fil de l’animation, dans n’importe quel paramètre d’opération (`height: 0.1e + 0.3e * t`, `ramp(…)`, `ease(…)`, `pingpong(…)`, `wave(…)`, couleurs comprises), et `ANIM::turn` fait tourner le polyèdre entier sur lui-même. `hedra build modele.hedra --render film.mp4` recalcule le modèle à chaque image et les rend toutes dans un seul Blender (`ANIM::frames`, `ANIM::fps`).
   - **Règles inactives** : repliées automatiquement en style léger quand on change de polyèdre de base, puis réactivées dès qu'elles redeviennent pertinentes. Dans le volet Code, elles attendent dans un panneau « En réserve ». Les exemples couvrent toutes les faces et s'appliquent, au choix, en gardant le polyèdre courant.
 - **Le plan à gauche, les réglages à droite** : la colonne de gauche liste les règles et leurs opérations, une par ligne. Un clic sur l’une d’elles, ou sur une pièce du modèle, montre ses réglages dans la colonne de droite.
 - **Surlignage bidirectionnel & multi-fenêtres de réglage 3D** :
@@ -77,6 +78,9 @@ npx hedra check modele.hedra --pose resting --socle --json
 npx hedra build modele.hedra -o sortie.stl
 npx hedra build modele.hedra -o scene.blend --render apercu.png --samples 32
 npx hedra build modele.hedra --out-dir ./build --stl --glb --obj --blend --pose resting --socle --smooth
+
+# Rendre l'animation (t, ANIM::*) en vidéo : .mp4, .webm ou .gif (Blender et ffmpeg)
+npx hedra build modele.hedra --render film.mp4 --frames 96 --fps 24
 
 # Reformater un .hedra ou chercher dans les 792 polyèdres
 npx hedra fmt modele.hedra -w

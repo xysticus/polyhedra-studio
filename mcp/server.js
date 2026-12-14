@@ -153,6 +153,10 @@ BLENDER::smooth = true                   # Smooth normals for GLB/OBJ export
 CAMERA::azimuth = 35                     # Optional framing, put on the view when the model loads and in the GLB/Blender export: azimuth, elevation (degrees), distance, fov
 CAMERA::target = 0, 0.2, 0               # Optional: the point looked at (x, y, z; the origin by default). CAMERA::target = auto looks at the middle of what was built and, without CAMERA::distance, stands just far enough to see it all: use it when a rule builds far from the origin
 CAMERA::roll = -20                       # Optional: camera tilt about its line of sight, degrees (positive: leans right). live_status gives the view's own framing (azimuth, elevation, distance, target, roll) to copy here
+ANIM::frames = 96                        # Optional: images of the video made by \`hedra build x.hedra --render x.mp4\` (.mp4, .webm, .gif); default 96
+ANIM::fps = 24                           # Optional: images per second; default 24
+ANIM::turn = 360                         # Optional: the whole polyhedron turns on itself about the vertical, this many degrees over the animation (positive: anticlockwise seen from above); camera and lights stay put
+ANIM::loop = true                        # Optional: for a looping video, t stops one step before 1 (the last image is not a copy of the first)
 
 ## Seeded random expressions (usable on any numeric or color parameter)
   rand(min, max)       # Per-element uniform random in [min, max]
@@ -162,6 +166,17 @@ CAMERA::roll = -20                       # Optional: camera tilt about its line 
   pick(a, b, c)        # Per-element random pick from inline list (numbers or #hex colors)
   pick_all(...)        # Global random pick (same value for all elements of the polyhedron)
   spread(palette) or spread(a, b, c)  # Like pick, but neighbouring elements get different values. Two spreads with lists of equal length agree on the index (e.g. dark face + matching light engraving)
+
+## Animation: t, from 0 (first image) to 1 (last), in any operation parameter
+  extrude(height: 0.1e + 0.3e * t)          # arithmetic: + - * / ^, parentheses, pi, sin, cos, abs, min, max, sqrt (radians). A unit (e, a) applies to the whole result
+  extrude(height: ramp(0.1e, 0.3e))         # from a to b at constant speed; ramp(a, b, 0.2, 0.6): only between t = 0.2 and 0.6
+  extrude(height: ease(0.1e, 0.3e))         # the same, starting and stopping gently (also with a window)
+  corners(outset: pingpong(0, 0.2e))        # from a to b and back
+  extrude(scale: wave(0.8, 1.2, 3))         # there and back gently, 3 times (once by default)
+  color(ramp(#e63946, #457b9d))             # colours in ramp, ease, pingpong and wave
+    # The model is recomputed for each image; the studio and every tool here show t = 0 (hedra --time 0.5 builds another time). Draws (rand, pick, spread) do not change with t
+    # Scale, camera and lights are those of the first image. Animation is for rendering: an STL is made at one time
+    # Render: hedra build x.hedra --render x.mp4 [--frames 48 --fps 24 --width 1024 --samples 32]; one Blender renders every image (a few seconds each), ffmpeg writes the video
 
 ## Rules drawn at random
   face(4) { ... }  face(4, weight: 3) { ... }

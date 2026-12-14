@@ -124,6 +124,27 @@ r34 Creates a thick watertight frame pierced in the center (grows outwards from 
 r35 Extrudes the face from {1} (according to {2}: {3}, outwards by default; {4}, straddling; {5}, inwards) with tapering and helical twist. {6}: radius ({7}) of the outward corners, rounded as arcs of a circle; inward corners stay sharp. Sunk into the face (negative {8}), it has no bevel ({9}) underneath: sunk neighbours stay joined. Standing on the face (without {10} or {11}), it leaves the face closed under it and holds to the polyhedron.
 r181 In place of {1}, a scale of the top for each axis of the face: {2} along its horizontal, {3} up the face (on a face lying flat, the x and z axes of the scene). A fin, a wing or a blade: {4}. The axes turn with {5} and with the twist ({6}), which twists the blade as a whole. In face rules only.
 r182 Looks at the middle of what was built (the centre of its bounding box), not at the origin of the solid: a tail, a mast or a tower built far from it stay in the frame. Without {1}, the camera stands just far enough to see the whole model. The view on loading, the GLB export and the Blender render are framed this way; in the view, the **⌖ Recenter** button does the same without changing the angle.
+r183 The number of images and the frame rate of the video made by {1} (by default 96 images at 24 per second: 4 seconds). See [Animate](#animation).
+r184 Turns the polyhedron on itself around the vertical, by this many degrees over the whole animation (positive: anticlockwise, seen from above). The camera and the lights stay put: the reflections slide over the model.
+r185 For a video that loops: the last image stops one step before the first, and {1} does not quite reach 1. Without this line, the last image is the one of {2}.
+r186 Animate
+r187 An operation parameter can change over the animation: the variable {1} goes from 0, at the first image, to 1, at the last. The model is recomputed for each image; the studio shows the first one ({2}).
+r188 Writing
+r189 Arithmetic: {1}, parentheses, {2} (angles in radians). A unit ({3}) applies to the whole result.
+r190 From the first value to the second, at constant speed.
+r191 The same, starting and stopping gently.
+r192 Only between {1} and {2}: still before and after. The same for {3}.
+r193 From the first value to the second, then back.
+r194 There and back gently, here three times (once without the third number).
+r195 Colours too, in {1} and {2}.
+r196 The square faces grow and twist while changing colour, as the cube makes one turn:
+r197 What {1} animates: the height, the position ({2}), the scale ({3}), the twist, the colour, and any other operation parameter. Not the directives: only {4} turns the whole model.
+r198 Draws ({1}) do not depend on time: a colour drawn at random stays the same from one image to the next.
+r199 The scale, the camera and the lights are those of the first image: a model that grows grows on screen.
+r200 Animation is for rendering. An STL or a GLB is made at one given time: {1}.
+r201 In the visual editor, an animated value is shown as it is written; change it in the code.
+r202 renders a video of it (Blender and ffmpeg): .mp4, .webm or .gif
+r203 For a video, {1} and {2} replace {3} and {4}. {5} builds the model at that time, for an STL, a GLB or a still image. One video image takes a few seconds to render.
 r36 Raises a pyramid on the face (outwards by default, centered or inwards according to {1}).
 r179 Swells the face into a dome that follows its outline, as a separate solid. {1}: 2 = ellipsoid cap, less = pointed, more = flattened. {2}: reaches beyond the outline, like a mushroom cap. {3}: from 0 (keeps the corners) to 1 (a circle at the top). {4}: a flat top, on which the next operations go on; without one, nothing follows. {5}: the angle with the face at its rim, from 90 (upright) to 5 (a face barely swollen, as if under pressure), without overhang; the taller the dome, the less low the slope can be. A negative height hollows the face; on neighbouring faces, deep hollows cut the edges loose: shrink first with {6}.
 r180 Scatters pieces over the face, in places drawn at random: each falls where chance puts it, as long as it is not too near the others nor the rim, so that they do not overlap while the face has room; they make no grid and no pattern repeated from face to face. Each piece draws its own values: {1} or {2} change from one piece to the next. The places depend only on the face, {3} and {4}: two {5} alike on these points fall in the same places, for instance trunks and then crowns with {6}. The sphere is half sunk; {7} is two radii by default (one for the dome). With a negative {8}, the pieces (but the sphere) hollow the face: craters, windows; after a {9}, they all do.
@@ -274,6 +295,7 @@ m91 **Fins, wings and blades**: in an extrusion, tick *Top scale in x* or *Top s
 m92 **⌖ Recenter**: looks at the middle of the model, from far enough to see it whole, keeping the viewing angle. Handy when a rule builds far from the origin (a tail, a mast) and the model leaves the frame. For the model to open framed this way, and the {1} and the Blender render too, write {2} in the code.
 m93 **Render colours**: the view shows colours as the Blender render does, which transforms them differently (AgX): very saturated tones, reds and oranges above all, come out softer there, almost pastel, while the view shows them vivid and dark. Tick it to choose the colours of a model meant for rendering; the {1} capture keeps them. The light of the view stays that of the studio: the preview gives the hues, not every reflection.
 m94 **Night**: the view is lit as the Blender night render ({1} with {2}): the lamps turn down to moonlight, the sky and the reflections to almost nothing, and what gives out light (a material with {3}: windows, lamps, neon) lights the model. To tune emissive materials without rendering. The view does not follow the light ray by ray: it gives it through a few lamps put in front of the groups of glowing surfaces, and nothing casts a shadow.
+m95 **Video**: an animated model ({1} in the parameters, {2} to turn it on itself) is rendered as a video from the command line: {3} (Blender and ffmpeg). The studio shows its first image; in the visual editor, an animated value is shown as it is written and is changed in the code. See [Animate](./hedra-reference.html#animation).
 c1 Credits — Polyhedra Studio
 c2 Manual
 c3 The polyhedra

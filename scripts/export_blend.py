@@ -33,6 +33,13 @@ def parse_cli_args():
     p.add_argument("--out", default=None, help="Output .blend path")
     p.add_argument("--render", default=None, help="Optional PNG render output path")
     p.add_argument("--meta", default=None, help="Optional JSON metadata (camera, diameterMM, theme)")
+    p.add_argument(
+        "--frames",
+        default=None,
+        help="Animation: JSON list of {glb, t}, one per image; the scene is set up on --glb, the first one",
+    )
+    p.add_argument("--frames-dir", default=None, help="Animation: folder for the images, frame_0000.png...")
+    p.add_argument("--turn", type=float, default=0.0, help="Animation: turn of the model on itself, in degrees, from t=0 to t=1")
     p.add_argument("--samples", type=int, default=32, help="Cycles render samples")
     p.add_argument("--width", type=int, default=1024, help="Render width in px")
     p.add_argument("--height", type=int, default=1024, help="Render height in px")
@@ -108,6 +115,83 @@ def look_at(obj, target_vec, up_vec=None):
     # a camera looks down its -Z axis, with Y up and X to the right
     rot = Matrix((right, true_up, -forward)).transposed()
     obj.rotation_euler = rot.to_euler()
+
+
+def dress_cord(obj):
+    """Upgrade the nylon cord of a hanging model to a clean translucent Cycles Principled BSDF shader."""
+    mat = bpy.data.materials.new("NylonCord")
+    mat.use_nodes = True
+    bsdf = mat.node_tree.nodes.get("Principled BSDF")
+    if bsdf:
+        bsdf.inputs["Base Color"].default_value = (0.85, 0.90, 0.96, 1.0)
+        bsdf.inputs["Roughness"].default_value = 0.18
+        bsdf.inputs["IOR"].default_value = 1.53
+        if "Transmission Weight" in bsdf.inputs:
+            bsdf.inputs["Transmission Weight"].default_value = 0.65
+        if "Alpha" in bsdf.inputs:
+            bsdf.inputs["Alpha"].default_value = 0.65
+    obj.data.materials.clear()
+    obj.data.materials.append(mat)
+
+
+def render_animation(scene, args, model_names, theme):
+    """Render the images of an animation in this one Blender: the studio (camera, lights, world) stays, the model of
+    each image replaces the one before when it changes, and a turntable turns it on itself. Returns the image count."""
+    with open(args.frames, "r", encoding="utf-8") as f:
+        frames = json.load(f)
+    os.makedirs(args.frames_dir, exist_ok=True)
+
+    turntable = bpy.data.objects.new("Turntable", None)
+    scene.collection.objects.link(turntable)
+
+    def adopt(names):
+        for name in names:
+            obj = bpy.data.objects.get(name)
+            if obj is not None and obj.parent is None and obj.type not in ("CAMERA", "LIGHT"):
+                obj.parent = turntable
+
+    def import_model(path):
+        before = set(bpy.data.objects.keys())
+        bpy.ops.import_scene.gltf(filepath=os.path.abspath(path))
+        names = set(bpy.data.objects.keys()) - before
+        for name in list(names):
+            obj = bpy.data.objects[name]
+            if obj.type in ("CAMERA", "LIGHT"):
+                bpy.data.objects.remove(obj, do_unlink=True)
+                names.discard(name)
+            elif obj.type == "MESH" and "hangingcord" in name.lower():
+                dress_cord(obj)
+        return names
+
+    # the camera and lights of the GLB were replaced by the studio's, which may have taken their names
+    current = {n for n in model_names if n in bpy.data.objects and bpy.data.objects[n].type not in ("CAMERA", "LIGHT")}
+    adopt(current)
+    current_glb = os.path.abspath(args.glb)
+    scene.render.film_transparent = True
+    scene.render.image_settings.color_mode = "RGBA"
+    background = STUDIO_BACKGROUND.get(theme, STUDIO_BACKGROUND["dark"])
+
+    for i, frame in enumerate(frames):
+        glb = os.path.abspath(frame["glb"])
+        if glb != current_glb:
+            for name in current:
+                obj = bpy.data.objects.get(name)
+                if obj is not None:
+                    bpy.data.objects.remove(obj, do_unlink=True)
+            try:
+                bpy.data.orphans_purge(do_recursive=True)
+            except Exception:
+                pass
+            current = import_model(glb)
+            adopt(current)
+            current_glb = glb
+        turntable.rotation_euler = (0.0, 0.0, math.radians(args.turn * float(frame["t"])))
+        out = os.path.join(args.frames_dir, "frame_%04d.png" % i)
+        scene.render.filepath = out
+        bpy.ops.render.render(write_still=True)
+        paint_background(out, background)
+        print("FRAME:%d/%d" % (i + 1, len(frames)), flush=True)
+    return len(frames)
 
 
 def configure_cycles_gpu(scene, requested_device="auto"):
@@ -189,8 +273,10 @@ def main():
     scene.unit_settings.length_unit = "MILLIMETERS"
 
     # Import GLB geometry & materials
+    before_import = set(bpy.data.objects.keys())
     bpy.ops.import_scene.gltf(filepath=os.path.abspath(args.glb))
     bpy.context.view_layer.update()
+    model_names = set(bpy.data.objects.keys()) - before_import
 
     # Compute exact world-space bounding box of imported meshes (excluding tall HangingCord helper)
     min_co = Vector((float("inf"), float("inf"), float("inf")))
@@ -200,20 +286,7 @@ def main():
         if obj.type != "MESH":
             continue
         if "hangingcord" in obj.name.lower():
-            # Upgrade nylon cord to a clean translucent Cycles Principled BSDF shader
-            mat = bpy.data.materials.new("NylonCord")
-            mat.use_nodes = True
-            bsdf = mat.node_tree.nodes.get("Principled BSDF")
-            if bsdf:
-                bsdf.inputs["Base Color"].default_value = (0.85, 0.90, 0.96, 1.0)
-                bsdf.inputs["Roughness"].default_value = 0.18
-                bsdf.inputs["IOR"].default_value = 1.53
-                if "Transmission Weight" in bsdf.inputs:
-                    bsdf.inputs["Transmission Weight"].default_value = 0.65
-                if "Alpha" in bsdf.inputs:
-                    bsdf.inputs["Alpha"].default_value = 0.65
-            obj.data.materials.clear()
-            obj.data.materials.append(mat)
+            dress_cord(obj)
             continue
         has_mesh = True
         for corner in obj.bound_box:
@@ -423,9 +496,12 @@ def main():
         os.makedirs(os.path.dirname(out_blend), exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=out_blend)
 
-    # --- 6. Optional PNG render ---
+    # --- 6. Optional PNG render, or the images of an animation ---
     out_render = None
-    if args.render:
+    frame_count = 0
+    if args.frames:
+        frame_count = render_animation(scene, args, model_names, theme)
+    elif args.render:
         out_render = os.path.abspath(args.render)
         os.makedirs(os.path.dirname(out_render), exist_ok=True)
         scene.render.filepath = out_render
@@ -450,6 +526,7 @@ def main():
         "cameras": cam_count,
         "blendPath": out_blend,
         "renderPath": out_render,
+        "frames": frame_count,
         "elapsedMs": round((time.perf_counter() - t0) * 1000),
     }
     print("BLEND_RESULT:" + json.dumps(result))

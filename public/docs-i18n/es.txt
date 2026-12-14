@@ -124,6 +124,27 @@ r34 Genera un marco grueso estanco perforado en el centro (crece hacia fuera des
 r35 Extruye la cara desde {1} (según {2}: {3} hacia fuera, por defecto; {4} a caballo; {5} hacia dentro) con estrechamiento y torsión helicoidal. {6}: radio ({7}) de las esquinas salientes, en arco de círculo; las entrantes quedan vivas. Hundida en la cara ({8} negativo), no tiene bisel ({9}) por debajo: las vecinas hundidas siguen unidas. Apoyada en la cara (sin {10} ni {11}), deja la cara cerrada debajo y queda unida al poliedro.
 r181 En lugar de {1}, una escala de la cima por cada eje de la cara: {2} a lo largo de su horizontal, {3} hacia arriba de la cara (en una cara plana, los ejes x y z de la escena). Una aleta, un ala o una hoja: {4}. Los ejes giran con {5} y con la torsión ({6}), que tuerce la hoja de una pieza. Solo en las reglas de caras.
 r182 Mira al centro de lo construido (el centro de su caja envolvente), y no al origen del sólido: una cola, un mástil o una torre construidos lejos de él quedan en el encuadre. Sin {1}, la cámara se coloca justo lo bastante lejos para ver el modelo entero. La vista al cargar, la exportación GLB y el render de Blender encuadran así; en la vista, el botón **⌖ Recentrar** hace lo mismo sin cambiar el ángulo.
+r183 El número de imágenes y la cadencia del vídeo calculado por {1} (por defecto 96 imágenes a 24 por segundo: 4 segundos). Ver [Animar](#animation).
+r184 Hace girar el poliedro sobre sí mismo alrededor de la vertical, tantos grados como se indique a lo largo de toda la animación (positivo: en sentido antihorario, visto desde arriba). La cámara y las luces no se mueven: los reflejos se deslizan sobre el modelo.
+r185 Para un vídeo en bucle: la última imagen se detiene un paso antes de la primera, y {1} no llega del todo a 1. Sin esta línea, la última imagen es la de {2}.
+r186 Animar
+r187 Un parámetro de operación puede cambiar a lo largo de la animación: la variable {1} va de 0, en la primera imagen, a 1, en la última. El modelo se recalcula en cada imagen; el estudio muestra la primera ({2}).
+r188 Escritura
+r189 Un cálculo: {1}, paréntesis, {2} (ángulos en radianes). Una unidad ({3}) vale para todo el resultado.
+r190 Del primer valor al segundo, a velocidad constante.
+r191 Igual, arrancando y deteniéndose con suavidad.
+r192 Solo entre {1} y {2}: quieto antes y después. Igual para {3}.
+r193 Del primer valor al segundo, y vuelta.
+r194 Ida y vuelta con suavidad, aquí tres veces (una sin el tercer número).
+r195 También los colores, en {1} y {2}.
+r196 Las caras cuadradas crecen y se retuercen cambiando de color, mientras el cubo da una vuelta:
+r197 Lo que {1} anima: la altura, la posición ({2}), la escala ({3}), la torsión, el color y cualquier otro parámetro de operación. No las directivas: solo {4} hace girar el modelo entero.
+r198 Los sorteos ({1}) no dependen del tiempo: un color sorteado sigue igual de una imagen a otra.
+r199 La escala, la cámara y las luces son las de la primera imagen: un modelo que crece, crece en pantalla.
+r200 La animación sirve para el render. Un STL o un GLB se hace en un instante dado: {1}.
+r201 En el editor visual, un valor animado se muestra tal como está escrito; se cambia en el código.
+r202 calcula un vídeo (Blender y ffmpeg): .mp4, .webm o .gif
+r203 Para un vídeo, {1} y {2} sustituyen a {3} y {4}. {5} construye el modelo en ese instante, para un STL, un GLB o una imagen fija. Cada imagen del vídeo tarda unos segundos en renderizarse.
 r36 Levanta una pirámide sobre la cara (hacia fuera por defecto, centrada o hacia dentro según {1}).
 r179 Hincha la cara en una cúpula que sigue su contorno, como sólido aparte. {1}: 2 = casquete de elipsoide, menos = puntiaguda, más = achatada. {2}: sobresale del contorno, como un sombrero de seta. {3}: de 0 (conserva las esquinas) a 1 (círculo en la cima). {4}: una meseta en la cima, sobre la que continúan las operaciones siguientes; sin ella, nada sigue. {5}: el ángulo con la cara en su borde, de 90 (recta) a 5 (una cara apenas hinchada, como bajo presión), sin voladizo; cuanto más alta la cúpula, menos baja puede ser la pendiente. Una altura negativa ahueca la cara; en caras vecinas, huecos profundos desprenden las aristas: reducir antes con {6}.
 r180 Siembra piezas en la cara en lugares tirados al azar: cada una cae donde la pone el azar, siempre que no quede demasiado cerca de las demás ni del borde, de modo que no se solapan mientras la cara tenga sitio; no forman ni cuadrícula ni un motivo repetido de una cara a otra. Cada pieza tira sus propios valores: {1} o {2} cambian de una pieza a otra. Los lugares solo dependen de la cara, de {3} y de {4}: dos {5} iguales en esto caen en los mismos lugares, por ejemplo troncos y luego copas con {6}. La esfera está medio hundida; {7} vale por defecto dos radios (uno para la cúpula). Con una {8} negativa, las piezas (salvo la esfera) ahuecan la cara: cráteres, ventanas; tras un {9}, todas la ahuecan.
@@ -274,6 +295,7 @@ m91 **Aletas, alas y hojas**: en una extrusión, marca *Escala de la cima en x* 
 m92 **⌖ Recentrar**: mira al centro del modelo, desde lo bastante lejos para verlo entero, sin cambiar el ángulo de vista. Útil cuando una regla construye lejos del origen (una cola, un mástil) y el modelo se sale del encuadre. Para que el modelo se abra ya encuadrado así, y el {1} y el render de Blender también, escribir {2} en el código.
 m93 **Colores del render**: la vista muestra los colores como el render de Blender, que los transforma de otra manera (AgX): los tonos muy saturados, sobre todo rojos y naranjas, salen allí más suaves, casi pastel, mientras que la vista los muestra vivos y oscuros. Marcarla para elegir los colores de un modelo destinado al render; la captura {1} los conserva. La luz de la vista sigue siendo la del estudio: la vista previa da los tonos, no todos los reflejos.
 m94 **Noche**: la vista se ilumina como el render nocturno de Blender ({1} con {2}): las lámparas bajan a luz de luna, el cielo y los reflejos casi a nada, y lo que emite luz (una materia con {3}: ventanas, lámparas, neones) ilumina el modelo. Para ajustar las materias emisivas sin hacer un render. La vista no sigue la luz rayo a rayo: la da con unas pocas lámparas colocadas delante de los grupos de superficies que brillan, y nada proyecta sombra.
+m95 **Vídeo**: un modelo animado ({1} en los parámetros, {2} para que gire sobre sí mismo) se renderiza en vídeo desde la línea de comandos: {3} (Blender y ffmpeg). El estudio muestra su primera imagen; en el editor visual, un valor animado se muestra tal como está escrito y se cambia en el código. Ver [Animar](./hedra-reference.html#animation).
 c1 Créditos — Polyhedra Studio
 c2 Manual
 c3 Los poliedros

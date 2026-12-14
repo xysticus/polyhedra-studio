@@ -2432,6 +2432,17 @@ export class VisualEditor {
       return row;
     }
 
+    // a value that changes over the animation: the studio shows its first image (t = 0), the code changes it
+    if (val?.expr === 'time') {
+      const code = document.createElement('code');
+      code.className = 've-field-time';
+      code.textContent = val.src;
+      code.title = tr('Valeur animée : t va de 0 à 1 au fil de l’animation, et le studio montre t = 0. Elle se change dans le code.');
+      ctrlWrap.appendChild(code);
+      row.appendChild(ctrlWrap);
+      return row;
+    }
+
     if (field.type === 'multicolor') {
       this._buildMultiColorCtrl(ctrlWrap, targetObj, field);
     } else if (field.type === 'color') {

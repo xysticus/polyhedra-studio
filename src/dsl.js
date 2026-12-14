@@ -7,6 +7,7 @@ import { WALLPAPER_GROUPS } from './wallpaper.js';
 import { PBR_PROP_DEFS } from './materials.js';
 import { lengthRole } from './lengths.js';
 import { isRandomExpr } from './rng.js';
+import { parseTimeExpr } from './timeExpr.js';
 import { checkShapes, isReservedName } from './shapes.js';
 import { DEFAULT_STRIPES, isStepExpr } from './stepColors.js';
 import { STANDS, takeFaceNumbers, takeWeight, takeZone, ZONE_SPECIFICITY } from './orientation.js';
@@ -1440,6 +1441,7 @@ export function parseDSL(source) {
     camera: {},
     lights: {},
     socle: {},
+    anim: {},
     shapes: [],
     faceRules: [],
     edgeRules: [],
@@ -1602,6 +1604,15 @@ export function parseDSL(source) {
           else if (key === 'distance' && num > 0.2) program.camera.distance = num;
           else if (key === 'fov' && num >= 10 && num <= 120) program.camera.fov = num;
         }
+      } else if (ns === 'ANIM') {
+        // ANIM::frames = 96, ANIM::fps = 24, ANIM::turn = 360, ANIM::loop = true: see timeExpr.js for `t`
+        const num = parseFloat(rawVal);
+        if (key === 'loop') program.anim.loop = boolVal;
+        else if (Number.isNaN(num)) throw new Error(`ANIM::${key} invalide : "${rawVal}" (attendu : un nombre)`);
+        else if (key === 'frames') program.anim.frames = Math.round(clampVal(num, 1, 10000));
+        else if (key === 'fps') program.anim.fps = clampVal(num, 1, 120);
+        else if (key === 'turn') program.anim.turn = num;
+        else throw new Error(`Directive inconnue : ANIM::${key} (attendu : frames, fps, turn ou loop)`);
       } else if (ns === 'LIGHT') {
         if (key === 'key_color') program.lights.keyColor = rawVal;
         else if (key === 'fill_color') program.lights.fillColor = rawVal;
@@ -2228,6 +2239,10 @@ const MIXED_UNITS = 'Les valeurs d’un même tirage doivent avoir la même unit
 
 function parseVal(raw) {
   const trimmed = raw.trim();
+
+  // A value that changes over the animation: 0.1e + 0.2e * t, ramp(0.1e, 0.3e), wave(#f00, #00f)… (timeExpr.js)
+  const timeNode = parseTimeExpr(trimmed);
+  if (timeNode) return timeNode;
 
   // Relative length: 0.2e (edge), 0.8a (apothem)
   const lengthMatch = trimmed.match(/^([+-]?(?:\d+\.?\d*|\.\d+))([ea])$/);

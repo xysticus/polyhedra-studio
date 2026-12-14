@@ -134,6 +134,18 @@ La question est en partie mal posée : les deux formats ne servent pas à la mê
 
 ### Étape 1, la plus petite qui serve : le temps dans le langage, et un rendu image par image
 
+**Faite le 2026-12-14.** Ce qui a été livré, et ce qui diffère de la proposition ci-dessous :
+
+- `t` s'écrit dans un calcul (`0.1e + 0.3e * t`, avec `sin`, `cos`, `pi`…) ou dans les fonctions `ramp`, `ease` (avec
+  une fenêtre de temps facultative), `pingpong` et `wave`, couleurs comprises ([src/timeExpr.js](../src/timeExpr.js)).
+- `ANIM::frames`, `ANIM::fps`, `ANIM::turn` (le tour sur soi, fait par Blender sans recalcul) et `ANIM::loop`.
+- Blender écrit les images en PNG, et `ffmpeg` en fait la vidéo (.mp4, .webm, .gif) : le fond du thème est posé sur
+  chaque image, ce que la sortie vidéo de Blender ne permet pas. Le `ffmpeg` de Fedora n'a pas x264 : OpenH264 le
+  remplace.
+- `--time` construit un STL, un GLB ou une image à un temps donné ; `--frames` et `--fps` remplacent `ANIM::*`.
+- Mesuré : 1,3 s par image pour un cube (1024², 32 échantillons, GPU).
+- Le studio montre `t = 0` ; l'éditeur visuel affiche une valeur animée telle qu'elle est écrite, sans la modifier.
+
 - Une directive `ANIM::frames` et `ANIM::fps`, et une variable de temps (par exemple `t`, de 0 à 1) utilisable dans les
   paramètres : `height`, `twist`, `outset`, `scale`, `color`… Quelques fonctions simples : rampe, aller-retour, accélération.
   Les tirages au hasard (`rand`, `pick`, `spread`) dépendent de la graine, de la face et de l'opération, pas de la valeur

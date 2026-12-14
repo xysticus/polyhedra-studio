@@ -36,6 +36,7 @@ A JavaScript web studio (`Three.js` + `manifold-3d` WASM) for designing and scul
   - **Several colors on one operation**: stripes, gradients or random layers along the steps (`stepColor`), or one color per vertex, shared by all faces around it (`cornerColor`).
   - **Surface textures**: polystyrene beads (`grain`) and chipped, rusty paint (`chips`, `rust`), wood (`wood`, with its knots, splits and worm holes), stone (`marble`, `granite`), fabric (`weave`, `twill`, `sheen`) and paper (`paper`) on any material. They are kept in the `.glb` and in Blender.
   - **Global and export directives** (CFDG3 syntax `NAMESPACE::key = value`): `POLYHEDRA::base`, `POLYHEDRA::dual`, `VIEW::hide_body/hide_edges/hide_vertices`, `STL::size = 80` (target diameter in mm), `BLENDER::smooth = true` (smooth normals) and `CAMERA::*` (the framing, tilt included, that the view takes when the model loads and that the export keeps; `CAMERA::target = auto` looks at the middle of what was built, from far enough to see it all).
+  - **Animation**: the variable `t` goes from 0 to 1 over the animation, in any operation parameter (`height: 0.1e + 0.3e * t`, `ramp(…)`, `ease(…)`, `pingpong(…)`, `wave(…)`, colours included), and `ANIM::turn` turns the whole polyhedron on itself. `hedra build model.hedra --render film.mp4` recomputes the model for each image and renders them all in one Blender (`ANIM::frames`, `ANIM::fps`).
   - **Inactive rules**: automatically folded and dimmed when the base polyhedron changes, then reactivated as soon as they apply again. In the Code drawer, they wait in an “In reserve” panel. Examples cover all faces and can optionally be applied while keeping the current polyhedron.
 - **Plan on the left, settings on the right**: the left column lists the rules and their operations, one line each. Click one, or a part of the model, to tune it in the right column.
 - **Two-way highlighting and multiple 3D tuning windows**:
@@ -77,6 +78,9 @@ npx hedra check model.hedra --pose resting --socle --json
 npx hedra build model.hedra -o output.stl
 npx hedra build model.hedra -o scene.blend --render preview.png --samples 32
 npx hedra build model.hedra --out-dir ./build --stl --glb --obj --blend --pose resting --socle --smooth
+
+# Render the animation (t, ANIM::*) as a video: .mp4, .webm or .gif (Blender and ffmpeg)
+npx hedra build model.hedra --render film.mp4 --frames 96 --fps 24
 
 # Reformat a .hedra file or search the 792 polyhedra
 npx hedra fmt model.hedra -w

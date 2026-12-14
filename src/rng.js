@@ -252,6 +252,7 @@ export function formatRandomExpr(val, fmtNum = (n) => String(Math.round(n * 1000
   if (!isRandomExpr(val)) {
     return typeof val === 'number' ? fmtNum(val) : String(val);
   }
+  if (val.expr === 'time') return val.src;
   if (val.unit) {
     const { unit } = val;
     return formatRandomExpr({ ...val, unit: undefined }, (n) => `${fmtNum(n)}${unit}`);

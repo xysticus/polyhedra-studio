@@ -1317,6 +1317,12 @@ export function serializeProgramToDSL(program) {
   if (cam.roll !== undefined) lines.push(`CAMERA::roll = ${fmtNum(cam.roll)}`);
   if (cam.fov !== undefined) lines.push(`CAMERA::fov = ${fmtNum(cam.fov)}`);
 
+  const anim = program.anim || {};
+  if (anim.frames !== undefined) lines.push(`ANIM::frames = ${anim.frames}`);
+  if (anim.fps !== undefined) lines.push(`ANIM::fps = ${fmtNum(anim.fps)}`);
+  if (anim.turn !== undefined) lines.push(`ANIM::turn = ${fmtNum(anim.turn)}`);
+  if (anim.loop !== undefined) lines.push(`ANIM::loop = ${anim.loop}`);
+
   const lg = program.lights || {};
   if (lg.keyColor) lines.push(`LIGHT::key_color = ${lg.keyColor}`);
   if (lg.keyIntensity !== undefined) lines.push(`LIGHT::key_intensity = ${fmtNum(lg.keyIntensity)}`);

@@ -12,6 +12,7 @@ import { buildEngraveSolidsOnFace, tryCarveMotifIntoFaceCap, isMotifMoved } from
 import { directionVector, drawVariants, faceKind, faceRuleKeys, findFaceRule, perpendicular, sameSelector, selectMatchingFaceRules, standPolyhedron, zoneMatches } from './orientation.js';
 import { faceApothem, meanEdge } from './lengths.js';
 import { isRandomExpr, resolveOpParams, seededUnitFloat, spreadIndices } from './rng.js';
+import { programAtTime } from './timeExpr.js';
 import { encodeInlineMaterial } from './materials.js';
 import { expandOps, findShape, shapeUse } from './shapes.js';
 import { miterSection, miterSlopes } from './miter.js';
@@ -470,6 +471,8 @@ export function summarizePolyhedron(poly) {
  *   - isOpen: boolean (true if any face was deleted/opened)
  */
 export function buildPolyhedronMesh(basePoly, program) {
+  // the model at one time of its animation (program.time, from 0 to 1; 0 when it is not animated)
+  program = programAtTime(program, program.time ?? 0);
   const workingPoly = workingPolyhedron(basePoly, program);
   // what the unit `e` stands for; a lone sample face keeps the one of its polyhedron
   program = { ...program, edgeUnit: program.edgeUnit ?? workingEdgeUnit(workingPoly) };

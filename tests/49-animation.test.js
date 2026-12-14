@@ -1,0 +1,127 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { parseDSL } from '../src/dsl.js';
+import { buildPolyhedronMesh } from '../src/polyEngine.js';
+import { serializeProgramToDSL } from '../src/visualSchema.js';
+import { atTime, frameTime, parseTimeExpr, programAtTime, programUsesTime } from '../src/timeExpr.js';
+import { ROOT_DIR, loadPoly } from './helpers.js';
+
+const at = (src, t) => atTime(parseTimeExpr(src), t);
+const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`);
+
+test('49.1 t, arithmetic and functions: the value at each time', () => {
+  close(at('t', 0.3), 0.3);
+  close(at('0.1 + 0.2 * t', 0.5), 0.2);
+  close(at('-t ^ 2', 0.5), -0.25);
+  close(at('(1 - t) / 2', 0), 0.5);
+  close(at('sin(2 * pi * t)', 0.25), 1);
+  close(at('max(t, 0.5)', 0.2), 0.5);
+  close(at('ramp(10, 20)', 0.25), 12.5);
+  close(at('ramp(10, 20, 0.5, 1)', 0.25), 10); // still before its window
+  close(at('ramp(10, 20, 0.5, 1)', 0.75), 15);
+  close(at('ease(0, 1)', 0.5), 0.5);
+  close(at('ease(0, 1)', 0.1), 0.028);
+  close(at('pingpong(0, 10)', 0.5), 10);
+  close(at('pingpong(0, 10)', 1), 0);
+  close(at('wave(0, 10, 2)', 0.25), 10);
+  close(at('wave(0, 10, 2)', 0.5), 0);
+});
+
+test('49.2 Colours and relative lengths', () => {
+  assert.equal(at('ramp(#000000, #ffffff)', 0.5), '#808080');
+  assert.equal(at('ramp(#f00, #00f)', 1), '#0000ff');
+  assert.deepEqual(at('0.1e + 0.2e * t', 0.5), { expr: 'length', value: 0.2, unit: 'e' });
+  assert.deepEqual(at('ramp(0.2a, 0.4a)', 1), { expr: 'length', value: 0.4, unit: 'a' });
+});
+
+test('49.3 What is not about time stays as it was; a wrong expression is pointed out', () => {
+  for (const raw of ['0.2', '0.2e', 'rand(0.1, 0.2)', 'pick(t)', 'gold', 'svg:t']) assert.equal(parseTimeExpr(raw), null, raw);
+  assert.throws(() => parseTimeExpr('ramp(#fff, 2)'), /Expression de temps invalide/);
+  assert.throws(() => parseTimeExpr('t +'), /Expression de temps invalide/);
+  assert.throws(() => parseTimeExpr('ramp(1)'), /Expression de temps invalide/);
+  assert.throws(() => parseTimeExpr('0.1e + 0.1a * t'), /même unité/);
+  assert.throws(() => parseDSL('face(*) { extrude(height: ramp(0.1e, #fff)) }'), /Expression de temps invalide/);
+});
+
+test('49.4 ANIM:: directives, read and written back with the time expressions', () => {
+  const src = `POLYHEDRA::base = Cube
+ANIM::frames = 48
+ANIM::fps = 12
+ANIM::turn = 360
+ANIM::loop = true
+
+face(*) {
+  extrude(height: 0.1e + 0.3e * t, twist: ramp(0, 90), color: wave(#ff0000, #0000ff, 2))
+}`;
+  const program = parseDSL(src);
+  assert.deepEqual(program.anim, { frames: 48, fps: 12, turn: 360, loop: true });
+  const text = serializeProgramToDSL(program);
+  for (const line of ['ANIM::frames = 48', 'ANIM::fps = 12', 'ANIM::turn = 360', 'ANIM::loop = true', 'height: 0.1e + 0.3e * t', 'twist: ramp(0, 90)', 'color: wave(#ff0000, #0000ff, 2)']) {
+    assert.ok(text.includes(line), line);
+  }
+  assert.deepEqual(parseDSL(text).anim, program.anim);
+  assert.throws(() => parseDSL('ANIM::fps = vite'), /ANIM::fps invalide/);
+  assert.throws(() => parseDSL('ANIM::speed = 2'), /Directive inconnue : ANIM::speed/);
+});
+
+test('49.5 The program at a time: only the time expressions change', () => {
+  const program = parseDSL('POLYHEDRA::base = Cube\nface(*) { extrude(height: ramp(0.1e, 0.5e), scale: 0.8, color: ramp(#000000, #ffffff)) }');
+  assert.ok(programUsesTime(program));
+  assert.ok(!programUsesTime(parseDSL('POLYHEDRA::base = Cube\nface(*) { extrude(height: 0.2e) }')));
+  const op = programAtTime(program, 0.5).faceRules[0].ops[0];
+  assert.deepEqual(op.height, { expr: 'length', value: 0.3, unit: 'e' });
+  assert.equal(op.scale, 0.8);
+  assert.equal(op.color, '#808080');
+  assert.equal(program.faceRules[0].ops[0].height.expr, 'time'); // the program itself is untouched
+});
+
+test('49.6 The engine builds the model at program.time (0 by default)', () => {
+  const poly = loadPoly('Cube');
+  const program = parseDSL('POLYHEDRA::base = Cube\nface(*) { extrude(height: ramp(0.1e, 0.5e)) }');
+  const top = (time) => Math.max(...buildPolyhedronMesh(poly, { ...program, time }).vertices.map((v) => v[1]));
+  const [low, high] = [top(0), top(1)];
+  close(top(undefined), low);
+  assert.ok(high > low);
+  close(top(0.5) - low, (high - low) / 2); // ramp: halfway at t = 0.5
+});
+
+test('49.7 The time of each image; a loop stops one step before the first image again', () => {
+  assert.deepEqual([0, 1, 2, 3].map((i) => frameTime(i, 4)), [0, 1 / 3, 2 / 3, 1]);
+  assert.deepEqual([0, 1, 2, 3].map((i) => frameTime(i, 4, true)), [0, 0.25, 0.5, 0.75]);
+  assert.equal(frameTime(0, 1), 0);
+});
+
+const CLI = path.join(ROOT_DIR, 'bin', 'hedra.js');
+const hedra = (args, input) => spawnSync(process.execPath, [CLI, ...args], { cwd: ROOT_DIR, input, encoding: 'utf8', timeout: 120_000 });
+const GROWING = 'POLYHEDRA::base = Cube\nface(*) { extrude(height: ramp(0.1e, 0.5e), color: ramp(#e63946, #457b9d)) }\n';
+
+test('49.8 hedra check --time builds the model at that time', () => {
+  const volume = (time) => JSON.parse(hedra(['check', '-', '--json', '--time', time], GROWING).stdout).volumeCM3;
+  assert.ok(volume('1') > volume('0'));
+  const bad = hedra(['check', '-', '--time', '2'], GROWING);
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /--time invalide/);
+});
+
+test('49.9 hedra build --render x.mp4: one image per frame, in one Blender', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hedra-anim-'));
+  try {
+    const out = path.join(dir, 'anim.mp4');
+    const res = hedra(['build', '-', '--render', out, '--frames', '3', '--width', '64', '--height', '64', '--samples', '1', '--json'], `ANIM::turn = 90\n${GROWING}`);
+    if (/introuvable/.test(res.stderr)) {
+      t.skip('Blender or ffmpeg is not installed');
+      return;
+    }
+    assert.equal(res.status, 0, res.stderr);
+    const report = JSON.parse(res.stdout);
+    assert.equal(report.written[0].format, 'mp4');
+    assert.equal(report.written[0].frames, 3);
+    assert.ok(fs.statSync(out).size > 0);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

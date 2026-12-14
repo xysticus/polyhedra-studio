@@ -12,7 +12,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
@@ -31,6 +31,7 @@ import { createThreeMaterial } from '../src/materials.js';
 import { paintColor, withSurfaceUVs } from '../src/surfaceTextures.js';
 import { encodePNG } from '../scripts/png.mjs';
 import { autoFraming, cameraFromFraming, extentOfPoints } from '../src/cameraFraming.js';
+import { frameTime, programUsesTime } from '../src/timeExpr.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -400,15 +401,19 @@ function resolveBlenderRunner(explicitCmd = null) {
   );
 }
 
-function runBlenderExport({ glbBuffer, outBlendPath, outRenderPath, meta, values }) {
+/**
+ * Runs scripts/export_blend.py in Blender. `animation`: { frames: [{ glb, t }], turn, framesDir }, the images of a
+ * video, rendered one after the other in this one Blender; the scene is set up on the first one.
+ */
+async function runBlenderExport({ glbBuffer, outBlendPath, outRenderPath, meta, values, animation = null, onFrame = null }) {
   const runner = resolveBlenderRunner(values.blender || null);
   const scriptPath = path.join(ROOT_DIR, 'scripts', 'export_blend.py');
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hedra-blend-'));
 
   try {
-    const tmpGlb = path.join(tmpDir, 'scene.glb');
+    const tmpGlb = animation ? animation.frames[0].glb : path.join(tmpDir, 'scene.glb');
     const tmpMeta = path.join(tmpDir, 'meta.json');
-    fs.writeFileSync(tmpGlb, glbBuffer);
+    if (!animation) fs.writeFileSync(tmpGlb, glbBuffer);
     fs.writeFileSync(tmpMeta, JSON.stringify(meta, null, 2), 'utf8');
 
     const scriptArgs = [
@@ -423,16 +428,42 @@ function runBlenderExport({ glbBuffer, outBlendPath, outRenderPath, meta, values
     ];
     if (outBlendPath) scriptArgs.push('--out', outBlendPath);
     if (outRenderPath) scriptArgs.push('--render', outRenderPath);
+    if (animation) {
+      const framesJson = path.join(tmpDir, 'frames.json');
+      fs.writeFileSync(framesJson, JSON.stringify(animation.frames), 'utf8');
+      scriptArgs.push('--frames', framesJson, '--frames-dir', animation.framesDir, '--turn', String(animation.turn || 0));
+    }
 
     const cmdArgs =
       runner.mode === 'python'
         ? [scriptPath, ...scriptArgs]
         : ['--background', '--factory-startup', '--python', scriptPath, '--', ...scriptArgs];
 
-    const res = spawnSync(runner.bin, cmdArgs, {
-      cwd: ROOT_DIR,
-      encoding: 'utf8',
-      timeout: 300_000,
+    // a still image has five minutes; an animation as long as it takes
+    const res = await new Promise((resolve, reject) => {
+      const child = spawn(runner.bin, cmdArgs, { cwd: ROOT_DIR });
+      let stdout = '';
+      let stderr = '';
+      let pending = '';
+      const timer = animation ? null : setTimeout(() => child.kill('SIGKILL'), 300_000);
+      child.stdout.setEncoding('utf8');
+      child.stderr.setEncoding('utf8');
+      child.stdout.on('data', (chunk) => {
+        stdout += chunk;
+        pending += chunk;
+        const lines = pending.split('\n');
+        pending = lines.pop();
+        for (const line of lines) {
+          const m = line.match(/^FRAME:(\d+)\/(\d+)/);
+          if (m && onFrame) onFrame(Number(m[1]), Number(m[2]));
+        }
+      });
+      child.stderr.on('data', (chunk) => { stderr += chunk; });
+      child.on('error', reject);
+      child.on('close', (status) => {
+        if (timer) clearTimeout(timer);
+        resolve({ status, stdout, stderr });
+      });
     });
 
     if (res.status !== 0) {
@@ -444,6 +475,37 @@ function runBlenderExport({ glbBuffer, outBlendPath, outRenderPath, meta, values
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+}
+
+// ---------- Video ----------
+
+const VIDEO_EXTS = ['mp4', 'webm', 'gif'];
+
+/** Writes the images frame_0000.png… of framesDir as a video, with ffmpeg; the format follows the extension. */
+function encodeVideo(framesDir, fps, outPath) {
+  const ext = path.extname(outPath).toLowerCase().slice(1);
+  const input = ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', path.join(framesDir, 'frame_%04d.png')];
+  const even = 'scale=trunc(iw/2)*2:trunc(ih/2)*2';
+  // x264 when ffmpeg has it; some distributions only ship OpenH264, which takes a bit rate instead of a quality
+  const encoders = spawnSync('ffmpeg', ['-hide_banner', '-encoders'], { encoding: 'utf8' }).stdout || '';
+  const h264 = /\blibx264\b/.test(encoders)
+    ? ['-c:v', 'libx264', '-crf', '18']
+    : /\blibopenh264\b/.test(encoders)
+      ? ['-c:v', 'libopenh264', '-b:v', '12M']
+      : ['-c:v', 'mpeg4', '-q:v', '2'];
+  const codec = {
+    mp4: ['-vf', even, ...h264, '-pix_fmt', 'yuv420p', '-movflags', '+faststart'],
+    webm: ['-vf', even, '-c:v', 'libvpx-vp9', '-pix_fmt', 'yuv420p', '-crf', '30', '-b:v', '0'],
+    gif: ['-vf', 'split[a][b];[a]palettegen[p];[b][p]paletteuse'],
+  }[ext];
+  const res = spawnSync('ffmpeg', [...input, ...codec, outPath], { encoding: 'utf8' });
+  if (res.error?.code === 'ENOENT') throw new Error('ffmpeg introuvable : il faut l’installer pour écrire une vidéo.');
+  if (res.status !== 0) throw new Error(`Échec ffmpeg :\n${res.stderr || res.stdout}`);
+}
+
+/** A progress line on the terminal, rewritten in place; nothing when the output goes to a file. */
+function progress(text) {
+  if (process.stderr.isTTY) process.stderr.write(`\r${text}\x1b[K`);
 }
 
 function encodeGroupToOBJString(group, { diameterMM = 80, referenceMaxRadius = 1 } = {}) {
@@ -556,6 +618,12 @@ Options de sortie (build) :
   --blend              Génère <nom>.blend (scène Blender + caméra + 2 lumières + Cycles HIP)
   --hedra              Génère <nom>.hedra (normalisé)
   --render <out.png>   Calcule un rendu PNG via Blender (GPU AMD HIP par défaut)
+  --render <out.mp4>   Calcule une vidéo de l'animation (ANIM::*, t) : .mp4, .webm ou .gif (Blender et ffmpeg)
+
+Options d'animation :
+  --time <t>           Construit le modèle au temps t, de 0 à 1 (défaut : 0), pour un STL, un GLB ou une image
+  --frames <n>         Nombre d'images de la vidéo (défaut : ANIM::frames ou 96)
+  --fps <n>            Images par seconde (défaut : ANIM::fps ou 24)
 
 Options caméra & rendu Blender :
   --azimuth <deg>      Angle horizontal caméra (défaut : vue 3/4)
@@ -601,6 +669,9 @@ async function main() {
       blend: { type: 'boolean', default: false },
       hedra: { type: 'boolean', default: false },
       render: { type: 'string' },
+      time: { type: 'string' },
+      frames: { type: 'string' },
+      fps: { type: 'string' },
       azimuth: { type: 'string' },
       elevation: { type: 'string' },
       distance: { type: 'string' },
@@ -685,6 +756,11 @@ async function main() {
     if (values.seed !== undefined) {
       const s = values.seed.trim();
       program.seed = /^-?\d+$/.test(s) ? parseInt(s, 10) : s;
+    }
+    if (values.time !== undefined) {
+      const time = Number(values.time);
+      if (!Number.isFinite(time) || time < 0 || time > 1) throw new Error(`Temps --time invalide : "${values.time}" (attendu : de 0 à 1)`);
+      program.time = time;
     }
     loadProgramMotifs(program, svgSearchDirs(fileArg, values.svg || null));
     const poly = loadPolyhedron(program.base, values.base || null);
@@ -771,9 +847,11 @@ async function main() {
       }
     }
 
-    const renderOutPath = values.render ? path.resolve(values.render) : null;
-    if (targets.length === 0 && !renderOutPath) {
-      throw new Error('Précise une sortie via -o <fichier.stl|.glb|.obj|.blend|.hedra>, --render <out.png> ou --stl/--glb/--obj/--blend.');
+    const renderPath = values.render ? path.resolve(values.render) : null;
+    const videoOutPath = renderPath && VIDEO_EXTS.includes(path.extname(renderPath).toLowerCase().slice(1)) ? renderPath : null;
+    const renderOutPath = videoOutPath ? null : renderPath;
+    if (targets.length === 0 && !renderPath) {
+      throw new Error('Précise une sortie via -o <fichier.stl|.glb|.obj|.blend|.hedra>, --render <out.png|.mp4> ou --stl/--glb/--obj/--blend.');
     }
 
     let cachedManifold = null;
@@ -858,7 +936,7 @@ async function main() {
         cachedExportGroup.referenceMaxRadius > 1e-6
           ? targetRadiusMeters / cachedExportGroup.referenceMaxRadius
           : targetRadiusMeters;
-      blenderReport = runBlenderExport({
+      blenderReport = await runBlenderExport({
         glbBuffer: glbBuf,
         outBlendPath: blendTargetPath,
         outRenderPath: renderOutPath,
@@ -890,6 +968,79 @@ async function main() {
       }
     }
 
+    if (videoOutPath) {
+      const anim = program.anim || {};
+      const frames = values.frames !== undefined ? Math.round(Number(values.frames)) : (anim.frames ?? 96);
+      const fps = values.fps !== undefined ? Number(values.fps) : (anim.fps ?? 24);
+      if (!Number.isFinite(frames) || frames < 1 || frames > 10000) throw new Error(`Nombre d'images --frames invalide : "${values.frames}" (attendu : de 1 à 10000)`);
+      if (!Number.isFinite(fps) || fps < 1 || fps > 120) throw new Error(`Cadence --fps invalide : "${values.fps}" (attendu : de 1 à 120)`);
+      const moving = programUsesTime(program);
+      const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hedra-video-'));
+      try {
+        // every image keeps the scale, the pose and the camera of the first one: the model grows and turns in a
+        // studio that stays put
+        const frameList = [];
+        let first = null;
+        for (let i = 0; i < frames; i++) {
+          const t = frameTime(i, frames, Boolean(anim.loop));
+          if (i === 0 || moving) {
+            progress(`Modèle : image ${i + 1}/${moving ? frames : 1}`);
+            const data = await resolveCuts(buildPolyhedronMesh(poly, { ...program, time: t }));
+            const exportGroup = buildExportGroup(data, program, { smooth, poseData, poseOptions });
+            first ??= {
+              referenceMaxRadius: exportGroup.referenceMaxRadius,
+              camera: buildCameraStateFromCLI(values, program.camera || {}, poseTargetY, exportGroup.group),
+            };
+            const buf = await encodeGroupToGLBBuffer(exportGroup.group, {
+              diameterMM,
+              referenceMaxRadius: first.referenceMaxRadius,
+              cameraState: first.camera,
+              lights: program.lights,
+            });
+            const glb = path.join(tmpDir, `model_${String(i).padStart(4, '0')}.glb`);
+            fs.writeFileSync(glb, buf);
+            frameList.push({ glb, t });
+          } else {
+            frameList.push({ glb: frameList[0].glb, t });
+          }
+        }
+        const targetRadiusMeters = diameterMM / 2 / 1000;
+        const framesDir = path.join(tmpDir, 'frames');
+        const report = await runBlenderExport({
+          outBlendPath: null,
+          outRenderPath: null,
+          meta: {
+            diameterMM,
+            scaleFactor: first.referenceMaxRadius > 1e-6 ? targetRadiusMeters / first.referenceMaxRadius : targetRadiusMeters,
+            theme: values.theme || 'dark',
+            camera: first.camera,
+            lights: program.lights || {},
+          },
+          values: { ...values, samples: String(effectiveSamples) },
+          animation: { frames: frameList, turn: anim.turn || 0, framesDir },
+          onFrame: (n, total) => progress(`Rendu : image ${n}/${total}`),
+        });
+        progress('');
+        fs.mkdirSync(path.dirname(videoOutPath), { recursive: true });
+        encodeVideo(framesDir, fps, videoOutPath);
+        written.push({
+          format: path.extname(videoOutPath).slice(1).toLowerCase(),
+          path: videoOutPath,
+          bytes: fs.statSync(videoOutPath).size,
+          frames,
+          fps,
+          seconds: Math.round((frames / fps) * 100) / 100,
+          backend: report.backend,
+          gpuDevices: report.gpuDevices,
+        });
+        if (!moving && !anim.turn) {
+          console.error('Note : rien ne bouge (ni t dans les paramètres, ni ANIM::turn) : la vidéo montre une image fixe.');
+        }
+      } finally {
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+      }
+    }
+
     const elapsedMs = Math.round(performance.now() - t0);
     if (values.json) {
       console.log(
@@ -901,8 +1052,9 @@ async function main() {
       );
     } else {
       for (const w of written) {
-        const extra =
-          w.format === 'png' && w.backend
+        const extra = w.frames
+          ? ` · ${w.frames} images, ${w.seconds} s`
+          : w.format === 'png' && w.backend
             ? ` · ${w.backend}${w.gpuDevices?.length ? ` (${w.gpuDevices.join(', ')})` : ''}`
             : '';
         console.log(`✓ [${w.format.toUpperCase()}] ${w.path} (${(w.bytes / 1024).toFixed(1)} Ko${extra})`);

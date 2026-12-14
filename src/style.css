@@ -2143,6 +2143,13 @@ input[type="search"]:focus, select:focus {
   font-style: italic;
 }
 
+/* a value that changes over the animation (t): shown, changed in the code */
+.ve-field-time {
+  font-size: 0.72rem;
+  color: #a78bfa;
+  overflow-wrap: anywhere;
+}
+
 .ve-add-row {
   display: flex;
 }
