@@ -8,7 +8,7 @@ import { PBR_PROP_DEFS } from './materials.js';
 import { lengthRole } from './lengths.js';
 import { isRandomExpr } from './rng.js';
 import { parseTimeExpr } from './timeExpr.js';
-import { COLOR_ADJUST_KEYS } from './colorAdjust.js';
+import { COLOR_ADJUST_KEYS, hsbTextToHex } from './colorAdjust.js';
 import { checkShapes, isReservedName } from './shapes.js';
 import { DEFAULT_STRIPES, isStepExpr } from './stepColors.js';
 import { STANDS, takeFaceNumbers, takeWeight, takeZone, ZONE_SPECIFICITY } from './orientation.js';
@@ -1511,6 +1511,12 @@ export function parseDSL(source) {
           adjust[setting[1]] = parseVal(setting[2]);
           continue;
         }
+        // hsb(220, 0.7, 0.84), kept as written; the engine makes it #rrggbb
+        if (/^hsb\s*\(/i.test(item)) {
+          if (!hsbTextToHex(item)) throw new Error(`PALETTE::${palName} : hsb(…) y prend trois nombres : « ${item} »`);
+          colors.push(item.replace(/\s+/g, ' '));
+          continue;
+        }
         colors.push(...item.split(/\s+/).map((s) => s.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean));
       }
       if (colors.length > 0) {
@@ -2275,9 +2281,21 @@ function parseVal(raw) {
     const unknown = Object.keys(named).find((k) => !COLOR_ADJUST_KEYS.includes(k));
     if (unknown) throw new Error(`color(…) : réglage inconnu « ${unknown} » (attendu : hue, sat, bright ou chroma)`);
     const node = { expr: 'color', src: trimmed.replace(/\s+/g, ' ') };
-    if (positional[0] !== undefined) node.value = String(positional[0]);
+    if (positional[0] !== undefined) node.value = isRandomExpr(positional[0]) ? positional[0] : String(positional[0]);
     for (const k of COLOR_ADJUST_KEYS) if (named[k] !== undefined) node[k] = named[k];
     return node;
+  }
+
+  // A colour by hue (degrees), saturation and brightness (0 to 1), as in CFDG: hsb(220, 0.7, 0.84); each may change
+  // with t. The engine makes it #rrggbb (colorAdjust.js)
+  const hsbMatch = trimmed.match(/^hsb\s*\(([\s\S]*)\)$/i);
+  if (hsbMatch) {
+    const parts = splitTopLevelCommas(hsbMatch[1]);
+    const hsb = parts.map(parseVal);
+    if (hsb.length !== 3 || !hsb.every((v) => typeof v === 'number' || v?.expr === 'time')) {
+      throw new Error(`hsb(…) : trois nombres attendus, teinte, saturation et luminosité : « ${trimmed} »`);
+    }
+    return { expr: 'color', src: trimmed.replace(/\s+/g, ' '), hsb };
   }
 
   // A value that changes over the animation: 0.1e + 0.2e * t, ramp(0.1e, 0.3e), wave(#f00, #00f)… (timeExpr.js)
@@ -2325,11 +2343,23 @@ function parseVal(raw) {
   const stepMatch = trimmed.match(/^(cycle|gradient)\s*\((.+)\)$/i);
   if (stepMatch) {
     const expr = stepMatch[1].toLowerCase();
-    const rawItems = splitTopLevelCommas(stepMatch[2]);
+    // gradient(…, space: hsb, path: up): mixed in hue, saturation and brightness, the hue turning by path (stepColors.js)
+    const options = {};
+    const rawItems = splitTopLevelCommas(stepMatch[2]).filter((item) => {
+      const opt = item.match(/^(space|path)\s*:\s*(.+)$/i);
+      if (!opt) return true;
+      const [key, value] = [opt[1].toLowerCase(), opt[2].trim().toLowerCase()];
+      if (expr !== 'gradient') throw new Error(`${expr}(…) : ${key} ne vaut que pour gradient(…)`);
+      if (key === 'space' && !['rgb', 'hsb'].includes(value)) throw new Error(`gradient(…) : space inconnu « ${value} » (rgb ou hsb)`);
+      if (key === 'path' && !['short', 'up', 'down'].includes(value)) throw new Error(`gradient(…) : path inconnu « ${value} » (short, up ou down)`);
+      if (value !== 'rgb' && value !== 'short') options[key] = value;
+      return false;
+    });
+    if (options.path && options.space !== 'hsb') throw new Error('gradient(…) : path ne vaut qu’avec space: hsb');
     if (rawItems.length === 1 && /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(rawItems[0])) {
-      return { expr, palette: rawItems[0] };
+      return { expr, palette: rawItems[0], ...options };
     }
-    if (rawItems.length > 0) return { expr, values: rawItems.map(parseVal) };
+    if (rawItems.length > 0) return { expr, values: rawItems.map(parseVal), ...options };
   }
 
   // Centered jitter: base +- delta or base ± delta

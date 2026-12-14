@@ -277,7 +277,8 @@ export function formatRandomExpr(val, fmtNum = (n) => String(Math.round(n * 1000
     return `${fn}(${formatList(val, fmtNum)})`;
   }
   if (val.expr === 'cycle' || val.expr === 'gradient') {
-    return `${val.expr}(${val.palette || formatList(val, fmtNum)})`;
+    const options = [val.space && `space: ${val.space}`, val.path && `path: ${val.path}`].filter(Boolean);
+    return `${val.expr}(${[val.palette || formatList(val, fmtNum), ...options].join(', ')})`;
   }
   return '';
 }

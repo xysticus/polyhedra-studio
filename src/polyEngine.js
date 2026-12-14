@@ -13,7 +13,7 @@ import { directionVector, drawVariants, faceKind, faceRuleKeys, findFaceRule, pe
 import { faceApothem, meanEdge } from './lengths.js';
 import { isRandomExpr, resolveOpParams, seededUnitFloat, spreadIndices } from './rng.js';
 import { programAtTime } from './timeExpr.js';
-import { adjustColor, adjustedPalettes, resolveColorParams } from './colorAdjust.js';
+import { adjustColor, adjustedPalettes, resolveColorParams, resolveHsbColors } from './colorAdjust.js';
 import { encodeInlineMaterial } from './materials.js';
 import { expandOps, findShape, shapeUse } from './shapes.js';
 import { miterSection, miterSlopes } from './miter.js';
@@ -474,6 +474,8 @@ export function summarizePolyhedron(poly) {
 export function buildPolyhedronMesh(basePoly, program) {
   // the model at one time of its animation (program.time, from 0 to 1; 0 when it is not animated)
   program = programAtTime(program, program.time ?? 0);
+  // hsb(…) made #rrggbb, now that its numbers are known
+  program = resolveHsbColors(program);
   // palettes with their settings (PALETTE::name = #a, #b, hue: 30): their colours adjusted once, for every rule
   if (program.paletteAdjust && Object.keys(program.paletteAdjust).length) {
     program = { ...program, palettes: adjustedPalettes(program.palettes || {}, program.paletteAdjust) };

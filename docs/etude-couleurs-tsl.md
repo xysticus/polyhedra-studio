@@ -30,8 +30,13 @@
   couleur donnée. Ils valent pour toute couleur seule d'un paramètre, et dans un `pick` ; pas dans `stepColor` ni
   `cornerColor`. Les palettes se règlent en entier, après leurs couleurs : `PALETTE::chaud = #e63946, #f4a261, hue: 30`
   (une palette de motifs garde ses `svg:nom`). Tout s'anime avec `t`. L'éditeur visuel les montre tels qu'ils sont écrits.
-- Pas encore fait : `hsb(h, s, b)`, `gradient(…, space: hsb)` avec le sens de rotation, les curseurs TSL à côté du
-  sélecteur de couleur, les réglages dans `stepColor` et `cornerColor`.
+- Fait ensuite, le 2026-12-14 : `hsb(h, s, b)` (teinte en degrés, saturation et luminosité de 0 à 1), partout où va une
+  couleur, palettes comprises, ses nombres pouvant dépendre de `t` (sauf dans une palette) ; le moteur en fait du
+  `#rrggbb` une fois le temps calculé. `gradient(…, space: hsb)` mélange en TSL, la teinte par le plus court chemin, ou
+  `path: up` (teinte croissante) et `path: down` ; un gris prend la teinte de l'autre bout. Le film standard tourne
+  aussi ces couleurs. L'éditeur visuel montre `hsb(…)` tel qu'il est écrit et garde `space` et `path`, sans les régler.
+- Pas encore fait : les curseurs TSL à côté du sélecteur de couleur (et un choix RGB/TSL pour `gradient` dans l'éditeur
+  visuel), les réglages dans `stepColor` et `cornerColor`.
 
 ## Ce que fait CFDG, exactement
 

@@ -7,7 +7,7 @@
  *
  * animate(program) → { at(t): the program at time t, notes(): what is animated }
  */
-import { adjustColor } from './colorAdjust.js';
+import { adjustColor, hsbTextToHex, isHsbNode } from './colorAdjust.js';
 
 // --- the parameters and how they grow ---
 // from almost nothing (2 %) to the target: lengths and thicknesses
@@ -86,8 +86,14 @@ const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 /** Turns every hex colour found in v (string, list, draw, object). */
 function turnColors(v, hue) {
   if (!hue) return v;
-  if (typeof v === 'string') return HEX.test(v.trim()) ? adjustColor(v.trim(), { hue }) : v;
+  if (typeof v === 'string') {
+    if (HEX.test(v.trim())) return adjustColor(v.trim(), { hue });
+    const hsb = hsbTextToHex(v); // hsb(220, 0.7, 0.84) in a palette
+    return hsb ? adjustColor(hsb, { hue }) : v;
+  }
   if (Array.isArray(v)) return v.map((x) => turnColors(x, hue));
+  // hsb(…): its hue turns
+  if (isHsbNode(v) && typeof v.hsb[0] === 'number') return { ...v, hsb: [v.hsb[0] + hue, ...v.hsb.slice(1)] };
   if (v && typeof v === 'object') {
     const out = {};
     for (const [k, x] of Object.entries(v)) out[k] = turnColors(x, hue);

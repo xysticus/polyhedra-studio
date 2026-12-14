@@ -3,6 +3,7 @@
  */
 
 import { evalRandomExpr, isRandomExpr, seededUnitFloat } from './rng.js';
+import { mixHsb } from './colorAdjust.js';
 
 /** Steps of an operation that has a `stepColor` and neither `steps` nor twist. */
 export const DEFAULT_STRIPES = 6;
@@ -30,14 +31,18 @@ function parseHex(color) {
   return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
 }
 
-/** Colour at `t` (0..1) along a list of evenly spaced colours. */
-export function mixColors(colors, t) {
+/**
+ * Colour at `t` (0..1) along a list of evenly spaced colours: mixed in RGB, or with `space: 'hsb'` in hue, saturation
+ * and brightness, the hue turning by `path` (short, up or down).
+ */
+export function mixColors(colors, t, { space, path } = {}) {
   const x = Math.max(0, Math.min(1, t)) * (colors.length - 1);
   const i = Math.min(Math.floor(x), colors.length - 2);
   if (colors.length < 2) return colors[0];
   const a = parseHex(colors[i]);
   const b = parseHex(colors[i + 1]);
   const u = x - i;
+  if (space === 'hsb') return mixHsb(colors[i], colors[i + 1], u, path);
   if (!a || !b) return u < 0.5 ? colors[i] : colors[i + 1];
   return `#${a.map((v, k) => Math.round(v + (b[k] - v) * u).toString(16).padStart(2, '0')).join('')}`;
 }
@@ -64,7 +69,7 @@ export function colorPainter(val, ctx, { perStep = false } = {}) {
     if (!list.length) return null;
     if (val.expr === 'cycle') return { at: (k) => list[k % list.length], back: list[0], front: list[0] };
     return {
-      at: (k, n) => mixColors(list, n > 1 ? k / (n - 1) : 1),
+      at: (k, n) => mixColors(list, n > 1 ? k / (n - 1) : 1, val),
       back: list[0],
       front: list[list.length - 1],
     };

@@ -18,6 +18,7 @@ import { lengthRole, lengthToNumber, numberToLength } from './lengths.js';
 import { formatRandomExpr, isRandomExpr } from './rng.js';
 import { callsShape, isReservedName, removeShape, shapeFits, shapeKeys, shapeNames, shapesNamed, shapeUse } from './shapes.js';
 import { DEFAULT_STRIPES, isStepped } from './stepColors.js';
+import { hsbTextToHex } from './colorAdjust.js';
 import { PBR_PROP_DEFS, MATERIAL_PRESETS, resolveMaterialProps } from './materials.js';
 import { formatRuleLabel, programRules } from './inspector.js';
 import { t, tr, tExtra, tFaceLabel, tFieldLabel, tFieldTip, tOpLabel, tOpTip } from './i18n.js';
@@ -3081,5 +3082,5 @@ function parseHexColorInput(c) {
 }
 
 function normalizeHexColor(c) {
-  return parseHexColorInput(c) || '#38bdf8';
+  return parseHexColorInput(c) || hsbTextToHex(c) || '#38bdf8';
 }

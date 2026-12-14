@@ -176,6 +176,7 @@ ANIM::loop = true                        # Optional: for a looping video, t stop
     # With t: color(#F5B98E, hue: ease(-150, 0)) comes round the wheel to its colour; color(#2f6bd6, chroma: t - 1) rises from the grey of the same lightness. A grey has no hue: start from the colour and desaturate it
   frame(innerColor: color(bright: -0.5))    # in a colour parameter (color, sideColor, innerColor…): the current colour of the rule adjusted, or color(#hex, hue: …). Not in stepColor or cornerColor
   PALETTE::warm = #e63946, #f4a261, hue: ease(-180, 0)   # settings after the colours of a palette: every colour of it adjusted
+  color(hsb(220, 0.7, 0.84))   # a colour by hue (degrees), saturation and brightness (0 to 1), as in CFDG: wherever a colour goes, palettes included; its numbers may use t (not in a palette)
 
 ## Animation: t, from 0 (first image) to 1 (last), in any operation parameter
   extrude(height: 0.1e + 0.3e * t)          # arithmetic: + - * / ^, parentheses, pi, sin, cos, abs, min, max, sqrt (radians). A unit (e, a) applies to the whole result
@@ -217,7 +218,7 @@ ANIM::loop = true                        # Optional: for a looping video, t stop
 
 ## Several colors on one operation
   stepColor: cycle(#a, #b) | gradient(#a, #b, ...) | pick(palette) | spread(palette)
-    # One color per step on the sides of extrude, twist, frame, pyramid and prism (6 steps by default if neither steps nor twist). gradient() needs #rrggbb colors
+    # One color per step on the sides of extrude, twist, frame, pyramid and prism (6 steps by default if neither steps nor twist). gradient() needs #rrggbb or hsb() colors. gradient(#a, #b, space: hsb) mixes in hue, saturation and brightness (no grey in the middle), the hue by the shortest way, or path: up (increasing hue: red, yellow, green…) or path: down
   cornerColor: spread(palette) | pick(palette) | cycle(...) | gradient(...)
     # Face rules only (extrude, twist, frame, pyramid): each corner of the face takes the color of its vertex, the same on all faces around it. The operation becomes a detached solid
     # Draws may be nested: cornerColor: cycle(spread(#c2327a, #e08a1e, #4f6fc0), spread(#f3b4d2, #f7d9a6, #b9c8ee)) = one hue per vertex, striped with its light version

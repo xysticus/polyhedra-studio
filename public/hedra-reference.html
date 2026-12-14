@@ -476,6 +476,7 @@ vertices {
           <tbody>
             <tr><td><code>cycle(a, b)</code></td><td data-t="r124">Alternance : les couleurs reviennent à tour de rôle.</td></tr>
             <tr><td><code>gradient(a, b)</code></td><td data-t="r125">Dégradé de la base au sommet, en deux couleurs ou plus, notées <code>#rrggbb</code>.</td></tr>
+            <tr><td><code>gradient(a, b, space: hsb)</code></td><td data-t="r221">Le même dégradé, mélangé en teinte, saturation et luminosité plutôt qu'en rouge, vert et bleu : il ne passe pas par le gris. La teinte tourne par le plus court chemin ; <code>path: up</code> la fait tourner dans le sens croissant (rouge, jaune, vert…), <code>path: down</code> dans l'autre. Un gris prend la teinte de l'autre couleur.</td></tr>
             <tr><td><code>pick(palette)</code></td><td data-t="r126">Une couleur au hasard par étape ou par sommet.</td></tr>
             <tr><td><code>spread(palette)</code></td><td data-t="r127">De même, mais jamais la même deux fois de suite ni, si la liste en compte assez, sur deux sommets voisins.</td></tr>
           </tbody>
@@ -498,6 +499,7 @@ vertices {
         <table>
           <thead><tr><th data-t="r188">Écriture</th><th data-t="r29">Effet</th></tr></thead>
           <tbody>
+            <tr><td><code>color(hsb(220, 0.7, 0.84))</code></td><td data-t="r222">Une couleur écrite en teinte (en degrés), saturation et luminosité (de 0 à 1), comme dans CFDG. Elle va partout où va une couleur, palettes comprises. Ses nombres peuvent dépendre de <code>t</code>, sauf dans une palette.</td></tr>
             <tr><td><code>color(#e8a33d, hue: 30)</code></td><td data-t="r206">Tourne la teinte de 30° sur le cercle des couleurs (de −360 à 360).</td></tr>
             <tr><td><code>color(#e8a33d, sat: -0.5)</code></td><td data-t="r207">Saturation : négative, elle descend vers 0 de cette fraction (−1 donne un gris) ; positive, elle monte vers 1 de cette fraction de ce qui reste.</td></tr>
             <tr><td><code>color(#e8a33d, bright: -0.4)</code></td><td data-t="r208">Luminosité, avec la même règle : −1 éteint la couleur jusqu'au noir, 1 l'allume à pleine puissance sans la blanchir.</td></tr>

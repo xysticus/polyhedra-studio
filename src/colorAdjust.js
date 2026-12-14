@@ -163,3 +163,76 @@ export function adjustedPalettes(palettes, adjust) {
   }
   return out;
 }
+
+// ---------- hsb(h, s, b): a colour written by hue, saturation and brightness ----------
+
+/** #rrggbb from a hue in degrees and a saturation and brightness between 0 and 1 (beyond, they are held at the edge). */
+export function hsbHex(h, s, b) {
+  const clamp01 = (x) => Math.max(0, Math.min(1, Number(x) || 0));
+  return rgbToHex(hsbToRgb([Number(h) || 0, clamp01(s), clamp01(b)]));
+}
+
+const HSB_TEXT = /^hsb\s*\(\s*([^,()]+?)\s*,\s*([^,()]+?)\s*,\s*([^,()]+?)\s*\)$/i;
+
+/** The colour of a text hsb(220, 0.7, 0.84), or null when it is not one (or its parts are not numbers). */
+export function hsbTextToHex(text) {
+  const m = HSB_TEXT.exec(String(text ?? '').trim());
+  if (!m) return null;
+  const n = m.slice(1, 4).map(Number);
+  return n.every(Number.isFinite) ? hsbHex(...n) : null;
+}
+
+/** A colour hsb(h, s, b) read by parseVal: { expr: 'color', src, hsb: [h, s, b] }, where h, s, b may change with t. */
+export function isHsbNode(v) {
+  return isColorNode(v) && Array.isArray(v.hsb);
+}
+
+/**
+ * The program with its hsb colours made #rrggbb, once its time expressions have their values (programAtTime): the
+ * nodes hsb(…) of the rules and shapes, and the texts hsb(…) of the palettes. A color(hsb(…), hue: 30) keeps its
+ * settings, on the colour made.
+ */
+export function resolveHsbColors(program) {
+  const walk = (val) => {
+    if (typeof val === 'string') return HSB_TEXT.test(val) ? hsbTextToHex(val) ?? val : val;
+    if (Array.isArray(val)) {
+      const out = val.map(walk);
+      return out.some((v, i) => v !== val[i]) ? out : val;
+    }
+    if (val && typeof val === 'object') {
+      let out = null;
+      for (const [k, v] of Object.entries(val)) {
+        const r = walk(v);
+        if (r !== v) (out ||= { ...val })[k] = r;
+      }
+      const node = out || val;
+      if (isHsbNode(node) && node.hsb.every((x) => typeof x === 'number')) return hsbHex(...node.hsb);
+      return node;
+    }
+    return val;
+  };
+  let out = null;
+  for (const k of ['shapes', 'faceRules', 'edgeRules', 'vertexRules', 'palettes']) {
+    const r = walk(program[k]);
+    if (r !== program[k]) (out ||= { ...program })[k] = r;
+  }
+  return out || program;
+}
+
+/**
+ * The colour at u (0..1) between two colours #rrggbb, mixed in hue, saturation and brightness: the hue turns by the
+ * shortest way, or `path: 'up'` (increasing hue: red, yellow, green…) or 'down'. A grey has no hue: it takes the
+ * other's.
+ */
+export function mixHsb(a, b, u, path = 'short') {
+  if (!HEX.test(String(a).trim()) || !HEX.test(String(b).trim())) return u < 0.5 ? a : b;
+  let [h1, s1, v1] = rgbToHsb(hexToRgb(a));
+  let [h2, s2, v2] = rgbToHsb(hexToRgb(b));
+  if (s1 === 0 || v1 === 0) h1 = h2;
+  if (s2 === 0 || v2 === 0) h2 = h1;
+  let d = h2 - h1;
+  if (path === 'up') d = ((d % 360) + 360) % 360;
+  else if (path === 'down') d = -((((-d) % 360) + 360) % 360);
+  else d = ((((d + 180) % 360) + 360) % 360) - 180;
+  return rgbToHex(hsbToRgb([h1 + d * u, s1 + (s2 - s1) * u, v1 + (v2 - v1) * u]));
+}
