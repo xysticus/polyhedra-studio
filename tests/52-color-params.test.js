@@ -77,3 +77,16 @@ test('52.8 An extrusion resting on the face: its color goes on its cap too, side
   assert.deepEqual(count('extrude(height: 0.1, color: #0000ff) color(#ffff00)'), { '#0000ff': 24, '#ffff00': 6 }, 'a colour after takes the cap');
   assert.deepEqual(count('extrude(height: 0.1)'), { '#e63946': 30 });
 });
+
+test('52.9 In the lists of stepColor and cornerColor: colours adjusted, from the current colour of the rule', () => {
+  const steps = colors('POLYHEDRA::base = Cube\nface(*) {\n  color(#e63946)\n  extrude(height: 0.3, steps: 4, stepColor: cycle(color(bright: -0.5), color(#0369a1, sat: -0.5)))\n}');
+  assert.ok(steps.has(adjustColor('#e63946', { bright: -0.5 })), 'the current colour, darker');
+  assert.ok(steps.has(adjustColor('#0369a1', { sat: -0.5 })), 'a colour of its own, greyer');
+  const corners = colors('POLYHEDRA::base = Cube\nface(*) {\n  color(#e63946)\n  frame(thickness: 0.1, cornerColor: spread(color(hue: 60), color(hue: 180)))\n}');
+  assert.ok(corners.has(adjustColor('#e63946', { hue: 60 })) && corners.has(adjustColor('#e63946', { hue: 180 })));
+  const edges = colors('POLYHEDRA::base = Cube\nedges(*) {\n  color(#38bdf8)\n  prism(radius: 0.03, steps: 4, stepColor: gradient(color(bright: -0.6), #ffffff))\n}');
+  assert.ok(edges.has(adjustColor('#38bdf8', { bright: -0.6 })), 'on edges too');
+  const alone = colors('POLYHEDRA::base = Cube\nface(*) {\n  color(#e63946)\n  extrude(height: 0.3, steps: 4, stepColor: color(bright: -0.5))\n}');
+  assert.ok(alone.has(adjustColor('#e63946', { bright: -0.5 })), 'one colour adjusted, alone');
+  assert.ok([...steps, ...corners, ...edges, ...alone].every((c) => /^#[0-9a-f]{6}$/i.test(c)), 'no colour left unmade');
+});

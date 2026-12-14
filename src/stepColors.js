@@ -3,7 +3,7 @@
  */
 
 import { evalRandomExpr, isRandomExpr, seededUnitFloat } from './rng.js';
-import { mixHsb } from './colorAdjust.js';
+import { colorOfNode, isColorNode, mixHsb } from './colorAdjust.js';
 
 /** Steps of an operation that has a `stepColor` and neither `steps` nor twist. */
 export const DEFAULT_STRIPES = 6;
@@ -47,22 +47,30 @@ export function mixColors(colors, t, { space, path } = {}) {
   return `#${a.map((v, k) => Math.round(v + (b[k] - v) * u).toString(16).padStart(2, '0')).join('')}`;
 }
 
+/** A colour of a list: a colour adjusted, color(#hex, hue: 30) or color(bright: -0.3), is made from ctx.current. */
+function made(c, ctx) {
+  return isColorNode(c) ? colorOfNode(c, ctx.current ?? DEFAULT_CURRENT) : c;
+}
+const DEFAULT_CURRENT = '#5b8def';
+
 function listOf(val, ctx) {
   const raw = val.values?.length ? val.values : ctx.palettes?.[val.palette];
   return (raw || [])
-    .map((v, i) => evalRandomExpr(v, { ...ctx, key: `${ctx.key}.${i}` }))
+    .map((v, i) => made(evalRandomExpr(v, { ...ctx, key: `${ctx.key}.${i}` }), ctx))
     .filter((c) => c !== undefined && c !== null)
     .map(String);
 }
 
 /**
  * Turn a colour parameter into { at(step, steps), back, front }: one colour per step, and those of both ends.
+ * `ctx.current`: the current colour of the rule, for the colours adjusted without a colour of their own.
  * `perStep`: pick() draws at every step, and spread() never draws the same colour twice in a row.
  */
 export function colorPainter(val, ctx, { perStep = false } = {}) {
   if (val === undefined || val === null || val === '') return null;
   const flat = (c) => ({ at: () => c, back: c, front: c });
   if (!isRandomExpr(val)) return flat(String(val));
+  if (isColorNode(val)) return flat(made(val, ctx));
 
   if (val.expr === 'cycle' || val.expr === 'gradient') {
     const list = listOf(val, ctx);
@@ -93,7 +101,7 @@ export function colorPainter(val, ctx, { perStep = false } = {}) {
     return { at: (k) => list[index(k)], back: list[index(0)], front: list[index(0)] };
   }
 
-  const c = evalRandomExpr(val, ctx);
+  const c = made(evalRandomExpr(val, ctx), ctx);
   return c === undefined ? null : flat(String(c));
 }
 

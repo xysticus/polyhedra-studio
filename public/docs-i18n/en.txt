@@ -160,8 +160,9 @@ r213 {1} starts from the grey of the same lightness and arrives at the blue, nei
 r214 {1} lights up starting from black. For a light that really comes on, animate {2} too.
 r215 A grey colour has no hue: {1} does not change it. To go from grey to a colour, start from the colour and desaturate it (negative {2} or {3}).
 r217 The same settings apply to a colour given as a parameter, and to a whole palette:
-r218 In a colour parameter ({1}…): without a colour, the current colour of the rule, adjusted; here, the bottom of the frame darker. Not in {2} or {3}.
+r218 In a colour parameter ({1}…): without a colour, the current colour of the rule, adjusted; here, the bottom of the frame darker.
 r219 With a colour: that colour, adjusted. The settings animate with {1}.
+r226 In the lists of {1} and {2} too ({3}): here, stripes drawn from the current colour of the rule, darker then greyer.
 r220 After the colours of a palette: the settings of all its colours. Here the palette makes half a turn of the wheel back to its colours.
 r221 The same gradient, mixed in hue, saturation and brightness rather than in red, green and blue: it does not go through grey. The hue turns by the shortest way; {1} turns it upwards (red, yellow, green…), {2} the other way. A grey takes the hue of the other colour.
 r222 A colour written as hue (in degrees), saturation and brightness (from 0 to 1), as in CFDG. It goes wherever a colour goes, palettes included. Its numbers may depend on {1}, except in a palette.

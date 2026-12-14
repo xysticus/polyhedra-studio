@@ -160,8 +160,9 @@ r213 {1} parteix del gris de la mateixa claredat i arriba al blau, sense aclarir
 r214 {1} s’encén partint del negre. Per a una llum que s’encengui de veritat, anima també {2}.
 r215 Un color gris no té to: {1} no el canvia. Per anar del gris a un color, parteix del color i dessatura’l ({2} o {3} negatius).
 r217 Els mateixos ajustos valen per a un color donat com a paràmetre, i per a tota una paleta:
-r218 En un paràmetre de color ({1}…): sense color, el color actual de la regla, ajustat; aquí, el fons del marc més fosc. Ni a {2} ni a {3}.
+r218 En un paràmetre de color ({1}…): sense color, el color actual de la regla, ajustat; aquí, el fons del marc més fosc.
 r219 Amb un color: aquest color, ajustat. Els ajustos s'animen amb {1}.
+r226 També a les llistes de {1} i de {2} ({3}): aquí, ratlles tretes del color actual de la regla, més fosc i després més gris.
 r220 Després dels colors d'una paleta: els ajustos de tots els seus colors. Aquí la paleta fa mitja volta al cercle per tornar als seus colors.
 r221 El mateix degradat, barrejat en to, saturació i brillantor en lloc de vermell, verd i blau: no passa pel gris. El to gira pel camí més curt; {1} el fa girar en sentit creixent (vermell, groc, verd…), {2} en l'altre. Un gris pren el to de l'altre color.
 r222 Un color escrit en to (en graus), saturació i brillantor (de 0 a 1), com a CFDG. Va allà on va un color, paletes incloses. Els seus nombres poden dependre de {1}, excepte en una paleta.

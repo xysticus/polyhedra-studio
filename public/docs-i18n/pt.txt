@@ -160,8 +160,9 @@ r213 {1} parte do cinzento da mesma claridade e chega ao azul, sem clarear nem e
 r214 {1} acende-se a partir do preto. Para uma luz que se acenda a sério, anima também {2}.
 r215 Uma cor cinzenta não tem matiz: {1} não a muda. Para ir do cinzento a uma cor, parte da cor e dessatura-a ({2} ou {3} negativos).
 r217 Os mesmos ajustes valem para uma cor dada como parâmetro, e para uma paleta inteira:
-r218 Num parâmetro de cor ({1}…): sem cor, a cor atual da regra, ajustada; aqui, o fundo da moldura mais escuro. Nem em {2} nem em {3}.
+r218 Num parâmetro de cor ({1}…): sem cor, a cor atual da regra, ajustada; aqui, o fundo da moldura mais escuro.
 r219 Com uma cor: essa cor, ajustada. Os ajustes animam-se com {1}.
+r226 Também nas listas de {1} e de {2} ({3}): aqui, riscas tiradas da cor atual da regra, mais escura e depois mais cinzenta.
 r220 Depois das cores de uma paleta: os ajustes de todas as suas cores. Aqui a paleta dá meia volta ao círculo para voltar às suas cores.
 r221 O mesmo degradê, misturado em matiz, saturação e brilho em vez de vermelho, verde e azul: não passa pelo cinza. O matiz gira pelo caminho mais curto; {1} o faz girar no sentido crescente (vermelho, amarelo, verde…), {2} no outro. Um cinza toma o matiz da outra cor.
 r222 Uma cor escrita em matiz (em graus), saturação e brilho (de 0 a 1), como no CFDG. Vai onde vai uma cor, paletas incluídas. Seus números podem depender de {1}, exceto numa paleta.

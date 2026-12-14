@@ -41,7 +41,9 @@
   TSL ↓.
 - Fait ensuite, le même jour : les mêmes curseurs sur les palettes et les listes de couleurs (`pick`, `cycle`,
   `gradient`) : des pastilles choisissent la couleur à régler. Dans une palette, la couleur s'écrit `hsb(…)` en texte.
-- Pas encore fait : les réglages relatifs dans `stepColor` et `cornerColor`.
+- Fait ensuite, le 2026-12-15 : les réglages dans les listes de `stepColor` et de `cornerColor` (`cycle`, `gradient`,
+  `pick`, `spread`), et `stepColor: color(bright: -0.3)` seul ; sans couleur, ils partent de la couleur courante de la
+  règle. Le plan de cette étude est fait en entier.
 
 ## Ce que fait CFDG, exactement
 

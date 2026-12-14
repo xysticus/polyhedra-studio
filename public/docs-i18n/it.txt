@@ -160,8 +160,9 @@ r213 {1} parte dal grigio della stessa chiarezza e arriva al blu, senza schiarir
 r214 {1} si accende partendo dal nero. Per una luce che si accenda davvero, anima anche {2}.
 r215 Un colore grigio non ha tinta: {1} non lo cambia. Per andare dal grigio a un colore, parti dal colore e desaturalo ({2} o {3} negativi).
 r217 Le stesse regolazioni valgono per un colore dato come parametro, e per un'intera tavolozza:
-r218 In un parametro di colore ({1}…): senza colore, il colore corrente della regola, regolato; qui, il fondo della cornice più scuro. Né in {2} né in {3}.
+r218 In un parametro di colore ({1}…): senza colore, il colore corrente della regola, regolato; qui, il fondo della cornice più scuro.
 r219 Con un colore: quel colore, regolato. Le regolazioni si animano con {1}.
+r226 Anche negli elenchi di {1} e di {2} ({3}): qui, strisce tratte dal colore corrente della regola, più scuro e poi più grigio.
 r220 Dopo i colori di una tavolozza: le regolazioni di tutti i suoi colori. Qui la tavolozza fa mezzo giro del cerchio per tornare ai suoi colori.
 r221 La stessa sfumatura, mescolata in tonalità, saturazione e luminosità anziché in rosso, verde e blu: non passa dal grigio. La tonalità gira per la via più breve; {1} la fa girare in senso crescente (rosso, giallo, verde…), {2} nell'altro. Un grigio prende la tonalità dell'altro colore.
 r222 Un colore scritto in tonalità (in gradi), saturazione e luminosità (da 0 a 1), come in CFDG. Va ovunque vada un colore, tavolozze comprese. I suoi numeri possono dipendere da {1}, tranne in una tavolozza.

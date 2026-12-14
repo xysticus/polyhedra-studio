@@ -662,7 +662,8 @@ export function buildPolyhedronMesh(basePoly, program) {
     hard: baseEdgeTopo.edges.filter((e) => e.a === v.index || e.b === v.index).map((e) => `${e.a}_${e.b}`),
     soft: [],
   }));
-  const cornerPainter = (val, vertIdx) => colorPainter(val, {
+  const cornerPainter = (val, vertIdx, current) => colorPainter(val, {
+    current,
     seed: progSeed,
     palettes: progPalettes,
     kind: 'vertex',
@@ -755,6 +756,7 @@ export function buildPolyhedronMesh(basePoly, program) {
         lengths: () => ({ e: program.edgeUnit, a: faceApothem(vertices, origFace), ring: faceApothem(vertices, currentRing) }),
       }), currentColor);
       const stepPaint = colorPainter(op.stepColor, {
+        current: currentColor,
         seed: progSeed,
         palettes: progPalettes,
         kind: 'face',
@@ -763,7 +765,7 @@ export function buildPolyhedronMesh(basePoly, program) {
         key: 'stepColor',
         spread: (n) => spreadFace(faceIdx, n),
       }, { perStep: true });
-      const cornerPaint = op.cornerColor ? origFace.map((vi) => cornerPainter(op.cornerColor, vi)) : null;
+      const cornerPaint = op.cornerColor ? origFace.map((vi) => cornerPainter(op.cornerColor, vi, currentColor)) : null;
       // an extrusion grown down to nothing (a film's assembly prism, once closed) leaves the face as it is
       if (isNullExtrude(op)) continue;
       if (op.type === 'color') {
@@ -2832,6 +2834,7 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
             miter,
             roundEnds: op.joint === 'round',
             stepPaint: colorPainter(op.stepColor, {
+              current: currentColor,
               seed: progSeed,
               palettes: progPalettes,
               kind: 'edge',
@@ -3656,6 +3659,7 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
         const color = op.color || currentColor;
         const material = currentMat;
         const stepPaint = colorPainter(op.stepColor, {
+          current: currentColor,
           seed: progSeed,
           palettes: progPalettes,
           kind: 'vertex',

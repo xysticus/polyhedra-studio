@@ -518,8 +518,9 @@ vertices {
         <table>
           <thead><tr><th data-t="r188">Écriture</th><th data-t="r29">Effet</th></tr></thead>
           <tbody>
-            <tr><td><code>frame(innerColor: color(bright: -0.5))</code></td><td data-t="r218">Dans un paramètre de couleur (<code>color</code>, <code>sideColor</code>, <code>innerColor</code>…) : sans couleur, la couleur courante de la règle, réglée ; ici, le fond du cadre en plus sombre. Pas dans <code>stepColor</code> ni <code>cornerColor</code>.</td></tr>
+            <tr><td><code>frame(innerColor: color(bright: -0.5))</code></td><td data-t="r218">Dans un paramètre de couleur (<code>color</code>, <code>sideColor</code>, <code>innerColor</code>…) : sans couleur, la couleur courante de la règle, réglée ; ici, le fond du cadre en plus sombre.</td></tr>
             <tr><td><code>extrude(sideColor: color(#0369a1, hue: 90 * t))</code></td><td data-t="r219">Avec une couleur : cette couleur, réglée. Les réglages s'animent avec <code>t</code>.</td></tr>
+            <tr><td><code>extrude(stepColor: cycle(color(bright: -0.4), color(sat: -0.5)))</code></td><td data-t="r226">Dans les listes de <code>stepColor</code> et de <code>cornerColor</code> aussi (<code>cycle</code>, <code>gradient</code>, <code>pick</code>, <code>spread</code>) : ici, des rayures tirées de la couleur courante de la règle, plus sombre puis plus grise.</td></tr>
             <tr><td><code>PALETTE::chaud = #e63946, #f4a261, hue: ease(-180, 0)</code></td><td data-t="r220">Après les couleurs d'une palette : les réglages de toutes ses couleurs. Ici, la palette fait un demi-tour du cercle pour revenir à ses couleurs.</td></tr>
           </tbody>
         </table>
