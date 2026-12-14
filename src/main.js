@@ -23,6 +23,7 @@ import { initPanelResize } from './panelResize.js';
 import { LOOKS } from './newLooks.js';
 import { ExamplePicker } from './examplePicker.js';
 import { encodeFilm, openFilmPlayer, renderFilm } from './film.js';
+import { programUsesTime, turnAt } from './timeExpr.js';
 import { autoFraming, cameraFromFraming, framingFromCamera } from './cameraFraming.js';
 
 const workspaceEl = document.querySelector('.workspace');
@@ -79,6 +80,10 @@ const btnGLB = document.getElementById('btn-glb');
 const btnOBJ = document.getElementById('btn-obj');
 const btnPNG = document.getElementById('btn-png');
 const btnFilm = document.getElementById('btn-film');
+const timeBar = document.getElementById('time-bar');
+const timeSlider = document.getElementById('time-slider');
+const timePlay = document.getElementById('time-play');
+const timeValue = document.getElementById('time-value');
 const statusBar = document.getElementById('status-bar');
 const printabilityBadge = document.getElementById('printability-badge');
 
@@ -96,6 +101,9 @@ let cleanCodeSnapshot = '';
 let debounceTimer = null;
 let rafBuildId = null;
 let buildSeq = 0;
+// The time shown of an animated model (t from 0 to 1), kept while the code changes; and whether ▶ is playing it
+let viewTime = 0;
+let timePlaying = false;
 let codeDrawerOpen = localStorage.getItem('polyhedra_studio_code_drawer_v1') === '1';
 
 // Temporary calculated pose state ('free' | 'resting' | 'hanging')
@@ -789,7 +797,8 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
 
     polyPicker.setSelected(program.base);
 
-    const uncut = buildPolyhedronMesh(basePoly, program);
+    const animated = isAnimated(program);
+    const uncut = buildPolyhedronMesh(basePoly, animated ? { ...program, time: viewTime } : program);
     const meshData = resolveCutsNow(uncut) ?? (await resolveCuts(uncut));
     if (seq !== buildSeq) return; // a newer build started while Manifold was loading
     if (viewer.faceMode !== 'none') {
@@ -832,6 +841,7 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
     visualEditor.setModelStats({ size: modelSize(meshData, program) });
 
     setStatus(statusLine(meshData, performance.now() - t0));
+    showTimeBar(program, animated);
     const unknown = findUnknownMotifs(program);
     if (meshData.cutFailed) showError(tr('Découpe impossible : begin(subtract) demande une forme fermée.'));
     if (unknown.length) showError(`${tExtra('unknownMotif')} ${unknown.join(', ')}`);
@@ -886,6 +896,87 @@ function modelSize(meshData, program) {
   const scale = (program.stl?.size ?? 80) / 2 / radius;
   return `${max.map((x, k) => Math.round((x - min[k]) * scale)).join(' × ')} mm`;
 }
+
+// ---------------------------------------------------------------- the time of an animation
+
+/** True when the model is animated: t in a parameter, or an ANIM:: directive. */
+function isAnimated(program) {
+  return programUsesTime(program) || Object.keys(program.anim || {}).length > 0;
+}
+
+function showTimeLabel() {
+  timeValue.textContent = `t = ${viewTime.toFixed(2)}`;
+}
+
+/** The slider under the view, for an animated model only: one step per image of its film. */
+function showTimeBar(program, animated) {
+  timeBar.classList.toggle('hidden', !animated);
+  if (!animated) {
+    viewTime = 0; // the next animated model starts at its beginning
+    return;
+  }
+  const frames = program.anim?.frames ?? 96;
+  timeSlider.step = String(1 / Math.max(1, frames - 1));
+  if (!timePlaying) timeSlider.value = String(viewTime);
+  showTimeLabel();
+}
+
+timeSlider.addEventListener('input', () => {
+  timePlaying = false;
+  viewTime = Number(timeSlider.value);
+  showTimeLabel();
+  if (currentProgram) applyProgramToScene(currentProgram, { syncVisual: false });
+});
+
+/**
+ * ▶: plays the animation in the view, at its speed (ANIM::frames, ANIM::fps), the model turning (ANIM::turn). Each
+ * image is computed when it is shown: a heavy model skips images to keep time. It stops at the end, or loops
+ * (ANIM::loop); the view keeps the time where it stopped.
+ */
+async function playTime() {
+  if (!currentProgram || !currentBasePoly) return;
+  timePlaying = true;
+  timePlay.textContent = '⏸';
+  const seconds = () => (currentProgram.anim?.frames ?? 96) / (currentProgram.anim?.fps ?? 24);
+  if (viewTime >= 1) viewTime = 0;
+  let start = performance.now() - viewTime * seconds() * 1000;
+  try {
+    while (timePlaying && currentProgram && isAnimated(currentProgram)) {
+      let t = (performance.now() - start) / (seconds() * 1000);
+      if (t >= 1) {
+        if (currentProgram.anim?.loop) {
+          start = performance.now();
+          t = 0;
+        } else {
+          t = 1;
+          timePlaying = false;
+        }
+      }
+      viewTime = t;
+      timeSlider.value = String(t);
+      showTimeLabel();
+      const program = currentProgram;
+      const uncut = buildPolyhedronMesh(currentBasePoly, { ...program, time: t });
+      const meshData = resolveCutsNow(uncut) ?? (await resolveCuts(uncut));
+      if (program !== currentProgram) continue; // the code changed meanwhile
+      viewer.setModel(meshData, program);
+      viewer.poseRoot.rotation.y = THREE_DEG * turnAt(program.anim?.turn ?? 0, t);
+      await new Promise((ok) => requestAnimationFrame(ok));
+    }
+  } finally {
+    timePlaying = false;
+    timePlay.textContent = '▶';
+    viewer.poseRoot.rotation.y = 0;
+    // the view, its statistics and its exports at the time where it stopped
+    if (currentProgram) await applyProgramToScene(currentProgram, { syncVisual: false });
+  }
+}
+const THREE_DEG = Math.PI / 180;
+
+timePlay.addEventListener('click', () => {
+  if (timePlaying) timePlaying = false;
+  else playTime();
+});
 
 async function rebuild() {
   // the code is the latest: no build that was about to start, from the designer or from typing, must replace this one
@@ -1252,6 +1343,7 @@ btnPNG.addEventListener('click', async () => {
 // The film: computed by the browser with the 3D view, shown by a small player, encoded as MP4 on demand (film.js)
 btnFilm.addEventListener('click', async () => {
   if (!currentProgram || !currentBasePoly || btnFilm.disabled) return;
+  timePlaying = false;
   btnFilm.disabled = true;
   const program = currentProgram;
   // the model's name (an example, a save), else its polyhedron's

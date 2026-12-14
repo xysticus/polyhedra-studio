@@ -1262,3 +1262,33 @@ test('E2E: a model without animation gets the standard film, 96 images', async (
   await overlay.locator('.film-close').click();
   await expect(overlay).toHaveCount(0);
 });
+
+test('E2E: the time slider shows an animated model at any moment, keeps it while the code changes, and ▶ plays it', async ({ page }) => {
+  await waitForStudioReady(page);
+  const animated = (color) => `POLYHEDRA::base = Cube\nANIM::frames = 24\nANIM::turn = 90\nface(4) {\n  color(${color})\n  extrude(height: ease(0.02, 0.4))\n}`;
+  await setCode(page, 'POLYHEDRA::base = Cube\nface(4) { color(#e63946) }', 'Cube');
+  await expect(page.locator('#time-bar')).toBeHidden();
+  await setCode(page, animated('#e63946'), 'Cube');
+  const bar = page.locator('#time-bar');
+  await expect(bar).toBeVisible();
+  await expect(bar.locator('#time-value')).toHaveText('t = 0.00');
+  const canvas = page.locator('#viewport canvas');
+  await page.waitForTimeout(800);
+  const start = await canvas.screenshot();
+  await bar.locator('#time-slider').fill('1');
+  await expect(bar.locator('#time-value')).toHaveText('t = 1.00');
+  await expect.poll(async () => shareChanged(page, start, await canvas.screenshot())).toBeGreaterThan(0.01);
+  // the time stays while the code changes
+  await setCode(page, animated('#457b9d'), 'Cube');
+  await expect(bar.locator('#time-value')).toHaveText('t = 1.00');
+  // ▶ from the end starts again, and stops on the last image
+  await bar.locator('#time-play').click();
+  await expect(bar.locator('#time-play')).toHaveText('⏸');
+  await expect(bar.locator('#time-play')).toHaveText('▶', { timeout: 15_000 });
+  await expect(bar.locator('#time-value')).toHaveText('t = 1.00');
+  // a model without animation: no slider, and the next animated one starts at 0
+  await setCode(page, 'POLYHEDRA::base = Cube\nface(4) { color(#e63946) }', 'Cube');
+  await expect(bar).toBeHidden();
+  await setCode(page, animated('#e63946'), 'Cube');
+  await expect(bar.locator('#time-value')).toHaveText('t = 0.00');
+});

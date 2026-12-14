@@ -148,6 +148,11 @@
             </div>
           </div>
 
+          <div id="time-bar" class="time-bar hidden">
+            <button id="time-play" class="btn small" type="button" data-tr-title title="Jouer l’animation dans la vue : chaque image se calcule à la volée (un modèle lourd saute des images) ; on peut tourner autour pendant ce temps">▶</button>
+            <input id="time-slider" type="range" min="0" max="1" step="0.01" value="0" data-tr-title title="Temps de l’animation : la vue et les exports montrent le modèle à cet instant (t de 0 à 1)" />
+            <span id="time-value" class="time-value">t = 0.00</span>
+          </div>
           <div id="status-bar" class="status-bar" data-i18n="ready" data-i18n-title="statusBarTitle" title="Pièces : les volumes séparés que créent les opérations (cadres, extrusions détachées, tubes, boules…), avant leur fusion pour l’impression. Triangles : la taille du maillage affiché.">Prêt</div>
           <div id="undo-toast" class="undo-toast hidden"><span id="undo-toast-text"></span> <button id="btn-undo-look" class="btn small" type="button" data-i18n="undoLook">Annuler</button></div>
           <button id="printability-badge" class="printability-badge is-checking" type="button" data-i18n-title="pbAnalyzingTitle" title="Vérification du maillage STL (Manifold-3D)…">

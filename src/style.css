@@ -2821,3 +2821,31 @@ input[type="search"]:focus, select:focus {
 .film-slider { flex: 1; min-width: 120px; }
 .film-count { min-width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
 .film-controls.hidden, .film-progress.hidden { display: none; }
+
+/* The time of an animation (main.js): a slider under the 3D view, for animated models */
+.time-bar {
+  position: absolute;
+  bottom: 52px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(520px, 70%);
+  padding: 5px 10px;
+  background: rgba(15, 23, 42, 0.84);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(51, 65, 85, 0.7);
+  border-radius: 8px;
+  color: #cbd5e1;
+  font-size: 0.8rem;
+}
+.time-bar.hidden { display: none; }
+.time-bar input[type="range"] { flex: 1; }
+.time-value { min-width: 64px; font-variant-numeric: tabular-nums; text-align: right; }
+[data-theme="light"] .time-bar {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(148, 163, 184, 0.6);
+  color: #0f172a;
+}

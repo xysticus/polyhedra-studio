@@ -165,6 +165,18 @@ Limites : pas de flou de mouvement (chaque image est un modèle fixe) et pas de 
 Un curseur de temps dans le studio, avec le même calcul. Quand la topologie est stable, on peut ne mettre à jour que les
 sommets.
 
+**Faite le 2026-12-14, allégée.** Le bouton ▶ Film (voir [films-notes-outil.md](films-notes-outil.md)) calcule déjà tout
+le film dans le navigateur en quelques secondes. Il restait :
+
+- **un curseur de temps** sous la vue, pour un modèle animé seulement. Il garde son instant quand le code change, et la
+  vue, les statistiques et les exports suivent cet instant. Il revient à 0 pour le modèle animé suivant ;
+- **son bouton ▶**, qui joue l'animation dans la vraie vue 3D, à sa vitesse (`ANIM::frames`, `ANIM::fps`), avec
+  `ANIM::turn`, en boucle avec `ANIM::loop`. Chaque image se calcule à la volée, et un modèle lourd en saute. On peut
+  tourner autour du modèle pendant la lecture. Mesuré : une animation de 5 s se joue en 5,7 s en rendu logiciel.
+
+Pas fait : la mise à jour des seuls sommets quand la topologie ne change pas. Le recalcul complet suffit pour l'instant.
+Le studio montre toujours `t = 0` au chargement, comme la ligne de commande et le MCP.
+
 ### Étape 3, pas prévue : un fichier animé à livrer
 
 On livre une vidéo (voir les [décisions](#décisions)) ; cette étape reste notée au cas où.
