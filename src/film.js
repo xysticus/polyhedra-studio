@@ -196,7 +196,7 @@ export async function encodeFilm(images, fps, { holdMs = 1000, title = '', onPro
  * (showImage). Buttons ⬇ MP4 and ✕. Returns { el, setProgress(text), showImage(image), setImages(images, fps), close() }.
  * onDownload(): asked by ⬇ MP4; onCancel(): ✕ while the images are being computed.
  */
-export function openFilmPlayer({ title = '', onDownload = () => {}, onCancel = () => {}, onClose = () => {} } = {}) {
+export function openFilmPlayer({ title = '', onDownload = () => {}, onCancel = () => {}, onClose = () => {}, onCode = null } = {}) {
   const el = document.createElement('div');
   el.className = 'film-overlay';
   el.innerHTML = `
@@ -211,6 +211,7 @@ export function openFilmPlayer({ title = '', onDownload = () => {}, onCancel = (
         <span class="film-count"></span>
         <label class="toggle" title="${tr('Rejouer le film sans fin')}"><input type="checkbox" class="film-loop" /> ${tr('Boucle')}</label>
         <button type="button" class="btn small film-mp4" title="${tr('Télécharger le film en MP4 (calculé dans le navigateur)')}">⬇ MP4</button>
+        <button type="button" class="btn small film-code" title="${tr('Écrire ce film dans le code du modèle, pour le modifier à la main (Annuler le défait)')}">✎ ${tr('Code du film')}</button>
       </div>
     </div>`;
   document.body.appendChild(el);
@@ -297,6 +298,14 @@ export function openFilmPlayer({ title = '', onDownload = () => {}, onCancel = (
   });
   slider.addEventListener('input', () => { stop(); show(Number(slider.value)); });
   el.querySelector('.film-mp4').addEventListener('click', () => onDownload());
+  // the standard film only: a film of the model's own is already in its code
+  const codeBtn = el.querySelector('.film-code');
+  if (onCode) {
+    codeBtn.addEventListener('click', () => {
+      close();
+      onCode();
+    });
+  } else codeBtn.remove();
 
   return {
     el,

@@ -2,6 +2,7 @@
  * Three.js interactive studio viewer for polyhedron constructions.
  */
 
+import { programAtTime } from './timeExpr.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { TrackballControls } from 'three/examples/jsm/controls/TrackballControls.js';
@@ -835,6 +836,8 @@ export class PolyViewer {
   }
 
   setModel(meshData, program) {
+    // the materials at the time shown (they may change over an animation: MATERIAL::x = wood: ease(0, 1))
+    if (program) program = programAtTime(program, program.time ?? this.time ?? 0);
     this._customMaterials = program?.materials || null;
     // Dispose old meshes
     while (this.modelGroup.children.length > 0) {

@@ -266,3 +266,25 @@ export function swatchColor(color) {
   if (typeof color === 'string') return hsbTextToHex(color) ?? color;
   return '';
 }
+
+/**
+ * Every colour found in v (#rrggbb, a text or a node hsb(…), in a value, a list, a draw or an object) with its hue
+ * turned by `hue` degrees: ANIM::hue, and the colours of the standard film.
+ */
+export function turnColors(v, hue) {
+  if (!hue) return v;
+  if (typeof v === 'string') {
+    if (HEX.test(v.trim()) && v.trim().startsWith('#')) return adjustColor(v.trim(), { hue });
+    const hsb = hsbTextToHex(v); // hsb(220, 0.7, 0.84) in a palette
+    return hsb ? adjustColor(hsb, { hue }) : v;
+  }
+  if (Array.isArray(v)) return v.map((x) => turnColors(x, hue));
+  // hsb(…): its hue turns
+  if (isHsbNode(v) && typeof v.hsb[0] === 'number') return { ...v, hsb: [v.hsb[0] + hue, ...v.hsb.slice(1)] };
+  if (v && typeof v === 'object') {
+    const out = {};
+    for (const [k, x] of Object.entries(v)) out[k] = turnColors(x, hue);
+    return out;
+  }
+  return v;
+}

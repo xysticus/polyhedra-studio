@@ -1241,6 +1241,8 @@ test('E2E: ▶ Film computes the images in the browser, plays them, stops on the
   await expect(overlay.locator('.film-play')).toHaveText('▶');
   await page.keyboard.press('ArrowLeft');
   await expect(overlay.locator('.film-count')).toHaveText('11 / 12');
+  // the model's own animation is already in its code
+  await expect(overlay.locator('.film-code')).toHaveCount(0);
   const [download] = await Promise.all([page.waitForEvent('download'), overlay.locator('.film-mp4').click()]);
   expect(download.suggestedFilename()).toMatch(/\.mp4$/);
   const bytes = fs.readFileSync(await download.path());
@@ -1250,7 +1252,7 @@ test('E2E: ▶ Film computes the images in the browser, plays them, stops on the
   await expect(overlay).toHaveCount(0);
 });
 
-test('E2E: a model without animation gets the standard film, 96 images', async ({ page }) => {
+test('E2E: a model without animation gets the standard film, 96 images, and ✎ Film code writes it in the code', async ({ page }) => {
   test.setTimeout(240_000);
   await waitForStudioReady(page);
   await chooseExample(page, 'stone_pink_marble');
@@ -1259,8 +1261,17 @@ test('E2E: a model without animation gets the standard film, 96 images', async (
   await expect(overlay.locator('.film-progress')).toContainText('96', { timeout: 30_000 });
   await expect(overlay.locator('.film-controls')).toBeVisible({ timeout: 200_000 });
   await expect(overlay.locator('.film-count')).toHaveText('96 / 96', { timeout: 15_000 });
-  await overlay.locator('.film-close').click();
+  // ✎ Film code: the standard film written in the model's code, animated; Undo gives the code back
+  const code = page.locator('#code-editor');
+  const before = await code.inputValue();
+  await overlay.locator('.film-code').click();
   await expect(overlay).toHaveCount(0);
+  await expect(code).toHaveValue(/ANIM::hue = ease\(-180, 0, 0, 0\.85\)/);
+  await expect(code).toHaveValue(/extrude\(height: ease\(0\.15, 0, 0, 0\.6\)/);
+  await expect(page.locator('#time-bar')).toBeVisible();
+  await expect(page.locator('#error-box')).toBeHidden();
+  await page.locator('#btn-undo-look').click();
+  await expect(code).toHaveValue(before);
 });
 
 test('E2E: the time slider shows an animated model at any moment, keeps it while the code changes, and ▶ plays it', async ({ page }) => {

@@ -1546,14 +1546,16 @@ export function parseDSL(source) {
     }
 
     // ANIM::turn = 360 (degrees over the animation, from 0) or an expression of t, read to the end of the line:
-    // ANIM::turn = ease(-90, 0) starts a quarter turn away and comes to rest on the studio's view
-    const turnMatch = rest.match(/^ANIM::turn\s*=\s*([^\n;]+)/i);
+    // ANIM::turn = ease(-90, 0) starts a quarter turn away and comes to rest on the studio's view. ANIM::hue the same
+    // for the hue of every colour: ANIM::hue = ease(-180, 0) comes half round the colour circle
+    const turnMatch = rest.match(/^ANIM::(turn|hue)\s*=\s*([^\n;]+)/i);
     if (turnMatch) {
-      const raw = turnMatch[1].trim();
+      const key = turnMatch[1].toLowerCase();
+      const raw = turnMatch[2].trim();
       const node = parseTimeExpr(raw);
       const num = Number(raw);
-      if (!node && !Number.isFinite(num)) throw new Error(`ANIM::turn invalide : "${raw}" (attendu : un nombre)`);
-      program.anim.turn = node || num;
+      if (!node && !Number.isFinite(num)) throw new Error(`ANIM::${key} invalide : "${raw}" (attendu : un nombre)`);
+      program.anim[key] = node || num;
       pos += turnMatch[0].length;
       continue;
     }
@@ -1641,7 +1643,7 @@ export function parseDSL(source) {
         else if (Number.isNaN(num)) throw new Error(`ANIM::${key} invalide : "${rawVal}" (attendu : un nombre)`);
         else if (key === 'frames') program.anim.frames = Math.round(clampVal(num, 1, 10000));
         else if (key === 'fps') program.anim.fps = clampVal(num, 1, 120);
-        else throw new Error(`Directive inconnue : ANIM::${key} (attendu : frames, fps, turn ou loop)`);
+        else throw new Error(`Directive inconnue : ANIM::${key} (attendu : frames, fps, turn, hue ou loop)`);
       } else if (ns === 'LIGHT') {
         if (key === 'key_color') program.lights.keyColor = rawVal;
         else if (key === 'fill_color') program.lights.fillColor = rawVal;

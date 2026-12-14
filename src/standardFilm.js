@@ -2,12 +2,18 @@
  * The standard film of a model, with nothing written: at t = 0 the same base polyhedron, bare (pieces at 2 % of their
  * size, straight, without bevel), at t = 1 the model exactly. Faces grow first, then edges, then vertices; bevels come
  * after; textures appear and the polish comes with them; glow lights up at the end; every colour makes half a turn of
- * the hue circle back to its own. Works on the parsed program, so draws (rand, pick, ±), palettes and colour
- * parameters animate too. The recipe of the 122 films of 2026-12-14: docs/films-bilan.md.
+ * the hue circle back to its own. The recipe of the 122 films of 2026-12-14: docs/films-bilan.md.
  *
- * animate(program) → { at(t): the program at time t, notes(): what is animated }
+ * The recipe writes Hedra: each value becomes an expression of t (`0.2e * ease(0.02, 1, 0, 0.4)`, a draw included:
+ * `rand(1.2e, 2.8e) * ease(0.02, 1, 0, 0.4)`), the colours turn with ANIM::hue and the model with ANIM::turn. The film
+ * of the Film button is that program; filmCode() gives it as code, for the user to change.
+ *
+ *   filmProgram(program) → { program: the animated program, notes: what is animated }
+ *   filmCode(program, header) → its Hedra code
+ *   animate(program) → { at(t): the program at time t, notes() }
  */
-import { adjustColor, hsbTextToHex, isHsbNode } from './colorAdjust.js';
+import { parseTimeExpr, programAtTime } from './timeExpr.js';
+import { serializeProgramToDSL } from './visualSchema.js';
 
 // --- the parameters and how they grow ---
 // from almost nothing (2 %) to the target: lengths and thicknesses
@@ -25,27 +31,8 @@ const TEXTURE = new Set(['marble', 'granite', 'wood', 'figure', 'knots', 'grain'
   'chips', 'aged', 'sheen', 'clearcoat']);
 const TEXTURE_WINDOW = [0.15, 0.75];
 const ROUGH_START = 0.8;
-
-/** A material (named, or in material(…)) at time t: textures from 0 to the target, roughness from 0.8 to the target. */
-function animateMaterial(def, t, seen) {
-  const out = { ...def };
-  const f = ease(t, ...TEXTURE_WINDOW);
-  for (const [k, v] of Object.entries(def)) {
-    if (TEXTURE.has(k) && typeof v === 'number' && v !== 0) { out[k] = v * f; seen.add(`texture:${k}`); }
-    else if (k === 'roughness' && typeof v === 'number' && v < ROUGH_START) {
-      out[k] = ROUGH_START + (v - ROUGH_START) * f; seen.add('texture:poli');
-    } else if (GLOW.has(k) && typeof v === 'number' && v !== 0) { out[k] = v * ease(t, ...GLOW_WINDOW); seen.add('lueur:emissive'); }
-  }
-  return out;
-}
-
+const GLOW_WINDOW = [0.55, 0.9];
 const START = 0.02;
-
-/** A gentle rise from 0 to 1 between a and b (0 before, 1 after). */
-function ease(t, a, b) {
-  const u = Math.max(0, Math.min(1, (t - a) / (b - a)));
-  return u * u * (3 - 2 * u);
-}
 
 // The rules build one after the other: faces, then edges, then vertices.
 const WINDOWS = {
@@ -54,84 +41,93 @@ const WINDOWS = {
   edge: { grow: [0.2, 0.55], soften: [0.45, 0.7], turn: [0.25, 0.7] },
   vertex: { grow: [0.35, 0.7], soften: [0.55, 0.8], turn: [0.4, 0.8] },
 };
-const HUE = [0, 0.85];
 // the turn of the film when the model gives none: a quarter turn, slowing down, stopped at 85 %
 export const STANDARD_TURN = 'ease(-90, 0, 0, 0.85)';
-const GLOW_WINDOW = [0.55, 0.9];
+// every colour comes half round the hue circle, by 85 %
 export const HUE_START = -180;
+export const STANDARD_HUE = `ease(${HUE_START}, 0, 0, 0.85)`;
 
-/** A value (number, length 0.2e, draw) times f; mode 'one': 1 + (v − 1) × f. */
-function scaleValue(v, f, mode) {
-  const num = (x) => (mode === 'one' ? 1 + (x - 1) * f : x * f);
+const num = (n) => String(Math.round(n * 1e6) / 1e6);
+const timed = (src) => parseTimeExpr(src);
+
+/** A value as it is written in an expression: a number, a length, a draw of numbers; null for anything else. */
+function valueText(v) {
   if (typeof v === 'number') return num(v);
-  if (!v || typeof v !== 'object' || typeof v.expr !== 'string') return v;
-  // a length given as a scale (+0.01e) is an overhang: it starts from 0
-  if (v.expr === 'length') return { ...v, value: v.value * f };
-  if (v.expr === 'rand') {
-    if (v.unit) return { ...v, min: v.min * f, max: v.max * f };
-    return { ...v, min: num(v.min), max: num(v.max) };
+  if (!v || typeof v !== 'object') return null;
+  const u = v.unit || '';
+  const all = v.scope === 'global';
+  if (v.expr === 'length') return `${num(v.value)}${v.unit}`;
+  if (v.expr === 'rand') return `${all ? 'rand_all' : 'rand'}(${num(v.min)}${u}, ${num(v.max)}${u})`;
+  // base ± delta is the same draw as rand(base − delta, base + delta)
+  if (v.expr === 'jitter') return `${all ? 'rand_all' : 'rand'}(${num(v.base - v.delta)}${u}, ${num(v.base + v.delta)}${u})`;
+  if (v.expr === 'pick' && Array.isArray(v.values) && v.values.length) {
+    const items = v.values.map((x) => (typeof x === 'number' ? `${num(x)}${u}` : x?.expr === 'length' ? valueText(x) : null));
+    if (items.every(Boolean)) return `${all ? 'pick_all' : 'pick'}(${items.join(', ')})`;
   }
-  if (v.expr === 'jitter') {
-    if (v.unit) return { ...v, base: v.base * f, delta: v.delta * f };
-    return { ...v, base: num(v.base), delta: v.delta * f };
-  }
-  if (v.expr === 'pick' || v.expr === 'spread') {
-    if (Array.isArray(v.values)) return { ...v, values: v.values.map((x) => scaleValue(x, f, mode)) };
-  }
-  return v;
+  return null;
 }
 
-const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
-
-/** Turns every hex colour found in v (string, list, draw, object). */
-function turnColors(v, hue) {
-  if (!hue) return v;
-  if (typeof v === 'string') {
-    if (HEX.test(v.trim())) return adjustColor(v.trim(), { hue });
-    const hsb = hsbTextToHex(v); // hsb(220, 0.7, 0.84) in a palette
-    return hsb ? adjustColor(hsb, { hue }) : v;
-  }
-  if (Array.isArray(v)) return v.map((x) => turnColors(x, hue));
-  // hsb(…): its hue turns
-  if (isHsbNode(v) && typeof v.hsb[0] === 'number') return { ...v, hsb: [v.hsb[0] + hue, ...v.hsb.slice(1)] };
-  if (v && typeof v === 'object') {
-    const out = {};
-    for (const [k, x] of Object.entries(v)) out[k] = turnColors(x, hue);
-    return out;
-  }
-  return v;
+/**
+ * The value v, animated: 'grow' from 2 % of it, 'one' from 1, 'zero' from 0, between t = a and t = b. The value
+ * itself when it does not change (a twist at 0, a scale at 1) or cannot be written so.
+ */
+function animatedValue(v, mode, [a, b]) {
+  if (mode === 'one' ? v === 1 : v === 0) return v;
+  // spread(…): its values, one by one (a spread is not a draw that an expression can hold)
+  if (v?.expr === 'spread' && Array.isArray(v.values)) return { ...v, values: v.values.map((x) => animatedValue(x, mode, [a, b])) };
+  const x = valueText(v);
+  if (x === null) return v;
+  const w = `${num(a)}, ${num(b)}`;
+  if (mode === 'grow') return timed(`${x} * ease(${START}, 1, ${w})`);
+  return timed(`ease(${mode === 'one' ? 1 : 0}, ${x}, ${w})`);
 }
 
-function animateOp(op, kind, t, hue, seen) {
+/** A material (named, or in material(…)): textures from 0, roughness from 0.8, the glow at the end. */
+function animateMaterial(def, notes) {
+  const out = { ...def };
+  for (const [k, v] of Object.entries(def)) {
+    if (typeof v !== 'number') continue;
+    const w = `${num(TEXTURE_WINDOW[0])}, ${num(TEXTURE_WINDOW[1])}`;
+    if (TEXTURE.has(k) && v !== 0) {
+      out[k] = timed(`ease(0, ${num(v)}, ${w})`);
+      notes.add(`texture:${k}`);
+    } else if (k === 'roughness' && v < ROUGH_START) {
+      out[k] = timed(`ease(${ROUGH_START}, ${num(v)}, ${w})`);
+      notes.add('texture:poli');
+    } else if (GLOW.has(k) && v !== 0) {
+      out[k] = timed(`ease(0, ${num(v)}, ${num(GLOW_WINDOW[0])}, ${num(GLOW_WINDOW[1])})`);
+      notes.add('lueur:emissive');
+    }
+  }
+  return out;
+}
+
+function animateOp(op, kind, notes) {
+  if (op.type === 'shape') return op; // a shape call: the shape itself is animated
+  if (op.type === 'material') return animateMaterial(op, notes);
   const w = WINDOWS[kind];
   const out = { ...op };
-  if (op.type === 'shape') return out; // a shape call: the shape itself is animated
-  if (op.type === 'material') return animateMaterial(op, t, seen);
   for (const [k, v] of Object.entries(op)) {
     if (v === undefined || k === 'type') continue;
-    let f = null;
-    let mode = 'zero';
+    let mode = null;
+    let window = null;
     let tag = null;
-    if (GROW.has(k)) { f = START + (1 - START) * ease(t, ...w.grow); tag = 'croissance'; }
-    else if (FROM_ONE.has(k)) { f = ease(t, ...w.grow); mode = 'one'; tag = 'croissance'; }
-    else if (SOFTEN.has(k)) { f = ease(t, ...w.soften); tag = 'biseaux'; }
-    else if (TURN.has(k)) { f = ease(t, ...w.turn); tag = 'vrille'; }
-    else if (GLOW.has(k)) { f = ease(t, ...GLOW_WINDOW); tag = 'lueur'; }
+    if (GROW.has(k)) [mode, window, tag] = ['grow', w.grow, 'croissance'];
+    else if (FROM_ONE.has(k)) [mode, window, tag] = ['one', w.grow, 'croissance'];
+    else if (SOFTEN.has(k)) [mode, window, tag] = ['zero', w.soften, 'biseaux'];
+    else if (TURN.has(k)) [mode, window, tag] = ['zero', w.turn, 'vrille'];
+    else if (GLOW.has(k)) [mode, window, tag] = ['zero', GLOW_WINDOW, 'lueur'];
     // a ratio (pyramid, frame, hollow) stays: it would change the shape, not its size
-    if (f === null) continue;
+    if (!mode) continue;
     // the step of an engraving: its depth grows, its pattern keeps its size
     if (op.type === 'engrave' && (k === 'scale' || k === 'radius')) continue;
-    // a scatter keeps its places: only its pieces grow
-    out[k] = scaleValue(v, f, mode);
-    // noted only if it really changes (a twist at 0, a scale at 1 stay as they are)
-    if (JSON.stringify(scaleValue(v, 0, mode)) !== JSON.stringify(v)) seen.add(`${tag}:${k}`);
+    out[k] = animatedValue(v, mode, window);
+    if (out[k] !== v) notes.add(`${tag}:${k}`);
   }
-  return turnColors(out, hue);
+  return out;
 }
 
-function animateRules(rules, kind, t, hue, seen) {
-  return (rules || []).map((r) => ({ ...r, ops: (r.ops || []).map((op) => animateOp(op, kind, t, hue, seen)) }));
-}
+const animateRules = (rules, kind, notes) => (rules || []).map((r) => ({ ...r, ops: (r.ops || []).map((op) => animateOp(op, kind, notes)) }));
 
 // --- a model almost flat (no relief to grow) assembles instead: its faces start detached and extruded, and close in
 // flat on the polyhedron, as the colours come round
@@ -175,51 +171,57 @@ export function isFlatModel(program) {
   return relief < FLAT_BELOW;
 }
 
-/** The detached prism a face of a flat model starts from, at time t (null once closed). */
-function assemblyOp(t) {
-  const f = ease(t, ...ASSEMBLY.window);
-  if (f >= 1) return null;
-  const k = 1 - f;
-  return { type: 'extrude', height: ASSEMBLY.height * k, outset: ASSEMBLY.outset * k, bevel: ASSEMBLY.bevel * k,
-    bevelSteps: 3, scale: 1, baseScale: 1 };
+/** The detached prism a face of a flat model starts from: it closes down to nothing, which leaves the face as it is. */
+function assemblyOp() {
+  const w = `${num(ASSEMBLY.window[0])}, ${num(ASSEMBLY.window[1])}`;
+  return {
+    type: 'extrude',
+    height: timed(`ease(${ASSEMBLY.height}, 0, ${w})`),
+    outset: timed(`ease(${ASSEMBLY.outset}, 0, ${w})`),
+    bevel: timed(`ease(${ASSEMBLY.bevel}, 0, ${w})`),
+    bevelSteps: 3,
+    scale: 1,
+    baseScale: 1,
+  };
 }
 
-/** The animated program. at(1) gives the target as it is. */
+/** The standard film as a program: every value an expression of t, the colours turning with ANIM::hue. */
+export function filmProgram(program) {
+  const notes = new Set();
+  const p = { ...program };
+  p.shapes = (program.shapes || []).map((s) => ({ ...s, ops: s.ops.map((op) => animateOp(op, 'shape', notes)) }));
+  p.faceRules = animateRules(program.faceRules, 'face', notes);
+  // a flat model: each face rule gets its detached prism, after its colour and material (the prism takes them, so the
+  // colour and the texture come gently, not when the prism goes)
+  if (isFlatModel(program)) {
+    p.faceRules = p.faceRules.map((r) => {
+      // hidden or removed faces stay so
+      if (r.hidden || r.ops.some((op) => op.type === 'hide' || op.type === 'delete')) return r;
+      notes.add('assemblage:faces');
+      let at = r.ops.findIndex((op) => op.type !== 'color' && op.type !== 'material');
+      if (at < 0) at = r.ops.length;
+      return { ...r, ops: [...r.ops.slice(0, at), assemblyOp(), ...r.ops.slice(at)] };
+    });
+  }
+  p.edgeRules = animateRules(program.edgeRules, 'edge', notes);
+  p.vertexRules = animateRules(program.vertexRules, 'vertex', notes);
+  // named materials: textures and polish appear, the glow lights up at the end
+  p.materials = Object.fromEntries(Object.entries(program.materials || {}).map(([name, def]) => [name, animateMaterial(def, notes)]));
+  p.anim = { ...(program.anim || {}), hue: timed(STANDARD_HUE), turn: program.anim?.turn ?? timed(STANDARD_TURN) };
+  return { program: p, notes: [...notes].sort() };
+}
+
+/** The Hedra code of the standard film of a program; `header`, comment lines to put first (the model's own). */
+export function filmCode(program, header = '') {
+  const code = serializeProgramToDSL(filmProgram(program).program);
+  return header ? `${header.trimEnd()}\n${code}` : code;
+}
+
+/** The animated program at time t (0 to 1). at(1) gives the target as it is. */
 export function animate(program) {
-  const seen = new Set();
-  const flat = isFlatModel(program);
-  const at = (t) => {
-    if (t >= 1) return program;
-    const hue = HUE_START * (1 - ease(t, ...HUE));
-    const p = { ...program };
-    p.shapes = (program.shapes || []).map((s) => ({ ...s, ops: s.ops.map((op) => animateOp(op, 'shape', t, hue, seen)) }));
-    p.faceRules = animateRules(program.faceRules, 'face', t, hue, seen);
-    // a flat model: each face rule gets its detached prism, after its colour and material (the prism takes them, so
-    // the colour and the texture come gently, not when the prism goes)
-    if (flat) {
-      const prism = assemblyOp(t);
-      if (prism) {
-        p.faceRules = p.faceRules.map((r) => {
-          // hidden or removed faces stay so
-          if (r.hidden || r.ops.some((op) => op.type === 'hide' || op.type === 'delete')) return r;
-          seen.add('assemblage:faces');
-          let at = r.ops.findIndex((op) => op.type !== 'color' && op.type !== 'material');
-          if (at < 0) at = r.ops.length;
-          return { ...r, ops: [...r.ops.slice(0, at), prism, ...r.ops.slice(at)] };
-        });
-      }
-    }
-    p.edgeRules = animateRules(program.edgeRules, 'edge', t, hue, seen);
-    p.vertexRules = animateRules(program.vertexRules, 'vertex', t, hue, seen);
-    p.palettes = turnColors(program.palettes || {}, hue);
-    // named materials: textures and polish appear, the glow lights up at the end
-    const mats = {};
-    for (const [name, def] of Object.entries(program.materials || {})) mats[name] = animateMaterial(def, t, seen);
-    p.materials = mats;
-    if (program.socle?.color) p.socle = { ...program.socle, color: turnColors(program.socle.color, hue) };
-    return p;
+  const { program: film, notes } = filmProgram(program);
+  return {
+    at: (t) => (t >= 1 ? program : programAtTime(film, t)),
+    notes: () => notes,
   };
-  // one pass halfway, to fill the notes
-  at(0.5);
-  return { at, notes: () => [...seen].sort() };
 }

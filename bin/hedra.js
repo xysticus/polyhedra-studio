@@ -31,7 +31,7 @@ import { createThreeMaterial } from '../src/materials.js';
 import { paintColor, withSurfaceUVs } from '../src/surfaceTextures.js';
 import { encodePNG } from '../scripts/png.mjs';
 import { autoFraming, cameraFromFraming, extentOfPoints } from '../src/cameraFraming.js';
-import { frameTime, programUsesTime, turnAt } from '../src/timeExpr.js';
+import { frameTime, programAtTime, programUsesTime, turnAt } from '../src/timeExpr.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -167,6 +167,8 @@ function encodeManifoldToSTLBuffer(manifoldResult) {
 }
 
 function buildExportGroup(meshData, program, { smooth = false, poseData = null, poseOptions = null } = {}) {
+  // the materials at the program's time (they may change over an animation: MATERIAL::x = wood: ease(0, 1))
+  program = programAtTime(program, program.time ?? 0);
   const root = new THREE.Group();
   const polyGroup = new THREE.Group();
 
@@ -986,7 +988,7 @@ async function main() {
           if (i === 0 || moving) {
             progress(`Modèle : image ${i + 1}/${moving ? frames : 1}`);
             const data = await resolveCuts(buildPolyhedronMesh(poly, { ...program, time: t }));
-            const exportGroup = buildExportGroup(data, program, { smooth, poseData, poseOptions });
+            const exportGroup = buildExportGroup(data, { ...program, time: t }, { smooth, poseData, poseOptions });
             first ??= {
               referenceMaxRadius: exportGroup.referenceMaxRadius,
               camera: buildCameraStateFromCLI(values, program.camera || {}, poseTargetY, exportGroup.group),

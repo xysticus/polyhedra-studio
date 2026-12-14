@@ -539,6 +539,8 @@ vertices {
             <tr><td><code>ramp(0.1e, 0.3e, 0.2, 0.6)</code></td><td data-t="r192">Seulement entre <code>t = 0.2</code> et <code>t = 0.6</code> : immobile avant et après. De même pour <code>ease</code>.</td></tr>
             <tr><td><code>pingpong(0, 0.2e)</code></td><td data-t="r193">De la première valeur à la seconde, puis retour.</td></tr>
             <tr><td><code>wave(0.8, 1.2, 3)</code></td><td data-t="r194">Aller et retour en douceur, ici trois fois (une fois sans le troisième nombre).</td></tr>
+            <tr><td><code>rand(1.2e, 2.8e) * ease(0.02, 1)</code></td><td data-t="r223">Un tirage dans le calcul (<code>rand</code>, <code>rand_all</code>, <code>pick</code> ou <code>pick_all</code>, de nombres) : il est tiré une fois par élément, comme il le serait seul, et le même tirage écrit deux fois donne le même nombre.</td></tr>
+            <tr><td><code>ANIM::hue = ease(-180, 0)</code></td><td data-t="r224">Tourne la teinte de toutes les couleurs du modèle, en degrés. Un nombre seul tourne de ce nombre de degrés sur l'animation, comme <code>ANIM::turn</code>.</td></tr>
             <tr><td><code>color: ramp(#e63946, #457b9d)</code></td><td data-t="r195">Les couleurs aussi, dans <code>ramp</code>, <code>ease</code>, <code>pingpong</code> et <code>wave</code>.</td></tr>
           </tbody>
         </table>
@@ -551,12 +553,13 @@ face(*) {
   extrude(height: ease(0.1e, 0.5e), twist: ramp(0, 60), color: ramp(#e63946, #457b9d))
 }</pre>
         <ul>
-          <li data-t="r197">Ce que <code>t</code> anime : la hauteur, la position (<code>outset</code>), l'échelle (<code>scale</code>), la vrille, la couleur, et tout autre paramètre d'opération. Pas les directives : seule <code>ANIM::turn</code> fait tourner le modèle entier.</li>
+          <li data-t="r197">Ce que <code>t</code> anime : la hauteur, la position (<code>outset</code>), l'échelle (<code>scale</code>), la vrille, la couleur, tout autre paramètre d'opération, et les réglages des matières (<code>MATERIAL::</code>) et des palettes. <code>ANIM::turn</code> fait tourner le modèle entier, <code>ANIM::hue</code> la teinte de toutes ses couleurs.</li>
           <li data-t="r198">Les tirages (<code>rand</code>, <code>pick</code>, <code>spread</code>) ne dépendent pas du temps : une couleur tirée au hasard reste la même d'une image à l'autre.</li>
           <li data-t="r199">L'échelle, la caméra et les lumières sont celles de la première image : un modèle qui grandit grandit à l'écran.</li>
           <li data-t="r200">L'animation sert au rendu. Un STL ou un GLB se fait à un temps donné : <code>hedra build modele.hedra --time 0.5 -o modele.stl</code>.</li>
           <li data-t="r201">Dans l'éditeur visuel, une valeur animée s'affiche telle qu'elle est écrite ; elle se change dans le code.</li>
           <li data-t="r216">Dans le studio, le bouton <strong>▶ Film</strong> calcule le film dans le navigateur, avec la vue 3D, en quelques secondes, et l'enregistre en MP4 ; il est cadré sur la première et la dernière image. Un modèle sans animation y donne le film standard : voir le manuel.</li>
+          <li data-t="r225">Pour un modèle sans animation, <strong>✎ Code du film</strong>, dans le lecteur, écrit ce film standard dans le code : chaque valeur y va de son début à sa fin avec <code>ease(…)</code>, et <code>ANIM::turn</code> et <code>ANIM::hue</code> font tourner le modèle et ses couleurs. Il se modifie ensuite à la main ; <strong>Annuler</strong> rend le code d'avant.</li>
         </ul>
       </section>
 

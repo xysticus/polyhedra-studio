@@ -156,6 +156,7 @@ CAMERA::roll = -20                       # Optional: camera tilt about its line 
 ANIM::frames = 96                        # Optional: images of the video made by \`hedra build x.hedra --render x.mp4\` (.mp4, .webm, .gif); default 96
 ANIM::fps = 24                           # Optional: images per second; default 24
 ANIM::turn = 360                         # Optional: the whole polyhedron turns on itself about the vertical, this many degrees over the animation (positive: anticlockwise seen from above); camera and lights stay put. Or the angle as an expression of t: ANIM::turn = ease(-90, 0) starts a quarter turn away and comes to rest on the studio's view
+ANIM::hue = ease(-180, 0)                # Optional: the hue of every colour turned, in degrees, as ANIM::turn turns the model
 ANIM::loop = true                        # Optional: for a looping video, t stops one step before 1 (the last image is not a copy of the first)
 
 ## Seeded random expressions (usable on any numeric or color parameter)
@@ -185,10 +186,14 @@ ANIM::loop = true                        # Optional: for a looping video, t stop
   corners(outset: pingpong(0, 0.2e))        # from a to b and back
   extrude(scale: wave(0.8, 1.2, 3))         # there and back gently, 3 times (once by default)
   color(ramp(#e63946, #457b9d))             # colours in ramp, ease, pingpong and wave
+  extrude(height: rand(1.2e, 2.8e) * ease(0.02, 1, 0, 0.4))   # a draw (rand, rand_all, pick, pick_all of numbers) inside: drawn once per element, as alone; the same draw written twice is the same number
+  MATERIAL::bois = wood: ease(0, 1, 0.15, 0.75)   # material settings animate too (and palette settings)
+ANIM::hue = ease(-180, 0, 0, 0.85)          # turns the hue of every colour of the model, in degrees (a number alone: that many degrees over the animation, like ANIM::turn)
     # The model is recomputed for each image; the studio shows the time of its slider under the view (t = 0 at first; its ▶ plays the animation in the view), every tool here shows t = 0 (hedra --time 0.5 builds another time). Draws (rand, pick, spread) do not change with t
     # Scale, camera and lights are those of the first image. Animation is for rendering: an STL is made at one time
     # Render: hedra build x.hedra --render x.mp4 [--frames 48 --fps 24 --width 1024 --samples 32]; one Blender renders every image (a few seconds each), ffmpeg writes the video
     # In the studio, the ▶ Film button makes the film in the browser with the 3D view (seconds, no Blender), framed on the first and last image, and saves an MP4. A model without t gets the standard film: the bare base polyhedron grows into the model (faces, then edges, then vertices), colours coming round the wheel; an almost flat model assembles from detached faces
+    # The film player's ✎ Film code button writes the standard film into the model's code (every value an ease(…) from its start to its end, ANIM::turn and ANIM::hue), to change by hand
 
 ## Rules drawn at random
   face(4) { ... }  face(4, weight: 3) { ... }

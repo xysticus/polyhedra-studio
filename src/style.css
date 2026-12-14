@@ -2873,3 +2873,6 @@ input[type="search"]:focus, select:focus {
 /* a list with its sliders open takes the whole width, under its name */
 .ve-field-row:has(.ve-hsb-list:not([hidden])) { display: flex; flex-wrap: wrap; gap: 4px 6px; }
 .ve-field-row:has(.ve-hsb-list:not([hidden])) > .ve-field-ctrl { flex: 1 0 100%; min-width: 0; flex-wrap: wrap; }
+
+/* the Undo notice stays above the time bar */
+body:has(#time-bar:not(.hidden)) .undo-toast { bottom: 96px; }

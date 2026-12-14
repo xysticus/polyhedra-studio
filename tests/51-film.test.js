@@ -66,7 +66,7 @@ test('51.5 A flat model assembles: a detached prism after the colour and materia
   assert.ok(ops[prism].height > 0.1 && ops[prism].outset > 0.1, 'detached and thick');
   const mid = film.at(0.3).faceRules[0].ops.find((op) => op.type === 'extrude');
   assert.ok(mid.height < ops[prism].height && mid.height > 0, 'closing in');
-  assert.equal(film.at(0.6).faceRules[0].ops.some((op) => op.type === 'extrude'), false, 'closed');
+  assert.equal(film.at(0.6).faceRules[0].ops.find((op) => op.type === 'extrude').height, 0, 'closed: grown down to nothing');
   const hidden = animate(parseDSL('POLYHEDRA::base = Cube\nface(*) { color(#888888) hide() }')).at(0);
   assert.equal(hidden.faceRules[0].ops.some((op) => op.type === 'extrude'), false, 'a hidden face stays hidden');
 });

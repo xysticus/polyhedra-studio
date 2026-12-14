@@ -22,7 +22,8 @@ import { initMcpBridge } from './mcpBridge.js';
 import { initPanelResize } from './panelResize.js';
 import { LOOKS } from './newLooks.js';
 import { ExamplePicker } from './examplePicker.js';
-import { encodeFilm, openFilmPlayer, renderFilm } from './film.js';
+import { encodeFilm, filmPlan, openFilmPlayer, renderFilm } from './film.js';
+import { filmCode } from './standardFilm.js';
 import { programUsesTime, turnAt } from './timeExpr.js';
 import { autoFraming, cameraFromFraming, framingFromCamera } from './cameraFraming.js';
 
@@ -913,6 +914,7 @@ function showTimeBar(program, animated) {
   timeBar.classList.toggle('hidden', !animated);
   if (!animated) {
     viewTime = 0; // the next animated model starts at its beginning
+    viewer.time = viewTime;
     return;
   }
   const frames = program.anim?.frames ?? 96;
@@ -924,6 +926,7 @@ function showTimeBar(program, animated) {
 timeSlider.addEventListener('input', () => {
   timePlaying = false;
   viewTime = Number(timeSlider.value);
+  viewer.time = viewTime;
   showTimeLabel();
   if (currentProgram) applyProgramToScene(currentProgram, { syncVisual: false });
 });
@@ -939,6 +942,7 @@ async function playTime() {
   timePlay.textContent = '⏸';
   const seconds = () => (currentProgram.anim?.frames ?? 96) / (currentProgram.anim?.fps ?? 24);
   if (viewTime >= 1) viewTime = 0;
+  viewer.time = viewTime;
   let start = performance.now() - viewTime * seconds() * 1000;
   try {
     while (timePlaying && currentProgram && isAnimated(currentProgram)) {
@@ -953,6 +957,7 @@ async function playTime() {
         }
       }
       viewTime = t;
+      viewer.time = viewTime;
       timeSlider.value = String(t);
       showTimeLabel();
       const program = currentProgram;
@@ -1353,6 +1358,19 @@ btnFilm.addEventListener('click', async () => {
   const player = openFilmPlayer({
     title: name,
     onCancel: () => abort.abort(),
+    // the standard film written in the model's code, every value an expression of t: Undo gives the code back
+    onCode: filmPlan(program).own ? null : () => {
+      const before = getCode();
+      const header = (before.match(/^(?:[ \t]*(?:#.*)?\n)*/) || [''])[0].trim();
+      const note = `# ${tr('Le film standard, écrit en code : chaque valeur va de son début à sa fin avec ease(…), t allant de 0 à 1.')}`;
+      setCode(filmCode(program, [header, note].filter(Boolean).join('\n')));
+      saveDraft(getCode());
+      updateDocTitle();
+      rebuild();
+      undoLookCode = before;
+      document.getElementById('undo-toast-text').textContent = tr('Le code du modèle est devenu celui de son film.');
+      undoToast.classList.remove('hidden');
+    },
     onDownload: async () => {
       try {
         setStatus(tr('Encodage du film…'));

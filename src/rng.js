@@ -5,6 +5,7 @@
  */
 
 import { isDependentKey, lengthToNumber } from './lengths.js';
+import { evalCalc } from './timeExpr.js';
 
 export function hashString32(str) {
   let h = 0x811c9dc5;
@@ -129,6 +130,24 @@ export function evalRandomExpr(val, ctx, { clamp = null, integer = false, fallba
     const base = Number(val.base);
     const delta = Math.abs(Number(val.delta));
     out = base + (u * 2 - 1) * delta;
+  } else if (val.expr === 'calc') {
+    // a time expression with draws, at its time: the first draw is the one the parameter would make alone (so a film
+    // ends on the model itself); the same draw written twice is the same number, another draw its own
+    const order = new Map();
+    out = evalCalc(val, (draw) => {
+      if (!order.has(draw.text)) order.set(draw.text, order.size);
+      const n = order.get(draw.text);
+      const du = seededUnitFloat({
+        seed: ctx.seed ?? 0,
+        scope: draw.scope || 'element',
+        kind: ctx.kind || 'face',
+        elemIdx: ctx.elemIdx ?? 0,
+        opIdx: ctx.opIdx ?? 0,
+        key: n ? `${ctx.key || ''}#${n}` : ctx.key || '',
+      });
+      if (draw.expr === 'rand') return draw.min + du * (draw.max - draw.min);
+      return draw.values[Math.min(draw.values.length - 1, Math.floor(du * draw.values.length))];
+    });
   } else if (val.expr === 'color') {
     return val; // a colour adjusted: made by the engine, which knows the current colour (colorAdjust.js)
   } else if (val.expr === 'pick' || val.expr === 'spread') {
@@ -254,7 +273,7 @@ export function formatRandomExpr(val, fmtNum = (n) => String(Math.round(n * 1000
   if (!isRandomExpr(val)) {
     return typeof val === 'number' ? fmtNum(val) : String(val);
   }
-  if (val.expr === 'time' || val.expr === 'color') return val.src;
+  if (val.expr === 'time' || val.expr === 'color' || val.expr === 'calc') return val.src;
   if (val.unit) {
     const { unit } = val;
     return formatRandomExpr({ ...val, unit: undefined }, (n) => `${fmtNum(n)}${unit}`);

@@ -471,6 +471,15 @@ export function summarizePolyhedron(poly) {
  *   - allEdges: [[i,j], ...]
  *   - isOpen: boolean (true if any face was deleted/opened)
  */
+/** An extrusion of no height, no overhang, no bevel and no twist, the same size at both ends: nothing to build. */
+function isNullExtrude(op) {
+  if (op.type !== 'extrude') return false;
+  const zero = (v) => v === undefined || v === 0;
+  const one = (v) => v === undefined || v === 1;
+  return op.height === 0 && zero(op.outset) && zero(op.bevel) && zero(op.twist) && zero(op.angle) && zero(op.fillet)
+    && one(op.scale) && one(op.scaleX) && one(op.scaleY) && one(op.baseScale) && !op.detach;
+}
+
 export function buildPolyhedronMesh(basePoly, program) {
   // the model at one time of its animation (program.time, from 0 to 1; 0 when it is not animated)
   program = programAtTime(program, program.time ?? 0);
@@ -755,6 +764,8 @@ export function buildPolyhedronMesh(basePoly, program) {
         spread: (n) => spreadFace(faceIdx, n),
       }, { perStep: true });
       const cornerPaint = op.cornerColor ? origFace.map((vi) => cornerPainter(op.cornerColor, vi)) : null;
+      // an extrusion grown down to nothing (a film's assembly prism, once closed) leaves the face as it is
+      if (isNullExtrude(op)) continue;
       if (op.type === 'color') {
         currentColor = adjustColor(op.value ?? currentColor, op);
         capColor = null;

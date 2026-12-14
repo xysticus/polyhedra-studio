@@ -1,3 +1,5 @@
+import { turnColors } from './colorAdjust.js';
+
 /**
  * Time in the parameters of an animation (ANIM::*): `t` goes from 0 to 1 over the animation.
  *
@@ -8,12 +10,17 @@
  *   outset: pingpong(0, 0.2e)        from a to b and back
  *   scale: wave(0.8, 1.2, 3)         from a to b and back, gently, three times
  *   color: ramp(#ff0000, #0000ff)    colours too, in ramp, ease, pingpong and wave
+ *   height: rand(1.2e, 2.8e) * ease(0.02, 1)   a draw (rand, rand_all, pick, pick_all of numbers) in the expression:
+ *                                    drawn once per element, as the same draw alone would be; the same draw written
+ *                                    twice is the same number
  *
  * A length unit (`e`, `a`) applies to the whole result: `0.1e + 0.2e * t` is a length in edges. A value with a time
  * expression is a node `{ expr: 'time', src, ast, unit }`, which `atTime` (and `programAtTime`) turn into a plain value.
  */
 
 const TIME_FUNCS = { ramp: [2, 4], ease: [2, 4], pingpong: [2, 2], wave: [2, 3] };
+// draws of numbers, made per element by the engine (rng.js): [fewest, most] arguments
+const DRAW_FUNCS = { rand: [2, 2], rand_all: [2, 2], pick: [1, 64], pick_all: [1, 64] };
 const MATH_FUNCS = { sin: 1, cos: 1, abs: 1, sqrt: 1, min: 2, max: 2 };
 
 const BAD = (src) => `Expression de temps invalide : "${src}"`;
@@ -81,6 +88,7 @@ function parse(src) {
       const name = tok.value.toLowerCase();
       if (name === 't') return { t: true };
       if (name === 'pi') return { num: Math.PI };
+      if (DRAW_FUNCS[name] && isOp('(')) return drawLeaf(name);
       const arity = TIME_FUNCS[name] ?? MATH_FUNCS[name];
       if (arity === undefined || !isOp('(')) fail();
       i++;
@@ -98,10 +106,41 @@ function parse(src) {
     fail();
   }
 
+  // a draw: its arguments are plain numbers (they may carry a unit), written once in canonical form
+  function drawLeaf(name) {
+    i++;
+    const args = [];
+    if (!isOp(')')) {
+      args.push(sum());
+      while (isOp(',')) { i++; args.push(sum()); }
+    }
+    if (!isOp(')')) fail();
+    i++;
+    const [lo, hi] = DRAW_FUNCS[name];
+    if (args.length < lo || args.length > hi) fail();
+    const nums = args.map((a) => {
+      if (usesTime(a) || hasDraw(a)) fail();
+      const v = evalNode(a, 0, src);
+      if (typeof v !== 'number') fail();
+      return v;
+    });
+    const scope = name.endsWith('_all') ? 'global' : 'element';
+    const draw = name.startsWith('rand')
+      ? { expr: 'rand', min: Math.min(nums[0], nums[1]), max: Math.max(nums[0], nums[1]), scope }
+      : { expr: 'pick', values: nums, scope };
+    return { draw: { ...draw, text: `${name}(${nums.join(',')})` } };
+  }
+
   const ast = sum();
   if (i !== tokens.length) fail();
   if (units.size > 1) throw new Error('Les valeurs d’un même tirage doivent avoir la même unité');
   return { ast, unit: [...units][0] || '' };
+}
+
+function hasDraw(node) {
+  if (!node || typeof node !== 'object') return false;
+  if (node.draw) return true;
+  return [node.a, node.b, ...(node.args || [])].some(hasDraw);
 }
 
 function usesTime(node) {
@@ -128,8 +167,7 @@ export function parseTimeExpr(raw) {
   if (!parsed || !usesTime(parsed.ast)) return null;
   const node = { expr: 'time', src, ast: parsed.ast, ...(parsed.unit ? { unit: parsed.unit } : {}) };
   // a wrong mix (a colour in a sum, a colour and a number in one ramp) shows at once, not at the first image
-  atTime(node, 0);
-  atTime(node, 1);
+  for (const t of [0, 1]) evalNode(node.ast, t, src, () => 0.5);
   return node;
 }
 
@@ -151,12 +189,16 @@ function window01(t, from = 0, to = 1) {
   return Math.max(0, Math.min(1, (t - from) / (to - from)));
 }
 
-function evalNode(node, t, src) {
+function evalNode(node, t, src, drawOf = null) {
   if (node.num !== undefined) return node.num;
+  if (node.draw) {
+    if (!drawOf) throw new Error(BAD(src));
+    return drawOf(node.draw);
+  }
   if (node.t) return t;
   if (node.color) return node.color;
   if (node.fn) {
-    const args = node.args.map((a) => evalNode(a, t, src));
+    const args = node.args.map((a) => evalNode(a, t, src, drawOf));
     if (TIME_FUNCS[node.fn]) {
       const [a, b, ...rest] = args;
       if (rest.some((x) => typeof x !== 'number')) throw new Error(BAD(src));
@@ -177,8 +219,8 @@ function evalNode(node, t, src) {
     if (args.some((x) => typeof x !== 'number')) throw new Error(BAD(src));
     return Math[node.fn](...args);
   }
-  const a = evalNode(node.a, t, src);
-  const b = node.b ? evalNode(node.b, t, src) : 0;
+  const a = evalNode(node.a, t, src, drawOf);
+  const b = node.b ? evalNode(node.b, t, src, drawOf) : 0;
   if (typeof a !== 'number' || typeof b !== 'number') throw new Error(BAD(src));
   switch (node.op) {
     case 'neg': return -a;
@@ -192,12 +234,20 @@ function evalNode(node, t, src) {
 
 /** The value of a time node at time t: a number, a relative length `{ expr: 'length' }`, or a colour. */
 export function atTime(node, t) {
+  // with a draw, the value is made per element: a node { expr: 'calc' } that the engine finishes (evalCalc)
+  if (hasDraw(node.ast)) return { expr: 'calc', src: node.src, ast: node.ast, t, ...(node.unit ? { unit: node.unit } : {}) };
   const v = evalNode(node.ast, t, node.src);
   if (typeof v === 'number') {
     const n = Number.isFinite(v) ? Math.round(v * 1e9) / 1e9 : 0;
     return node.unit ? { expr: 'length', value: n, unit: node.unit } : n;
   }
   return v;
+}
+
+/** The value of a node { expr: 'calc' } (a time expression with draws), `drawOf(draw)` giving each draw's number. */
+export function evalCalc(node, drawOf) {
+  const v = evalNode(node.ast, node.t, node.src, drawOf);
+  return typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 1e9) / 1e9 : v;
 }
 
 /** The value itself, with every time node inside replaced by its value at time t. */
@@ -226,15 +276,28 @@ export function programUsesTime(program) {
     if (val && typeof val === 'object') return Object.values(val).some(visit);
     return false;
   };
-  return ['shapes', 'faceRules', 'edgeRules', 'vertexRules', 'paletteAdjust'].some((k) => visit(program[k]));
+  return ['shapes', 'faceRules', 'edgeRules', 'vertexRules', 'paletteAdjust', 'materials'].some((k) => visit(program[k]));
 }
+
+// what a time expression may change in a program; ANIM::hue turns the colours of the rules, shapes, palettes and stand
+const TIMED_KEYS = ['shapes', 'faceRules', 'edgeRules', 'vertexRules', 'paletteAdjust', 'materials'];
+const COLOURED_KEYS = ['shapes', 'faceRules', 'edgeRules', 'vertexRules', 'palettes', 'socle'];
 
 /** The program at time t (0 to 1): the same program, its time expressions replaced by their values. */
 export function programAtTime(program, t = 0) {
   let out = null;
-  for (const k of ['shapes', 'faceRules', 'edgeRules', 'vertexRules', 'paletteAdjust']) {
+  for (const k of TIMED_KEYS) {
     const r = resolveDeep(program[k], t);
     if (r !== program[k]) (out ||= { ...program })[k] = r;
+  }
+  // ANIM::hue: every colour turned round the hue circle, once (the program given back no longer has it)
+  const hue = program.anim?.hue;
+  if (hue !== undefined) {
+    out ||= { ...program };
+    const turn = turnAt(hue, t);
+    if (typeof turn === 'number' && turn) for (const k of COLOURED_KEYS) out[k] = turnColors(out[k], turn);
+    out.anim = { ...program.anim };
+    delete out.anim.hue;
   }
   return out || program;
 }

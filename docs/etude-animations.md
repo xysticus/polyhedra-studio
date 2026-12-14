@@ -210,3 +210,19 @@ Prises le 2026-12-14, en réponse aux questions ouvertes.
 Les 122 exemples et sauvegardes ont été rendus en film, hors du dépôt, par un script qui anime le programme analysé
 (prototype d'un « film standard » sans rien écrire). Ce que chaque film anime : [films-bilan.md](films-bilan.md). Ce que
 ce lot demande à l'outil, et la recette pour le film standard : [films-notes-outil.md](films-notes-outil.md).
+
+## Le film standard écrit en code (2026-12-14)
+
+La recette du film standard ([src/standardFilm.js](../src/standardFilm.js)) n'anime plus le programme analysé image par
+image : elle écrit un programme Hedra animé, que le bouton ▶ Film joue et que **✎ Code du film**, dans le lecteur, met
+dans le code du modèle pour le modifier à la main (le bandeau Annuler le défait). Il a fallu, dans le langage :
+
+- un tirage dans une expression de temps : `rand(1.2e, 2.8e) * ease(0.02, 1, 0, 0.4)`, tiré comme il le serait seul
+  (le film finit donc exactement sur le modèle), le même tirage écrit deux fois donnant le même nombre ;
+- `ANIM::hue`, qui tourne la teinte de toutes les couleurs, comme `ANIM::turn` tourne le modèle ;
+- le temps dans les matières (`MATERIAL::x = wood: ease(0, 1, 0.15, 0.75)`) ;
+- une extrusion réduite à rien (hauteur, débord et biseau nuls) qui ne construit rien : le prisme d'assemblage des
+  modèles plats se referme ainsi sans laisser de trace.
+
+Vérifié sur les 91 exemples sans animation propre : relu, le code du film finit sur le modèle exact et donne à chaque
+instant la même image que le bouton. Au passage, la pyramide ne perd plus son `steps` à la réécriture du code.

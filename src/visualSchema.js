@@ -981,7 +981,8 @@ function serializeFaceOp(op) {
     if (op.anchor && op.anchor !== 'out') args.push(['anchor', op.anchor]);
     if (op.roll) args.push(['roll', op.roll]);
     if (op.twist) args.push(['twist', op.twist]);
-    if (op.steps !== undefined && (op.twist || op.bevel || op.stepColor)) args.push(['steps', op.steps]);
+    // written when given: the engine uses it without a twist too (the rings of a rounded pyramid)
+    if (op.steps !== undefined) args.push(['steps', op.steps]);
     if (op.round) {
       args.push(['round', op.round]);
       if (op.roundSize !== undefined && op.roundSize !== 0.1) args.push(['roundSize', op.roundSize]);
@@ -1335,6 +1336,7 @@ export function serializeProgramToDSL(program) {
   if (anim.frames !== undefined) lines.push(`ANIM::frames = ${anim.frames}`);
   if (anim.fps !== undefined) lines.push(`ANIM::fps = ${fmtNum(anim.fps)}`);
   if (anim.turn !== undefined) lines.push(`ANIM::turn = ${typeof anim.turn === 'number' ? fmtNum(anim.turn) : anim.turn.src}`);
+  if (anim.hue !== undefined) lines.push(`ANIM::hue = ${typeof anim.hue === 'number' ? fmtNum(anim.hue) : anim.hue.src}`);
   if (anim.loop !== undefined) lines.push(`ANIM::loop = ${anim.loop}`);
 
   const lg = program.lights || {};
