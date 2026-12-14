@@ -64,3 +64,16 @@ test('52.7 The standard film turns the colour of a parameter too', () => {
   assert.equal(start.value, adjustColor('#0369a1', { hue: -180 }));
   assert.equal(start.bright, -0.2);
 });
+
+test('52.8 An extrusion resting on the face: its color goes on its cap too, sideColor on its sides only', () => {
+  const count = (code) => {
+    const mesh = buildPolyhedronMesh(loadPoly('Cube'), parseDSL(`POLYHEDRA::base = Cube\nface(4) {\n  color(#e63946)\n  ${code}\n}`));
+    const n = {};
+    for (const f of mesh.faces) n[f.color] = (n[f.color] || 0) + 1;
+    return n;
+  };
+  assert.deepEqual(count('extrude(height: 0.1, sideColor: #00ff00, color: #0000ff)'), { '#00ff00': 24, '#0000ff': 6 });
+  assert.deepEqual(count('extrude(height: 0.1, color: #0000ff)'), { '#0000ff': 30 });
+  assert.deepEqual(count('extrude(height: 0.1, color: #0000ff) color(#ffff00)'), { '#0000ff': 24, '#ffff00': 6 }, 'a colour after takes the cap');
+  assert.deepEqual(count('extrude(height: 0.1)'), { '#e63946': 30 });
+});

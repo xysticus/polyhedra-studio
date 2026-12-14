@@ -680,6 +680,10 @@ export function buildPolyhedronMesh(basePoly, program) {
     let hasDetachedSolid = false;
     let hasSurfaceOp = false;
     let currentColor = defaultColor;
+    // the colour of an extrusion resting on the face (extrude(color: …)) for its cap, which stays the face's ring:
+    // it holds while that ring is the one closed at the end and no color(…) comes after
+    let capColor = null;
+    let capRing = null;
     let currentMat = `face_${sides}`;
 
     const ops = activeRules.flatMap((r) => r.ops);
@@ -751,6 +755,7 @@ export function buildPolyhedronMesh(basePoly, program) {
       const cornerPaint = op.cornerColor ? origFace.map((vi) => cornerPainter(op.cornerColor, vi)) : null;
       if (op.type === 'color') {
         currentColor = adjustColor(op.value ?? currentColor, op);
+        capColor = null;
         continue;
       }
       if (op.type === 'material') {
@@ -1011,6 +1016,11 @@ export function buildPolyhedronMesh(basePoly, program) {
           color: op.sideColor || op.color || currentColor,
           stepPaint,
         });
+        // its colour goes on its cap too, as for a detached extrusion
+        if (op.color) {
+          capColor = op.color;
+          capRing = currentRing;
+        }
         hasSurfaceOp = true;
         continue;
       }
@@ -1192,7 +1202,7 @@ export function buildPolyhedronMesh(basePoly, program) {
       outFaces.push({
         indices: currentRing,
         material: `${currentMat}_cap`,
-        color: currentColor,
+        color: capColor && capRing === currentRing ? capColor : currentColor,
       });
     }
 
