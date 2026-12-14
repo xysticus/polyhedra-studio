@@ -248,9 +248,14 @@ export function isPlainHsb(v) {
   return isHsbNode(v) && v.hsb.every((x) => typeof x === 'number');
 }
 
-/** [hue, saturation, brightness] of a colour #rrggbb (or of a plain hsb node); null for anything else. */
+/** [hue, saturation, brightness] of a colour #rrggbb, a text hsb(…) or a plain hsb node; null for anything else. */
 export function hsbOf(color) {
   if (isPlainHsb(color)) return [...color.hsb];
+  const text = typeof color === 'string' && HSB_TEXT.exec(color.trim());
+  if (text && hsbTextToHex(color)) {
+    const [h, s, b] = text.slice(1, 4).map(Number);
+    return [((h % 360) + 360) % 360, Math.max(0, Math.min(1, s)), Math.max(0, Math.min(1, b))];
+  }
   if (typeof color !== 'string' || !HEX.test(color.trim())) return null;
   return rgbToHsb(hexToRgb(color.trim()));
 }

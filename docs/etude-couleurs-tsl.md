@@ -39,8 +39,9 @@
   curseurs (teinte, saturation, luminosité), aux pistes colorées ; ils écrivent `hsb(h, s, b)`, le sélecteur et le champ
   écrivent `#rrggbb`. Une couleur écrite `hsb(…)` s'ouvre sur ses curseurs. Un `gradient` a un menu RGB / TSL / TSL ↑ /
   TSL ↓.
-- Pas encore fait : les curseurs sur les couleurs des palettes et des listes (`pick`, `gradient`), les réglages dans
-  `stepColor` et `cornerColor`.
+- Fait ensuite, le même jour : les mêmes curseurs sur les palettes et les listes de couleurs (`pick`, `cycle`,
+  `gradient`) : des pastilles choisissent la couleur à régler. Dans une palette, la couleur s'écrit `hsb(…)` en texte.
+- Pas encore fait : les réglages relatifs dans `stepColor` et `cornerColor`.
 
 ## Ce que fait CFDG, exactement
 

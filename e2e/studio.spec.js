@@ -1330,3 +1330,31 @@ test('E2E: the HSB sliders of a colour write hsb(…), and a gradient chooses it
   await expect(page.locator('#error-box')).toBeHidden();
   expect(errors).toEqual([]);
 });
+
+test('E2E: the HSB sliders of a palette and of a list choose a colour by its chip and write hsb(…)', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nPALETTE::chaud = #e63946, #2a9d8f\nface(4) {\n  color(pick(chaud))\n  extrude(height: 0.3, steps: 4, stepColor: gradient(#e63946, #2f6bd6))\n}', 'Cube');
+  const code = page.locator('#code-editor');
+
+  await page.locator('#visual-editor-left details', { hasText: /Palettes/ }).first().evaluate((d) => { d.open = true; });
+  const pal = page.locator('#visual-editor-left .ve-palette-card').first();
+  await pal.locator('.ve-hsb-btn').click();
+  await pal.locator('.ve-hsb-chip').nth(1).click();
+  await pal.locator('.ve-hsb-range').first().evaluate((el) => {
+    el.value = '200';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await expect(code).toHaveValue(/PALETTE::chaud = #e63946, hsb\(200, 0\.73, 0\.62\)/);
+
+  await openOp(page, '(extrude)');
+  const editor = page.locator('#visual-editor-right');
+  await editor.locator('.ve-hsb-range').nth(2).evaluate((el) => {
+    el.value = '0.5';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await expect(code).toHaveValue(/gradient\(hsb\(355, 0\.75, 0\.5\), #2f6bd6\)/);
+  await expect(page.locator('#error-box')).toBeHidden();
+  expect(errors).toEqual([]);
+});

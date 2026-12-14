@@ -2861,3 +2861,15 @@ input[type="search"]:focus, select:focus {
 .ve-hsb-range::-moz-range-thumb { width: 10px; height: 14px; border-radius: 4px; background: #fff; border: 2px solid #1f2937; }
 .ve-hsb-range::-moz-range-track { background: transparent; }
 .ve-hsb-btn { font-size: 10px; padding: 0 5px; }
+
+/* the HSB sliders of a list of colours: chips to choose one, under the list */
+.ve-hsb-list { flex: 1 0 100%; display: grid; gap: 4px; margin: 2px 0 4px 4px; padding: 2px 0 2px 8px; border-left: 2px solid rgba(148, 163, 184, 0.45); }
+.ve-hsb-list[hidden] { display: none !important; }
+.ve-hsb-list > .ve-hsb { display: grid; gap: 3px; }
+.ve-hsb-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.ve-hsb-chip { width: 18px; height: 18px; padding: 0; border-radius: 4px; border: 1px solid rgba(148, 163, 184, 0.6); cursor: pointer; }
+.ve-hsb-chip.is-active { outline: 2px solid var(--accent, #38bdf8); outline-offset: 1px; }
+.ve-field-ctrl:has(> .ve-hsb-list) { flex-wrap: wrap; }
+/* a list with its sliders open takes the whole width, under its name */
+.ve-field-row:has(.ve-hsb-list:not([hidden])) { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.ve-field-row:has(.ve-hsb-list:not([hidden])) > .ve-field-ctrl { flex: 1 0 100%; min-width: 0; flex-wrap: wrap; }
