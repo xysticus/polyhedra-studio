@@ -244,3 +244,11 @@ Comment : lire la ligne jusqu'au bout, comme `ANIM::turn`, et résoudre l'expres
 ([src/timeExpr.js](../src/timeExpr.js)) ; la caméra et les lumières doivent aussi suivre le temps dans la vue 3D (curseur
 du temps, ▶) et dans le rendu en ligne de commande. Puis la référence, l'aide-mémoire, le guide MCP, le manuel, les
 infobulles et les 10 langues.
+
+Ensuite, **un rendu par tracé de chemins dans le navigateur**, avec
+[three-gpu-pathtracer](https://github.com/gkjohnson/three-gpu-pathtracer) (WebGL 2, sur three-mesh-bvh) : il lit les
+`MeshStandardMaterial` et `MeshPhysicalMaterial` du studio tels quels, et rend juste le verre vu à travers du verre
+(que `createVeilMaterial`, dans [src/materials.js](../src/materials.js), ne fait qu'imiter), les reflets entre pièces et
+les ombres douces. Essai dans une branche : une image fixe d'abord (un bouton « Rendu photo » qui s'affine sous les yeux),
+puis les films, en option, car il faut quelques secondes par image sur une bonne carte graphique (et il est inutilisable
+sans carte graphique, donc dans les tests headless). Le projet est en version 0.0.x : son interface peut changer.
