@@ -10,6 +10,9 @@
 - **Pour animer : calculer chaque image avec le moteur Hedra, puis les rendre en boucle dans un seul Blender.** Cela marche
   pour les quatre animations voulues (position, couleur, hauteur d'extrusion, vrille), même quand le nombre de triangles
   change d'une image à l'autre. Une vidéo de 4 s (96 images) prend de 4 à 11 minutes selon le modèle.
+- **Décidé (2026-12-14)** : on livre une vidéo, pour le rendu seulement ; le temps est une variable `t` ; « position » veut
+  dire les paramètres d'une pièce (`outset`, `scale`, `height`), et aussi le polyèdre entier qui tourne sur lui-même face
+  à la caméra. Voir les [décisions](#décisions).
 
 Toutes les mesures ci-dessous ont été faites avec Blender 5.2.1 (Cycles, GPU) et le moteur actuel.
 
@@ -17,7 +20,8 @@ Toutes les mesures ci-dessous ont été faites avec Blender 5.2.1 (Cycles, GPU) 
 
 | Animation | Ce qui change | Difficulté |
 |---|---|---|
-| Position, rotation | une transformation d'objet | faible, **si la pièce est un objet à part** (voir les questions ouvertes) |
+| Rotation du polyèdre entier sur lui-même | une transformation d'objet | faible : le modèle n'est calculé qu'une fois |
+| Position, échelle d'une pièce (`outset`, `scale`) | les sommets de la pièce bougent | comme la hauteur : on recalcule le modèle |
 | Couleur | la matière d'un groupe de faces | faible, mais pas dans l'exporteur glTF de Three.js (voir ci-dessous) |
 | Vrille (`twist`) | les sommets bougent, **les triangles restent les mêmes** | moyenne : l'interpolation linéaire déforme |
 | Hauteur d'extrusion | les sommets bougent ; avec perçages ou gravures, **le nombre de triangles change** | la plus forte |
@@ -131,13 +135,16 @@ La question est en partie mal posée : les deux formats ne servent pas à la mê
 ### Étape 1, la plus petite qui serve : le temps dans le langage, et un rendu image par image
 
 - Une directive `ANIM::frames` et `ANIM::fps`, et une variable de temps (par exemple `t`, de 0 à 1) utilisable dans les
-  paramètres : `height`, `twist`, `outset`, `color`… Quelques fonctions simples : rampe, aller-retour, accélération.
+  paramètres : `height`, `twist`, `outset`, `scale`, `color`… Quelques fonctions simples : rampe, aller-retour, accélération.
   Les tirages au hasard (`rand`, `pick`, `spread`) dépendent de la graine, de la face et de l'opération, pas de la valeur
   des paramètres : vérifié, un `pick` ou un `spread` donne les mêmes couleurs quelle que soit la hauteur. Rien ne clignote
   d'une image à l'autre.
 - `hedra build x.hedra --render x.mp4` : Node calcule le modèle de chaque image, l'écrit en GLB, et **un seul Blender**
   les importe, les rend et les efface à tour de rôle, puis écrit la vidéo. Peu importe que le nombre de triangles change.
 - Position, couleur, hauteur et vrille sont alors traitées de la même façon : on recalcule le modèle.
+- La rotation du polyèdre sur lui-même (par exemple un tour complet autour de la verticale, face à la caméra) est à part :
+  Blender tourne l'objet image par image, sous un éclairage et une caméra fixes. Si rien d'autre ne bouge, le modèle n'est
+  calculé et importé qu'une fois, et seul le rendu compte (environ 2,5 s par image).
 
 Limites : pas de flou de mouvement (chaque image est un modèle fixe) et pas de `.blend` animé à rouvrir.
 
@@ -146,20 +153,30 @@ Limites : pas de flou de mouvement (chaque image est un modèle fixe) et pas de 
 Un curseur de temps dans le studio, avec le même calcul. Quand la topologie est stable, on peut ne mettre à jour que les
 sommets.
 
-### Étape 3, seulement si on le demande : un fichier animé à livrer
+### Étape 3, pas prévue : un fichier animé à livrer
+
+On livre une vidéo (voir les [décisions](#décisions)) ; cette étape reste notée au cas où.
+
+### Étape 4, plus tard : animer les lumières
+
+Leur position, leur intensité, et les allumer ou les éteindre. Cela viendra après, parce que l'outil gère encore peu les
+lumières et la caméra : il faudra d'abord pouvoir les décrire dans le langage.
 
 Un `.blend` avec de vraies clés : transformations et couleurs en clés, et la géométrie en formes (une par image) quand la
 topologie est stable. Sinon, un USD en séquence de maillages. C'est là, et là seulement, que l'USD devient utile.
 
-## Questions ouvertes
+## Décisions
 
-1. **Que veut dire « position » ?** Le modèle entier est simple. Une *pièce* (une extrusion, une sphère de sommet) ne peut
-   bouger seule que si elle reste à part. Les pièces fusionnées par Manifold ne peuvent plus bouger l'une sans l'autre.
-   Il faudra décider quelles pièces restent séparées.
-2. **Le temps : une variable `t`, ou des images clés ?** `t` donne des courbes libres (vagues, retours) ; les clés sont plus
-   proches de Blender. On peut offrir les deux, `t` d'abord.
-3. **Qu'est-ce qu'on livre ?** Une vidéo (étape 1 suffit) ou un fichier animé à retoucher (étape 3).
-4. **Un modèle non étanche sur une image** : pour le rendu, ça ne gêne pas ; pour l'impression, une animation n'a de sens
-   que pour une image. À préciser dans les messages.
-5. **Taille des fichiers temporaires** : un GLB avec textures de bois pèse 1,4 Mo. 96 images font environ 135 Mo, effacés à
-   la fin.
+Prises le 2026-12-14, en réponse aux questions ouvertes.
+
+1. **« Position » veut dire les paramètres d'une pièce** : l'`outset` d'une face, son échelle (`scale`), sa hauteur
+   (`height`). On recalcule le modèle à chaque image, et il n'y a pas à garder des pièces à part de la fusion par
+   Manifold. **Et le polyèdre entier doit pouvoir tourner sur lui-même face à la caméra** : c'est le seul déplacement
+   d'objet, fait par Blender, sans recalcul ; la lumière et la caméra restent fixes, ce qui le distingue d'une caméra qui
+   tourne autour (`CAMERA::azimuth` animé).
+2. **Le temps est une variable `t`** (de 0 à 1). Les images clés viendront plus tard, si le besoin s'en fait sentir.
+3. **On livre une vidéo.** L'étape 1 suffit ; le fichier animé à retoucher (étape 3) n'est pas prévu.
+4. **L'animation sert au rendu.** Un modèle non étanche sur une image ne gêne pas ; l'export STL et l'impression ne
+   concernent pas l'animation. Les messages le diront.
+5. **La taille des fichiers temporaires n'a pas d'importance** (environ 135 Mo pour 96 images, effacés à la fin) : on ne
+   cherche pas à la réduire.
