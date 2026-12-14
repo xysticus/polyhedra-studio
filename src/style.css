@@ -2785,3 +2785,39 @@ input[type="search"]:focus, select:focus {
   background: var(--accent);
   vertical-align: middle;
 }
+
+/* The film (film.js): a small player over the page */
+.film-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(2, 6, 23, 0.72);
+}
+.film-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+}
+.film-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.film-title { font-weight: 600; }
+.film-close { background: none; border: none; color: var(--text); font-size: 18px; cursor: pointer; }
+.film-canvas {
+  width: min(78vh, 86vw);
+  height: min(78vh, 86vw);
+  border-radius: 6px;
+  background: #0f172a;
+}
+.film-progress { text-align: center; color: var(--muted, #94a3b8); }
+.film-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.film-controls button[data-act] { min-width: 36px; }
+.film-slider { flex: 1; min-width: 120px; }
+.film-count { min-width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
+.film-controls.hidden, .film-progress.hidden { display: none; }

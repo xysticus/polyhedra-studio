@@ -1,0 +1,322 @@
+/**
+ * A film made by the browser, as Ardoise à tresse does: each image is rendered by the studio's own three.js view and
+ * kept, a small home-made player shows them in order, and the MP4 is encoded by the browser (WebCodecs) and wrapped
+ * by mp4.js. No Blender: a few seconds instead of minutes, at the quality of the 3D view.
+ *
+ * The program's own animation (t in its parameters, ANIM::*) is used when it has one; otherwise the standard film
+ * (standardFilm.js): the bare base polyhedron grows into the model.
+ */
+import * as THREE from 'three';
+import { buildPolyhedronMesh } from './polyEngine.js';
+import { resolveCuts, resolveCutsNow } from './manifoldBuilder.js';
+import { parseTimeExpr, programUsesTime, turnAt } from './timeExpr.js';
+import { animate, STANDARD_TURN } from './standardFilm.js';
+import { construitMP4 } from './mp4.js';
+import { tr } from './i18n.js';
+
+/** What the film shows: { own (the model's own animation), frames, fps, turn, at(t) → program }. */
+export function filmPlan(program) {
+  const anim = program.anim || {};
+  const own = programUsesTime(program) || Object.keys(anim).length > 0;
+  const frames = anim.frames ?? 96;
+  const fps = anim.fps ?? 24;
+  if (own) return { own, frames, fps, turn: anim.turn ?? 0, at: (t) => ({ ...program, time: t }) };
+  const standard = animate(program);
+  return { own, frames, fps, turn: parseTimeExpr(STANDARD_TURN), at: (t) => standard.at(t) };
+}
+
+/** The time of image i: from 0 to 1, the last image being the end (a loop stops one image before it). */
+function frameTime(i, frames, loop) {
+  if (frames <= 1) return 1;
+  return loop ? i / frames : i / (frames - 1);
+}
+
+async function meshOf(basePoly, program) {
+  const uncut = buildPolyhedronMesh(basePoly, program);
+  return resolveCutsNow(uncut) ?? (await resolveCuts(uncut));
+}
+
+/**
+ * Renders every image of the film with the studio's view, square, `size` pixels a side, the camera turned the way
+ * the user looks but framed on the first and the last image. Returns { images: ImageBitmap[], fps, size }.
+ * onProgress(k, n) before each image, onImage(image) after; signal (AbortSignal) stops it. The images are drawn on
+ * the view's own canvas (the only WebGL context holding the studio's materials and lights), hidden meanwhile; the view
+ * is given back as it was.
+ */
+export async function renderFilm({ viewer, basePoly, program, size = 720, onProgress = () => {}, onImage = () => {}, signal = null }) {
+  const plan = filmPlan(program);
+  const renderer = viewer.renderer;
+  const camera = viewer.camera;
+  const saved = {
+    size: renderer.getSize(new THREE.Vector2()),
+    ratio: renderer.getPixelRatio(),
+    aspect: camera.aspect,
+    position: camera.position.clone(),
+    quaternion: camera.quaternion.clone(),
+    turn: viewer.poseRoot.rotation.y,
+  };
+  const out = new OffscreenCanvas(size, size);
+  const ctx = out.getContext('2d');
+  const images = [];
+  viewer.renderPaused = true;
+  renderer.domElement.style.visibility = 'hidden';
+  try {
+    // framing: the first and the last image (a flat model starts larger than it ends), seen from where the user looks
+    const box = new THREE.Box3();
+    for (const t of [0, 1]) {
+      viewer.setModel(await meshOf(basePoly, plan.at(t)), plan.at(t));
+      box.expandByObject(viewer.modelGroup);
+    }
+    const sphere = box.getBoundingSphere(new THREE.Sphere());
+    const dir = camera.position.clone().sub(viewer.controls.target).normalize();
+    const fov = THREE.MathUtils.degToRad(camera.fov);
+    const dist = (sphere.radius / Math.sin(fov / 2)) * 1.0;
+    camera.position.copy(sphere.center).addScaledVector(dir, dist);
+    camera.lookAt(sphere.center);
+    camera.aspect = 1;
+    camera.updateProjectionMatrix();
+    renderer.setPixelRatio(1);
+    renderer.setSize(size, size, false);
+
+    for (let i = 0; i < plan.frames; i++) {
+      if (signal?.aborted) throw new DOMException(tr('Film annulé'), 'AbortError');
+      onProgress(i + 1, plan.frames);
+      const t = frameTime(i, plan.frames, Boolean(program.anim?.loop));
+      const p = plan.at(t);
+      viewer.setModel(await meshOf(basePoly, p), p);
+      viewer.poseRoot.rotation.y = THREE.MathUtils.degToRad(turnAt(plan.turn, t));
+      renderer.setViewport(0, 0, size, size);
+      renderer.render(viewer.scene, camera);
+      // copied in the same task as the render: the WebGL canvas is cleared once shown
+      ctx.drawImage(renderer.domElement, 0, 0);
+      images.push(out.transferToImageBitmap());
+      onImage(images[i]);
+      await new Promise((ok) => setTimeout(ok, 0)); // the page stays alive, the progress shows
+    }
+  } catch (err) {
+    images.forEach((b) => b.close());
+    throw err;
+  } finally {
+    viewer.poseRoot.rotation.y = saved.turn;
+    camera.aspect = saved.aspect;
+    camera.position.copy(saved.position);
+    camera.quaternion.copy(saved.quaternion);
+    camera.updateProjectionMatrix();
+    renderer.setPixelRatio(saved.ratio);
+    renderer.setSize(saved.size.x, saved.size.y, false);
+    renderer.domElement.style.visibility = '';
+    viewer.renderPaused = false;
+  }
+  return { images, fps: plan.fps, size };
+}
+
+// ---------------------------------------------------------------- MP4 (H.264, else AV1), as in Ardoise à tresse
+
+function levelH264(w, h) {
+  const mb = Math.ceil(w / 16) * Math.ceil(h / 16);
+  return mb <= 8192 ? '28' : mb <= 22080 ? '32' : '33';
+}
+
+function levelAV1(w, h) {
+  const area = w * h;
+  for (const [max, level] of [[147456, 0], [278784, 1], [665856, 4], [1065024, 5], [2359296, 8], [8912896, 12]]) {
+    if (area <= max) return level;
+  }
+  return 16;
+}
+
+async function videoConfig(w, h, fps) {
+  if (typeof VideoEncoder === 'undefined') throw new Error(tr('Ce navigateur ne sait pas fabriquer de vidéo'));
+  const area = w * h;
+  for (const profile of ['6400', '4D40', '42E0']) {
+    const config = { codec: `avc1.${profile}${levelH264(w, h)}`, width: w, height: h, avc: { format: 'avc' },
+      bitrate: Math.min(20e6, Math.max(3e6, Math.round(8e6 * area / 518400))), framerate: fps };
+    if ((await VideoEncoder.isConfigSupported(config)).supported) return { config, codec: 'h264', level: 0 };
+  }
+  const level = levelAV1(w, h);
+  const config = { codec: `av01.0.${String(level).padStart(2, '0')}M.08`, width: w, height: h,
+    bitrate: Math.max(2e6, Math.round(4e6 * area / 518400)), framerate: fps };
+  if ((await VideoEncoder.isConfigSupported(config)).supported) return { config, codec: 'av1', level };
+  throw new Error(tr('Ce navigateur ne sait pas fabriquer de vidéo'));
+}
+
+/**
+ * The MP4 of the images, the last one held `holdMs` (a player going back to the first image at the end leaves the
+ * finished model on screen a moment). Returns a Blob.
+ */
+export async function encodeFilm(images, fps, { holdMs = 1000, title = '', onProgress = () => {} } = {}) {
+  const { width: w, height: h } = images[0];
+  const { config, codec, level } = await videoConfig(w, h, fps);
+  const chunks = [];
+  let description = null;
+  let failure = null;
+  const encoder = new VideoEncoder({
+    output: (chunk, meta) => {
+      const bytes = new Uint8Array(chunk.byteLength);
+      chunk.copyTo(bytes);
+      chunks.push({ bytes, key: chunk.type === 'key', ts: chunk.timestamp });
+      const d = meta?.decoderConfig?.description;
+      if (!description && d) description = new Uint8Array(d instanceof ArrayBuffer ? d : d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength));
+    },
+    error: (e) => { failure = e; },
+  });
+  const frameMs = 1000 / fps;
+  const durations = images.map((_, i) => Math.round((i + 1) * frameMs) - Math.round(i * frameMs));
+  durations[durations.length - 1] += holdMs;
+  try {
+    encoder.configure(config);
+    let ts = 0;
+    for (let i = 0; i < images.length; i++) {
+      if (failure) throw failure;
+      onProgress(i + 1, images.length);
+      const frame = new VideoFrame(images[i], { timestamp: ts * 1000, duration: durations[i] * 1000 });
+      encoder.encode(frame, { keyFrame: i % 48 === 0 });
+      frame.close();
+      ts += durations[i];
+      while (encoder.encodeQueueSize > 6) await new Promise((ok) => setTimeout(ok, 0));
+    }
+    await encoder.flush();
+    if (failure) throw failure;
+  } finally {
+    if (encoder.state !== 'closed') encoder.close();
+  }
+  chunks.sort((a, b) => a.ts - b.ts);
+  return construitMP4({
+    largeur: w, hauteur: h, niveau: level, codec, avcC: description,
+    echantillons: chunks.map((c, i) => ({ octets: c.bytes, cle: c.key, duree: durations[i] })),
+    mentions: { titre: title, commentaire: 'Polyhedra Studio' },
+  });
+}
+
+// ---------------------------------------------------------------- the player
+
+/**
+ * A small player over the page: the images in order at fps, ▶/⏸, a slider, a loop; at the end it stays on the last
+ * image. The arrow keys step image by image. While the film is computed, it shows each image as it comes
+ * (showImage). Buttons ⬇ MP4 and ✕. Returns { el, setProgress(text), showImage(image), setImages(images, fps), close() }.
+ * onDownload(): asked by ⬇ MP4; onCancel(): ✕ while the images are being computed.
+ */
+export function openFilmPlayer({ title = '', onDownload = () => {}, onCancel = () => {}, onClose = () => {} } = {}) {
+  const el = document.createElement('div');
+  el.className = 'film-overlay';
+  el.innerHTML = `
+    <div class="film-box" role="dialog" aria-modal="true">
+      <div class="film-head"><span class="film-title"></span>
+        <button type="button" class="film-close" title="${tr('Fermer')}">✕</button></div>
+      <canvas class="film-canvas" width="720" height="720"></canvas>
+      <div class="film-progress"></div>
+      <div class="film-controls hidden">
+        <button type="button" class="btn small film-play" data-act="play" title="${tr('Lire / pause (espace)')}">▶</button>
+        <input type="range" class="film-slider" min="0" max="0" value="0" title="${tr('Aller à une image')}" />
+        <span class="film-count"></span>
+        <label class="toggle" title="${tr('Rejouer le film sans fin')}"><input type="checkbox" class="film-loop" /> ${tr('Boucle')}</label>
+        <button type="button" class="btn small film-mp4" title="${tr('Télécharger le film en MP4 (calculé dans le navigateur)')}">⬇ MP4</button>
+      </div>
+    </div>`;
+  document.body.appendChild(el);
+  el.querySelector('.film-title').textContent = title;
+  const canvas = el.querySelector('.film-canvas');
+  const ctx = canvas.getContext('2d');
+  const progress = el.querySelector('.film-progress');
+  const controls = el.querySelector('.film-controls');
+  const slider = el.querySelector('.film-slider');
+  const count = el.querySelector('.film-count');
+  const playBtn = el.querySelector('.film-play');
+  const loopBox = el.querySelector('.film-loop');
+  let images = [];
+  let fps = 24;
+  let index = 0;
+  let playing = false;
+  let startTime = 0;
+  let startIndex = 0;
+  let raf = 0;
+  let closed = false;
+
+  const show = (i) => {
+    index = Math.max(0, Math.min(images.length - 1, i));
+    if (images[index]) ctx.drawImage(images[index], 0, 0, canvas.width, canvas.height);
+    slider.value = String(index);
+    count.textContent = `${index + 1} / ${images.length}`;
+  };
+  const stop = () => {
+    playing = false;
+    cancelAnimationFrame(raf);
+    playBtn.textContent = '▶';
+  };
+  const tick = (now) => {
+    if (!playing) return;
+    let i = startIndex + Math.floor(((now - startTime) / 1000) * fps);
+    if (i >= images.length) {
+      if (loopBox.checked) {
+        startTime = now;
+        startIndex = 0;
+        i = 0;
+      } else {
+        show(images.length - 1);
+        stop();
+        return;
+      }
+    }
+    if (i !== index) show(i);
+    raf = requestAnimationFrame(tick);
+  };
+  const play = () => {
+    if (!images.length) return;
+    if (index >= images.length - 1) show(0); // at the end, ▶ starts again
+    playing = true;
+    playBtn.textContent = '⏸';
+    startTime = performance.now();
+    startIndex = index;
+    raf = requestAnimationFrame(tick);
+  };
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    stop();
+    document.removeEventListener('keydown', onKey);
+    el.remove();
+    images.forEach((b) => b.close());
+    onClose();
+  };
+  const onKey = (e) => {
+    if (e.key === 'Escape') close();
+    else if (!images.length) return;
+    else if (e.key === ' ') { e.preventDefault(); playing ? stop() : play(); }
+    else if (e.key === 'ArrowLeft') { stop(); show(index - 1); }
+    else if (e.key === 'ArrowRight') { stop(); show(index + 1); }
+  };
+  document.addEventListener('keydown', onKey);
+  el.querySelector('.film-close').addEventListener('click', () => {
+    if (!images.length) onCancel();
+    close();
+  });
+  el.addEventListener('click', (e) => {
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (!act) return;
+    if (act === 'play') playing ? stop() : play();
+  });
+  slider.addEventListener('input', () => { stop(); show(Number(slider.value)); });
+  el.querySelector('.film-mp4').addEventListener('click', () => onDownload());
+
+  return {
+    el,
+    setProgress(text) { progress.textContent = text || ''; progress.classList.toggle('hidden', !text); },
+    showImage(image) {
+      if (canvas.width !== image.width) { canvas.width = image.width; canvas.height = image.height; }
+      ctx.drawImage(image, 0, 0);
+    },
+    setImages(list, rate) {
+      images = list;
+      fps = rate;
+      canvas.width = list[0].width;
+      canvas.height = list[0].height;
+      slider.max = String(list.length - 1);
+      controls.classList.remove('hidden');
+      show(0);
+      play();
+    },
+    get images() { return images; },
+    get fps() { return fps; },
+    close,
+  };
+}

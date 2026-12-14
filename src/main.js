@@ -22,6 +22,7 @@ import { initMcpBridge } from './mcpBridge.js';
 import { initPanelResize } from './panelResize.js';
 import { LOOKS } from './newLooks.js';
 import { ExamplePicker } from './examplePicker.js';
+import { encodeFilm, openFilmPlayer, renderFilm } from './film.js';
 import { autoFraming, cameraFromFraming, framingFromCamera } from './cameraFraming.js';
 
 const workspaceEl = document.querySelector('.workspace');
@@ -77,6 +78,7 @@ const btnSTL = document.getElementById('btn-stl');
 const btnGLB = document.getElementById('btn-glb');
 const btnOBJ = document.getElementById('btn-obj');
 const btnPNG = document.getElementById('btn-png');
+const btnFilm = document.getElementById('btn-film');
 const statusBar = document.getElementById('status-bar');
 const printabilityBadge = document.getElementById('printability-badge');
 
@@ -1244,6 +1246,50 @@ btnPNG.addEventListener('click', async () => {
     showError(`Export PNG : ${err.message}`);
   } finally {
     btnPNG.disabled = false;
+  }
+});
+
+// The film: computed by the browser with the 3D view, shown by a small player, encoded as MP4 on demand (film.js)
+btnFilm.addEventListener('click', async () => {
+  if (!currentProgram || !currentBasePoly || btnFilm.disabled) return;
+  btnFilm.disabled = true;
+  const program = currentProgram;
+  // the model's name (an example, a save), else its polyhedron's
+  const shown = document.getElementById('doc-title')?.textContent.replace(/\s*•\s*$/, '').trim();
+  const name = (shown && shown !== t('draft') ? shown : program.base).replace(/[\\/:*?"<>|]+/g, '_');
+  const abort = new AbortController();
+  const player = openFilmPlayer({
+    title: name,
+    onCancel: () => abort.abort(),
+    onDownload: async () => {
+      try {
+        setStatus(tr('Encodage du film…'));
+        const blob = await encodeFilm(player.images, player.fps, { title: name });
+        downloadBlob(blob, `${name}.mp4`);
+        setStatus(tr(`Film exporté : ${name}.mp4`));
+      } catch (err) {
+        showError(tr(`Film : ${err.message}`));
+      }
+    },
+  });
+  try {
+    const film = await renderFilm({
+      viewer,
+      basePoly: currentBasePoly,
+      program,
+      signal: abort.signal,
+      onProgress: (k, n) => player.setProgress(tr(`Calcul de l'image ${k} sur ${n}…`)),
+      onImage: (image) => player.showImage(image),
+    });
+    player.setProgress('');
+    player.setImages(film.images, film.fps);
+  } catch (err) {
+    player.close();
+    if (err.name !== 'AbortError') showError(tr(`Film : ${err.message}`));
+  } finally {
+    // the view gets its model back
+    if (currentMeshData) viewer.setModel(currentMeshData, currentProgram);
+    btnFilm.disabled = false;
   }
 });
 

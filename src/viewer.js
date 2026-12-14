@@ -435,6 +435,8 @@ export class PolyViewer {
 
   _animate() {
     requestAnimationFrame(() => this._animate());
+    // a film is being rendered (film.js): it draws the view itself, at its own size
+    if (this.renderPaused) return;
     this.controls.update();
 
     const w = this.container.clientWidth;
