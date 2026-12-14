@@ -35,8 +35,12 @@
   `#rrggbb` une fois le temps calculé. `gradient(…, space: hsb)` mélange en TSL, la teinte par le plus court chemin, ou
   `path: up` (teinte croissante) et `path: down` ; un gris prend la teinte de l'autre bout. Le film standard tourne
   aussi ces couleurs. L'éditeur visuel montre `hsb(…)` tel qu'il est écrit et garde `space` et `path`, sans les régler.
-- Pas encore fait : les curseurs TSL à côté du sélecteur de couleur (et un choix RGB/TSL pour `gradient` dans l'éditeur
-  visuel), les réglages dans `stepColor` et `cornerColor`.
+- Fait ensuite, le même jour : dans l'éditeur visuel, un bouton « TSL » à côté de chaque couleur fixe ouvre trois
+  curseurs (teinte, saturation, luminosité), aux pistes colorées ; ils écrivent `hsb(h, s, b)`, le sélecteur et le champ
+  écrivent `#rrggbb`. Une couleur écrite `hsb(…)` s'ouvre sur ses curseurs. Un `gradient` a un menu RGB / TSL / TSL ↑ /
+  TSL ↓.
+- Pas encore fait : les curseurs sur les couleurs des palettes et des listes (`pick`, `gradient`), les réglages dans
+  `stepColor` et `cornerColor`.
 
 ## Ce que fait CFDG, exactement
 

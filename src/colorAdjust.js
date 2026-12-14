@@ -236,3 +236,28 @@ export function mixHsb(a, b, u, path = 'short') {
   else d = ((((d + 180) % 360) + 360) % 360) - 180;
   return rgbToHex(hsbToRgb([h1 + d * u, s1 + (s2 - s1) * u, v1 + (v2 - v1) * u]));
 }
+
+/** The node hsb(h, s, b) of a colour set by the sliders of the visual editor: hue in whole degrees, the rest to 0.01. */
+export function hsbNode(h, s, b) {
+  const hsb = [Math.round(h) % 360, Math.round(s * 100) / 100, Math.round(b * 100) / 100];
+  return { expr: 'color', src: `hsb(${hsb.join(', ')})`, hsb };
+}
+
+/** A hsb(…) node whose three parts are numbers: the visual editor can set it with its sliders. */
+export function isPlainHsb(v) {
+  return isHsbNode(v) && v.hsb.every((x) => typeof x === 'number');
+}
+
+/** [hue, saturation, brightness] of a colour #rrggbb (or of a plain hsb node); null for anything else. */
+export function hsbOf(color) {
+  if (isPlainHsb(color)) return [...color.hsb];
+  if (typeof color !== 'string' || !HEX.test(color.trim())) return null;
+  return rgbToHsb(hexToRgb(color.trim()));
+}
+
+/** What a swatch shows for a colour: #rrggbb, a plain hsb node or text made #rrggbb; anything else as it is. */
+export function swatchColor(color) {
+  if (isPlainHsb(color)) return hsbHex(...color.hsb);
+  if (typeof color === 'string') return hsbTextToHex(color) ?? color;
+  return '';
+}

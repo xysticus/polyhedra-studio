@@ -1305,3 +1305,28 @@ test('E2E: an adjusted colour parameter and a palette with settings are shown as
   await expect(page.locator('code.ve-field-time', { hasText: 'color(bright: -0.5)' })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('E2E: the HSB sliders of a colour write hsb(…), and a gradient chooses its mix', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  color(#e63946)\n  extrude(height: 0.3, steps: 4, stepColor: gradient(#e63946, #2f6bd6))\n}', 'Cube');
+  const code = page.locator('#code-editor');
+  const editor = page.locator('#visual-editor-right');
+
+  await openOp(page, 'Color');
+  await editor.locator('.ve-hsb-btn').first().click();
+  await expect(editor.locator('.ve-hsb').first()).toBeVisible();
+  await editor.locator('.ve-hsb-range').first().evaluate((el) => {
+    el.value = '120';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await expect(code).toHaveValue(/color\(hsb\(120, 0\.75, 0\.9\)\)/);
+  await expect(editor.locator('.ve-hex-input').first()).toHaveValue('#39e639');
+
+  await openOp(page, '(extrude)');
+  await editor.locator('select.ve-rand-select').last().selectOption('hsb:up');
+  await expect(code).toHaveValue(/gradient\(#e63946, #2f6bd6, space: hsb, path: up\)/);
+  await expect(page.locator('#error-box')).toBeHidden();
+  expect(errors).toEqual([]);
+});

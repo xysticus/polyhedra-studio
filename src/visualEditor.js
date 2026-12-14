@@ -18,7 +18,7 @@ import { lengthRole, lengthToNumber, numberToLength } from './lengths.js';
 import { formatRandomExpr, isRandomExpr } from './rng.js';
 import { callsShape, isReservedName, removeShape, shapeFits, shapeKeys, shapeNames, shapesNamed, shapeUse } from './shapes.js';
 import { DEFAULT_STRIPES, isStepped } from './stepColors.js';
-import { hsbTextToHex } from './colorAdjust.js';
+import { hsbHex, hsbNode, hsbOf, hsbTextToHex, isPlainHsb, swatchColor } from './colorAdjust.js';
 import { PBR_PROP_DEFS, MATERIAL_PRESETS, resolveMaterialProps } from './materials.js';
 import { formatRuleLabel, programRules } from './inspector.js';
 import { t, tr, tExtra, tFaceLabel, tFieldLabel, tFieldTip, tOpLabel, tOpTip } from './i18n.js';
@@ -567,7 +567,7 @@ export class VisualEditor {
       this._refreshAllFaceFlows();
     }
     if (structureChanged) this._trackSelection();
-    else for (const { dot, op } of this._colorDots || []) dot.style.background = op.value;
+    else for (const { dot, op } of this._colorDots || []) dot.style.background = swatchColor(op.value);
     this.onProgramChange(structuredClone(this.program), { structureChanged });
   }
 
@@ -2027,10 +2027,10 @@ export class VisualEditor {
     if (opTip) left.title = opTip;
 
     const own = op.type === 'color' ? 'value' : 'color';
-    if (typeof op[own] === 'string' && op[own]) {
+    if ((typeof op[own] === 'string' && op[own]) || isPlainHsb(op[own])) {
       const dot = document.createElement('span');
       dot.className = 've-color-dot';
-      dot.style.background = op[own];
+      dot.style.background = swatchColor(op[own]);
       left.appendChild(dot);
       this._colorDots?.push({ dot, get op() { return { value: op[own] }; } });
     }
@@ -2255,6 +2255,151 @@ export class VisualEditor {
   }
 
   /** Colours along the steps or around the corners: a way of distributing them, and a palette or a list. */
+  /**
+   * A fixed colour: the picker, its code (#rrggbb, or hsb(…) as written), and the HSB button that opens three sliders
+   * (hue, saturation, brightness). The sliders write hsb(h, s, b); the picker and the code box write #rrggbb.
+   */
+  _buildFixedColorCtrl(row, ctrlWrap, targetObj, field, randBtn) {
+    const val = targetObj[field.key];
+    const hex = isPlainHsb(val) ? hsbHex(...val.hsb) : normalizeHexColor(val || field.default || '#38bdf8');
+    // the box shows #rrggbb; a colour written hsb(…) shows its numbers on its sliders, open
+    const shown = () => swatchColor(targetObj[field.key]);
+
+    const input = document.createElement('input');
+    input.type = 'color';
+    input.className = 've-color-input';
+    input.value = hex;
+
+    const hexInput = document.createElement('input');
+    hexInput.type = 'text';
+    hexInput.className = 've-val-input ve-hex-input';
+    hexInput.value = hex;
+    hexInput.spellcheck = false;
+    hexInput.title = tr('Cliquer pour éditer le code couleur (#rrggbb ou hsb(teinte, saturation, luminosité))');
+
+    // the sliders, and what they show: hue, saturation, brightness, kept as set (a grey keeps its hue)
+    let hsb = hsbOf(val) || hsbOf(hex) || [0, 0, 0.5];
+    const sliders = document.createElement('div');
+    sliders.className = 've-hsb';
+    sliders.hidden = !(this._hsbOpen || isPlainHsb(val));
+    const tracks = [];
+    const paintTracks = () => {
+      const [h, sat, b] = hsb;
+      const stops = (f) => Array.from({ length: 7 }, (_, i) => f(i / 6)).join(', ');
+      tracks[0].style.background = `linear-gradient(to right, ${stops((u) => hsbHex(360 * u, Math.max(sat, 0.15), Math.max(b, 0.35)))})`;
+      tracks[1].style.background = `linear-gradient(to right, ${hsbHex(h, 0, b)}, ${hsbHex(h, 1, b)})`;
+      tracks[2].style.background = `linear-gradient(to right, #000000, ${hsbHex(h, sat, 1)})`;
+    };
+    const readouts = [];
+    const showReadouts = () => {
+      readouts[0].textContent = `${Math.round(hsb[0])}°`;
+      readouts[1].textContent = hsb[1].toFixed(2);
+      readouts[2].textContent = hsb[2].toFixed(2);
+    };
+    const parts = [
+      ['hue', 360, 1, tr('Teinte, en degrés sur le cercle des couleurs : 0 rouge, 120 vert, 240 bleu.')],
+      ['sat', 1, 0.01, tr('Saturation : 0 un gris, 1 la couleur la plus pure de cette teinte.')],
+      ['bright', 1, 0.01, tr('Luminosité : 0 le noir, 1 la couleur à pleine puissance, sans la blanchir.')],
+    ];
+    const ranges = parts.map(([key, max, step, tip], i) => {
+      const line = document.createElement('label');
+      line.className = 've-hsb-line';
+      line.title = tip;
+      const name = document.createElement('span');
+      name.className = 've-hsb-name';
+      name.textContent = tFieldLabel(key, key);
+      const range = document.createElement('input');
+      range.type = 'range';
+      range.className = 've-hsb-range';
+      range.min = '0';
+      range.max = String(max);
+      range.step = String(step);
+      range.value = String(hsb[i]);
+      const out = document.createElement('span');
+      out.className = 've-hsb-value';
+      tracks.push(range);
+      readouts.push(out);
+      range.addEventListener('input', () => {
+        hsb[i] = Number(range.value);
+        const node = hsbNode(...hsb);
+        targetObj[field.key] = node;
+        input.value = hsbHex(...node.hsb);
+        hexInput.value = input.value;
+        paintTracks();
+        showReadouts();
+        this._emit(false);
+      });
+      line.append(name, range, out);
+      sliders.appendChild(line);
+      return range;
+    });
+    paintTracks();
+    showReadouts();
+    // the picker or the code box changed the colour: the sliders follow
+    const follow = () => {
+      hsb = hsbOf(targetObj[field.key]) || hsb;
+      ranges.forEach((r, i) => { r.value = String(hsb[i]); });
+      paintTracks();
+      showReadouts();
+    };
+
+    const parseTyped = (raw) => {
+      const typed = parseHexColorInput(raw);
+      if (typed) return typed;
+      const m = String(raw).trim().match(/^hsb\s*\(\s*([^,()]+),\s*([^,()]+),\s*([^,()]+)\)$/i);
+      if (!m || !hsbTextToHex(raw)) return null;
+      const [h, sat, b] = m.slice(1, 4).map(Number);
+      return hsbNode(((h % 360) + 360) % 360, Math.max(0, Math.min(1, sat)), Math.max(0, Math.min(1, b)));
+    };
+    const applyTyped = (raw, revertIfInvalid = false) => {
+      const parsed = parseTyped(raw);
+      if (parsed) {
+        targetObj[field.key] = parsed;
+        input.value = swatchColor(parsed);
+        if (revertIfInvalid) hexInput.value = shown();
+        follow();
+        this._emit(false);
+      } else if (revertIfInvalid) {
+        hexInput.value = shown();
+      }
+    };
+
+    input.addEventListener('input', () => {
+      targetObj[field.key] = input.value;
+      hexInput.value = input.value;
+      follow();
+      this._emit(false);
+    });
+    hexInput.addEventListener('focus', () => hexInput.select());
+    hexInput.addEventListener('input', () => applyTyped(hexInput.value));
+    hexInput.addEventListener('blur', () => applyTyped(hexInput.value, true));
+    hexInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        applyTyped(hexInput.value, true);
+        hexInput.blur();
+      } else if (e.key === 'Escape') {
+        hexInput.value = shown();
+        hexInput.blur();
+      }
+    });
+
+    const hsbBtn = document.createElement('button');
+    hsbBtn.type = 'button';
+    hsbBtn.className = `ve-scope-btn ve-hsb-btn${sliders.hidden ? '' : ' is-active'}`;
+    hsbBtn.textContent = tr('TSL');
+    hsbBtn.title = tr('Curseurs de teinte, saturation et luminosité : la couleur s’écrit alors hsb(…) dans le code');
+    hsbBtn.addEventListener('click', () => {
+      sliders.hidden = !sliders.hidden;
+      this._hsbOpen = !sliders.hidden;
+      hsbBtn.classList.toggle('is-active', !sliders.hidden);
+    });
+
+    ctrlWrap.append(input, hexInput, hsbBtn, randBtn);
+    row.classList.add('has-hsb');
+    row.appendChild(sliders);
+  }
+
   _buildMultiColorCtrl(ctrlWrap, targetObj, field) {
     const palettes = this.program.palettes || {};
     if (!isRandomExpr(targetObj[field.key])) {
@@ -2294,6 +2439,28 @@ export class VisualEditor {
       this._emit(true);
     });
     ctrlWrap.append(kindSel, srcSel);
+    // a gradient mixes in RGB, or in hue, saturation and brightness, the hue turning the shortest way, up or down
+    if (val.expr === 'gradient') {
+      const mixSel = document.createElement('select');
+      mixSel.className = 've-select-input ve-rand-select';
+      mixSel.title = tr('Mélange du dégradé : en RGB, il peut passer par le gris ; en TSL, la teinte tourne sur le cercle des couleurs, par le plus court chemin, ou ↑ en montant (rouge, jaune, vert…), ou ↓ en descendant');
+      for (const [value, label] of [
+        ['rgb', 'RGB'],
+        ['hsb', tr('TSL')],
+        ['hsb:up', `${tr('TSL')} ↑`],
+        ['hsb:down', `${tr('TSL')} ↓`],
+      ]) mixSel.add(new Option(label, value));
+      mixSel.value = val.space === 'hsb' ? (val.path ? `hsb:${val.path}` : 'hsb') : 'rgb';
+      mixSel.addEventListener('change', () => {
+        const [space, path] = mixSel.value.split(':');
+        if (space === 'hsb') val.space = 'hsb';
+        else delete val.space;
+        if (path) val.path = path;
+        else delete val.path;
+        this._emit(false);
+      });
+      ctrlWrap.append(mixSel);
+    }
     if (val.palette || !Array.isArray(val.values)) return;
 
     val.values.forEach((c, idx) => {
@@ -2454,8 +2621,8 @@ export class VisualEditor {
       return row;
     }
 
-    // a colour adjusted, color(#hex, hue: …): shown as written, changed in the code
-    if (val?.expr === 'color') {
+    // a colour adjusted, color(#hex, hue: …): shown as written, changed in the code (a plain hsb(…) has its sliders)
+    if (val?.expr === 'color' && !isPlainHsb(val)) {
       const code = document.createElement('code');
       code.className = 've-field-time';
       code.textContent = val.src;
@@ -2468,7 +2635,7 @@ export class VisualEditor {
     if (field.type === 'multicolor') {
       this._buildMultiColorCtrl(ctrlWrap, targetObj, field);
     } else if (field.type === 'color') {
-      const isRandColor = isRandomExpr(val);
+      const isRandColor = isRandomExpr(val) && !isPlainHsb(val);
       const palNames = Object.keys(this.program.palettes || {});
 
       const randBtn = document.createElement('button');
@@ -2583,59 +2750,7 @@ export class VisualEditor {
 
         ctrlWrap.append(spreadBtn, scopeBtn, randBtn);
       } else {
-        const input = document.createElement('input');
-        input.type = 'color';
-        input.className = 've-color-input';
-        const hex = normalizeHexColor(val || field.default || '#38bdf8');
-        input.value = hex;
-
-        const hexInput = document.createElement('input');
-        hexInput.type = 'text';
-        hexInput.className = 've-val-input ve-hex-input';
-        hexInput.value = hex;
-        hexInput.spellcheck = false;
-        hexInput.title = tr('Cliquer pour éditer le code couleur (#rrggbb)');
-
-        const applyHex = (raw, revertIfInvalid = false) => {
-          const parsed = parseHexColorInput(raw);
-          if (parsed) {
-            targetObj[field.key] = parsed;
-            input.value = parsed;
-            hexInput.value = parsed;
-            this._emit(false);
-          } else if (revertIfInvalid) {
-            hexInput.value = input.value;
-          }
-        };
-
-        input.addEventListener('input', () => {
-          targetObj[field.key] = input.value;
-          hexInput.value = input.value;
-          this._emit(false);
-        });
-
-        hexInput.addEventListener('focus', () => hexInput.select());
-        hexInput.addEventListener('input', () => {
-          const parsed = parseHexColorInput(hexInput.value);
-          if (parsed) {
-            targetObj[field.key] = parsed;
-            input.value = parsed;
-            this._emit(false);
-          }
-        });
-        hexInput.addEventListener('blur', () => applyHex(hexInput.value, true));
-        hexInput.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            applyHex(hexInput.value, true);
-            hexInput.blur();
-          } else if (e.key === 'Escape') {
-            hexInput.value = input.value;
-            hexInput.blur();
-          }
-        });
-
-        ctrlWrap.append(input, hexInput, randBtn);
+        this._buildFixedColorCtrl(row, ctrlWrap, targetObj, field, randBtn);
       }
     } else if (field.type === 'select') {
       if (field.materialSelect === 'required' && isRandomExpr(val)) {
