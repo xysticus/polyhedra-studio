@@ -13,7 +13,7 @@ import { directionVector, drawVariants, faceKind, faceRuleKeys, findFaceRule, pe
 import { faceApothem, meanEdge } from './lengths.js';
 import { isRandomExpr, resolveOpParams, seededUnitFloat, spreadIndices } from './rng.js';
 import { programAtTime } from './timeExpr.js';
-import { adjustColor } from './colorAdjust.js';
+import { adjustColor, adjustedPalettes, resolveColorParams } from './colorAdjust.js';
 import { encodeInlineMaterial } from './materials.js';
 import { expandOps, findShape, shapeUse } from './shapes.js';
 import { miterSection, miterSlopes } from './miter.js';
@@ -474,6 +474,10 @@ export function summarizePolyhedron(poly) {
 export function buildPolyhedronMesh(basePoly, program) {
   // the model at one time of its animation (program.time, from 0 to 1; 0 when it is not animated)
   program = programAtTime(program, program.time ?? 0);
+  // palettes with their settings (PALETTE::name = #a, #b, hue: 30): their colours adjusted once, for every rule
+  if (program.paletteAdjust && Object.keys(program.paletteAdjust).length) {
+    program = { ...program, palettes: adjustedPalettes(program.palettes || {}, program.paletteAdjust) };
+  }
   const workingPoly = workingPolyhedron(basePoly, program);
   // what the unit `e` stands for; a lone sample face keeps the one of its polyhedron
   program = { ...program, edgeUnit: program.edgeUnit ?? workingEdgeUnit(workingPoly) };
@@ -726,7 +730,7 @@ export function buildPolyhedronMesh(basePoly, program) {
         continue;
       }
       if (rawOp.hidden || branch?.hidden) continue;
-      const op = resolveOpParams(rawOp, {
+      const op = resolveColorParams(resolveOpParams(rawOp, {
         seed: progSeed,
         palettes: progPalettes,
         kind: 'face',
@@ -734,7 +738,7 @@ export function buildPolyhedronMesh(basePoly, program) {
         opIdx,
         spread: (n) => spreadFace(faceIdx, n),
         lengths: () => ({ e: program.edgeUnit, a: faceApothem(vertices, origFace), ring: faceApothem(vertices, currentRing) }),
-      });
+      }), currentColor);
       const stepPaint = colorPainter(op.stepColor, {
         seed: progSeed,
         palettes: progPalettes,
@@ -2724,7 +2728,7 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
           branches.begin(visibleOps[opIdx]);
           continue;
         }
-        const op = resolveOpParams(visibleOps[opIdx], {
+        const op = resolveColorParams(resolveOpParams(visibleOps[opIdx], {
           seed: progSeed,
           palettes: progPalettes,
           kind: 'edge',
@@ -2732,7 +2736,7 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
           opIdx,
           spread: (n) => spreadEdge(edgeIdx, n),
           lengths: { e: program.edgeUnit },
-        });
+        }), currentColor);
         if (op.type === 'color') {
           currentColor = adjustColor(op.value ?? currentColor, op);
           continue;
@@ -3608,7 +3612,7 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
           branches.begin(visibleOps[opIdx]);
           continue;
         }
-        const op = resolveOpParams(visibleOps[opIdx], {
+        const op = resolveColorParams(resolveOpParams(visibleOps[opIdx], {
           seed: progSeed,
           palettes: progPalettes,
           kind: 'vertex',
@@ -3616,7 +3620,7 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
           opIdx,
           spread: (n) => spreadVertex(vertIdx, n),
           lengths: { e: program.edgeUnit },
-        });
+        }), currentColor);
         if (op.type === 'color') {
           currentColor = adjustColor(op.value ?? currentColor, op);
           continue;

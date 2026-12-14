@@ -11,7 +11,8 @@ contournent : à reprendre dans l'outil.
 1. **`t` dans les tirages.** `rand(0.1e, 0.3e)`, `pick(…)`, `0.2e +- 0.05e` ne peuvent pas contenir `t` : une tour de
    hauteur `rand(1.2e, 2.8e)` ne peut pas pousser. Le script multiplie les bornes du tirage. Il faudrait accepter
    `rand(…) * ease(0, 1)`, ou un facteur de croissance (voir 3).
-2. **Les palettes et les couleurs des paramètres ne tournent pas.** `PALETTE::x` est une directive, et `hue:` ne s'emploie
+2. **Les palettes et les couleurs des paramètres ne tournent pas.** *(Fait le 2026-12-14 : `innerColor: color(#hex, hue: …)`
+   et `PALETTE::x = #a, #b, hue: …`.)* `PALETTE::x` est une directive, et `hue:` ne s'emploie
    que dans `color(…)`. Le script tourne toutes les couleurs hexadécimales du programme. Il faudrait `hue` (et `sat`,
    `bright`, `chroma`) sur un paramètre de couleur (`innerColor: #f00 hue …`, ou `bright(…)` comme le propose
    l'étude), et une animation des palettes, par exemple `PALETTE::x = …` suivi d'un réglage global `ANIM::hue = ease(-180, 0)`.

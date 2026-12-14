@@ -25,8 +25,13 @@
   Ordre : teinte, saturation, luminosité, chroma. Les quatre réglages s'animent avec `t`.
 - Réponses retenues aux questions ouvertes : les noms `hue`, `sat`, `bright` ; dans `color(…)`, sans nouvel opérateur ; pas
   de cible (`|`) ; `emissive` reste à part ; `chroma` en plus de `sat`.
-- Pas encore fait : `hsb(h, s, b)`, les réglages sur un paramètre de couleur (`extrude(color: bright(-0.4))`),
-  `gradient(…, space: hsb)` avec le sens de rotation, les curseurs TSL à côté du sélecteur de couleur.
+- Fait ensuite, le même jour : les réglages sur un paramètre de couleur, écrits `color(…)` comme l'opération plutôt que
+  `bright(-0.4)` : `extrude(sideColor: color(bright: -0.4))` règle la couleur courante, `color(#0369a1, hue: 30)` une
+  couleur donnée. Ils valent pour toute couleur seule d'un paramètre, et dans un `pick` ; pas dans `stepColor` ni
+  `cornerColor`. Les palettes se règlent en entier, après leurs couleurs : `PALETTE::chaud = #e63946, #f4a261, hue: 30`
+  (une palette de motifs garde ses `svg:nom`). Tout s'anime avec `t`. L'éditeur visuel les montre tels qu'ils sont écrits.
+- Pas encore fait : `hsb(h, s, b)`, `gradient(…, space: hsb)` avec le sens de rotation, les curseurs TSL à côté du
+  sélecteur de couleur, les réglages dans `stepColor` et `cornerColor`.
 
 ## Ce que fait CFDG, exactement
 

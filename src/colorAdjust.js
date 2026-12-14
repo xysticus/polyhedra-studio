@@ -126,3 +126,40 @@ export function adjustColor(hex, { hue = 0, sat = 0, bright = 0, chroma = 0 } = 
   if (nums[3]) rgb = withChroma(rgb, nums[3]);
   return rgbToHex(rgb);
 }
+
+/** A colour parameter written color(#hex, hue: …) or color(bright: …): see parseVal in dsl.js. */
+export function isColorNode(v) {
+  return Boolean(v && typeof v === 'object' && v.expr === 'color');
+}
+
+const clampAdjust = (k, v) => {
+  const n = Number(v) || 0;
+  return k === 'hue' ? n : Math.max(-1, Math.min(1, n));
+};
+
+/** The colour of a node: its own colour (or `current`, the current colour of the rule), adjusted. */
+export function colorOfNode(node, current) {
+  const adjust = Object.fromEntries(COLOR_ADJUST_KEYS.filter((k) => node[k] !== undefined).map((k) => [k, clampAdjust(k, node[k])]));
+  return adjustColor(node.value ?? current, adjust);
+}
+
+/** An operation whose colour parameters (color, sideColor, innerColor…) may be color(…): their colours, made. */
+export function resolveColorParams(op, current) {
+  let out = null;
+  for (const [k, v] of Object.entries(op)) {
+    if (k !== 'type' && isColorNode(v)) (out ||= { ...op })[k] = colorOfNode(v, current);
+  }
+  return out || op;
+}
+
+/** The palettes with their settings (PALETTE::name = #a, #b, hue: 30): every colour of the palette adjusted. */
+export function adjustedPalettes(palettes, adjust) {
+  if (!adjust || !Object.keys(adjust).length) return palettes;
+  const out = { ...palettes };
+  for (const [name, settings] of Object.entries(adjust)) {
+    if (!Array.isArray(out[name])) continue;
+    const a = Object.fromEntries(Object.entries(settings).map(([k, v]) => [k, clampAdjust(k, v)]));
+    out[name] = out[name].map((c) => adjustColor(c, a));
+  }
+  return out;
+}

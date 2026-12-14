@@ -512,6 +512,15 @@ vertices {
           <li data-t="r214"><code>color(#e8a33d, bright: ramp(-1, 0))</code> s'allume en partant du noir. Pour une lumière qui s'allume pour de bon, animer aussi <code>emissive</code>.</li>
           <li data-t="r215">Une couleur grise n'a pas de teinte : <code>hue</code> ne la change pas. Pour aller du gris à une couleur, partir de la couleur et la désaturer (<code>chroma</code> ou <code>sat</code> négatif).</li>
         </ul>
+        <p data-t="r217">Les mêmes réglages valent pour une couleur donnée en paramètre, et pour toute une palette :</p>
+        <table>
+          <thead><tr><th data-t="r188">Écriture</th><th data-t="r29">Effet</th></tr></thead>
+          <tbody>
+            <tr><td><code>frame(innerColor: color(bright: -0.5))</code></td><td data-t="r218">Dans un paramètre de couleur (<code>color</code>, <code>sideColor</code>, <code>innerColor</code>…) : sans couleur, la couleur courante de la règle, réglée ; ici, le fond du cadre en plus sombre. Pas dans <code>stepColor</code> ni <code>cornerColor</code>.</td></tr>
+            <tr><td><code>extrude(sideColor: color(#0369a1, hue: 90 * t))</code></td><td data-t="r219">Avec une couleur : cette couleur, réglée. Les réglages s'animent avec <code>t</code>.</td></tr>
+            <tr><td><code>PALETTE::chaud = #e63946, #f4a261, hue: ease(-180, 0)</code></td><td data-t="r220">Après les couleurs d'une palette : les réglages de toutes ses couleurs. Ici, la palette fait un demi-tour du cercle pour revenir à ses couleurs.</td></tr>
+          </tbody>
+        </table>
       </section>
 
       <section id="animation">

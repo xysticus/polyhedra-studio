@@ -174,6 +174,8 @@ ANIM::loop = true                        # Optional: for a looping video, t stop
   chroma: -1       # OKLCH chroma at constant lightness and hue: -1 the grey of the same lightness, 1 the most vivid colour of the screen
   color(bright: -0.4)   # without a colour: the current colour of the rule, darker. Order: hue, sat, bright, chroma
     # With t: color(#F5B98E, hue: ease(-150, 0)) comes round the wheel to its colour; color(#2f6bd6, chroma: t - 1) rises from the grey of the same lightness. A grey has no hue: start from the colour and desaturate it
+  frame(innerColor: color(bright: -0.5))    # in a colour parameter (color, sideColor, innerColor…): the current colour of the rule adjusted, or color(#hex, hue: …). Not in stepColor or cornerColor
+  PALETTE::warm = #e63946, #f4a261, hue: ease(-180, 0)   # settings after the colours of a palette: every colour of it adjusted
 
 ## Animation: t, from 0 (first image) to 1 (last), in any operation parameter
   extrude(height: 0.1e + 0.3e * t)          # arithmetic: + - * / ^, parentheses, pi, sin, cos, abs, min, max, sqrt (radians). A unit (e, a) applies to the whole result

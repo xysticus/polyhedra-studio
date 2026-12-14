@@ -834,11 +834,21 @@ export class VisualEditor {
       delPalBtn.title = tr(`Supprimer la palette "${palName}"`);
       delPalBtn.addEventListener('click', () => {
         delete this.program.palettes[palName];
+        if (this.program.paletteAdjust) delete this.program.paletteAdjust[palName];
         this._emit(true);
       });
 
       actions.append(addColBtn, delPalBtn);
       head.append(nameEl, actions);
+      // its settings (PALETTE::x = #a, #b, hue: 30): shown as written, changed in the code
+      const adjust = this.program.paletteAdjust?.[palName];
+      if (adjust && Object.keys(adjust).length) {
+        const code = document.createElement('code');
+        code.className = 've-field-time';
+        code.textContent = Object.entries(adjust).map(([k, v]) => `${k}: ${formatRandomExpr(v)}`).join(', ');
+        code.title = tr('Réglages de toute la palette (teinte, saturation, luminosité, chroma) : ils se changent dans le code.');
+        head.append(code);
+      }
 
       const swatches = document.createElement('div');
       swatches.className = 've-palette-swatches';
@@ -2437,7 +2447,18 @@ export class VisualEditor {
       const code = document.createElement('code');
       code.className = 've-field-time';
       code.textContent = val.src;
-      code.title = tr('Valeur animée : t va de 0 à 1 au fil de l’animation, et le studio montre t = 0. Elle se change dans le code.');
+      code.title = tr('Valeur animée : t va de 0 à 1 au fil de l’animation, et la vue montre l’instant du curseur de temps. Elle se change dans le code.');
+      ctrlWrap.appendChild(code);
+      row.appendChild(ctrlWrap);
+      return row;
+    }
+
+    // a colour adjusted, color(#hex, hue: …): shown as written, changed in the code
+    if (val?.expr === 'color') {
+      const code = document.createElement('code');
+      code.className = 've-field-time';
+      code.textContent = val.src;
+      code.title = tr('Couleur réglée (teinte, saturation, luminosité, chroma) : elle se change dans le code.');
       ctrlWrap.appendChild(code);
       row.appendChild(ctrlWrap);
       return row;

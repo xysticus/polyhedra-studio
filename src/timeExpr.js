@@ -226,13 +226,13 @@ export function programUsesTime(program) {
     if (val && typeof val === 'object') return Object.values(val).some(visit);
     return false;
   };
-  return ['shapes', 'faceRules', 'edgeRules', 'vertexRules'].some((k) => visit(program[k]));
+  return ['shapes', 'faceRules', 'edgeRules', 'vertexRules', 'paletteAdjust'].some((k) => visit(program[k]));
 }
 
 /** The program at time t (0 to 1): the same program, its time expressions replaced by their values. */
 export function programAtTime(program, t = 0) {
   let out = null;
-  for (const k of ['shapes', 'faceRules', 'edgeRules', 'vertexRules']) {
+  for (const k of ['shapes', 'faceRules', 'edgeRules', 'vertexRules', 'paletteAdjust']) {
     const r = resolveDeep(program[k], t);
     if (r !== program[k]) (out ||= { ...program })[k] = r;
   }

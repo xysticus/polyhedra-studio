@@ -129,6 +129,8 @@ export function evalRandomExpr(val, ctx, { clamp = null, integer = false, fallba
     const base = Number(val.base);
     const delta = Math.abs(Number(val.delta));
     out = base + (u * 2 - 1) * delta;
+  } else if (val.expr === 'color') {
+    return val; // a colour adjusted: made by the engine, which knows the current colour (colorAdjust.js)
   } else if (val.expr === 'pick' || val.expr === 'spread') {
     let list = Array.isArray(val.values) ? val.values : null;
     if ((!list || list.length === 0) && val.palette && ctx.palettes) {
@@ -252,7 +254,7 @@ export function formatRandomExpr(val, fmtNum = (n) => String(Math.round(n * 1000
   if (!isRandomExpr(val)) {
     return typeof val === 'number' ? fmtNum(val) : String(val);
   }
-  if (val.expr === 'time') return val.src;
+  if (val.expr === 'time' || val.expr === 'color') return val.src;
   if (val.unit) {
     const { unit } = val;
     return formatRandomExpr({ ...val, unit: undefined }, (n) => `${fmtNum(n)}${unit}`);

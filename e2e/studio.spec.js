@@ -1292,3 +1292,16 @@ test('E2E: the time slider shows an animated model at any moment, keeps it while
   await setCode(page, animated('#e63946'), 'Cube');
   await expect(bar.locator('#time-value')).toHaveText('t = 0.00');
 });
+
+test('E2E: an adjusted colour parameter and a palette with settings are shown as written in the visual editor', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nPALETTE::chaud = #e63946, #f4a261, hue: 30\nface(4) {\n  color(pick(chaud))\n  frame(thickness: 0.1, ratio: 0.3, innerColor: color(bright: -0.5))\n}', 'Cube');
+  await expect(page.locator('#error-box')).toBeHidden();
+  await page.locator('#visual-editor-left details', { hasText: /Palettes/ }).first().evaluate((d) => { d.open = true; });
+  await expect(page.locator('.ve-palette-head code')).toHaveText('hue: 30');
+  await openOp(page, '(frame)');
+  await expect(page.locator('code.ve-field-time', { hasText: 'color(bright: -0.5)' })).toBeVisible();
+  expect(errors).toEqual([]);
+});

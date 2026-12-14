@@ -1292,7 +1292,10 @@ export function serializeProgramToDSL(program) {
   }
   for (const [palName, colors] of Object.entries(program.palettes || {})) {
     if (Array.isArray(colors) && colors.length > 0) {
-      lines.push(`PALETTE::${palName} = ${colors.join(', ')}`);
+      // its settings after its colours: PALETTE::x = #a, #b, hue: 30
+      const adjust = program.paletteAdjust?.[palName] || {};
+      const settings = COLOR_ADJUST_KEYS.filter((k) => adjust[k] !== undefined).map((k) => `${k}: ${fmtVal(adjust[k])}`);
+      lines.push(`PALETTE::${palName} = ${[...colors, ...settings].join(', ')}`);
     }
   }
   for (const [matName, def] of Object.entries(program.materials || {})) {

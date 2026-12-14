@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { adjustColor } from '../src/colorAdjust.js';
+import { parseDSL } from '../src/dsl.js';
+import { buildPolyhedronMesh } from '../src/polyEngine.js';
+import { serializeProgramToDSL } from '../src/visualSchema.js';
+import { animate } from '../src/standardFilm.js';
+import { loadPoly } from './helpers.js';
+
+/** The colours of the faces of a model, at time t. */
+function colors(code, t = 0) {
+  const program = parseDSL(code);
+  const mesh = buildPolyhedronMesh(loadPoly(program.base), { ...program, time: t });
+  const out = new Set();
+  for (const list of [mesh, ...mesh.solids, ...mesh.edgeSolids, ...mesh.vertexSolids]) {
+    for (const f of list.faces || []) out.add(f.color);
+  }
+  return out;
+}
+
+test('52.1 In a colour parameter: color(bright: …) adjusts the current colour of the rule, color(#hex, …) its own', () => {
+  const got = colors('POLYHEDRA::base = Cube\nface(4) {\n  color(#e63946)\n  extrude(height: 0.1, sideColor: color(bright: -0.5))\n  frame(thickness: 0.1, ratio: 0.3, innerColor: color(#0369a1, hue: 120))\n}');
+  assert.ok(got.has(adjustColor('#e63946', { bright: -0.5 })), 'the sides: the current colour, darker');
+  assert.ok(got.has(adjustColor('#0369a1', { hue: 120 })), 'the bottom of the frame: its own colour, turned');
+});
+
+test('52.2 On edges and vertices too, and in a pick', () => {
+  const got = colors('POLYHEDRA::base = Cube\nedges(*) {\n  color(#38bdf8)\n  tube(radius: 0.03, color: color(sat: -1))\n}\nvertices(*) {\n  sphere(radius: 0.05, color: pick(color(#ff0000, hue: 120)))\n}');
+  assert.ok(got.has(adjustColor('#38bdf8', { sat: -1 })));
+  assert.ok(got.has('#00ff00'));
+});
+
+test('52.3 The settings of a parameter animate with t', () => {
+  const code = 'POLYHEDRA::base = Cube\nface(4) {\n  color(#e63946)\n  extrude(height: 0.1, sideColor: color(#0369a1, hue: 90 * t))\n}';
+  assert.ok(colors(code, 0).has('#0369a1'));
+  assert.ok(colors(code, 1).has(adjustColor('#0369a1', { hue: 90 })));
+});
+
+test('52.4 A palette with settings: every colour adjusted, animated, written back', () => {
+  const code = 'POLYHEDRA::base = Cube\nPALETTE::chaud = #e63946, #f4a261, hue: ease(-180, 0)\nface(*) {\n  color(spread(chaud))\n}';
+  const program = parseDSL(code);
+  assert.deepEqual(program.palettes.chaud, ['#e63946', '#f4a261']);
+  assert.equal(program.paletteAdjust.chaud.hue.src, 'ease(-180, 0)');
+  assert.deepEqual([...colors(code, 1)].sort(), ['#e63946', '#f4a261']);
+  assert.deepEqual([...colors(code, 0)].sort(), [adjustColor('#e63946', { hue: -180 }), adjustColor('#f4a261', { hue: -180 })].sort());
+  assert.match(serializeProgramToDSL(program), /PALETTE::chaud = #e63946, #f4a261, hue: ease\(-180, 0\)/);
+});
+
+test('52.5 Written back as written; a palette of motifs keeps its svg:name entries', () => {
+  const code = 'POLYHEDRA::base = Cube\nface(4) {\n  frame(thickness: 0.1, ratio: 0.3, innerColor: color(bright: -0.5))\n}';
+  assert.match(serializeProgramToDSL(parseDSL(code)), /innerColor: color\(bright: -0\.5\)/);
+  const motifs = parseDSL('PALETTE::m = star, svg:x1\nface(4) { engrave(motif: pick(m)) }');
+  assert.deepEqual(motifs.palettes.m, ['star', 'svg:x1']);
+  assert.deepEqual(motifs.paletteAdjust, {});
+});
+
+test('52.6 An unknown setting is refused', () => {
+  assert.throws(() => parseDSL('POLYHEDRA::base = Cube\nface(4) { extrude(height: 0.1, color: color(#ff0000, teinte: 30)) }'), /réglage inconnu « teinte »/);
+});
+
+test('52.7 The standard film turns the colour of a parameter too', () => {
+  const program = parseDSL('POLYHEDRA::base = Cube\nface(4) {\n  extrude(height: 0.1, color: color(#0369a1, bright: -0.2))\n}');
+  const start = animate(program).at(0).faceRules[0].ops[0].color;
+  assert.equal(start.value, adjustColor('#0369a1', { hue: -180 }));
+  assert.equal(start.bright, -0.2);
+});

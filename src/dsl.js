@@ -1432,6 +1432,7 @@ export function parseDSL(source) {
     scale: null,
     seed: null,
     palettes: {},
+    paletteAdjust: {},
     materials: {},
     hideBody: false,
     hideEdges: false,
@@ -1500,12 +1501,21 @@ export function parseDSL(source) {
     const palMatch = rest.match(/^PALETTE::([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*([^\n;]+)/i);
     if (palMatch) {
       const palName = palMatch[1].trim();
-      const colors = palMatch[2]
-        .split(/[,\s]+/)
-        .map((s) => s.trim().replace(/^['"]|['"]$/g, ''))
-        .filter(Boolean);
+      // the colours, then settings for all of them: PALETTE::x = #a, #b, hue: 30, sat: -0.2 (colorAdjust.js)
+      const colors = [];
+      const adjust = {};
+      for (const item of splitTopLevelCommas(palMatch[2])) {
+        // (a palette of motifs holds svg:name entries: only the four settings are read as settings)
+        const setting = item.match(/^(hue|sat|bright|chroma)\s*:\s*(.+)$/);
+        if (setting) {
+          adjust[setting[1]] = parseVal(setting[2]);
+          continue;
+        }
+        colors.push(...item.split(/\s+/).map((s) => s.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean));
+      }
       if (colors.length > 0) {
         program.palettes[palName] = colors;
+        if (Object.keys(adjust).length) program.paletteAdjust[palName] = adjust;
       }
       pos += palMatch[0].length;
       continue;
@@ -2256,6 +2266,19 @@ const MIXED_UNITS = 'Les valeurs d’un même tirage doivent avoir la même unit
 
 function parseVal(raw) {
   const trimmed = raw.trim();
+
+  // A colour adjusted, in a colour parameter: color(#hex, hue: 30), or color(bright: -0.4) for the current colour of the
+  // rule; the settings may change with t (colorAdjust.js). Before the time expressions, which would read ease(…) in it.
+  const colorMatch = trimmed.match(/^color\s*\(([\s\S]*)\)$/i);
+  if (colorMatch) {
+    const { positional, named } = parseArgs(colorMatch[1]);
+    const unknown = Object.keys(named).find((k) => !COLOR_ADJUST_KEYS.includes(k));
+    if (unknown) throw new Error(`color(…) : réglage inconnu « ${unknown} » (attendu : hue, sat, bright ou chroma)`);
+    const node = { expr: 'color', src: trimmed.replace(/\s+/g, ' ') };
+    if (positional[0] !== undefined) node.value = String(positional[0]);
+    for (const k of COLOR_ADJUST_KEYS) if (named[k] !== undefined) node[k] = named[k];
+    return node;
+  }
 
   // A value that changes over the animation: 0.1e + 0.2e * t, ramp(0.1e, 0.3e), wave(#f00, #00f)… (timeExpr.js)
   const timeNode = parseTimeExpr(trimmed);

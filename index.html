@@ -200,6 +200,7 @@ BLENDER::smooth = true    # normales lissées pour GLB/OBJ
 CAMERA::azimuth = 35      # cadrage : aussi elevation, distance, fov
 CAMERA::target = 0, 0.2, 0 # le point visé (auto : le milieu du modèle)
 CAMERA::roll = -20        # inclinaison de la caméra (degrés)
+PALETTE::chaud = #e63946, #f4a261, hue: 30  # toute la palette réglée
 ANIM::frames = 96         # film (▶ Film, --render film.mp4) : aussi fps, turn (tour sur soi), loop
 MATERIAL::or_satine = metalness: 0.94, roughness: 0.22, clearcoat: 0.25
 MATERIAL::peinture = roughness: 0.3, chips: 0.1, rust: 0.3  # éclats, rouille ; grain: 0.4 (polystyrène)
@@ -215,6 +216,7 @@ face(5) {         # face(3), face(8/3), face(*)
   # face(5, n: 3, 7) : les faces n° 3 et 7 seulement (clic sur une face : son numéro) ; l’emporte sur tout
   color(#e05d44)
   color(bright: -0.3)  # réglage relatif (CFDG) : aussi hue (degrés), sat, chroma (sans éclaircir)
+  extrude(height: 0.1e, sideColor: color(bright: -0.4))  # un paramètre de couleur se règle de même
   material(emissive, emissive: rand(0.4, 3.5)) # ou matte|metal|glass|or_satine|pick(...)
   frame(thickness: 0.14, ratio: 0.34, outset: 0, anchor: out|center|in, scale: 1.0, baseScale: 1.0, round: 3, roundSize: 0.35, bevel: 0.025, holeSides: 3, holeScale: 0.6, twist: 20, steps: 6, innerColor: #b45309, cornerColor: spread(#e4572e, #f3c13a, #4f86c6))
   inset(0.2)
