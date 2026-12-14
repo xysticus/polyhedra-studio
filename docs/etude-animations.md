@@ -192,3 +192,9 @@ Prises le 2026-12-14, en réponse aux questions ouvertes.
    concernent pas l'animation. Les messages le diront.
 5. **La taille des fichiers temporaires n'a pas d'importance** (environ 135 Mo pour 96 images, effacés à la fin) : on ne
    cherche pas à la réduire.
+
+## Le lot du 2026-12-14 : un film pour chaque modèle
+
+Les 122 exemples et sauvegardes ont été rendus en film, hors du dépôt, par un script qui anime le programme analysé
+(prototype d'un « film standard » sans rien écrire). Ce que chaque film anime : [films-bilan.md](films-bilan.md). Ce que
+ce lot demande à l'outil, et la recette pour le film standard : [films-notes-outil.md](films-notes-outil.md).
