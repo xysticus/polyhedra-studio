@@ -1092,7 +1092,7 @@ function serializeFaceOp(op) {
     if (op.holeSides !== undefined) args.push(['holeSides', op.holeSides]);
     if (op.holeTwist) args.push(['holeTwist', op.holeTwist]);
     if (op.twist) args.push(['twist', op.twist]);
-    if (op.steps !== undefined && (op.steps > 1 || op.twist || op.stepColor)) args.push(['steps', op.steps]);
+    if (op.steps !== undefined && (op.steps > 1 || isRandomExpr(op.steps) || op.twist || op.stepColor)) args.push(['steps', op.steps]);
     if (op.round) {
       args.push(['round', op.round]);
       if (op.roundSize !== undefined && op.roundSize !== 0.1) args.push(['roundSize', op.roundSize]);

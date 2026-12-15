@@ -51,7 +51,7 @@ const num = (n) => String(Math.round(n * 1e6) / 1e6);
 const timed = (src) => parseTimeExpr(src);
 
 /** A value as it is written in an expression: a number, a length, a draw of numbers; null for anything else. */
-function valueText(v) {
+export function valueText(v) {
   if (typeof v === 'number') return num(v);
   if (!v || typeof v !== 'object') return null;
   const u = v.unit || '';
@@ -65,6 +65,13 @@ function valueText(v) {
     if (items.every(Boolean)) return `${all ? 'pick_all' : 'pick'}(${items.join(', ')})`;
   }
   return null;
+}
+
+/** How a setting grows, by its name: 'grow' from almost nothing, 'one' from 1, 'zero' from 0; null: it has no rule. */
+export function startMode(key) {
+  if (GROW.has(key)) return 'grow';
+  if (FROM_ONE.has(key)) return 'one';
+  return SOFTEN.has(key) || TURN.has(key) || GLOW.has(key) || TEXTURE.has(key) ? 'zero' : null;
 }
 
 /** Whether a value is a length (0.2e, or a draw of lengths). */

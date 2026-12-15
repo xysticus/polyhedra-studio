@@ -2149,6 +2149,12 @@ input[type="search"]:focus, select:focus {
   color: #a78bfa;
   overflow-wrap: anywhere;
 }
+button.ve-field-time { flex: 1 1 auto; min-width: 0; padding: 0; background: none; border: none; font-family: monospace; text-align: left; cursor: pointer; }
+button.ve-field-time:hover { text-decoration: underline; }
+.ve-anim-btn { padding: 0 2px; background: none; border: none; color: inherit; font-size: 0.9rem; line-height: 1; opacity: 0.6; cursor: pointer; }
+.ve-field-row:hover .ve-anim-btn { opacity: 0.85; }
+.ve-field-row .ve-anim-btn:hover, .ve-anim-btn:focus-visible { opacity: 1; }
+.ve-inspector-hint + .tt-animate { margin: 6px 0; }
 
 .ve-add-row {
   display: flex;
@@ -2836,9 +2842,6 @@ input[type="search"]:focus, select:focus {
   left: 50%;
   transform: translateX(-50%);
   z-index: 12;
-  display: flex;
-  align-items: center;
-  gap: 8px;
   width: min(520px, 70%);
   padding: 5px 10px;
   background: rgba(15, 23, 42, 0.84);
@@ -2849,7 +2852,68 @@ input[type="search"]:focus, select:focus {
   font-size: 0.8rem;
 }
 .time-bar.hidden { display: none; }
-.time-bar input[type="range"] { flex: 1; }
+.time-row { display: flex; align-items: center; gap: 8px; }
+.time-row input[type="range"] { flex: 1; min-width: 0; margin: 0; }
+.time-tracks-toggle { white-space: nowrap; }
+
+/* The tracks of the animated settings (timeTracks.js), under the slider: name, track, values. The slider takes the
+   same columns, so that the line of the time is under its handle (whose middle stays 8 px away from both ends). */
+.time-tracks { display: none; }
+.time-bar.is-open { width: min(1100px, calc(100% - 24px)); --tt-name: minmax(90px, 160px); --tt-ends: 190px; }
+.time-bar.is-open .time-row, .tt-main { display: grid; grid-template-columns: var(--tt-name) minmax(80px, 1fr) var(--tt-ends); gap: 8px; align-items: center; }
+.time-bar.is-open .time-row { grid-template-columns: var(--tt-name) minmax(80px, 1fr) 74px calc(var(--tt-ends) - 82px); padding-right: 6px; }
+.time-bar.is-open #time-play { justify-self: start; }
+.time-bar.is-open .time-tracks-toggle { justify-self: end; }
+.time-bar.is-open .time-tracks { display: block; }
+.tt-list { max-height: 168px; overflow-y: auto; scrollbar-gutter: stable; scrollbar-width: thin; margin-right: -6px; padding-top: 2px; }
+.tt-main { position: relative; height: 25px; padding-right: 0; }
+.tt-group { display: flex; align-items: baseline; gap: 8px; padding: 3px 0 1px; font-size: 0.75rem; font-weight: 600; }
+.tt-group-name { background: none; border: none; padding: 0; color: inherit; font: inherit; }
+button.tt-group-name { cursor: pointer; }
+button.tt-group-name:hover { text-decoration: underline; }
+.tt-shared { font-weight: 400; opacity: 0.75; }
+.tt-name { display: flex; gap: 5px; min-width: 0; overflow: hidden; white-space: nowrap; padding-left: 8px; }
+.tt-name span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tt-name .tt-op { opacity: 0.7; }
+.tt-name .tt-nth { flex: none; opacity: 0.7; margin-left: -2px; }
+.tt-name .tt-own { flex: none; max-width: 85%; }
+.tt-lane { position: relative; height: 17px; margin: 0 8px; background: rgba(148, 163, 184, 0.16); border-radius: 3px; }
+.tt-lane::after { content: ''; position: absolute; top: -4px; bottom: -4px; left: calc(var(--t, 0) * 100%); width: 2px; margin-left: -1px; background: #f59e0b; pointer-events: none; z-index: 1; }
+.tt-bar { position: absolute; top: 0; bottom: 0; background: rgba(59, 130, 246, 0.32); border: 1px solid rgba(96, 165, 250, 0.75); border-radius: 3px; touch-action: none; }
+.tt-bar[role="slider"] { cursor: grab; }
+.tt-bar[role="slider"]:active { cursor: grabbing; }
+.tt-line.is-other .tt-bar { display: none; }
+.tt-handle { position: absolute; top: -2px; bottom: -2px; width: 12px; margin-left: -6px; cursor: ew-resize; touch-action: none; }
+.tt-handle::before { content: ''; position: absolute; top: 1px; bottom: 1px; left: 4px; width: 4px; border-radius: 2px; background: #93c5fd; box-shadow: 0 0 2px rgba(0, 0, 0, 0.6); }
+.tt-handle:hover::before, .tt-handle:focus-visible::before { background: #fff; }
+.tt-curve { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.tt-curve path { fill: none; stroke: #e2e8f0; stroke-width: 1.3; vector-effect: non-scaling-stroke; }
+.tt-ends { display: flex; align-items: center; gap: 3px; min-width: 0; padding-right: 24px; white-space: nowrap; overflow: hidden; }
+.tt-off { position: absolute; right: 2px; top: 3px; font-size: 0.7rem; opacity: 0.6; }
+.tt-off:hover, .tt-off:focus-visible { opacity: 1; }
+.tt-value { flex: 0 1 auto; min-width: 26px; width: auto; padding: 1px 3px; background: rgba(2, 6, 23, 0.45); border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 3px; color: inherit; font: inherit; font-size: 0.75rem; font-variant-numeric: tabular-nums; text-align: center; text-overflow: ellipsis; }
+.tt-value.is-wrong { border-color: var(--danger); }
+.tt-color { width: 30px; height: 17px; padding: 0; border: 1px solid rgba(148, 163, 184, 0.5); border-radius: 3px; background: none; cursor: pointer; }
+.tt-code { overflow: hidden; text-overflow: ellipsis; opacity: 0.75; font-style: italic; }
+.tt-slider { margin: 0 0 4px auto; width: min(320px, 100%); padding-right: 10px; }
+.tt-empty { margin: 4px 0; opacity: 0.8; }
+.tt-foot { padding-top: 4px; }
+.tt-foot:empty { display: none; }
+.tt-animate { width: auto; max-width: 100%; padding: 2px 4px; border-radius: 4px; border: 1px solid rgba(148, 163, 184, 0.45); background: transparent; color: inherit; font: inherit; font-size: 0.75rem; }
+.tt-animate option, .tt-animate optgroup { background: var(--panel); color: var(--text); }
+.tt-line.is-pointed { animation: tt-point 1.2s ease-out; }
+@keyframes tt-point { from { background: rgba(245, 158, 11, 0.45); } to { background: transparent; } }
+[data-theme="light"] .tt-value { background: rgba(255, 255, 255, 0.8); }
+[data-theme="light"] .tt-curve path { stroke: #1e3a8a; }
+[data-theme="light"] .tt-handle::before { background: #2563eb; box-shadow: none; }
+[data-theme="light"] .tt-animate option, [data-theme="light"] .tt-animate optgroup { background: #fff; color: #0f172a; }
+@media (max-width: 900px) {
+  .time-bar.is-open { --tt-name: 92px; --tt-ends: 136px; font-size: 0.72rem; }
+  .time-bar.is-open .time-row { grid-template-columns: var(--tt-name) minmax(60px, 1fr) 56px 72px; }
+  .time-bar.is-open .time-value { min-width: 0; }
+  .tt-main { grid-template-columns: var(--tt-name) minmax(60px, 1fr) var(--tt-ends); }
+  .tt-list { max-height: 116px; }
+}
 .time-value { min-width: 64px; font-variant-numeric: tabular-nums; text-align: right; }
 [data-theme="light"] .time-bar {
   background: rgba(255, 255, 255, 0.88);
@@ -2882,4 +2946,4 @@ input[type="search"]:focus, select:focus {
 .ve-field-row:has(.ve-hsb-list:not([hidden])) > .ve-field-ctrl { flex: 1 0 100%; min-width: 0; flex-wrap: wrap; }
 
 /* the Undo notice stays above the time bar */
-body:has(#time-bar:not(.hidden)) .undo-toast { bottom: 96px; }
+body:has(#time-bar:not(.hidden)) .undo-toast { bottom: calc(60px + var(--time-bar-height, 36px)); }

@@ -20,6 +20,8 @@ import { callsShape, isReservedName, removeShape, shapeFits, shapeKeys, shapeNam
 import { DEFAULT_STRIPES, isStepped } from './stepColors.js';
 import { hsbHex, hsbNode, hsbOf, hsbTextToHex, isPlainHsb, swatchColor } from './colorAdjust.js';
 import { PBR_PROP_DEFS, MATERIAL_PRESETS, resolveMaterialProps } from './materials.js';
+import { animateSetting, fixSetting, getPath, settingGroups } from './timeTrack.js';
+import { animateMenu } from './timeTracks.js';
 import { formatRuleLabel, programRules } from './inspector.js';
 import { t, tr, tExtra, tFaceLabel, tFieldLabel, tFieldTip, tOpLabel, tOpTip } from './i18n.js';
 import { sliderControl } from './sliderControl.js';
@@ -212,7 +214,7 @@ export class VisualEditor {
   constructor(
     leftContainer,
     rightContainer,
-    { onProgramChange, onRuleHover = null, onRuleFocus = null, onOpInteract = null, onBeforeLook = null, onLook = null, onLookHintClose = null }
+    { onProgramChange, onRuleHover = null, onRuleFocus = null, onOpInteract = null, onBeforeLook = null, onLook = null, onLookHintClose = null, onSelect = null, onAnimate = null, onShowTrack = null }
   ) {
     this.leftContainer = leftContainer;
     this.rightContainer = rightContainer;
@@ -223,6 +225,10 @@ export class VisualEditor {
     this.onBeforeLook = onBeforeLook;
     this.onLook = onLook;
     this.onLookHintClose = onLookHintClose;
+    /** The selection changed; a setting was animated, or fixed again (the new program); show the track of a setting. */
+    this.onSelect = onSelect;
+    this.onAnimate = onAnimate;
+    this.onShowTrack = onShowTrack;
     /** The polyhedron has no rule for its faces: the Faces section points at its looks. */
     this.lookHint = false;
     this.program = null;
@@ -256,6 +262,7 @@ export class VisualEditor {
       if (section) section.open = true;
       card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
+    this.onSelect?.(this.selection);
     // on a small screen, the inspector is below
     if (key && window.matchMedia?.('(max-width: 900px)').matches) this.rightContainer.scrollIntoView({ behavior: 'smooth' });
   }
@@ -325,6 +332,7 @@ export class VisualEditor {
   }
 
   _renderInspector() {
+    this._settings = null;
     const root = this.rightContainer;
     root.innerHTML = '';
     const el = (tag, cls, text) => {
@@ -345,6 +353,8 @@ export class VisualEditor {
         stats.append(el('dt', '', tr('Maillage STL')), dd);
       }
       root.append(stats, el('p', 've-inspector-hint', tr('Clique sur une opération à gauche, ou sur le modèle, pour la régler ici.')));
+      const menu = animateMenu(this.program, null, (program, row) => this.onAnimate?.(program, row.id));
+      if (menu) root.append(menu);
       return;
     }
 
@@ -684,11 +694,7 @@ export class VisualEditor {
     const scaleInputs = ['x', 'y', 'z'].map((axis, i) => {
       // a stretch that changes over the animation is shown as written, and changed in the code
       if (scale[i]?.expr === 'time') {
-        const code = document.createElement('code');
-        code.className = 've-field-time';
-        code.textContent = scale[i].src;
-        code.title = tr('Valeur animée : t va de 0 à 1 au fil de l’animation, et la vue montre l’instant du curseur de temps. Elle se change dans le code.');
-        return code;
+        return this._animatedValue(scale[i], `scale.${i}`);
       }
       const input = document.createElement('input');
       input.type = 'number';
@@ -1121,6 +1127,15 @@ export class VisualEditor {
 
       const ctrl = document.createElement('div');
       ctrl.className = 've-field-ctrl';
+
+      if (def[propDef.key]?.expr === 'time') {
+        const setting = this._settingOf(def, propDef.key);
+        ctrl.append(this._animatedValue(def[propDef.key], setting?.id), ...(setting ? [this._fixButton(setting)] : []));
+        row.append(lbl, ctrl);
+        fieldsWrap.appendChild(row);
+        continue;
+      }
+      lbl.append(...this._animateButton(def, propDef.key));
 
       const curNum =
         typeof def[propDef.key] === 'number' && Number.isFinite(def[propDef.key])
@@ -2577,6 +2592,53 @@ export class VisualEditor {
     return sel;
   }
 
+  /** The setting of an operation or of a named material, as the tracks know it (timeTrack.js). */
+  _settingOf(target, key) {
+    this._settings ||= settingGroups(this.program, this.selection && { key: this.selection.key }).flatMap((g) => g.rows);
+    return this._settings.find((r) => r.path.at(-1) === key && (r.op ? r.op === target && r.path.length === 5 : getPath(this.program, r.path.slice(0, -1)) === target));
+  }
+
+  /** An animated value: its expression, a click showing its track under the view. */
+  _animatedValue(val, id) {
+    const code = document.createElement('button');
+    code.type = 'button';
+    code.className = 've-field-time';
+    code.textContent = val.src;
+    code.title = tr('Valeur animée : t va de 0 à 1 au fil de l’animation, et la vue montre l’instant du curseur de temps. Cliquer : voir sa piste, sous ce curseur.');
+    code.addEventListener('click', () => this.onShowTrack?.(id));
+    return code;
+  }
+
+  _fixButton(setting) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 've-icon-btn ve-anim-off';
+    btn.textContent = '✕';
+    btn.title = tr('Retirer l’animation : le réglage garde sa valeur de la fin');
+    btn.addEventListener('click', () => this.onAnimate?.(fixSetting(this.program, setting), null));
+    return btn;
+  }
+
+  /** ⏱ beside the name of a fixed setting: animates it. Nothing for a setting that cannot be. */
+  _animateButton(target, key) {
+    const setting = this.onAnimate && this._settingOf(target, key);
+    if (!setting || !animateSetting(this.program, setting)) return [];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 've-anim-btn';
+    btn.textContent = '⏱';
+    btn.title = tr('Animer ce réglage : il part d’une autre valeur et arrive, à la fin, à celle qu’il a. Sa piste s’ouvre sous la vue.');
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      // the program as it is now: a slider may have moved since the button was drawn
+      this._settings = null;
+      const now = this._settingOf(target, key);
+      const program = now && animateSetting(this.program, now);
+      if (program) this.onAnimate(program, now.id);
+    });
+    return [btn];
+  }
+
   _buildFieldRow(targetObj, field, ruleColor = null) {
     const row = document.createElement('div');
     row.className = 've-field-row';
@@ -2625,7 +2687,7 @@ export class VisualEditor {
     nameSpan.textContent = tFieldLabel(field.key, field.label);
     const tip = tFieldTip(field.tip || field.key);
     if (tip) nameSpan.title = tip;
-    labelWrap.appendChild(nameSpan);
+    labelWrap.append(nameSpan, ...this._animateButton(targetObj, field.key));
     row.appendChild(labelWrap);
 
     const ctrlWrap = document.createElement('div');
@@ -2642,11 +2704,8 @@ export class VisualEditor {
 
     // a value that changes over the animation: the studio shows its first image (t = 0), the code changes it
     if (val?.expr === 'time') {
-      const code = document.createElement('code');
-      code.className = 've-field-time';
-      code.textContent = val.src;
-      code.title = tr('Valeur animée : t va de 0 à 1 au fil de l’animation, et la vue montre l’instant du curseur de temps. Elle se change dans le code.');
-      ctrlWrap.appendChild(code);
+      const setting = this._settingOf(targetObj, field.key);
+      ctrlWrap.append(this._animatedValue(val, setting?.id), ...(setting ? [this._fixButton(setting)] : []));
       row.appendChild(ctrlWrap);
       return row;
     }

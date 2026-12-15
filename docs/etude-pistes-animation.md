@@ -4,6 +4,14 @@
 réglage animé apparaît sous la piste de lecture. Elle montre le début, la fin, l'incrément et les « ressorts » qui
 assouplissent le mouvement. Quand rien n'est sélectionné, on voit les pistes des éléments animés globalement.
 
+**État au 2026-12-15 : étapes 1 et 3 faites**, dans [src/timeTrack.js](../src/timeTrack.js) (lire et écrire) et
+[src/timeTracks.js](../src/timeTracks.js) (afficher). L'étape 2 (`in`, `out`, `steps`) reste à décider. Les choix pris en route :
+
+- Les matières et les formes partagées se montrent avec la règle, comme proposé (question 3).
+- Un réglage qu'on anime finit sur sa valeur fixe : le modèle de `t = 1` ne change pas. Retirer l'animation garde cette valeur.
+- Un modèle fixe n'a pas de curseur de temps : on l'anime par le bouton ⏱ d'un réglage, ou par la liste **⏱ Animer…** du panneau
+  de droite quand rien n'est sélectionné.
+
 **Conclusion.**
 
 - **Oui, et le langage y est presque prêt.** `ease(de, à, début, fin)` contient déjà ce qu'une piste montre. Une piste est une
@@ -159,6 +167,7 @@ voir bouger.
 
 - **Les commentaires.** Toute modification par l'éditeur visuel réécrit le code entier et perd les commentaires. Les pistes
   feraient de même. Ce n'est pas nouveau, mais on tirera les pistes bien plus souvent.
+  Voir l'étude [le code et le concepteur, sans rien perdre](etude-code-concepteur.md).
 - **Un nom de réglage inconnu ne se voit pas.** Aujourd'hui, `ease(0.1e, 0.5e, 0.2, 0.6, out: 2)` dans une hauteur ne donne aucune
   erreur : la hauteur prend sa valeur par défaut, 0,2. Il faut apprendre `in`, `out` et `steps` à l'analyseur, et refuser les
   autres noms avec un message.

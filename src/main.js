@@ -24,6 +24,7 @@ import { LOOKS } from './newLooks.js';
 import { ExamplePicker } from './examplePicker.js';
 import { encodeFilm, filmPlan, openFilmPlayer, renderFilm } from './film.js';
 import { filmCode } from './standardFilm.js';
+import { TimeTracks } from './timeTracks.js';
 import { cameraUsesTime, lightsAtTime, lightsUseTime, programUsesTime, turnAt } from './timeExpr.js';
 import { autoFraming, cameraAtTime, cameraFromFraming, framingFromCamera, heldFraming } from './cameraFraming.js';
 
@@ -433,18 +434,37 @@ onLangChange(() => {
   }
 });
 
-const visualEditor = new VisualEditor(visualEditorLeftEl, visualEditorRightEl, {
-  onProgramChange(updatedProgram, { structureChanged }) {
-    const dsl = serializeProgramToDSL(updatedProgram);
-    setCode(dsl);
-    saveDraft(dsl);
-    updateDocTitle();
+/** A program changed by the visual editor or by the tracks: its code, then the view. */
+function changeProgram(updatedProgram, { structureChanged }) {
+  const dsl = serializeProgramToDSL(updatedProgram);
+  setCode(dsl);
+  saveDraft(dsl);
+  updateDocTitle();
 
-    if (rafBuildId !== null) cancelAnimationFrame(rafBuildId);
-    rafBuildId = requestAnimationFrame(() => {
-      rafBuildId = null;
-      applyProgramToScene(updatedProgram, { syncVisual: structureChanged });
-    });
+  if (rafBuildId !== null) cancelAnimationFrame(rafBuildId);
+  rafBuildId = requestAnimationFrame(() => {
+    rafBuildId = null;
+    applyProgramToScene(updatedProgram, { syncVisual: structureChanged });
+  });
+}
+
+/** A setting was animated (`id`, its track) or fixed again. */
+function changeAnimation(program, id) {
+  // a first animation: the view stays on the model as it was, which is the end
+  if (id && currentProgram && !isAnimated(currentProgram)) setViewTime(1);
+  trackToShow = id;
+  changeProgram(program, { structureChanged: true });
+}
+let trackToShow = null;
+
+const visualEditor = new VisualEditor(visualEditorLeftEl, visualEditorRightEl, {
+  onProgramChange: changeProgram,
+  onSelect(selection) {
+    if (currentProgram) timeTracks.update(currentProgram, selection);
+  },
+  onAnimate: changeAnimation,
+  onShowTrack(id) {
+    timeTracks.reveal(id);
   },
   onRuleFocus(ruleKey) {
     lockedFocusRuleKey = ruleKey;
@@ -916,6 +936,7 @@ function isAnimated(program) {
 
 function showTimeLabel() {
   timeValue.textContent = `t = ${viewTime.toFixed(2)}`;
+  timeTracks.setTime(viewTime);
 }
 
 /** The slider under the view, for an animated model only: one step per image of its film. */
@@ -932,7 +953,33 @@ function showTimeBar(program, animated) {
   timeSlider.step = String(Math.floor(1e9 / timeSteps) / 1e9);
   if (!timePlaying) timeSlider.value = String(viewTime);
   showTimeLabel();
+  timeTracks.update(program, visualEditor.selection);
+  if (trackToShow) timeTracks.reveal(trackToShow);
+  trackToShow = null;
 }
+
+/** Another moment, without building the model: what follows does. */
+function setViewTime(t) {
+  timePlaying = false;
+  viewTime = t;
+  viewer.time = viewTime;
+  timeSlider.value = String(t);
+  showTimeLabel();
+}
+
+const timeTracks = new TimeTracks(timeBar, {
+  steps: () => timeSteps,
+  check: (program) => parseDSL(serializeProgramToDSL(program)),
+  onEdit(program, { commit, time, animated }) {
+    if (animated) trackToShow = animated;
+    // the end that moves is the moment to look at
+    if (time !== undefined) setViewTime(time);
+    changeProgram(program, { structureChanged: commit });
+  },
+  onPick(key) {
+    visualEditor.select(key, null, { reveal: true });
+  },
+});
 
 timeSlider.addEventListener('input', () => {
   timePlaying = false;

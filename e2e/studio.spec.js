@@ -1521,3 +1521,118 @@ test('E2E: the HSB sliders of a palette and of a list choose a colour by its chi
   await expect(page.locator('#error-box')).toBeHidden();
   expect(errors).toEqual([]);
 });
+
+// ---------------------------------------------------------------- the tracks under the time slider
+
+const TRACKED = `POLYHEDRA::base = Cuboctahedron
+ANIM::frames = 21
+ANIM::turn = 90
+MATERIAL::or = metalness: 1, roughness: ease(0.8, 0.2)
+
+face(4) {
+  color(#e63946)
+  material(or)
+  extrude(height: ease(0.1, 0.4, 0.2, 0.6), scale: 0.8, twist: 10)
+}
+
+face(3) {
+  color(#457b9d)
+  material(or)
+  extrude(height: rand(0.2e, 0.4e) * ease(0.02, 1))
+}
+`;
+
+/** Drags what is at `from` sideways by a share of the width of the track. */
+async function dragBy(page, from, lane, share) {
+  const [a, l] = [await from.boundingBox(), await lane.boundingBox()];
+  const [x, y] = [a.x + a.width / 2, a.y + a.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + (l.width * share) / 2, y, { steps: 4 });
+  await page.mouse.move(x + l.width * share, y, { steps: 4 });
+  await page.mouse.up();
+}
+
+test('E2E: the tracks of the selection, under the time slider: an end, the bar and the values change the code', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  await waitForStudioReady(page);
+  await setCode(page, TRACKED, 'Cuboctahedron');
+  const code = page.locator('#code-editor');
+  const bar = page.locator('#time-bar');
+  // nothing selected: the model
+  await expect(bar.locator('.tt-line')).toHaveCount(1);
+  await expect(bar.locator('.tt-line .tt-name')).toHaveText('Turn of the model');
+  // the rule of the squares, and the material it shares with the other one
+  await page.locator('#visual-editor-left .ve-rule-card', { hasText: 'face(4)' }).locator('.ve-op-card', { hasText: '(extrude)' }).locator('.ve-op-header').click();
+  await page.locator('.ve-inspector-up').click();
+  await expect(bar.locator('.tt-line')).toHaveCount(2);
+  await expect(bar.locator('.tt-shared')).toHaveText('shared: 2 rules');
+  const height = bar.locator('[data-track$="height"]');
+  const lane = height.locator('.tt-lane');
+  // the end, then the whole: on the images of the film, and the view goes to the end that moves
+  await dragBy(page, height.locator('.tt-handle.is-end'), lane, 0.2);
+  await expect(code).toHaveValue(/height: ease\(0\.1, 0\.4, 0\.2, 0\.8\)/);
+  await expect(page.locator('#time-value')).toHaveText('t = 0.80');
+  await dragBy(page, height.locator('.tt-bar'), lane, -0.1);
+  await expect(code).toHaveValue(/height: ease\(0\.1, 0\.4, 0\.1, 0\.7\)/);
+  await height.locator('.tt-handle.is-start').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(code).toHaveValue(/height: ease\(0\.1, 0\.4, 0\.15, 0\.7\)/);
+  // a value typed, then its slider
+  const to = height.locator('.tt-value').nth(1);
+  await to.fill('0.5');
+  await to.press('Enter');
+  await expect(code).toHaveValue(/height: ease\(0\.1, 0\.5, 0\.15, 0\.7\)/);
+  await expect(height.locator('.tt-slider')).toBeVisible();
+  await height.locator('.tt-slider .is-up').click();
+  await expect(code).toHaveValue(/height: ease\(0\.1, 0\.51, 0\.15, 0\.7\)/);
+  // what is not a value changes nothing
+  await to.fill('abc');
+  await to.press('Enter');
+  await expect(to).toHaveValue('0.51');
+  await expect(page.locator('#error-box')).toBeHidden();
+  // a slider of the visual editor, after the tracks, keeps what they wrote
+  await page.locator('#visual-editor-right .ve-field-row', { hasText: 'Twist' }).locator('.is-up').click();
+  await expect(code).toHaveValue(/height: ease\(0\.1, 0\.51, 0\.15, 0\.7\), scale: 0\.8, twist: 1[1-9]/);
+  // folded, and kept so
+  await page.locator('#time-tracks-toggle').click();
+  await expect(bar.locator('.time-tracks')).toBeHidden();
+  await page.reload();
+  await expect(bar).toBeVisible({ timeout: 15_000 });
+  await expect(bar.locator('.time-tracks')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('E2E: ⏱ animates a fixed setting, its end being the model as it was; ✕ takes the animation away', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  color(#e63946)\n  extrude(height: 0.4, scale: 0.8)\n}', 'Cube');
+  const code = page.locator('#code-editor');
+  const bar = page.locator('#time-bar');
+  await expect(bar).toBeHidden();
+  await openOp(page, '(extrude)');
+  const row = page.locator('#visual-editor-right .ve-field-row', { hasText: 'Height' }).first();
+  await row.locator('.ve-anim-btn').click();
+  await expect(code).toHaveValue(/extrude\(height: ease\(0\.008, 0\.4\), scale: 0\.8/);
+  await expect(page.locator('#time-value')).toHaveText('t = 1.00');
+  await expect(bar.locator('.tt-line')).toHaveCount(1);
+  await expect(row.locator('button.ve-field-time')).toHaveText('ease(0.008, 0.4)');
+  // another one from the list under the tracks
+  await bar.locator('.tt-animate').selectOption({ label: 'Scale' });
+  await expect(code).toHaveValue(/scale: ease\(1, 0\.8\)/);
+  await expect(bar.locator('.tt-line')).toHaveCount(2);
+  // and away again: the code is the one of the start
+  await bar.locator('[data-track$="scale"] .tt-off').click();
+  await expect(code).toHaveValue(/scale: 0\.8/);
+  await row.locator('.ve-anim-off').click();
+  await expect(code).toHaveValue(/extrude\(height: 0\.4, scale: 0\.8/);
+  await expect(bar).toBeHidden();
+  // nothing selected: the model itself
+  await page.locator('.ve-inspector-close').click();
+  await page.locator('#visual-editor-right .tt-animate').selectOption({ label: 'Turn of the model' });
+  await expect(code).toHaveValue(/ANIM::turn = ramp\(0, 360\)/);
+  await expect(bar.locator('.tt-line .tt-name')).toHaveText('Turn of the model');
+  expect(errors).toEqual([]);
+});
