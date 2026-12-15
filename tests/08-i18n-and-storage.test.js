@@ -107,6 +107,7 @@ test('8.3 i18n: onLangChange notifies subscribers', () => {
   const origLS = globalThis.localStorage;
   globalThis.localStorage = createMockLocalStorage();
   const prevLang = getLang();
+  setLang('fr'); // a known start: on a machine in English, setLang('en') changes nothing
   const events = [];
   onLangChange((lang) => events.push(lang));
 
