@@ -1257,7 +1257,7 @@ test('E2E: Recentrer looks at the middle of a model built far from the origin', 
 });
 
 
-test('E2E: Couleurs du rendu shows a saturated red as the Blender render does, softer', async ({ page }) => {
+test('E2E: Tons doux (AgX) shows a saturated red as the Blender render does, softer', async ({ page }) => {
   await waitForStudioReady(page);
   await setCode(page, 'POLYHEDRA::base = Cube\nface(*) {\n  color(#d62828)\n}', 'Cube');
   const toggle = page.locator('#toggle-render-colors');

@@ -232,7 +232,7 @@ export class PolyViewer {
   }
 
   /**
-   * Render colours: the AgX tone mapping of the Blender render instead of the studio's ACES Filmic, which saturates
+   * Soft tones: the AgX tone mapping of the Blender render instead of the studio's ACES Filmic, which saturates
    * and darkens the bright reds and oranges that AgX turns pastel. Three.js picks the change up at the next frame.
    */
   setRenderColors(enabled) {

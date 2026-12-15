@@ -118,7 +118,8 @@ la vue, fait de même en gardant l'angle de vue.
   saturés (les rouges d'une forêt d'automne). Un aperçu « couleurs du rendu » dans la vue éviterait la surprise. Fait le
   2026-12-13 : la case « Couleurs du rendu » de la vue passe du tone mapping ACES Filmic à l'AgX de three.js (celui de
   Blender, d'après Filament), exposition 1,3. Mesuré sur un nuancier : #D62828 sort #c5051e en ACES, #bf4d44 en AgX,
-  #d64e41 au rendu. La lumière de la vue reste celle du studio : les teintes suivent, pas tous les reflets.
+  #d64e41 au rendu. La lumière de la vue reste celle du studio : les teintes suivent, pas tous les reflets. Renommée
+  « Tons doux (AgX) » le 2026-12-15 : elle vaut aussi pour la photo et le film, et n'annonce pas l'aspect du verre.
 - [x] L'éclairage de nuit (`--lighting night`) n'existe qu'au rendu Blender. Un aperçu de nuit dans la vue permettrait de
   régler les matières émissives sans faire de rendu. Fait le 2026-12-13 : la case « Nuit » de la vue baisse les lampes
   comme le rendu (4 %, en clair de lune), le ciel et les reflets (8 %). La lumière des matières émissives, que la vue ne

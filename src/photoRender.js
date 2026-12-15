@@ -108,7 +108,7 @@ export async function openPhoto({ viewer, samples = DEFAULT_SAMPLES, title = '',
   renderer.setPixelRatio(1);
   renderer.setSize(width, height, false);
   renderer.setClearColor(0x000000, 0);
-  // the colours that the view shows, « Couleurs du rendu » included
+  // the colours that the view shows, « Tons doux (AgX) » included
   renderer.toneMapping = viewer.renderer.toneMapping;
   renderer.toneMappingExposure = viewer.renderer.toneMappingExposure;
   const camera = viewer.camera.clone();
