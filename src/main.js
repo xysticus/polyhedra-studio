@@ -1366,7 +1366,7 @@ btnPhoto.addEventListener('click', async () => {
   try {
     const { openPhoto } = await import('./photoRender.js');
     const name = currentProgram.base;
-    openPhoto({
+    await openPhoto({
       viewer,
       title: name,
       onDownload: (blob) => {

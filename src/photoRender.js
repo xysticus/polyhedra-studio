@@ -3,11 +3,12 @@
  * (three-gpu-pathtracer). The 3D view only imitates glass seen through glass, the reflections of one part in another
  * and shadows; here they are right. The image is noisy at first and settles under the user's eyes.
  *
- * Loaded on the first click (main.js), with its own WebGL context, given back on closing: the view is left alone.
- * The library is kept at 0.0.23, the last version for this three.js.
+ * Loaded on the first click (main.js), with its own WebGPU device, given back on closing: the view, in WebGL, is left
+ * alone. The path tracer relies on parts of three-mesh-bvh that still change: update the two together.
  */
 import * as THREE from 'three';
-import { WebGLPathTracer } from 'three-gpu-pathtracer';
+import { WebGPURenderer } from 'three/webgpu';
+import { TRANSMISSIVE_BACKGROUND_ENVIRONMENT, WebGPUPathTracer } from 'three-gpu-pathtracer/webgpu';
 import { studioPanorama } from './studioEnvironment.js';
 import { tr } from './i18n.js';
 
@@ -37,36 +38,12 @@ export function panelOfLamp(lamp, centre, radius, size) {
   return panel;
 }
 
-/**
- * Glass tints the light each time it goes through a surface, so twice for a plate. The path tracer takes the whole
- * colour each time, Blender its square root: that one, or glass comes out far too dark.
- */
-export function tintGlassAsBlender(material) {
-  if (material.transmission > 0) material.color.setRGB(...material.color.toArray().map(Math.sqrt));
-  return material;
-}
-
-/**
- * Two words changed in the shader of the path tracer, which has no setting for them:
- * - the background seen through glass, also after the light was reflected inside it, as in Blender; it would show the
- *   studio there, whose floor is dark;
- * - the image transparent only where the background is seen directly, not through glass, which tints it.
- */
-export function keepBackgroundInGlass(fragmentShader) {
-  return [
-    ['if ( ! surf.volumeParticle && ! isBelowSurface ) {', 'if ( ! surf.volumeParticle && ! isBelowSurface && surf.frontFace ) {'],
-    ['gl_FragColor.a = backgroundAlpha;', 'gl_FragColor.a = state.firstRay ? backgroundAlpha : 1.0;'],
-  ].reduce((code, [before, after]) => {
-    if (!code.includes(before)) throw new Error('three-gpu-pathtracer: unknown shader');
-    return code.replace(before, after);
-  }, fragmentShader);
-}
-
 /** The scene to trace: the model with its real glass, the lamps as panels, the studio around. */
 export function photoScene(viewer) {
   const scene = new THREE.Scene();
   const model = viewer.getExportGroup({ includeHangingCord: true });
-  model.traverse((obj) => { if (obj.isMesh) tintGlassAsBlender(obj.material); });
+  // the path tracer reorders the triangles of the geometries and adds attributes: copies, not those of the view
+  model.traverse((obj) => { if (obj.isMesh) obj.geometry = obj.geometry.clone(); });
   scene.add(model);
   const extent = viewer.modelExtent();
   const centre = new THREE.Vector3(...(extent?.centre ?? [0, 0, 0]));
@@ -83,38 +60,35 @@ export function photoScene(viewer) {
     intensity: viewer.scene.environmentIntensity,
     ambient: { sky: ambient(hemiLight.color), ground: ambient(hemiLight.groundColor) },
   });
-  const panorama = new THREE.DataTexture(data, width, height, THREE.RGBAFormat, THREE.FloatType, THREE.EquirectangularReflectionMapping);
+  const panorama = new THREE.DataTexture(Uint16Array.from(data, THREE.DataUtils.toHalfFloat), width, height, THREE.RGBAFormat, THREE.HalfFloatType, THREE.EquirectangularReflectionMapping);
   panorama.wrapS = THREE.RepeatWrapping;
   panorama.minFilter = THREE.LinearFilter;
   panorama.magFilter = THREE.LinearFilter;
   panorama.needsUpdate = true;
   scene.environment = panorama;
-  // what is seen through glass; around the model, the image is transparent and laid on the exact colour
-  scene.background = viewer.scene.background.clone();
+  // no background: the image is transparent around the model, and laid on the exact colour of the theme
   return scene;
 }
 
-/** True when WebGL runs on the processor: a path tracer would need minutes for the first image. */
-function isSoftwareRenderer(gl) {
-  const info = gl.getExtension('WEBGL_debug_renderer_info');
-  const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
-  return /swiftshader|llvmpipe|software|basic render/i.test(name);
+/** Throws, saying why, when the browser has no WebGPU or runs it on the processor: an image would need minutes. */
+export async function requireGraphicsCard(gpu = globalThis.navigator?.gpu) {
+  if (!gpu) throw new Error(tr('ce navigateur n’a pas WebGPU, que demande la photo'));
+  const adapter = await gpu.requestAdapter({ powerPreference: 'high-performance' });
+  if (!adapter) throw new Error(tr('WebGPU ne trouve pas de carte graphique utilisable dans ce navigateur'));
+  const { isFallbackAdapter, vendor = '', architecture = '', description = '' } = adapter.info ?? {};
+  if (isFallbackAdapter || /swiftshader|llvmpipe|lavapipe|software|basic render/i.test(`${vendor} ${architecture} ${description}`)) {
+    throw new Error(tr('il faut une carte graphique, et ce navigateur calcule la 3D sur le processeur'));
+  }
 }
 
 /**
  * Opens the photo of the model over the page and refines it until it is closed (✕, Escape) or done.
- * onDownload(blob) is given the PNG of the moment. Returns { el, close }. Throws without a graphics card.
+ * onDownload(blob) is given the PNG of the moment. Resolves to { el, close }; rejects without a graphics card.
  */
-export function openPhoto({ viewer, title = '', onDownload = () => {}, onError = () => {}, onClose = () => {} }) {
-  const renderer = new THREE.WebGLRenderer({ alpha: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
-  const release = () => {
-    renderer.dispose();
-    renderer.forceContextLoss();
-  };
-  if (isSoftwareRenderer(renderer.getContext())) {
-    release();
-    throw new Error(tr('il faut une carte graphique, et ce navigateur calcule la 3D sur le processeur'));
-  }
+export async function openPhoto({ viewer, title = '', onDownload = () => {}, onError = () => {}, onClose = () => {} }) {
+  await requireGraphicsCard();
+  // trackTimestamp: the path tracer measures its own pace, to keep the page alive
+  const renderer = new WebGPURenderer({ alpha: true, powerPreference: 'high-performance', trackTimestamp: true });
   const [width, height] = photoSize(viewer.camera.aspect);
   renderer.setPixelRatio(1);
   renderer.setSize(width, height, false);
@@ -157,17 +131,25 @@ export function openPhoto({ viewer, title = '', onDownload = () => {}, onError =
   let scene = null;
   let tracer = null;
   viewer.renderPaused = true; // the graphics card for the photo alone
+  const release = () => {
+    scene?.environment.dispose();
+    scene?.traverse((obj) => {
+      if (!obj.isMesh) return;
+      obj.geometry.dispose();
+      obj.material.dispose();
+    });
+    tracer?.dispose();
+    renderer.dispose();
+  };
   const close = () => {
     if (closed) return;
     closed = true;
     document.removeEventListener('keydown', onKey);
     el.remove();
-    scene?.environment.dispose();
-    // the materials are copies made for the photo; the geometries are those of the view
-    scene?.traverse((obj) => { if (obj.isMesh) obj.material.dispose(); });
-    release();
     viewer.renderPaused = false;
     onClose();
+    // the last measurements are still being read back from the card: freeing them now would be an error
+    if (tracer) renderer.backend.device.queue.onSubmittedWorkDone().catch(() => {}).then(() => setTimeout(release, 200));
   };
   const onKey = (e) => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', onKey);
@@ -176,9 +158,9 @@ export function openPhoto({ viewer, title = '', onDownload = () => {}, onError =
     close();
     onError(err);
   };
-  canvas.addEventListener('webglcontextlost', () => {
+  renderer.onDeviceLost = () => {
     if (!closed) fail(new Error(tr('la carte graphique a interrompu le calcul')));
-  });
+  };
 
   png.addEventListener('click', () => {
     const out = document.createElement('canvas');
@@ -186,66 +168,49 @@ export function openPhoto({ viewer, title = '', onDownload = () => {}, onError =
     const ctx = out.getContext('2d');
     ctx.fillStyle = background;
     ctx.fillRect(0, 0, width, height);
+    // a WebGPU canvas can only be read in the same task as it was drawn
+    tracer.renderSample();
     ctx.drawImage(canvas, 0, 0);
     out.toBlob((blob) => blob && onDownload(blob), 'image/png');
   });
 
-  const start = () => {
-    scene = photoScene(viewer);
-    tracer = new WebGLPathTracer(renderer);
-    tracer.bounces = 8;
-    tracer.transmissiveBounces = 12;
-    tracer.filterGlossyFactor = 0.5; // fewer isolated bright dots
-    tracer.renderDelay = 0;
-    tracer.minSamples = 1;
-    tracer.fadeDuration = 0;
-    tracer.rasterizeScene = false;
-    const { material } = tracer._pathTracer; // no public way to what follows, hence the version kept
-    material.fragmentShader = keepBackgroundInGlass(material.fragmentShader);
-    tracer.setScene(scene, camera);
-    // the image transparent around the model, the colour still seen through glass
-    material.backgroundAlpha = 0;
-  };
-
-  // one tile per image of the screen, as large as keeps the page alive
-  let last = 0;
-  let slow = 0;
-  const step = (now) => {
+  const step = () => {
     if (closed) return;
     try {
       tracer.renderSample();
-      const samples = Math.floor(tracer.samples);
-      if (samples >= 1) {
-        png.disabled = false;
-        bar.value = samples;
-        status.textContent = tr(`Échantillon ${samples} sur ${PHOTO_SAMPLES}`);
-        const ms = now - last;
-        slow = slow ? slow * 0.9 + ms * 0.1 : ms;
-        if (tracer.samples === samples) {
-          const { tiles } = tracer;
-          if (slow < 30 && tiles.x > 1) tiles.set(tiles.x - 1, tiles.y - 1);
-          else if (slow > 150 && tiles.x < 8) tiles.set(tiles.x + 1, tiles.y + 1);
-          if (samples >= PHOTO_SAMPLES) {
-            status.textContent = tr('Photo terminée');
-            return;
-          }
-        }
-      }
-      last = now;
-      requestAnimationFrame(step);
+      if (!tracer.complete) requestAnimationFrame(step);
     } catch (err) {
       fail(err);
     }
   };
+  const start = async () => {
+    await renderer.init();
+    if (closed) {
+      release();
+      return;
+    }
+    scene = photoScene(viewer);
+    tracer = new WebGPUPathTracer(renderer);
+    tracer.maxSamples = PHOTO_SAMPLES;
+    // glass shows the studio behind it, tinted by its colour; the other modes let the page through, which greys it
+    tracer.transmissiveBackground = TRANSMISSIVE_BACKGROUND_ENVIRONMENT;
+    tracer.addEventListener('progress', ({ stage, samples }) => {
+      const done = Math.floor(samples?.avg ?? 0);
+      if (closed || stage !== 'rendering' || done < 1) return;
+      png.disabled = false;
+      bar.value = done;
+      status.textContent = tr(`Échantillon ${done} sur ${PHOTO_SAMPLES}`);
+    });
+    tracer.addEventListener('complete', () => {
+      bar.value = PHOTO_SAMPLES;
+      status.textContent = tr('Photo terminée');
+    });
+    await tracer.setScene(scene, camera);
+    step();
+  };
   // after the first message is on screen
   requestAnimationFrame(() => setTimeout(() => {
-    if (closed) return;
-    try {
-      start();
-      requestAnimationFrame(step);
-    } catch (err) {
-      fail(err);
-    }
+    if (!closed) start().catch((err) => { if (!closed) fail(err); });
   }, 0));
   return { el, close };
 }

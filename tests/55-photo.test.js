@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { PhysicalPathTracingMaterial } from 'three-gpu-pathtracer';
-import { keepBackgroundInGlass, panelOfLamp, photoSize, tintGlassAsBlender } from '../src/photoRender.js';
+import { panelOfLamp, photoScene, photoSize, requireGraphicsCard } from '../src/photoRender.js';
 import { DEFAULT_KEY_POSITION, studioPanorama } from '../src/studioEnvironment.js';
 
 /** The colour of a panorama in a direction, read as the path tracer reads it. */
@@ -48,13 +47,36 @@ test('55.3 The photo has the proportions of the view, in even pixels', () => {
   assert.deepEqual(photoSize(0.545), [698, 1280]);
 });
 
-test('55.4 Glass: tinted as Blender does, and the shader of the installed path tracer still takes our two changes', () => {
-  const glass = tintGlassAsBlender(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.25, 0.04, 1), transmission: 0.9 }));
-  near(glass.color.toArray(), [0.5, 0.2, 1]);
-  const paint = tintGlassAsBlender(new THREE.MeshStandardMaterial({ color: new THREE.Color(0.25, 0.04, 1) }));
-  near(paint.color.toArray(), [0.25, 0.04, 1]);
-  const code = keepBackgroundInGlass(new PhysicalPathTracingMaterial().fragmentShader);
-  assert.match(code, /isBelowSurface && surf\.frontFace/);
-  assert.match(code, /state\.firstRay \? backgroundAlpha : 1\.0/);
-  assert.throws(() => keepBackgroundInGlass('void main() {}'), /unknown shader/);
+test('55.4 The photo works on copies of the geometries, and keeps the colour of glass', () => {
+  const geometry = new THREE.BoxGeometry();
+  const glass = new THREE.MeshPhysicalMaterial({ color: '#38bdf8', transmission: 0.9 });
+  const scene = photoScene({
+    getExportGroup: () => new THREE.Group().add(new THREE.Mesh(geometry, glass)),
+    modelExtent: () => ({ centre: [0, 0, 0], radius: 1 }),
+    keyLight: new THREE.DirectionalLight('#ffffff', 1.6),
+    fillLight: new THREE.DirectionalLight('#ffffff', 0),
+    hemiLight: new THREE.HemisphereLight('#e0f2fe', '#1e293b', 0.85),
+    scene: { environmentIntensity: 0.42 },
+    theme: 'dark',
+  });
+  let mesh = null;
+  let lamps = 0;
+  scene.traverse((obj) => {
+    if (obj.isMesh) mesh = obj;
+    if (obj.isRectAreaLight) lamps++;
+  });
+  assert.notEqual(mesh.geometry, geometry);
+  assert.equal(mesh.geometry.getAttribute('position').count, geometry.getAttribute('position').count);
+  assert.equal(mesh.material.color.getHexString(), '38bdf8');
+  assert.equal(lamps, 1); // the lamp that is off is left out
+  assert.equal(scene.background, null);
+});
+
+test('55.5 Without WebGPU, without a card or on the processor, the photo says why', async () => {
+  const gpu = (info) => ({ requestAdapter: async () => info && { info } });
+  await assert.rejects(requireGraphicsCard(null), /WebGPU/);
+  await assert.rejects(requireGraphicsCard(gpu(null)), /WebGPU/);
+  await assert.rejects(requireGraphicsCard(gpu({ vendor: 'google', architecture: 'swiftshader' })));
+  await assert.rejects(requireGraphicsCard(gpu({ vendor: 'amd', isFallbackAdapter: true })));
+  await requireGraphicsCard(gpu({ vendor: 'amd', architecture: 'rdna-4' }));
 });

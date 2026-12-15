@@ -265,9 +265,14 @@ clic. Mesuré sur une puce intégrée (Intel Arc Pro 140T), en 698 × 1280 : une
 première fois (compilation des shaders), 0,4 s ensuite ; 300 échantillons en moins de 20 s pour un modèle opaque, environ
 une minute pour du verre empilé. Ce qu'il a fallu :
 
-- rester en **0.0.23**, la dernière version pour three 0.172 ; les suivantes demandent three 0.180 ou plus ;
+- rester en **0.0.23**, la dernière version pour three 0.172 (ce n'est plus le cas, voir plus bas) ;
 - donner au décor du studio la forme d'un panorama, avec la lumière d'ambiance dedans, et aux lampes celle de panneaux ;
 - changer deux lignes du shader pour le fond vu à travers le verre, et teinter le verre comme Blender (racine carrée de la
-  couleur à chaque traversée). [tests/55-photo.test.js](../tests/55-photo.test.js) le signale si une mise à jour les casse.
+  couleur à chaque traversée).
+
+**Passage à WebGPU le 2026-12-15** : three 0.187, three-gpu-pathtracer 0.0.31 et three-mesh-bvh 0.10.1. Le traceur n'existe plus
+en WebGL : la photo demande WebGPU, la vue reste en WebGL. La photo et le rendu Blender n'ont plus à donner le même verre ;
+les deux retouches du shader et la racine carrée ci-dessus ont donc disparu, et le verre montre le studio derrière lui, teinté
+par sa couleur. Les mesures ci-dessus datent de la version WebGL.
 
 Restent les films : 96 images de 100 échantillons prendraient une dizaine de minutes sur cette puce.

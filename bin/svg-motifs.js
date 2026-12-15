@@ -5,10 +5,17 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { DOMParser } from '@xmldom/xmldom';
+import { Document, DOMParser, Element } from '@xmldom/xmldom';
 import { findUnknownMotifs, registerCustomSvgMotif } from '../src/engraveMotifs.js';
 
 if (typeof globalThis.DOMParser === 'undefined') globalThis.DOMParser = DOMParser;
+
+// three.js's SVGLoader looks for gradients with querySelectorAll, which xmldom does not have: lists of tag names are enough
+for (const { prototype } of [Document, Element]) {
+  prototype.querySelectorAll ??= function querySelectorAll(selector) {
+    return selector.split(',').flatMap((name) => Array.from(this.getElementsByTagName(name.trim())));
+  };
+}
 
 /** Where to look for the SVG files of a script: an explicit folder first, then next to the script. */
 export function svgSearchDirs(scriptFile, explicitDir = null) {

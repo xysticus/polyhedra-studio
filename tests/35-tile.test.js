@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DOMParser } from '@xmldom/xmldom';
+import '../bin/svg-motifs.js'; // gives Node the DOMParser that reads SVG
 import { parseDSL } from '../src/dsl.js';
 import { serializeProgramToDSL } from '../src/visualSchema.js';
 import { buildPolyhedronMesh } from '../src/polyEngine.js';
@@ -9,7 +9,6 @@ import { buildEngraveSolidsOnFace, getMotifShapes2D, parseSVGToNormalizedShapes,
 import { WALLPAPER_GROUPS, wallpaperGroup } from '../src/wallpaper.js';
 import { loadPoly } from './helpers.js';
 
-globalThis.DOMParser ??= DOMParser;
 const SQUARE = [[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0]];
 const solids = (op, face = SQUARE) => buildEngraveSolidsOnFace(face, face.map((_, i) => i), { type: 'engrave', mode: 'relief', depth: 0.1, ...op }, '#fff', 'm');
 /** Area covered on the face, without overlaps: the volume over the height. */

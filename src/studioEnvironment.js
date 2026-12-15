@@ -1,7 +1,7 @@
 /**
  * The studio that metals and glass reflect in the 3D view. It copies the reflection world of the Blender render
  * (scripts/export_blend.py): a dark floor, a bright cream horizon band and a bluish sky, plus three softboxes, bright
- * panels that only show in reflections. A change here belongs there too, so the preview and the render match.
+ * panels that only show in reflections. A change here belongs there too, so that metals match; glass need not look the same.
  */
 
 import * as THREE from 'three';
