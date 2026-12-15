@@ -37,13 +37,13 @@ test('52.3 The settings of a parameter animate with t', () => {
 });
 
 test('52.4 A palette with settings: every colour adjusted, animated, written back', () => {
-  const code = 'POLYHEDRA::base = Cube\nPALETTE::chaud = #e63946, #f4a261, hue: ease(-180, 0)\nface(*) {\n  color(spread(chaud))\n}';
+  const code = 'POLYHEDRA::base = Cube\nPALETTE::chaud = #e63946, #f4a261, hue: ease_in_out(-180, 0)\nface(*) {\n  color(spread(chaud))\n}';
   const program = parseDSL(code);
   assert.deepEqual(program.palettes.chaud, ['#e63946', '#f4a261']);
-  assert.equal(program.paletteAdjust.chaud.hue.src, 'ease(-180, 0)');
+  assert.equal(program.paletteAdjust.chaud.hue.src, 'ease_in_out(-180, 0)');
   assert.deepEqual([...colors(code, 1)].sort(), ['#e63946', '#f4a261']);
   assert.deepEqual([...colors(code, 0)].sort(), [adjustColor('#e63946', { hue: -180 }), adjustColor('#f4a261', { hue: -180 })].sort());
-  assert.match(serializeProgramToDSL(program), /PALETTE::chaud = #e63946, #f4a261, hue: ease\(-180, 0\)/);
+  assert.match(serializeProgramToDSL(program), /PALETTE::chaud = #e63946, #f4a261, hue: ease_in_out\(-180, 0\)/);
 });
 
 test('52.5 Written back as written; a palette of motifs keeps its svg:name entries', () => {

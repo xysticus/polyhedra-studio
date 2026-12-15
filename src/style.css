@@ -2859,7 +2859,7 @@ button.ve-field-time:hover { text-decoration: underline; }
 /* The tracks of the animated settings (timeTracks.js), under the slider: name, track, values. The slider takes the
    same columns, so that the line of the time is under its handle (whose middle stays 8 px away from both ends). */
 .time-tracks { display: none; }
-.time-bar.is-open { width: min(1100px, calc(100% - 24px)); --tt-name: minmax(90px, 160px); --tt-ends: 190px; }
+.time-bar.is-open { width: min(1100px, calc(100% - 24px)); --tt-name: minmax(90px, 160px); --tt-ends: 226px; }
 .time-bar.is-open .time-row, .tt-main { display: grid; grid-template-columns: var(--tt-name) minmax(80px, 1fr) var(--tt-ends); gap: 8px; align-items: center; }
 .time-bar.is-open .time-row { grid-template-columns: var(--tt-name) minmax(80px, 1fr) 74px calc(var(--tt-ends) - 82px); padding-right: 6px; }
 .time-bar.is-open #time-play { justify-self: start; }
@@ -2894,6 +2894,12 @@ button.tt-group-name:hover { text-decoration: underline; }
 .tt-value { flex: 0 1 auto; min-width: 26px; width: auto; padding: 1px 3px; background: rgba(2, 6, 23, 0.45); border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 3px; color: inherit; font: inherit; font-size: 0.75rem; font-variant-numeric: tabular-nums; text-align: center; text-overflow: ellipsis; }
 .tt-value.is-wrong { border-color: var(--danger); }
 .tt-color { width: 30px; height: 17px; padding: 0; border: 1px solid rgba(148, 163, 184, 0.5); border-radius: 3px; background: none; cursor: pointer; }
+.tt-soft { flex: none; width: 17px; height: 17px; padding: 1px; background: none; border: 1px solid transparent; border-radius: 3px; color: inherit; cursor: pointer; opacity: 0.65; }
+.tt-soft:hover, .tt-soft:focus-visible { opacity: 1; border-color: rgba(148, 163, 184, 0.5); }
+.tt-soft[aria-pressed="true"] { color: #60a5fa; opacity: 1; }
+.tt-soft svg { display: block; width: 100%; height: 100%; }
+.tt-soft path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+[data-theme="light"] .tt-soft[aria-pressed="true"] { color: #2563eb; }
 .tt-code { overflow: hidden; text-overflow: ellipsis; opacity: 0.75; font-style: italic; }
 .tt-slider { margin: 0 0 4px auto; width: min(320px, 100%); padding-right: 10px; }
 .tt-empty { margin: 4px 0; opacity: 0.8; }
@@ -2908,8 +2914,8 @@ button.tt-group-name:hover { text-decoration: underline; }
 [data-theme="light"] .tt-handle::before { background: #2563eb; box-shadow: none; }
 [data-theme="light"] .tt-animate option, [data-theme="light"] .tt-animate optgroup { background: #fff; color: #0f172a; }
 @media (max-width: 900px) {
-  .time-bar.is-open { --tt-name: 92px; --tt-ends: 136px; font-size: 0.72rem; }
-  .time-bar.is-open .time-row { grid-template-columns: var(--tt-name) minmax(60px, 1fr) 56px 72px; }
+  .time-bar.is-open { --tt-name: 92px; --tt-ends: 158px; font-size: 0.72rem; }
+  .time-bar.is-open .time-row { grid-template-columns: var(--tt-name) minmax(60px, 1fr) 56px 94px; }
   .time-bar.is-open .time-value { min-width: 0; }
   .tt-main { grid-template-columns: var(--tt-name) minmax(60px, 1fr) var(--tt-ends); }
   .tt-list { max-height: 116px; }

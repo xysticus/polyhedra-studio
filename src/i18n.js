@@ -1973,7 +1973,7 @@ export function tOpTip(opType) {
 
 const FIELD_TIPS_I18N = {
   fr: {
-    hue: 'Tourne la teinte de ce nombre de degrés (−360 à 360), sur le cercle des couleurs. Avec t, la couleur part d’ailleurs sur le cercle pour arriver à la sienne : hue: ease(-120, 0).',
+    hue: 'Tourne la teinte de ce nombre de degrés (−360 à 360), sur le cercle des couleurs. Avec t, la couleur part d’ailleurs sur le cercle pour arriver à la sienne : hue: ease_in_out(-120, 0).',
     sat: 'Saturation, comme dans CFDG : positif, la monte vers 1 de cette fraction de ce qui reste ; négatif, la descend vers 0. −1 donne un gris, plus clair que la couleur.',
     bright: 'Luminosité, comme dans CFDG : négatif, éteint la couleur vers le noir ; positif, l’allume vers sa pleine puissance, sans la blanchir.',
     chroma: 'Saturation à clarté constante (OKLCH) : négatif, vers le gris de même clarté ; positif, vers la couleur la plus vive de l’écran. chroma: t - 1 va du gris à la couleur.',
@@ -2073,7 +2073,7 @@ const FIELD_TIPS_I18N = {
     textureAngle: 'Tourne la texture, par exemple le fil du bois, en degrés.',
   },
   en: {
-    hue: 'Turns the hue by this many degrees (−360 to 360), round the colour wheel. With t, the colour starts elsewhere on the wheel and arrives at its own: hue: ease(-120, 0).',
+    hue: 'Turns the hue by this many degrees (−360 to 360), round the colour wheel. With t, the colour starts elsewhere on the wheel and arrives at its own: hue: ease_in_out(-120, 0).',
     sat: 'Saturation, as in CFDG: positive brings it towards 1 by this fraction of what is left; negative, towards 0. −1 gives a grey, lighter than the colour.',
     bright: 'Brightness, as in CFDG: negative dims the colour towards black; positive lights it up to full power, without turning it white.',
     chroma: 'Saturation at constant lightness (OKLCH): negative, towards the grey of the same lightness; positive, towards the most vivid colour of the screen. chroma: t - 1 goes from grey to the colour.',

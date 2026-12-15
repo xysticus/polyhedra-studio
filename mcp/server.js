@@ -156,8 +156,8 @@ CAMERA::target = 0, 0.2, 0               # Optional: the point looked at (x, y, 
 CAMERA::roll = -20                       # Optional: camera tilt about its line of sight, degrees (positive: leans right). live_status gives the view's own framing (azimuth, elevation, distance, target, roll) to copy here
 ANIM::frames = 96                        # Optional: images of the video made by \`hedra build x.hedra --render x.mp4\` (.mp4, .webm, .gif); default 96
 ANIM::fps = 24                           # Optional: images per second; default 24
-ANIM::turn = 360                         # Optional: the whole polyhedron turns on itself about the vertical, this many degrees over the animation (positive: anticlockwise seen from above); camera and lights stay put. Or the angle as an expression of t: ANIM::turn = ease(-90, 0) starts a quarter turn away and comes to rest on the studio's view
-ANIM::hue = ease(-180, 0)                # Optional: the hue of every colour turned, in degrees, as ANIM::turn turns the model
+ANIM::turn = 360                         # Optional: the whole polyhedron turns on itself about the vertical, this many degrees over the animation (positive: anticlockwise seen from above); camera and lights stay put. Or the angle as an expression of t: ANIM::turn = ease_in_out(-90, 0) starts a quarter turn away and comes to rest on the studio's view
+ANIM::hue = ease_in_out(-180, 0)                # Optional: the hue of every colour turned, in degrees, as ANIM::turn turns the model
 ANIM::loop = true                        # Optional: for a looping video, t stops one step before 1 (the last image is not a copy of the first)
 
 ## Seeded random expressions (usable on any numeric or color parameter)
@@ -175,29 +175,29 @@ ANIM::loop = true                        # Optional: for a looping video, t stop
   bright: -0.4     # HSB brightness, same rule: -1 black, 1 full power without turning white
   chroma: -1       # OKLCH chroma at constant lightness and hue: -1 the grey of the same lightness, 1 the most vivid colour of the screen
   color(bright: -0.4)   # without a colour: the current colour of the rule, darker. Order: hue, sat, bright, chroma
-    # With t: color(#F5B98E, hue: ease(-150, 0)) comes round the wheel to its colour; color(#2f6bd6, chroma: t - 1) rises from the grey of the same lightness. A grey has no hue: start from the colour and desaturate it
+    # With t: color(#F5B98E, hue: ease_in_out(-150, 0)) comes round the wheel to its colour; color(#2f6bd6, chroma: t - 1) rises from the grey of the same lightness. A grey has no hue: start from the colour and desaturate it
   frame(innerColor: color(bright: -0.5))    # in a colour parameter (color, sideColor, innerColor…): the current colour of the rule adjusted, or color(#hex, hue: …). Also in the lists of stepColor and cornerColor: stepColor: cycle(color(bright: -0.4), color(sat: -0.5))
-  PALETTE::warm = #e63946, #f4a261, hue: ease(-180, 0)   # settings after the colours of a palette: every colour of it adjusted
+  PALETTE::warm = #e63946, #f4a261, hue: ease_in_out(-180, 0)   # settings after the colours of a palette: every colour of it adjusted
   color(hsb(220, 0.7, 0.84))   # a colour by hue (degrees), saturation and brightness (0 to 1), as in CFDG: wherever a colour goes, palettes included; its numbers may use t (not in a palette)
 
 ## Animation: t, from 0 (first image) to 1 (last), in any operation parameter
   extrude(height: 0.1e + 0.3e * t)          # arithmetic: + - * / ^, parentheses, pi, sin, cos, abs, min, max, sqrt (radians). A unit (e, a) applies to the whole result
-  extrude(height: ramp(0.1e, 0.3e))         # from a to b at constant speed; ramp(a, b, 0.2, 0.6): only between t = 0.2 and 0.6
-  extrude(height: ease(0.1e, 0.3e))         # the same, starting and stopping gently (also with a window)
+  extrude(height: linear(0.1e, 0.3e))         # from a to b at constant speed; linear(a, b, 0.2, 0.6): only between t = 0.2 and 0.6
+  extrude(height: ease_in_out(0.1e, 0.3e))         # the same, starting and stopping gently (also with a window); ease_in: gentle start, sharp stop; ease_out: sharp start, gentle stop. These four names are the only ones (ramp and ease no longer exist)
   corners(outset: pingpong(0, 0.2e))        # from a to b and back
   extrude(scale: wave(0.8, 1.2, 3))         # there and back gently, 3 times (once by default)
-  color(ramp(#e63946, #457b9d))             # colours in ramp, ease, pingpong and wave
-  extrude(height: rand(1.2e, 2.8e) * ease(0.02, 1, 0, 0.4))   # a draw (rand, rand_all, pick, pick_all of numbers) inside: drawn once per element, as alone; the same draw written twice is the same number
-  MATERIAL::bois = wood: ease(0, 1, 0.15, 0.75)   # material settings animate too (and palette settings)
-ANIM::hue = ease(-180, 0, 0, 0.85)          # turns the hue of every colour of the model, in degrees (a number alone: that many degrees over the animation, like ANIM::turn)
-POLYHEDRA::scale = 1, ease(0.3, 1), 1       # stretches the whole polyhedron over the animation (here it unfolds upwards): each number may be an expression of t, kept between 0.05 and 20. up/down/side follow the stretched faces, so a slanted face may change rule along the way
-CAMERA::azimuth = 35 + 360 * t              # moves the camera: azimuth, elevation, distance, roll, fov and each number of target (CAMERA::target = 0, ease(0, 0.5), 0) take an expression of t. Here it goes round the model, which stays still under its lights (with ANIM::turn, the model turns). CAMERA::target = auto is measured once, on the first image
-LIGHT::key_azimuth = 360 * t                # changes the lights: key_ (main lamp) and fill_ (fill lamp), each with azimuth, elevation (degrees), intensity (default 2.4 for key, 1.1 for fill; 0 is off, the studio around still gives a little light) and color: LIGHT::key_color = ramp(#fff8ee, #ff8a3d). Plain values work too
+  color(linear(#e63946, #457b9d))             # colours in all of these
+  extrude(height: rand(1.2e, 2.8e) * ease_in_out(0.02, 1, 0, 0.4))   # a draw (rand, rand_all, pick, pick_all of numbers) inside: drawn once per element, as alone; the same draw written twice is the same number
+  MATERIAL::bois = wood: ease_in_out(0, 1, 0.15, 0.75)   # material settings animate too (and palette settings)
+ANIM::hue = ease_in_out(-180, 0, 0, 0.85)          # turns the hue of every colour of the model, in degrees (a number alone: that many degrees over the animation, like ANIM::turn)
+POLYHEDRA::scale = 1, ease_in_out(0.3, 1), 1       # stretches the whole polyhedron over the animation (here it unfolds upwards): each number may be an expression of t, kept between 0.05 and 20. up/down/side follow the stretched faces, so a slanted face may change rule along the way
+CAMERA::azimuth = 35 + 360 * t              # moves the camera: azimuth, elevation, distance, roll, fov and each number of target (CAMERA::target = 0, ease_in_out(0, 0.5), 0) take an expression of t. Here it goes round the model, which stays still under its lights (with ANIM::turn, the model turns). CAMERA::target = auto is measured once, on the first image
+LIGHT::key_azimuth = 360 * t                # changes the lights: key_ (main lamp) and fill_ (fill lamp), each with azimuth, elevation (degrees), intensity (default 2.4 for key, 1.1 for fill; 0 is off, the studio around still gives a little light) and color: LIGHT::key_color = linear(#fff8ee, #ff8a3d). Plain values work too
     # The model is recomputed for each image; the studio shows the time of its slider under the view (t = 0 at first; its ▶ plays the animation in the view), every tool here shows t = 0 (hedra --time 0.5 builds another time). Draws (rand, pick, spread) do not change with t
     # Scale, camera and lights are those of the first image, unless CAMERA::* or LIGHT::* changes them. Animation is for rendering: an STL is made at one time
     # Render: hedra build x.hedra --render x.mp4 [--frames 48 --fps 24 --width 1024 --samples 32]; one Blender renders every image (a few seconds each), ffmpeg writes the video
     # In the studio, the ▶ Film button makes the film in the browser with the 3D view (seconds, no Blender), framed on the first and last image (or following the camera that CAMERA::* moves), and saves an MP4. A model without t gets the standard film: the bare base polyhedron grows into the model (faces, then edges, then vertices), colours coming round the wheel; an almost flat model assembles from detached faces
-    # The film player's ✎ Film code button writes the standard film into the model's code (every value an ease(…) from its start to its end, ANIM::turn and ANIM::hue), to change by hand
+    # The film player's ✎ Film code button writes the standard film into the model's code (every value an ease_in_out(…) from its start to its end, ANIM::turn and ANIM::hue), to change by hand
 
 ## Rules drawn at random
   face(4) { ... }  face(4, weight: 3) { ... }

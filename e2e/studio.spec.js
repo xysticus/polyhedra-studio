@@ -1209,14 +1209,14 @@ test('E2E: ◉ Photo traces the model on a graphics card, and says so without on
 test('E2E: a stretch that changes (t in POLYHEDRA::scale) is followed by the time slider, by ▶ and by the film', async ({ page }) => {
   test.setTimeout(180_000);
   await waitForStudioReady(page);
-  await setCode(page, 'POLYHEDRA::base = Cube\nPOLYHEDRA::scale = 1, ease(0.3, 1), 1\nANIM::frames = 12\nANIM::fps = 6\nface(4) {\n  color(#e63946)\n}', 'Cube');
+  await setCode(page, 'POLYHEDRA::base = Cube\nPOLYHEDRA::scale = 1, ease_in_out(0.3, 1), 1\nANIM::frames = 12\nANIM::fps = 6\nface(4) {\n  color(#e63946)\n}', 'Cube');
   // the animated number is shown as written; the two others are still boxes, which keep it
   const pill = page.locator('#visual-editor-left .ve-pill-scale');
-  await expect(pill.locator('.ve-field-time')).toHaveText('ease(0.3, 1)');
+  await expect(pill.locator('.ve-field-time')).toHaveText('ease_in_out(0.3, 1)');
   await expect(pill.locator('.ve-scale-input')).toHaveCount(2);
   await pill.locator('.ve-scale-input').nth(1).fill('1.2');
   await pill.locator('.ve-scale-input').nth(1).press('Tab');
-  await expect(page.locator('#code-editor')).toHaveValue(/POLYHEDRA::scale = 1, ease\(0\.3, 1\), 1\.2/);
+  await expect(page.locator('#code-editor')).toHaveValue(/POLYHEDRA::scale = 1, ease_in_out\(0\.3, 1\), 1\.2/);
 
   const bar = page.locator('#time-bar');
   await expect(bar).toBeVisible();
@@ -1309,7 +1309,7 @@ test('E2E: Nuit darkens the view, lets what glows light the model, and gives the
 test('E2E: ▶ Film computes the images in the browser, plays them, stops on the last one and saves an MP4', async ({ page }) => {
   test.setTimeout(180_000);
   await waitForStudioReady(page);
-  await setCode(page, 'POLYHEDRA::base = Cube\nANIM::frames = 12\nANIM::turn = 90\nface(4) {\n  color(ramp(#e63946, #457b9d))\n  extrude(height: ease(0.02, 0.3))\n}', 'Cube');
+  await setCode(page, 'POLYHEDRA::base = Cube\nANIM::frames = 12\nANIM::turn = 90\nface(4) {\n  color(linear(#e63946, #457b9d))\n  extrude(height: ease_in_out(0.02, 0.3))\n}', 'Cube');
   await page.locator('#btn-film').click();
   const overlay = page.locator('.film-overlay');
   await expect(overlay).toBeVisible();
@@ -1346,8 +1346,8 @@ test('E2E: a model without animation gets the standard film, 96 images, and ✎ 
   const before = await code.inputValue();
   await overlay.locator('.film-code').click();
   await expect(overlay).toHaveCount(0);
-  await expect(code).toHaveValue(/ANIM::hue = ease\(-180, 0, 0, 0\.85\)/);
-  await expect(code).toHaveValue(/extrude\(height: ease\(0\.15, 0, 0, 0\.6\)/);
+  await expect(code).toHaveValue(/ANIM::hue = ease_in_out\(-180, 0, 0, 0\.85\)/);
+  await expect(code).toHaveValue(/extrude\(height: ease_in_out\(0\.15, 0, 0, 0\.6\)/);
   await expect(page.locator('#time-bar')).toBeVisible();
   await expect(page.locator('#error-box')).toBeHidden();
   await page.locator('#btn-undo-look').click();
@@ -1356,7 +1356,7 @@ test('E2E: a model without animation gets the standard film, 96 images, and ✎ 
 
 test('E2E: the time slider shows an animated model at any moment, keeps it while the code changes, and ▶ plays it', async ({ page }) => {
   await waitForStudioReady(page);
-  const animated = (color) => `POLYHEDRA::base = Cube\nANIM::frames = 24\nANIM::turn = 90\nface(4) {\n  color(${color})\n  extrude(height: ease(0.02, 0.4))\n}`;
+  const animated = (color) => `POLYHEDRA::base = Cube\nANIM::frames = 24\nANIM::turn = 90\nface(4) {\n  color(${color})\n  extrude(height: ease_in_out(0.02, 0.4))\n}`;
   await setCode(page, 'POLYHEDRA::base = Cube\nface(4) { color(#e63946) }', 'Cube');
   await expect(page.locator('#time-bar')).toBeHidden();
   await setCode(page, animated('#e63946'), 'Cube');
@@ -1422,7 +1422,7 @@ test('E2E: a camera that moves (t in CAMERA::*) is followed by the time slider, 
 test('E2E: lights that change (t in LIGHT::*) are followed by the time slider, by ▶ and by the film', async ({ page }) => {
   test.setTimeout(180_000);
   await waitForStudioReady(page);
-  await setCode(page, 'POLYHEDRA::base = Cube\nANIM::frames = 12\nANIM::fps = 6\nLIGHT::key_color = ramp(#ffffff, #ff0000)\nLIGHT::key_azimuth = ramp(38, 120)\nLIGHT::key_intensity = ramp(2, 4)\nface(4) {\n  color(#cccccc)\n}', 'Cube');
+  await setCode(page, 'POLYHEDRA::base = Cube\nANIM::frames = 12\nANIM::fps = 6\nLIGHT::key_color = linear(#ffffff, #ff0000)\nLIGHT::key_azimuth = linear(38, 120)\nLIGHT::key_intensity = linear(2, 4)\nface(4) {\n  color(#cccccc)\n}', 'Cube');
   const bar = page.locator('#time-bar');
   await expect(bar).toBeVisible();
   // what lies over the view and changes (time, build duration, badge) is hidden: only the model is compared
@@ -1527,18 +1527,18 @@ test('E2E: the HSB sliders of a palette and of a list choose a colour by its chi
 const TRACKED = `POLYHEDRA::base = Cuboctahedron
 ANIM::frames = 21
 ANIM::turn = 90
-MATERIAL::or = metalness: 1, roughness: ease(0.8, 0.2)
+MATERIAL::or = metalness: 1, roughness: ease_in_out(0.8, 0.2)
 
 face(4) {
   color(#e63946)
   material(or)
-  extrude(height: ease(0.1, 0.4, 0.2, 0.6), scale: 0.8, twist: 10)
+  extrude(height: ease_in_out(0.1, 0.4, 0.2, 0.6), scale: 0.8, twist: 10)
 }
 
 face(3) {
   color(#457b9d)
   material(or)
-  extrude(height: rand(0.2e, 0.4e) * ease(0.02, 1))
+  extrude(height: rand(0.2e, 0.4e) * ease_in_out(0.02, 1))
 }
 `;
 
@@ -1572,21 +1572,32 @@ test('E2E: the tracks of the selection, under the time slider: an end, the bar a
   const lane = height.locator('.tt-lane');
   // the end, then the whole: on the images of the film, and the view goes to the end that moves
   await dragBy(page, height.locator('.tt-handle.is-end'), lane, 0.2);
-  await expect(code).toHaveValue(/height: ease\(0\.1, 0\.4, 0\.2, 0\.8\)/);
+  await expect(code).toHaveValue(/height: ease_in_out\(0\.1, 0\.4, 0\.2, 0\.8\)/);
   await expect(page.locator('#time-value')).toHaveText('t = 0.80');
   await dragBy(page, height.locator('.tt-bar'), lane, -0.1);
-  await expect(code).toHaveValue(/height: ease\(0\.1, 0\.4, 0\.1, 0\.7\)/);
+  await expect(code).toHaveValue(/height: ease_in_out\(0\.1, 0\.4, 0\.1, 0\.7\)/);
   await height.locator('.tt-handle.is-start').focus();
   await page.keyboard.press('ArrowRight');
-  await expect(code).toHaveValue(/height: ease\(0\.1, 0\.4, 0\.15, 0\.7\)/);
+  await expect(code).toHaveValue(/height: ease_in_out\(0\.1, 0\.4, 0\.15, 0\.7\)/);
+  // each end, sharp or soft: the name of the function
+  const soft = height.locator('.tt-soft');
+  await expect(soft.first()).toHaveAttribute('aria-pressed', 'true');
+  await soft.first().click();
+  await expect(code).toHaveValue(/height: ease_out\(0\.1, 0\.4, 0\.15, 0\.7\)/);
+  await soft.last().click();
+  await expect(code).toHaveValue(/height: linear\(0\.1, 0\.4, 0\.15, 0\.7\)/);
+  await expect(soft.last()).toHaveAttribute('aria-pressed', 'false');
+  await soft.first().click();
+  await soft.last().click();
+  await expect(code).toHaveValue(/height: ease_in_out\(0\.1, 0\.4, 0\.15, 0\.7\)/);
   // a value typed, then its slider
   const to = height.locator('.tt-value').nth(1);
   await to.fill('0.5');
   await to.press('Enter');
-  await expect(code).toHaveValue(/height: ease\(0\.1, 0\.5, 0\.15, 0\.7\)/);
+  await expect(code).toHaveValue(/height: ease_in_out\(0\.1, 0\.5, 0\.15, 0\.7\)/);
   await expect(height.locator('.tt-slider')).toBeVisible();
   await height.locator('.tt-slider .is-up').click();
-  await expect(code).toHaveValue(/height: ease\(0\.1, 0\.51, 0\.15, 0\.7\)/);
+  await expect(code).toHaveValue(/height: ease_in_out\(0\.1, 0\.51, 0\.15, 0\.7\)/);
   // what is not a value changes nothing
   await to.fill('abc');
   await to.press('Enter');
@@ -1594,7 +1605,7 @@ test('E2E: the tracks of the selection, under the time slider: an end, the bar a
   await expect(page.locator('#error-box')).toBeHidden();
   // a slider of the visual editor, after the tracks, keeps what they wrote
   await page.locator('#visual-editor-right .ve-field-row', { hasText: 'Twist' }).locator('.is-up').click();
-  await expect(code).toHaveValue(/height: ease\(0\.1, 0\.51, 0\.15, 0\.7\), scale: 0\.8, twist: 1[1-9]/);
+  await expect(code).toHaveValue(/height: ease_in_out\(0\.1, 0\.51, 0\.15, 0\.7\), scale: 0\.8, twist: 1[1-9]/);
   // folded, and kept so
   await page.locator('#time-tracks-toggle').click();
   await expect(bar.locator('.time-tracks')).toBeHidden();
@@ -1615,13 +1626,13 @@ test('E2E: ⏱ animates a fixed setting, its end being the model as it was; ✕ 
   await openOp(page, '(extrude)');
   const row = page.locator('#visual-editor-right .ve-field-row', { hasText: 'Height' }).first();
   await row.locator('.ve-anim-btn').click();
-  await expect(code).toHaveValue(/extrude\(height: ease\(0\.008, 0\.4\), scale: 0\.8/);
+  await expect(code).toHaveValue(/extrude\(height: ease_in_out\(0\.008, 0\.4\), scale: 0\.8/);
   await expect(page.locator('#time-value')).toHaveText('t = 1.00');
   await expect(bar.locator('.tt-line')).toHaveCount(1);
-  await expect(row.locator('button.ve-field-time')).toHaveText('ease(0.008, 0.4)');
+  await expect(row.locator('button.ve-field-time')).toHaveText('ease_in_out(0.008, 0.4)');
   // another one from the list under the tracks
   await bar.locator('.tt-animate').selectOption({ label: 'Scale' });
-  await expect(code).toHaveValue(/scale: ease\(1, 0\.8\)/);
+  await expect(code).toHaveValue(/scale: ease_in_out\(1, 0\.8\)/);
   await expect(bar.locator('.tt-line')).toHaveCount(2);
   // and away again: the code is the one of the start
   await bar.locator('[data-track$="scale"] .tt-off').click();
@@ -1632,7 +1643,7 @@ test('E2E: ⏱ animates a fixed setting, its end being the model as it was; ✕ 
   // nothing selected: the model itself
   await page.locator('.ve-inspector-close').click();
   await page.locator('#visual-editor-right .tt-animate').selectOption({ label: 'Turn of the model' });
-  await expect(code).toHaveValue(/ANIM::turn = ramp\(0, 360\)/);
+  await expect(code).toHaveValue(/ANIM::turn = linear\(0, 360\)/);
   await expect(bar.locator('.tt-line .tt-name')).toHaveText('Turn of the model');
   expect(errors).toEqual([]);
 });

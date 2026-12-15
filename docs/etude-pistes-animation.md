@@ -4,17 +4,32 @@
 réglage animé apparaît sous la piste de lecture. Elle montre le début, la fin, l'incrément et les « ressorts » qui
 assouplissent le mouvement. Quand rien n'est sélectionné, on voit les pistes des éléments animés globalement.
 
-**État au 2026-12-15 : étapes 1 et 3 faites**, dans [src/timeTrack.js](../src/timeTrack.js) (lire et écrire) et
-[src/timeTracks.js](../src/timeTracks.js) (afficher). L'étape 2 (`in`, `out`, `steps`) reste à décider. Les choix pris en route :
+**État au 2026-12-15 : les trois étapes sont faites**, la deuxième autrement que proposé plus bas, dans
+[src/timeTrack.js](../src/timeTrack.js) (lire et écrire) et [src/timeTracks.js](../src/timeTracks.js) (afficher).
+
+Les choix pris en route :
 
 - Les matières et les formes partagées se montrent avec la règle, comme proposé (question 3).
 - Un réglage qu'on anime finit sur sa valeur fixe : le modèle de `t = 1` ne change pas. Retirer l'animation garde cette valeur.
 - Un modèle fixe n'a pas de curseur de temps : on l'anime par le bouton ⏱ d'un réglage, ou par la liste **⏱ Animer…** du panneau
   de droite quand rien n'est sélectionné.
+- **L'étape 2 se réduit à un choix par bout : net ou en douceur**, avec les noms de Blender et de CSS.
+
+| Départ | Arrivée | Code | Courbe |
+|---|---|---|---|
+| net | net | `linear(de, à, début, fin)` | `u` |
+| doux | net | `ease_in(…)` | `u²` |
+| net | doux | `ease_out(…)` | `1 − (1 − u)²` |
+| doux | doux | `ease_in_out(…)` | `3u² − 2u³` |
+
+- `ramp` et `ease` n'existent plus : leur emploi donne une erreur qui dit le nouveau nom. Dans la suite de ce texte, le code est
+  écrit avec les nouveaux noms.
+- **Abandonnés** : les crans (`steps`), jugés saccadés, *Bounce* et *Elastic*. Le dépassement (*Back*) n'est pas retenu non plus.
+  Aucune valeur ne sort donc de l'intervalle entre ses deux bouts.
 
 **Conclusion.**
 
-- **Oui, et le langage y est presque prêt.** `ease(de, à, début, fin)` contient déjà ce qu'une piste montre. Une piste est une
+- **Oui, et le langage y est presque prêt.** `ease_in_out(de, à, début, fin)` contient déjà ce qu'une piste montre. Une piste est une
   autre façon de lire et d'écrire cette ligne : rien à stocker à côté du code.
 - **Les valeurs animées ont très peu de formes.** Sur les 91 exemples, le film standard écrit 1 182 valeurs animées, sous deux
   formes seulement. Toutes se lisent comme une piste et se réécrivent avec les mêmes valeurs.
@@ -84,8 +99,8 @@ Avec le code du film standard des 91 exemples, dans des scripts jetables.
 - **Montrer selon la sélection est donc le bon choix** : 45 pistes d'un coup seraient illisibles, 5 se lisent.
 - **Le modèle peut suivre la souris.** 85 exemples sur 91 se recalculent en moins de 16 ms. Ce temps ne compte ni l'affichage ni
   les découpes par Manifold, qui peuvent prendre des secondes sur les modèles les plus lourds.
-- **Les deux formes** sont `ease(de, à, début, fin)` et `valeur * ease(de, à, début, fin)`, où la valeur peut être un tirage
-  (`rand(1.2e, 2.8e) * ease(0.02, 1, 0, 0.4)`). La seconde s'affiche « 2 % → 100 % de rand(1.2e, 2.8e) ».
+- **Les deux formes** sont `ease_in_out(de, à, début, fin)` et `valeur * ease_in_out(de, à, début, fin)`, où la valeur peut être un tirage
+  (`rand(1.2e, 2.8e) * ease_in_out(0.02, 1, 0, 0.4)`). La seconde s'affiche « 2 % → 100 % de rand(1.2e, 2.8e) ».
 
 Ce corpus est produit par notre propre recette : du code écrit à la main sera plus varié.
 
@@ -93,29 +108,31 @@ Ce corpus est produit par notre propre recette : du code écrit à la main sera 
 
 | Écriture | Piste |
 |---|---|
-| `ramp(…)`, et `ANIM::turn = 360` (de 0° à 360°) | comme `ease`, sans assouplissement |
-| `0.1e + 0.4e * t` | lue comme une rampe ; devient `ramp(…)` si on la modifie |
+| `linear(…)`, et `ANIM::turn = 360` (de 0° à 360°) | comme `ease`, sans assouplissement |
+| `0.1e + 0.4e * t` | lue comme une rampe ; devient `linear(…)` si on la modifie |
 | `wave(a, b, 3)`, `pingpong(a, b)` | sur toute la durée : ces fonctions n'ont pas de fenêtre. On règle les valeurs et le nombre de tours |
 | Deux `ease` additionnés, `sin(…)`… | la courbe dessinée, en lecture seule, avec « se change dans le code » |
 
 ## L'assouplissement
 
+*Proposition remplacée par les quatre fonctions ci-dessus ; gardée pour mémoire.*
+
 La courbe de `ease` est aujourd'hui fixe et symétrique. Je propose deux réglages, la souplesse au départ (`in`) et à l'arrivée
 (`out`) :
 
 ```
-height: ease(0.1e, 0.5e, 0.2, 0.6, in: 1, out: 2)
+height: ease_in_out(0.1e, 0.5e, 0.2, 0.6, in: 1, out: 2)
 ```
 
 | Souplesse | Effet à ce bout |
 |---|---|
-| 0 | net, vitesse constante : c'est `ramp` |
-| 1 | doux : c'est l'`ease` d'aujourd'hui |
+| 0 | net, vitesse constante : c'est `linear` |
+| 1 | doux : c'est l'`ease_in_out` d'aujourd'hui |
 | 2 | dépasse de 5 % puis revient (au départ : prend de l'élan) |
 | 3 | dépasse de 16 % |
 
 Une seule formule couvre tout (une courbe de Hermite, de pente `1 − souplesse` à chaque bout). Vérifié : elle redonne `ramp`
-pour 0 et 0, et l'`ease` actuel pour 1 et 1. Les modèles existants ne changent donc pas. Les deux poignées de la piste
+pour 0 et 0, et l'`ease_in_out` actuel pour 1 et 1. Les modèles existants ne changent donc pas. Les deux poignées de la piste
 règlent ces deux nombres.
 
 **Un vrai ressort**, qui oscille plusieurs fois avant de s'arrêter, demande une autre fonction, par exemple
@@ -128,6 +145,8 @@ une longueur dont les deux bouts sont positifs.
 
 ## L'incrément
 
+*Non retenu.*
+
 Le mot peut vouloir dire deux choses :
 
 1. **Le pas** : la valeur avance par crans au lieu de glisser, par exemple en 5 marches. C'est ce que je propose avec
@@ -137,7 +156,7 @@ Le mot peut vouloir dire deux choses :
 
 Le début et la fin, eux, s'accrochent aux images du film : 96 images donnent un pas d'environ 0,01 sur `t`.
 
-**Les nombres entiers** méritent attention : `steps: ramp(1, 6)` sur une extrusion donne 3,5 marches au milieu. Le moteur
+**Les nombres entiers** méritent attention : `steps: linear(1, 6)` sur une extrusion donne 3,5 marches au milieu. Le moteur
 arrondit (il en fait 4), et le modèle saute donc déjà par crans. La piste doit le dessiner ainsi.
 
 ## Où les mettre
@@ -168,7 +187,7 @@ voir bouger.
 - **Les commentaires.** Toute modification par l'éditeur visuel réécrit le code entier et perd les commentaires. Les pistes
   feraient de même. Ce n'est pas nouveau, mais on tirera les pistes bien plus souvent.
   Voir l'étude [le code et le concepteur, sans rien perdre](etude-code-concepteur.md).
-- **Un nom de réglage inconnu ne se voit pas.** Aujourd'hui, `ease(0.1e, 0.5e, 0.2, 0.6, out: 2)` dans une hauteur ne donne aucune
+- **Un nom de réglage inconnu ne se voit pas.** Aujourd'hui, `ease_in_out(0.1e, 0.5e, 0.2, 0.6, out: 2)` dans une hauteur ne donne aucune
   erreur : la hauteur prend sa valeur par défaut, 0,2. Il faut apprendre `in`, `out` et `steps` à l'analyseur, et refuser les
   autres noms avec un message.
 - **L'éditeur visuel dit « se change dans le code »** pour une valeur animée. Ce texte devra mener à la piste, dans les
@@ -190,6 +209,8 @@ n'a ici qu'un début et une fin. Les [décisions de l'étude des animations](etu
 tard, et rien ici ne les empêche.
 
 ## Questions ouvertes
+
+*Toutes tranchées : voir l'état, en tête.*
 
 1. **L'incrément** : est-ce bien le pas, avec une valeur qui avance par crans ?
 2. **Les ressorts** : un dépassement réglable suffit-il pour commencer, ou faut-il tout de suite un ressort qui oscille ?

@@ -58,7 +58,7 @@ test('50.4 In the language: color(#hex, hue: …), color(bright: …) on the cur
 });
 
 test('50.5 With t: the hue comes round the wheel to the colour', () => {
-  const program = parseDSL('POLYHEDRA::base = Cube\nface(*) { color(#ff0000, hue: ramp(-120, 0)) }');
+  const program = parseDSL('POLYHEDRA::base = Cube\nface(*) { color(#ff0000, hue: linear(-120, 0)) }');
   const colour = (time) => buildPolyhedronMesh(loadPoly('Cube'), { ...program, time }).faces[0].color;
   assert.equal(colour(0), '#0000ff');
   assert.equal(colour(1), '#ff0000');

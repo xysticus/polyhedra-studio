@@ -173,7 +173,7 @@ color(#2f6bd6, chroma: t - 1)           # du gris à la couleur, à clarté cons
 color(hsb(220, 0.7, 0.84))              # une couleur écrite en teinte, saturation, luminosité
 ```
 
-Pour l'animation, ces nombres pourront dépendre du temps (`bright: ramp(0, 1)`, `hue: 360 * t`) : la variable de temps est
+Pour l'animation, ces nombres pourront dépendre du temps (`bright: linear(0, 1)`, `hue: 360 * t`) : la variable de temps est
 décrite dans [etude-animations.md](etude-animations.md). Je laisse de côté l'opacité (`alpha`) : Hedra la traite dans la
 matière (`transmission`).
 

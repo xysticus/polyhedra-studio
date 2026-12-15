@@ -836,7 +836,7 @@ export class PolyViewer {
   }
 
   setModel(meshData, program) {
-    // the materials at the time shown (they may change over an animation: MATERIAL::x = wood: ease(0, 1))
+    // the materials at the time shown (they may change over an animation: MATERIAL::x = wood: ease_in_out(0, 1))
     if (program) program = programAtTime(program, program.time ?? this.time ?? 0);
     this._customMaterials = program?.materials || null;
     // Dispose old meshes

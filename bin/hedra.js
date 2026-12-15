@@ -167,7 +167,7 @@ function encodeManifoldToSTLBuffer(manifoldResult) {
 }
 
 function buildExportGroup(meshData, program, { smooth = false, poseData = null, poseOptions = null } = {}) {
-  // the materials at the program's time (they may change over an animation: MATERIAL::x = wood: ease(0, 1))
+  // the materials at the program's time (they may change over an animation: MATERIAL::x = wood: ease_in_out(0, 1))
   program = programAtTime(program, program.time ?? 0);
   const root = new THREE.Group();
   const polyGroup = new THREE.Group();

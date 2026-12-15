@@ -4,13 +4,14 @@ import { turnColors } from './colorAdjust.js';
  * Time in the parameters of an animation (ANIM::*): `t` goes from 0 to 1 over the animation.
  *
  *   height: 0.1e + 0.2e * t          arithmetic: + - * / ^, parentheses, pi, sin, cos, abs, min, max, sqrt
- *   height: ramp(0.1e, 0.3e)         from a to b, at constant speed
- *   height: ease(0.1e, 0.3e)         from a to b, starting and stopping gently
- *   height: ramp(0.1e, 0.3e, 0.2, 0.6)   only between t = 0.2 and t = 0.6, still before and after
+ *   height: linear(0.1e, 0.3e)         from a to b, at constant speed
+ *   height: ease_in_out(0.1e, 0.3e)         the same, starting and stopping gently
+ *   height: ease_in(0.1e, 0.3e)             starting gently, stopping at once; ease_out: the other way round
+ *   height: linear(0.1e, 0.3e, 0.2, 0.6)   only between t = 0.2 and t = 0.6, still before and after
  *   outset: pingpong(0, 0.2e)        from a to b and back
  *   scale: wave(0.8, 1.2, 3)         from a to b and back, gently, three times
- *   color: ramp(#ff0000, #0000ff)    colours too, in ramp, ease, pingpong and wave
- *   height: rand(1.2e, 2.8e) * ease(0.02, 1)   a draw (rand, rand_all, pick, pick_all of numbers) in the expression:
+ *   color: linear(#ff0000, #0000ff)    colours too, in all of them
+ *   height: rand(1.2e, 2.8e) * ease_in_out(0.02, 1)   a draw (rand, rand_all, pick, pick_all of numbers) in the expression:
  *                                    drawn once per element, as the same draw alone would be; the same draw written
  *                                    twice is the same number
  *
@@ -18,7 +19,12 @@ import { turnColors } from './colorAdjust.js';
  * expression is a node `{ expr: 'time', src, ast, unit }`, which `atTime` (and `programAtTime`) turn into a plain value.
  */
 
-const TIME_FUNCS = { ramp: [2, 4], ease: [2, 4], pingpong: [2, 2], wave: [2, 3] };
+// the names of the interpolations are those of Blender and of CSS
+const TIME_FUNCS = { linear: [2, 4], ease_in: [2, 4], ease_out: [2, 4], ease_in_out: [2, 4], pingpong: [2, 2], wave: [2, 3] };
+// a call to one of them, at the beginning of a text or anywhere in it
+const CALLS = /\b(?:linear|ease_in|ease_out|ease_in_out|pingpong|wave)\s*\(/i;
+// their names until 2026-12-15
+const RENAMED = { ramp: 'linear', ease: 'ease_in_out' };
 // draws of numbers, made per element by the engine (rng.js): [fewest, most] arguments
 const DRAW_FUNCS = { rand: [2, 2], rand_all: [2, 2], pick: [1, 64], pick_all: [1, 64] };
 const MATH_FUNCS = { sin: 1, cos: 1, abs: 1, sqrt: 1, min: 2, max: 2 };
@@ -155,18 +161,22 @@ function usesTime(node) {
  */
 export function parseTimeExpr(raw) {
   const src = String(raw).trim();
-  if (!/\bt\b|\b(?:ramp|ease|pingpong|wave)\s*\(/i.test(src)) return null;
+  const old = src.match(/\b(ramp|ease)\s*\(/i)?.[1].toLowerCase();
+  if (old) throw new Error(`« ${old}(…) » s’appelle maintenant « ${RENAMED[old]}(…) »`);
+  if (!/\bt\b/i.test(src) && !CALLS.test(src)) return null;
   let parsed;
   try {
     parsed = parse(src);
   } catch (err) {
     // a time function, or t in a sum or a product: a mistake to point out; otherwise a name (a palette called t)
-    if (/\b(?:ramp|ease|pingpong|wave)\s*\(/i.test(src) || /\bt\s*[-+*/^]|[-+*/^]\s*t\b/i.test(src)) throw err;
+    if (CALLS.test(src) || /\bt\s*[-+*/^]|[-+*/^]\s*t\b/i.test(src)) throw err;
     return null;
   }
+  // nothing readable after a time function: « ease_in(0, 1, out: 2) » must not pass for the usual value
+  if (!parsed && src.search(CALLS) === 0) throw new Error(BAD(src));
   if (!parsed || !usesTime(parsed.ast)) return null;
   const node = { expr: 'time', src, ast: parsed.ast, ...(parsed.unit ? { unit: parsed.unit } : {}) };
-  // a wrong mix (a colour in a sum, a colour and a number in one ramp) shows at once, not at the first image
+  // a wrong mix (a colour in a sum, a colour and a number in one movement) shows at once, not at the first image
   for (const t of [0, 1]) evalNode(node.ast, t, src, () => 0.5);
   return node;
 }
@@ -189,6 +199,14 @@ function window01(t, from = 0, to = 1) {
   return Math.max(0, Math.min(1, (t - from) / (to - from)));
 }
 
+// the share of the way done, for the share of the time gone
+const EASINGS = {
+  linear: (u) => u,
+  ease_in: (u) => u * u,
+  ease_out: (u) => u * (2 - u),
+  ease_in_out: (u) => u * u * (3 - 2 * u),
+};
+
 function evalNode(node, t, src, drawOf = null) {
   if (node.num !== undefined) return node.num;
   if (node.draw) {
@@ -203,11 +221,9 @@ function evalNode(node, t, src, drawOf = null) {
       const [a, b, ...rest] = args;
       if (rest.some((x) => typeof x !== 'number')) throw new Error(BAD(src));
       let k;
-      if (node.fn === 'ramp') k = window01(t, rest[0], rest[1]);
-      else if (node.fn === 'ease') {
-        const u = window01(t, rest[0], rest[1]);
-        k = u * u * (3 - 2 * u);
-      } else if (node.fn === 'pingpong') k = 1 - Math.abs(2 * (t - Math.floor(t)) - 1);
+      const ease = EASINGS[node.fn];
+      if (ease) k = ease(window01(t, rest[0], rest[1]));
+      else if (node.fn === 'pingpong') k = 1 - Math.abs(2 * (t - Math.floor(t)) - 1);
       else k = (1 - Math.cos(2 * Math.PI * (rest[0] ?? 1) * t)) / 2;
       if (typeof a === 'number' && typeof b === 'number') return a + (b - a) * k;
       if (typeof a === 'string' && typeof b === 'string') {

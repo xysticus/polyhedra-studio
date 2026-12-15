@@ -233,8 +233,8 @@ face(5) {         # face(3), face(8/3), face(*)
   hollow(ratio: 0.2, depth: 0.15, scale: 0.85)
   pyramid(height: 0.25, outset: 0, anchor: out|center|in)
   pyramid(height: 0.8a)  # 0.2e : fraction de l’arête, 0.8a : de l’apothème
-  extrude(height: ease(0.1e, 0.4e))  # animé : t va de 0 à 1 ; aussi 0.1e + 0.3e * t, ramp, pingpong, wave
-  extrude(height: rand(1.2e, 2.8e) * ease(0.02, 1))  # un tirage dans le calcul ; ✎ Code du film écrit ainsi le film standard
+  extrude(height: ease_in_out(0.1e, 0.4e))  # animé : t va de 0 à 1 ; aussi 0.1e + 0.3e * t, linear, pingpong, wave
+  extrude(height: rand(1.2e, 2.8e) * ease_in_out(0.02, 1))  # un tirage dans le calcul ; ✎ Code du film écrit ainsi le film standard
   scatter(form: sphere|cone|cylinder|dome, count: 7, radius: 0.05e, height: 0.2e, outset: 0, seed: 1)  # pièces semées au hasard sans chevauchement ; même count et seed : mêmes places (troncs puis houppiers) ; hauteur &lt; 0 : creux
   dome(height: 0.4e, profile: 2, overhang: 0, circle: 0.5, top: 0, slope: 90, steps: 12)  # dôme qui suit le contour ; slope : angle au bord (bas = face sous pression) ; profile &lt; 2 pointu, &gt; 2 aplati ; overhang : champignon ; top : plateau où la suite continue ; hauteur &lt; 0 : creux
   engrave(motif: rosette|star|snowflake_1|weave_warp|svg:…, tile: 0.25e, symmetry: p4m, fit: face, mode: relief|carve|through, radius: 0.1e, place: center|corners|sides, count: 2, x: 0, y: 0, depth: 0.03, scale: 0.72, rotate: 0, outset: 0, color: #f59e0b)

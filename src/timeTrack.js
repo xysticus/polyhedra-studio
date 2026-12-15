@@ -3,10 +3,10 @@
  *
  * A track is another way to read and write the expression of the code; nothing is kept beside it:
  *
- *   ease(0.1e, 0.5e, 0.2, 0.6)                 { form: 'ease', from: '0.1e', to: '0.5e', start: 0.2, end: 0.6 }
- *   rand(1.2e, 2.8e) * ease(0.02, 1, 0, 0.4)   the same, with factor: 'rand(1.2e, 2.8e)'
- *   ramp(…)                                    form: 'ramp'
- *   0.1e + 0.4e * t, ANIM::turn = 360          form: 'linear', written as a ramp(…) once changed
+ *   ease_in_out(0.1e, 0.5e, 0.2, 0.6)                 { form: 'ease_in_out', from: '0.1e', to: '0.5e', start: 0.2, end: 0.6 }
+ *   rand(1.2e, 2.8e) * ease_in_out(0.02, 1, 0, 0.4)   the same, with factor: 'rand(1.2e, 2.8e)'
+ *   linear(…), ease_in(…), ease_out(…)         form: their name; each end is sharp or soft (softEnds)
+ *   0.1e + 0.4e * t, ANIM::turn = 360          form: 'linear', written as a linear(…) once changed
  *   wave(a, b, 3), pingpong(a, b)              form: 'wave' (turns: 3), 'pingpong': over the whole animation
  *   anything else                              form: 'other': its curve only, changed in the code
  *
@@ -42,8 +42,8 @@ function cut(src, sep) {
   return [...parts, src.slice(from)].map((s) => s.trim());
 }
 
-const CALL = /^(ease|ramp|wave|pingpong)\s*\(/i;
-const usesT = (src) => /\bt\b|\b(?:ramp|ease|pingpong|wave)\s*\(/i.test(src);
+const CALL = /^(linear|ease_in_out|ease_in|ease_out|wave|pingpong)\s*\(/i;
+const usesT = (src) => /\bt\b|\b(?:linear|ease_in_out|ease_in|ease_out|pingpong|wave)\s*\(/i.test(src);
 
 /** Whether the text is one call, its last parenthesis closing the first. */
 function isOneCall(src) {
@@ -82,7 +82,7 @@ export function readTrack(value) {
     const at = (t) => valueText(atTime(value, t));
     return { form: 'linear', factor: null, from: at(0), to: at(1), start: 0, end: 1 };
   }
-  // v * ease(…) or ease(…) * v
+  // v * ease_in_out(…) or ease_in_out(…) * v
   let factor = null;
   let call = value.src;
   if (!isOneCall(call)) {
@@ -107,6 +107,19 @@ export function readTrack(value) {
 /** Whether a track has a beginning and an end to move. */
 export const hasWindow = (track) => track.start !== undefined;
 
+// [soft at the start, soft at the end]
+const SOFT = { linear: [false, false], ease_in: [true, false], ease_out: [false, true], ease_in_out: [true, true] };
+
+/** Whether the movement starts and stops gently: { start, end }; null for a track without ends. */
+export const softEnds = ({ form }) => (SOFT[form] ? { start: SOFT[form][0], end: SOFT[form][1] } : null);
+
+/** The track with one end ('start', 'end') the other way: soft, or sharp. */
+export function toggleSoft(track, part) {
+  const soft = softEnds(track);
+  soft[part] = !soft[part];
+  return { ...track, form: Object.keys(SOFT).find((f) => SOFT[f][0] === soft.start && SOFT[f][1] === soft.end) };
+}
+
 /** The expression of a track. */
 export function writeTrack({ form, factor, from, to, start, end, turns, src }) {
   if (form === 'other') return src;
@@ -114,7 +127,7 @@ export function writeTrack({ form, factor, from, to, start, end, turns, src }) {
   if (form === 'wave') {
     if (turns !== 1) args.push(String(turns));
   } else if (start !== undefined && (start !== 0 || end !== 1)) args.push(String(tidy(start, 4)), String(tidy(end, 4)));
-  const call = `${form === 'linear' ? 'ramp' : form}(${args.join(', ')})`;
+  const call = `${form}(${args.join(', ')})`;
   return factor ? `${factor} * ${call}` : call;
 }
 
@@ -173,23 +186,23 @@ function oppositeColor(hex) {
  */
 export function animateValue(value, { key = '', type = 'range', min = 0, max = 1, step = 0.01, far = false } = {}) {
   if (type === 'color') {
-    if (typeof value === 'string') return HEX.test(value) ? parseTimeExpr(`ease(${oppositeColor(value)}, ${value})`) : null;
+    if (typeof value === 'string') return HEX.test(value) ? parseTimeExpr(`ease_in_out(${oppositeColor(value)}, ${value})`) : null;
     if (!value || typeof value !== 'object' || value.expr === 'time') return null;
     // a draw, a palette: its colours come half round the hue circle
     if (value.hsb) return value.hsb.every((v) => typeof v === 'number') ? animateValue(hsbHex(...value.hsb), { type }) : null;
     const node = isColorNode(value) ? value : null;
     if (node && node.hue !== undefined) return null;
-    return colorNode({ ...(node || { value }), hue: parseTimeExpr('ease(-180, 0)') });
+    return colorNode({ ...(node || { value }), hue: parseTimeExpr('ease_in_out(-180, 0)') });
   }
   const text = valueText(value);
   if (text === null) return null;
   const mode = startMode(key);
   if (mode === 'grow' && sampleSize(value) !== 0) {
-    if (value.expr && value.expr !== 'length') return parseTimeExpr(`${text} * ease(0.02, 1)`);
+    if (value.expr && value.expr !== 'length') return parseTimeExpr(`${text} * ease_in_out(0.02, 1)`);
     const unit = value.unit || '';
     const n = value.value ?? value;
     const from = step >= 1 ? Math.min(n, 1) : tidy(n * 0.02, 4) || tidy(n * 0.02);
-    return parseTimeExpr(`ease(${from}${unit}, ${text})`);
+    return parseTimeExpr(`ease_in_out(${from}${unit}, ${text})`);
   }
   const unit = value?.unit || '';
   const now = sampleSize(value);
@@ -202,7 +215,7 @@ export function animateValue(value, { key = '', type = 'range', min = 0, max = 1
     from = now + quarter <= max || unit ? now + quarter : now - quarter;
   }
   from = step >= 1 ? Math.round(from) : tidy(from, 4);
-  return parseTimeExpr(`ease(${from}${unit}, ${text})`);
+  return parseTimeExpr(`ease_in_out(${from}${unit}, ${text})`);
 }
 
 /** A number for the size of a value, whatever its form: the middle of a draw. */
@@ -297,8 +310,8 @@ const num = (key, label, min, max, step) => ({ key, label, type: 'range', min, m
 
 /** The settings of the model itself: the path of each, its field, and the value it has when nothing is written. */
 const MODEL_SETTINGS = [
-  { path: ['anim', 'turn'], field: num('turn', 'Tour du modèle', -360, 360, 1), start: 360, text: 'ramp(0, 360)' },
-  { path: ['anim', 'hue'], field: num('hue', 'Teinte de toutes les couleurs', -360, 360, 1), start: 360, text: 'ease(-180, 0)' },
+  { path: ['anim', 'turn'], field: num('turn', 'Tour du modèle', -360, 360, 1), start: 360, text: 'linear(0, 360)' },
+  { path: ['anim', 'hue'], field: num('hue', 'Teinte de toutes les couleurs', -360, 360, 1), start: 360, text: 'ease_in_out(-180, 0)' },
   ...['x', 'y', 'z'].map((axis, i) => ({ path: ['scale', i], field: num('scale', `Étirement selon ${axis}`, 0.05, 4.05, 0.05), start: 1 })),
   ...[['azimuth', 'Caméra : azimut', -360, 360, 1], ['elevation', 'Caméra : élévation', -89, 89, 1], ['distance', 'Caméra : distance', 0.5, 40, 0.1],
     ['roll', 'Caméra : roulis', -180, 180, 1], ['fov', 'Caméra : champ', 5, 120, 1]].map(([k, ...f]) => ({ path: ['camera', k], field: { ...num(k, ...f), far: k === 'distance' || k === 'fov' } })),
@@ -401,7 +414,7 @@ export function animateSetting(program, row) {
   if (row.animated || !['range', 'color'].includes(field.type) || (NEEDS[field.key] && op && !op[NEEDS[field.key]])) return null;
   // color(pick(…)): its colours turn, with the hue setting of the operation
   if (op?.type === 'color' && path.at(-1) === 'value' && typeof op.value === 'object' && !op.value.hsb) {
-    return op.hue === undefined ? setValue(program, [...path.slice(0, -1), 'hue'], parseTimeExpr('ease(-180, 0)')) : null;
+    return op.hue === undefined ? setValue(program, [...path.slice(0, -1), 'hue'], parseTimeExpr('ease_in_out(-180, 0)')) : null;
   }
   const value = row.text ? parseTimeExpr(row.text) : animateValue(row.value, row.field);
   return value ? setValue(program, row.path, value) : null;

@@ -5,7 +5,7 @@
 import { formatRandomExpr } from './rng.js';
 import { onLangChange, tFieldLabel, tOpLabel, tr } from './i18n.js';
 import { sliderControl } from './sliderControl.js';
-import { animateSetting, fixSetting, hasWindow, moveTrack, readTrack, sampleCurve, setValue, settingGroups, trackValue, writeTrack } from './timeTrack.js';
+import { animateSetting, fixSetting, hasWindow, moveTrack, readTrack, sampleCurve, setValue, settingGroups, softEnds, toggleSoft, trackValue, writeTrack } from './timeTrack.js';
 
 const OPEN_KEY = 'polyhedra_studio_tracks_v1';
 const SMALL = '(max-width: 900px)';
@@ -22,6 +22,10 @@ const el = (tag, cls = '', text) => {
 };
 
 // « Extrusion (extrude) »: the name is enough here, with its number when the rule has several
+// the drawing of an end: straight when it is sharp, flattening when it is soft
+const END_SHAPES = { start: ['M2 12L12 2', 'M2 12C8 12 10 7 12 2'], end: ['M2 12L12 2', 'M2 12C4 7 6 2 12 2'] };
+const SVG = 'http://www.w3.org/2000/svg';
+
 const opName = ({ op, schema, nth }) => {
   if (op.type === 'shape') return op.name;
   const name = tOpLabel(schema?.labelKey || op.type, schema?.label || op.type).replace(/\s*[(（][a-z_ /]+[)）]$/, '');
@@ -138,7 +142,7 @@ export class TimeTracks {
     const shown = groups.filter((g, i) => i === 0 || g.rows.length);
     const shape = JSON.stringify([this.selection, shown.map((g) => [g.key, g.label, g.shared, g.rows.map((r) => {
       const { form, factor, from } = readTrack(r.value);
-      return [r.id, form === 'linear' ? 'ramp' : form, Boolean(factor), String(from).startsWith('#')];
+      return [r.id, softEnds({ form }) ? 'move' : form, Boolean(factor), String(from).startsWith('#')];
     })])]);
     if (shape !== this.shape) {
       this.shape = shape;
@@ -228,11 +232,11 @@ export class TimeTracks {
     line.append(main);
 
     const isColor = typeof sampleCurve(row.value, { n: 1 })[0] === 'string';
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const svg = document.createElementNS(SVG, 'svg');
     svg.setAttribute('class', 'tt-curve');
     svg.setAttribute('viewBox', '0 0 100 100');
     svg.setAttribute('preserveAspectRatio', 'none');
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    const path = document.createElementNS(SVG, 'path');
     svg.append(path);
     if (!isColor) lane.append(svg);
 
@@ -292,6 +296,29 @@ export class TimeTracks {
       }
     }
 
+    // a soft or a sharp end, as Blender's Ease In and Ease Out
+    const softs = {};
+    const softButton = (part) => {
+      const btn = el('button', 'tt-soft');
+      btn.type = 'button';
+      const svg2 = document.createElementNS(SVG, 'svg');
+      svg2.setAttribute('viewBox', '0 0 14 14');
+      const shape = document.createElementNS(SVG, 'path');
+      svg2.append(shape);
+      btn.append(svg2);
+      btn.addEventListener('click', () => apply(toggleSoft(track, part), { commit: true }));
+      softs[part] = () => {
+        const soft = softEnds(track)[part];
+        shape.setAttribute('d', END_SHAPES[part][soft ? 1 : 0]);
+        btn.setAttribute('aria-pressed', String(soft));
+        btn.title = part === 'start'
+          ? (soft ? tr('Départ en douceur (Ease In). Cliquer : départ net') : tr('Départ net. Cliquer : départ en douceur (Ease In)'))
+          : (soft ? tr('Arrivée en douceur (Ease Out). Cliquer : arrivée nette') : tr('Arrivée nette. Cliquer : arrivée en douceur (Ease Out)'));
+        btn.setAttribute('aria-label', `${name} — ${btn.title}`);
+      };
+      return btn;
+    };
+
     // the values: from → to, of what; or the code
     const inputs = [];
     if (track.form === 'other') {
@@ -307,7 +334,8 @@ export class TimeTracks {
         inputs.push(input);
         return input.el;
       };
-      ends.append(add('from', tr('Valeur au début'), () => track.start ?? 0), el('span', 'tt-arrow', '→'), add('to', tr('Valeur à la fin'), () => track.end ?? 0.5));
+      ends.append(...(movable ? [softButton('start')] : []), add('from', tr('Valeur au début'), () => track.start ?? 0), el('span', 'tt-arrow', '→'),
+        add('to', tr('Valeur à la fin'), () => track.end ?? 0.5), ...(movable ? [softButton('end')] : []));
       if (track.factor) ends.append(el('span', 'tt-arrow', '×'), add('factor', tr('La valeur dont les deux pourcentages sont une part'), () => track.end));
       if (track.form === 'wave') ends.append(el('span', 'tt-arrow', '↻'), add('turns', tr('Nombre d’allers-retours'), () => undefined));
     }
@@ -335,6 +363,7 @@ export class TimeTracks {
         lane.title = track.form === 'other' ? track.src : `${writeTrack(track)}\n${tr('Écart :')} ${gap > 0 ? '+' : ''}${formatRandomExpr(gap)}${row.value.unit || ''}`;
       }
       for (const input of inputs) input.sync();
+      for (const show of Object.values(softs)) show();
     };
 
     this.rows.set(row.id, {

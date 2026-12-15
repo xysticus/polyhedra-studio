@@ -83,11 +83,11 @@ test('42.4 CAMERA::target = auto: read and written back, made plain from the mid
 test('42.5 A camera that moves: expressions of t in CAMERA::*, read, written back and given their values', () => {
   const lines = [
     'CAMERA::azimuth = 35 + 360 * t',
-    'CAMERA::elevation = ease(10, 40)',
-    'CAMERA::distance = ramp(6, 3)',
-    'CAMERA::target = 0, ease(0, 0.5, 0.2, 0.8), -0.1',
+    'CAMERA::elevation = ease_in_out(10, 40)',
+    'CAMERA::distance = linear(6, 3)',
+    'CAMERA::target = 0, ease_in_out(0, 0.5, 0.2, 0.8), -0.1',
     'CAMERA::roll = wave(-10, 10)',
-    'CAMERA::fov = ramp(60, 30)',
+    'CAMERA::fov = linear(60, 30)',
   ];
   const program = parseDSL(`POLYHEDRA::base = Cube\n${lines.join('\n')}\nface(4) { color(#ff0000) }`);
   assert.deepEqual(serializeProgramToDSL(program).split('\n').filter((l) => l.startsWith('CAMERA::')), lines);
@@ -105,7 +105,7 @@ test('42.6 A moving camera: kept within the limits, and wrong values pointed out
   const { camera } = parseDSL('CAMERA::elevation = 200 * t\nCAMERA::distance = 1 - 2 * t\nCAMERA::fov = 200 * t');
   assert.deepEqual(cameraAtTime(camera, 1), { elevation: 85, distance: 0.2, fov: 120 });
   assert.deepEqual(cameraAtTime(undefined, 0.5), {});
-  for (const bad of ['0.2e * t', 'ramp(#ff0000, #0000ff)', 'rand(1, 2) * t']) {
+  for (const bad of ['0.2e * t', 'linear(#ff0000, #0000ff)', 'rand(1, 2) * t']) {
     assert.throws(() => parseDSL(`CAMERA::azimuth = ${bad}`), /CAMERA::azimuth invalide/, bad);
     assert.throws(() => parseDSL(`CAMERA::target = 0, ${bad}, 0`), /CAMERA::target invalide/, bad);
   }

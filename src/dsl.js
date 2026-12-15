@@ -1558,7 +1558,7 @@ export function parseDSL(source) {
       continue;
     }
 
-    // The lights the same: LIGHT::key_azimuth = 360 * t, LIGHT::key_color = ramp(#fff8ee, #ff8a3d)
+    // The lights the same: LIGHT::key_azimuth = 360 * t, LIGHT::key_color = linear(#fff8ee, #ff8a3d)
     const lightTimeMatch = rest.match(/^LIGHT::(key|fill)_(color|intensity|azimuth|elevation)\s*=\s*([^\n;]+)/i);
     if (lightTimeMatch) {
       const [lamp, setting] = [lightTimeMatch[1].toLowerCase(), lightTimeMatch[2].toLowerCase()];
@@ -1577,8 +1577,8 @@ export function parseDSL(source) {
     }
 
     // ANIM::turn = 360 (degrees over the animation, from 0) or an expression of t, read to the end of the line:
-    // ANIM::turn = ease(-90, 0) starts a quarter turn away and comes to rest on the studio's view. ANIM::hue the same
-    // for the hue of every colour: ANIM::hue = ease(-180, 0) comes half round the colour circle
+    // ANIM::turn = ease_in_out(-90, 0) starts a quarter turn away and comes to rest on the studio's view. ANIM::hue the same
+    // for the hue of every colour: ANIM::hue = ease_in_out(-180, 0) comes half round the colour circle
     const turnMatch = rest.match(/^ANIM::(turn|hue)\s*=\s*([^\n;]+)/i);
     if (turnMatch) {
       const key = turnMatch[1].toLowerCase();
@@ -1609,7 +1609,7 @@ export function parseDSL(source) {
     const scaleMatch = rest.match(/^POLYHEDRA::scale\s*=\s*([^\n;]*)/i);
     if (scaleMatch) {
       const rawVal = scaleMatch[1].trim();
-      // each number may be an expression of t (then between commas): POLYHEDRA::scale = 1, ease(0.3, 1), 1
+      // each number may be an expression of t (then between commas): POLYHEDRA::scale = 1, ease_in_out(0.3, 1), 1
       const timed = splitTopLevelCommas(rawVal).map((v) => timeExprOf(v, 'number') ?? Number(v));
       const nums = timed.some((x) => typeof x === 'object') ? timed : rawVal.split(/\s*,\s*|\s+/).filter(Boolean).map(Number);
       if (nums.length !== 3 || nums.some((x) => typeof x !== 'object' && !(Number.isFinite(x) && x > 0))) {
@@ -2325,7 +2325,7 @@ function parseVal(raw) {
   const trimmed = raw.trim();
 
   // A colour adjusted, in a colour parameter: color(#hex, hue: 30), or color(bright: -0.4) for the current colour of the
-  // rule; the settings may change with t (colorAdjust.js). Before the time expressions, which would read ease(…) in it.
+  // rule; the settings may change with t (colorAdjust.js). Before the time expressions, which would read ease_in_out(…) in it.
   const colorMatch = trimmed.match(/^color\s*\(([\s\S]*)\)$/i);
   if (colorMatch) {
     const { positional, named } = parseArgs(colorMatch[1]);
@@ -2349,7 +2349,7 @@ function parseVal(raw) {
     return { expr: 'color', src: trimmed.replace(/\s+/g, ' '), hsb };
   }
 
-  // A value that changes over the animation: 0.1e + 0.2e * t, ramp(0.1e, 0.3e), wave(#f00, #00f)… (timeExpr.js)
+  // A value that changes over the animation: 0.1e + 0.2e * t, linear(0.1e, 0.3e), wave(#f00, #00f)… (timeExpr.js)
   const timeNode = parseTimeExpr(trimmed);
   if (timeNode) return timeNode;
 

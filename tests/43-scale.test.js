@@ -30,7 +30,7 @@ test('43.1 POLYHEDRA::scale: parsed with commas or spaces, kept by the visual ed
 });
 
 test('43.1b POLYHEDRA::scale: each number may be an expression of t, read, written back and followed by the model', () => {
-  const line = 'POLYHEDRA::scale = 1, ease(0.5, 2), 1 + 2 * t';
+  const line = 'POLYHEDRA::scale = 1, ease_in_out(0.5, 2), 1 + 2 * t';
   const p = parse('Cube', `${line}\nface(4) {\n  color(#ff0000)\n}`);
   assert.ok(serializeProgramToDSL(p).split('\n').includes(line));
   assert.deepEqual([programUsesTime(p), modelUsesTime(p)], [true, true]);
@@ -46,10 +46,10 @@ test('43.1b POLYHEDRA::scale: each number may be an expression of t, read, writt
   assertMeshDataValid(at);
   assert.deepEqual(at.vertices, build('Cube', 'POLYHEDRA::scale = 1, 1.25, 2\nface(4) {\n  color(#ff0000)\n}').vertices);
   // an expression stays within the limits of the directive: never flat, never inside out
-  assert.deepEqual(scaleAtTime(parse('Cube', 'POLYHEDRA::scale = 1, ramp(-1, 50), 1').scale, 0), [1, 0.05, 1]);
-  assert.deepEqual(scaleAtTime(parse('Cube', 'POLYHEDRA::scale = 1, ramp(-1, 50), 1').scale, 1), [1, 20, 1]);
+  assert.deepEqual(scaleAtTime(parse('Cube', 'POLYHEDRA::scale = 1, linear(-1, 50), 1').scale, 0), [1, 0.05, 1]);
+  assert.deepEqual(scaleAtTime(parse('Cube', 'POLYHEDRA::scale = 1, linear(-1, 50), 1').scale, 1), [1, 20, 1]);
   assert.equal(scaleAtTime(null, 0.5), null);
-  for (const bad of ['1, 2 * t', '1, 0, 1 + t', '1, ramp(#000000, #ffffff), 1', '1, 0.5e + t, 1']) {
+  for (const bad of ['1, 2 * t', '1, 0, 1 + t', '1, linear(#000000, #ffffff), 1', '1, 0.5e + t, 1']) {
     assert.throws(() => parse('Cube', `POLYHEDRA::scale = ${bad}`), /POLYHEDRA::scale invalide/);
   }
 });

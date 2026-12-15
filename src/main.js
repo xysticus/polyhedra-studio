@@ -1447,7 +1447,7 @@ btnFilm.addEventListener('click', async () => {
     onCode: filmPlan(program).own ? null : () => {
       const before = getCode();
       const header = (before.match(/^(?:[ \t]*(?:#.*)?\n)*/) || [''])[0].trim();
-      const note = `# ${tr('Le film standard, écrit en code : chaque valeur va de son début à sa fin avec ease(…), t allant de 0 à 1.')}`;
+      const note = `# ${tr('Le film standard, écrit en code : chaque valeur va de son début à sa fin avec ease_in_out(…), t allant de 0 à 1.')}`;
       setCode(filmCode(program, [header, note].filter(Boolean).join('\n')));
       saveDraft(getCode());
       updateDocTitle();

@@ -20,11 +20,11 @@ test('49.1 t, arithmetic and functions: the value at each time', () => {
   close(at('(1 - t) / 2', 0), 0.5);
   close(at('sin(2 * pi * t)', 0.25), 1);
   close(at('max(t, 0.5)', 0.2), 0.5);
-  close(at('ramp(10, 20)', 0.25), 12.5);
-  close(at('ramp(10, 20, 0.5, 1)', 0.25), 10); // still before its window
-  close(at('ramp(10, 20, 0.5, 1)', 0.75), 15);
-  close(at('ease(0, 1)', 0.5), 0.5);
-  close(at('ease(0, 1)', 0.1), 0.028);
+  close(at('linear(10, 20)', 0.25), 12.5);
+  close(at('linear(10, 20, 0.5, 1)', 0.25), 10); // still before its window
+  close(at('linear(10, 20, 0.5, 1)', 0.75), 15);
+  close(at('ease_in_out(0, 1)', 0.5), 0.5);
+  close(at('ease_in_out(0, 1)', 0.1), 0.028);
   close(at('pingpong(0, 10)', 0.5), 10);
   close(at('pingpong(0, 10)', 1), 0);
   close(at('wave(0, 10, 2)', 0.25), 10);
@@ -32,19 +32,19 @@ test('49.1 t, arithmetic and functions: the value at each time', () => {
 });
 
 test('49.2 Colours and relative lengths', () => {
-  assert.equal(at('ramp(#000000, #ffffff)', 0.5), '#808080');
-  assert.equal(at('ramp(#f00, #00f)', 1), '#0000ff');
+  assert.equal(at('linear(#000000, #ffffff)', 0.5), '#808080');
+  assert.equal(at('linear(#f00, #00f)', 1), '#0000ff');
   assert.deepEqual(at('0.1e + 0.2e * t', 0.5), { expr: 'length', value: 0.2, unit: 'e' });
-  assert.deepEqual(at('ramp(0.2a, 0.4a)', 1), { expr: 'length', value: 0.4, unit: 'a' });
+  assert.deepEqual(at('linear(0.2a, 0.4a)', 1), { expr: 'length', value: 0.4, unit: 'a' });
 });
 
 test('49.3 What is not about time stays as it was; a wrong expression is pointed out', () => {
   for (const raw of ['0.2', '0.2e', 'rand(0.1, 0.2)', 'pick(t)', 'gold', 'svg:t']) assert.equal(parseTimeExpr(raw), null, raw);
-  assert.throws(() => parseTimeExpr('ramp(#fff, 2)'), /Expression de temps invalide/);
+  assert.throws(() => parseTimeExpr('linear(#fff, 2)'), /Expression de temps invalide/);
   assert.throws(() => parseTimeExpr('t +'), /Expression de temps invalide/);
-  assert.throws(() => parseTimeExpr('ramp(1)'), /Expression de temps invalide/);
+  assert.throws(() => parseTimeExpr('linear(1)'), /Expression de temps invalide/);
   assert.throws(() => parseTimeExpr('0.1e + 0.1a * t'), /même unité/);
-  assert.throws(() => parseDSL('face(*) { extrude(height: ramp(0.1e, #fff)) }'), /Expression de temps invalide/);
+  assert.throws(() => parseDSL('face(*) { extrude(height: linear(0.1e, #fff)) }'), /Expression de temps invalide/);
 });
 
 test('49.4 ANIM:: directives, read and written back with the time expressions', () => {
@@ -55,12 +55,12 @@ ANIM::turn = 360
 ANIM::loop = true
 
 face(*) {
-  extrude(height: 0.1e + 0.3e * t, twist: ramp(0, 90), color: wave(#ff0000, #0000ff, 2))
+  extrude(height: 0.1e + 0.3e * t, twist: linear(0, 90), color: wave(#ff0000, #0000ff, 2))
 }`;
   const program = parseDSL(src);
   assert.deepEqual(program.anim, { frames: 48, fps: 12, turn: 360, loop: true });
   const text = serializeProgramToDSL(program);
-  for (const line of ['ANIM::frames = 48', 'ANIM::fps = 12', 'ANIM::turn = 360', 'ANIM::loop = true', 'height: 0.1e + 0.3e * t', 'twist: ramp(0, 90)', 'color: wave(#ff0000, #0000ff, 2)']) {
+  for (const line of ['ANIM::frames = 48', 'ANIM::fps = 12', 'ANIM::turn = 360', 'ANIM::loop = true', 'height: 0.1e + 0.3e * t', 'twist: linear(0, 90)', 'color: wave(#ff0000, #0000ff, 2)']) {
     assert.ok(text.includes(line), line);
   }
   assert.deepEqual(parseDSL(text).anim, program.anim);
@@ -72,18 +72,18 @@ face(*) {
 test('49.4b ANIM::turn: a number of degrees from 0, or an expression of t that may end on the studio view', () => {
   assert.equal(turnAt(360, 0.25), 90);
   assert.equal(turnAt(undefined, 0.5), 0);
-  const turn = parseDSL('ANIM::turn = ease(-90, 0)').anim.turn;
+  const turn = parseDSL('ANIM::turn = ease_in_out(-90, 0)').anim.turn;
   assert.equal(turnAt(turn, 0), -90);
   assert.equal(turnAt(turn, 1), 0);
-  assert.ok(serializeProgramToDSL(parseDSL('POLYHEDRA::base = Cube\nANIM::turn = ease(-90, 0)')).includes('ANIM::turn = ease(-90, 0)'));
+  assert.ok(serializeProgramToDSL(parseDSL('POLYHEDRA::base = Cube\nANIM::turn = ease_in_out(-90, 0)')).includes('ANIM::turn = ease_in_out(-90, 0)'));
 });
 
 test('49.4c Lights that change: expressions of t in LIGHT::*, read, written back and given their values', () => {
   const lines = [
-    'LIGHT::key_color = ramp(#000000, #ffffff)',
-    'LIGHT::key_intensity = ease(0, 3)',
+    'LIGHT::key_color = linear(#000000, #ffffff)',
+    'LIGHT::key_intensity = ease_in_out(0, 3)',
     'LIGHT::key_azimuth = 360 * t',
-    'LIGHT::key_elevation = ramp(10, 50)',
+    'LIGHT::key_elevation = linear(10, 50)',
     'LIGHT::fill_color = #93c5fd',
     'LIGHT::fill_intensity = 1 - 2 * t',
     'LIGHT::fill_azimuth = -120',
@@ -100,11 +100,11 @@ test('49.4c Lights that change: expressions of t in LIGHT::*, read, written back
   assert.deepEqual([programUsesTime(program), lightsUseTime(program), modelUsesTime(program)], [true, true, false]);
   assert.equal(lightsUseTime(parseDSL('LIGHT::key_color = #fff8ee\nLIGHT::key_azimuth = 45')), false);
   assert.throws(() => parseDSL('LIGHT::key_color = 2 * t'), /LIGHT::key_color invalide : .*une couleur/);
-  assert.throws(() => parseDSL('LIGHT::fill_intensity = ramp(#000000, #ffffff)'), /LIGHT::fill_intensity invalide : .*un nombre/);
+  assert.throws(() => parseDSL('LIGHT::fill_intensity = linear(#000000, #ffffff)'), /LIGHT::fill_intensity invalide : .*un nombre/);
 });
 
 test('49.5 The program at a time: only the time expressions change', () => {
-  const program = parseDSL('POLYHEDRA::base = Cube\nface(*) { extrude(height: ramp(0.1e, 0.5e), scale: 0.8, color: ramp(#000000, #ffffff)) }');
+  const program = parseDSL('POLYHEDRA::base = Cube\nface(*) { extrude(height: linear(0.1e, 0.5e), scale: 0.8, color: linear(#000000, #ffffff)) }');
   assert.ok(programUsesTime(program));
   assert.ok(!programUsesTime(parseDSL('POLYHEDRA::base = Cube\nface(*) { extrude(height: 0.2e) }')));
   const op = programAtTime(program, 0.5).faceRules[0].ops[0];
@@ -116,12 +116,12 @@ test('49.5 The program at a time: only the time expressions change', () => {
 
 test('49.6 The engine builds the model at program.time (0 by default)', () => {
   const poly = loadPoly('Cube');
-  const program = parseDSL('POLYHEDRA::base = Cube\nface(*) { extrude(height: ramp(0.1e, 0.5e)) }');
+  const program = parseDSL('POLYHEDRA::base = Cube\nface(*) { extrude(height: linear(0.1e, 0.5e)) }');
   const top = (time) => Math.max(...buildPolyhedronMesh(poly, { ...program, time }).vertices.map((v) => v[1]));
   const [low, high] = [top(0), top(1)];
   close(top(undefined), low);
   assert.ok(high > low);
-  close(top(0.5) - low, (high - low) / 2); // ramp: halfway at t = 0.5
+  close(top(0.5) - low, (high - low) / 2); // linear: halfway at t = 0.5
 });
 
 test('49.7 The time of each image; a loop stops one step before the first image again', () => {
@@ -132,7 +132,7 @@ test('49.7 The time of each image; a loop stops one step before the first image 
 
 const CLI = path.join(ROOT_DIR, 'bin', 'hedra.js');
 const hedra = (args, input) => spawnSync(process.execPath, [CLI, ...args], { cwd: ROOT_DIR, input, encoding: 'utf8', timeout: 120_000 });
-const GROWING = 'POLYHEDRA::base = Cube\nface(*) { extrude(height: ramp(0.1e, 0.5e), color: ramp(#e63946, #457b9d)) }\n';
+const GROWING = 'POLYHEDRA::base = Cube\nface(*) { extrude(height: linear(0.1e, 0.5e), color: linear(#e63946, #457b9d)) }\n';
 
 test('49.8 hedra check --time builds the model at that time', () => {
   const volume = (time) => JSON.parse(hedra(['check', '-', '--json', '--time', time], GROWING).stdout).volumeCM3;

@@ -136,7 +136,7 @@ La question est en partie mal posée : les deux formats ne servent pas à la mê
 
 **Faite le 2026-12-14.** Ce qui a été livré, et ce qui diffère de la proposition ci-dessous :
 
-- `t` s'écrit dans un calcul (`0.1e + 0.3e * t`, avec `sin`, `cos`, `pi`…) ou dans les fonctions `ramp`, `ease` (avec
+- `t` s'écrit dans un calcul (`0.1e + 0.3e * t`, avec `sin`, `cos`, `pi`…) ou dans les fonctions `linear`, `ease_in_out` (avec
   une fenêtre de temps facultative), `pingpong` et `wave`, couleurs comprises ([src/timeExpr.js](../src/timeExpr.js)).
 - `ANIM::frames`, `ANIM::fps`, `ANIM::turn` (le tour sur soi, fait par Blender sans recalcul) et `ANIM::loop`.
 - Blender écrit les images en PNG, et `ffmpeg` en fait la vidéo (.mp4, .webm, .gif) : le fond du thème est posé sur
@@ -216,10 +216,10 @@ La recette du film standard ([src/standardFilm.js](../src/standardFilm.js)) n'an
 image : elle écrit un programme Hedra animé, que le bouton ▶ Film joue et que **✎ Code du film**, dans le lecteur, met
 dans le code du modèle pour le modifier à la main (le bandeau Annuler le défait). Il a fallu, dans le langage :
 
-- un tirage dans une expression de temps : `rand(1.2e, 2.8e) * ease(0.02, 1, 0, 0.4)`, tiré comme il le serait seul
+- un tirage dans une expression de temps : `rand(1.2e, 2.8e) * ease_in_out(0.02, 1, 0, 0.4)`, tiré comme il le serait seul
   (le film finit donc exactement sur le modèle), le même tirage écrit deux fois donnant le même nombre ;
 - `ANIM::hue`, qui tourne la teinte de toutes les couleurs, comme `ANIM::turn` tourne le modèle ;
-- le temps dans les matières (`MATERIAL::x = wood: ease(0, 1, 0.15, 0.75)`) ;
+- le temps dans les matières (`MATERIAL::x = wood: ease_in_out(0, 1, 0.15, 0.75)`) ;
 - une extrusion réduite à rien (hauteur, débord et biseau nuls) qui ne construit rien : le prisme d'assemblage des
   modèles plats se referme ainsi sans laisser de trace.
 
@@ -241,7 +241,7 @@ Ne prenaient encore qu'un nombre fixe, parce que leur ligne était lue jusqu'au 
    la lampe principale tourne, son reflet dans les métaux et le verre tourne avec elle : la vue recalcule alors le
    décor réfléchi à chaque image. Ce décor ne s'éteint pas avec les lampes ; pour une vraie nuit, c'est
    `--lighting night`.
-3. **L'étirement du polyèdre entier** : `POLYHEDRA::scale = 1, ease(0.3, 1), 1`, pour un polyèdre qui se déplie selon un
+3. **L'étirement du polyèdre entier** : `POLYHEDRA::scale = 1, ease_in_out(0.3, 1), 1`, pour un polyèdre qui se déplie selon un
    axe de la scène. **Fait le 2026-12-15.** Chaque nombre reste entre 0,05 et 20. Une règle orientée (`up`, `side`) suit
    les faces étirées : une face inclinée peut changer de règle en cours d'animation.
 

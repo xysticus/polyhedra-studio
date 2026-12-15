@@ -83,7 +83,7 @@ test('51.6 Every image of a standard film builds', () => {
 });
 
 test('51.7 The plan: the model\'s own animation, else the standard film with its quarter turn', () => {
-  const own = filmPlan(parseDSL('POLYHEDRA::base = Cube\nANIM::frames = 48\nANIM::fps = 12\nface(4) { extrude(height: ease(0, 0.2)) }'));
+  const own = filmPlan(parseDSL('POLYHEDRA::base = Cube\nANIM::frames = 48\nANIM::fps = 12\nface(4) { extrude(height: ease_in_out(0, 0.2)) }'));
   assert.equal(own.own, true);
   assert.equal(own.frames, 48);
   assert.equal(own.fps, 12);

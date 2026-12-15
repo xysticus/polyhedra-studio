@@ -169,7 +169,7 @@
             <tr><td><code>CAMERA::target = 0, 0.2, 0</code> / <code>CAMERA::roll = -20</code></td><td data-t="r177">Le point visé (x, y, z ; l'origine par défaut) et l'inclinaison de la caméra autour de sa visée, en degrés (positif : elle penche vers la droite ; la vue passe alors en rotation libre). Pour garder un cadrage trouvé à la souris, un agent MCP le lit dans <code>live_status</code>.</td></tr>
             <tr><td><code>CAMERA::target = auto</code></td><td data-t="r182">Vise le milieu de ce qui a été construit (le centre de sa boîte englobante), et non l'origine du solide : une queue, un mât ou une tour bâtis loin de lui restent dans le cadre. Sans <code>CAMERA::distance</code>, la caméra se met juste assez loin pour voir le modèle en entier. La vue au chargement, l'export GLB et le rendu Blender cadrent ainsi ; dans la vue, le bouton <strong>⌖ Recentrer</strong> fait de même sans changer d'angle.</td></tr>
             <tr><td><code>ANIM::frames = 96</code> / <code>ANIM::fps = 24</code></td><td data-t="r183">Le nombre d'images et la cadence de la vidéo calculée par <code>hedra build --render film.mp4</code> (par défaut 96 images à 24 par seconde : 4 secondes). Voir <a href="#animation">Animer</a>.</td></tr>
-            <tr><td><code>ANIM::turn = 360</code> / <code>ANIM::turn = ease(-90, 0)</code></td><td data-t="r184">Fait tourner le polyèdre sur lui-même autour de la verticale : un nombre de degrés sur toute l'animation, à partir de la vue du studio (positif : dans le sens inverse des aiguilles d'une montre, vu d'en haut), ou l'angle écrit en fonction de <code>t</code>. Ici, le modèle part d'un quart de tour et s'arrête en douceur sur la vue du studio. La caméra et les lumières restent fixes : les reflets glissent sur le modèle.</td></tr>
+            <tr><td><code>ANIM::turn = 360</code> / <code>ANIM::turn = ease_in_out(-90, 0)</code></td><td data-t="r184">Fait tourner le polyèdre sur lui-même autour de la verticale : un nombre de degrés sur toute l'animation, à partir de la vue du studio (positif : dans le sens inverse des aiguilles d'une montre, vu d'en haut), ou l'angle écrit en fonction de <code>t</code>. Ici, le modèle part d'un quart de tour et s'arrête en douceur sur la vue du studio. La caméra et les lumières restent fixes : les reflets glissent sur le modèle.</td></tr>
             <tr><td><code>ANIM::loop = true</code></td><td data-t="r185">Pour une vidéo qui tourne en boucle : la dernière image s'arrête un pas avant la première, et <code>t</code> n'atteint pas tout à fait 1. Sans cette ligne, la dernière image est celle de <code>t = 1</code>.</td></tr>
             <tr><td><code>LIGHT::key_color / key_intensity / key_azimuth / key_elevation</code></td><td data-t="r22">Paramètre la lumière principale (Key) dans la vue 3D, l'export GLB et la scène <code>.blend</code>.</td></tr>
             <tr><td><code>LIGHT::fill_color / fill_intensity / fill_azimuth / fill_elevation</code></td><td data-t="r23">Paramètre la lumière de débouchage (Fill) dans la vue 3D, l'export GLB et la scène <code>.blend</code>.</td></tr>
@@ -510,9 +510,9 @@ vertices {
         </table>
         <p data-t="r211">Les réglages s'appliquent dans cet ordre : teinte, saturation, luminosité, chroma. Avec <code>t</code>, une couleur peut venir d'ailleurs sur le cercle, ou s'allumer :</p>
         <ul>
-          <li data-t="r212"><code>color(#F5B98E, hue: ease(-150, 0))</code> part d'un bleu et arrive au saumon.</li>
+          <li data-t="r212"><code>color(#F5B98E, hue: ease_in_out(-150, 0))</code> part d'un bleu et arrive au saumon.</li>
           <li data-t="r213"><code>color(#2f6bd6, chroma: t - 1)</code> part du gris de même clarté et arrive au bleu, ni plus clair ni plus sombre en chemin.</li>
-          <li data-t="r214"><code>color(#e8a33d, bright: ramp(-1, 0))</code> s'allume en partant du noir. Pour une lumière qui s'allume pour de bon, animer aussi <code>emissive</code>.</li>
+          <li data-t="r214"><code>color(#e8a33d, bright: linear(-1, 0))</code> s'allume en partant du noir. Pour une lumière qui s'allume pour de bon, animer aussi <code>emissive</code>.</li>
           <li data-t="r215">Une couleur grise n'a pas de teinte : <code>hue</code> ne la change pas. Pour aller du gris à une couleur, partir de la couleur et la désaturer (<code>chroma</code> ou <code>sat</code> négatif).</li>
         </ul>
         <p data-t="r217">Les mêmes réglages valent pour une couleur donnée en paramètre, et pour toute une palette :</p>
@@ -522,7 +522,7 @@ vertices {
             <tr><td><code>frame(innerColor: color(bright: -0.5))</code></td><td data-t="r218">Dans un paramètre de couleur (<code>color</code>, <code>sideColor</code>, <code>innerColor</code>…) : sans couleur, la couleur courante de la règle, réglée ; ici, le fond du cadre en plus sombre.</td></tr>
             <tr><td><code>extrude(sideColor: color(#0369a1, hue: 90 * t))</code></td><td data-t="r219">Avec une couleur : cette couleur, réglée. Les réglages s'animent avec <code>t</code>.</td></tr>
             <tr><td><code>extrude(stepColor: cycle(color(bright: -0.4), color(sat: -0.5)))</code></td><td data-t="r226">Dans les listes de <code>stepColor</code> et de <code>cornerColor</code> aussi (<code>cycle</code>, <code>gradient</code>, <code>pick</code>, <code>spread</code>) : ici, des rayures tirées de la couleur courante de la règle, plus sombre puis plus grise.</td></tr>
-            <tr><td><code>PALETTE::chaud = #e63946, #f4a261, hue: ease(-180, 0)</code></td><td data-t="r220">Après les couleurs d'une palette : les réglages de toutes ses couleurs. Ici, la palette fait un demi-tour du cercle pour revenir à ses couleurs.</td></tr>
+            <tr><td><code>PALETTE::chaud = #e63946, #f4a261, hue: ease_in_out(-180, 0)</code></td><td data-t="r220">Après les couleurs d'une palette : les réglages de toutes ses couleurs. Ici, la palette fait un demi-tour du cercle pour revenir à ses couleurs.</td></tr>
           </tbody>
         </table>
       </section>
@@ -536,17 +536,19 @@ vertices {
           <thead><tr><th data-t="r188">Écriture</th><th data-t="r29">Effet</th></tr></thead>
           <tbody>
             <tr><td><code>0.1e + 0.3e * t</code></td><td data-t="r189">Un calcul : <code>+ - * / ^</code>, parenthèses, <code>pi</code>, <code>sin</code>, <code>cos</code>, <code>abs</code>, <code>min</code>, <code>max</code>, <code>sqrt</code> (angles en radians). Une unité (<code>e</code>, <code>a</code>) vaut pour tout le résultat.</td></tr>
-            <tr><td><code>ramp(0.1e, 0.3e)</code></td><td data-t="r190">De la première valeur à la seconde, à vitesse constante.</td></tr>
-            <tr><td><code>ease(0.1e, 0.3e)</code></td><td data-t="r191">De même, en démarrant et en s'arrêtant en douceur.</td></tr>
-            <tr><td><code>ramp(0.1e, 0.3e, 0.2, 0.6)</code></td><td data-t="r192">Seulement entre <code>t = 0.2</code> et <code>t = 0.6</code> : immobile avant et après. De même pour <code>ease</code>.</td></tr>
+            <tr><td><code>linear(0.1e, 0.3e)</code></td><td data-t="r190">De la première valeur à la seconde, à vitesse constante.</td></tr>
+            <tr><td><code>ease_in_out(0.1e, 0.3e)</code></td><td data-t="r191">De même, en démarrant et en s'arrêtant en douceur.</td></tr>
+            <tr><td><code>ease_in(0.1e, 0.3e)</code></td><td data-t="r231">Départ en douceur, arrivée nette : le mouvement accélère.</td></tr>
+            <tr><td><code>ease_out(0.1e, 0.3e)</code></td><td data-t="r232">Départ net, arrivée en douceur : le mouvement ralentit.</td></tr>
+            <tr><td><code>linear(0.1e, 0.3e, 0.2, 0.6)</code></td><td data-t="r192">Seulement entre <code>t = 0.2</code> et <code>t = 0.6</code> : immobile avant et après. De même pour <code>ease_…</code>.</td></tr>
             <tr><td><code>pingpong(0, 0.2e)</code></td><td data-t="r193">De la première valeur à la seconde, puis retour.</td></tr>
             <tr><td><code>wave(0.8, 1.2, 3)</code></td><td data-t="r194">Aller et retour en douceur, ici trois fois (une fois sans le troisième nombre).</td></tr>
-            <tr><td><code>rand(1.2e, 2.8e) * ease(0.02, 1)</code></td><td data-t="r223">Un tirage dans le calcul (<code>rand</code>, <code>rand_all</code>, <code>pick</code> ou <code>pick_all</code>, de nombres) : il est tiré une fois par élément, comme il le serait seul, et le même tirage écrit deux fois donne le même nombre.</td></tr>
-            <tr><td><code>ANIM::hue = ease(-180, 0)</code></td><td data-t="r224">Tourne la teinte de toutes les couleurs du modèle, en degrés. Un nombre seul tourne de ce nombre de degrés sur l'animation, comme <code>ANIM::turn</code>.</td></tr>
-            <tr><td><code>POLYHEDRA::scale = 1, ease(0.3, 1), 1</code></td><td data-t="r229">Étire le polyèdre entier au fil de l'animation : ici, il se déplie en hauteur. Chacun des trois nombres peut être une expression de <code>t</code> ; le résultat reste entre 0,05 et 20. Une règle orientée (<code>up</code>) suit les faces étirées : une face inclinée peut donc changer de règle en cours de route.</td></tr>
+            <tr><td><code>rand(1.2e, 2.8e) * ease_in_out(0.02, 1)</code></td><td data-t="r223">Un tirage dans le calcul (<code>rand</code>, <code>rand_all</code>, <code>pick</code> ou <code>pick_all</code>, de nombres) : il est tiré une fois par élément, comme il le serait seul, et le même tirage écrit deux fois donne le même nombre.</td></tr>
+            <tr><td><code>ANIM::hue = ease_in_out(-180, 0)</code></td><td data-t="r224">Tourne la teinte de toutes les couleurs du modèle, en degrés. Un nombre seul tourne de ce nombre de degrés sur l'animation, comme <code>ANIM::turn</code>.</td></tr>
+            <tr><td><code>POLYHEDRA::scale = 1, ease_in_out(0.3, 1), 1</code></td><td data-t="r229">Étire le polyèdre entier au fil de l'animation : ici, il se déplie en hauteur. Chacun des trois nombres peut être une expression de <code>t</code> ; le résultat reste entre 0,05 et 20. Une règle orientée (<code>up</code>) suit les faces étirées : une face inclinée peut donc changer de règle en cours de route.</td></tr>
             <tr><td><code>CAMERA::azimuth = 35 + 360 * t</code></td><td data-t="r227">Déplace la caméra : <code>azimuth</code>, <code>elevation</code>, <code>distance</code>, <code>roll</code>, <code>fov</code> et chaque nombre de <code>target</code> prennent une expression de <code>t</code>. Ici, elle fait le tour du modèle, qui reste fixe sous ses lumières ; avec <code>ANIM::turn</code>, c'est le modèle qui tourne. Avec <code>CAMERA::target = auto</code>, le point visé est mesuré une seule fois pour toute l'animation.</td></tr>
-            <tr><td><code>LIGHT::key_azimuth = 360 * t</code></td><td data-t="r228">Change les lumières : leur direction, leur intensité et leur couleur (<code>LIGHT::key_color = ramp(#fff8ee, #ff8a3d)</code>), pour la lampe principale (<code>key_</code>) comme pour celle de débouchage (<code>fill_</code>). Ici, la lampe fait le tour du modèle. À une intensité de 0, elle est éteinte ; le décor du studio éclaire encore un peu.</td></tr>
-            <tr><td><code>color: ramp(#e63946, #457b9d)</code></td><td data-t="r195">Les couleurs aussi, dans <code>ramp</code>, <code>ease</code>, <code>pingpong</code> et <code>wave</code>.</td></tr>
+            <tr><td><code>LIGHT::key_azimuth = 360 * t</code></td><td data-t="r228">Change les lumières : leur direction, leur intensité et leur couleur (<code>LIGHT::key_color = linear(#fff8ee, #ff8a3d)</code>), pour la lampe principale (<code>key_</code>) comme pour celle de débouchage (<code>fill_</code>). Ici, la lampe fait le tour du modèle. À une intensité de 0, elle est éteinte ; le décor du studio éclaire encore un peu.</td></tr>
+            <tr><td><code>color: linear(#e63946, #457b9d)</code></td><td data-t="r195">Les couleurs aussi, dans <code>linear</code>, <code>ease_…</code>, <code>pingpong</code> et <code>wave</code>.</td></tr>
           </tbody>
         </table>
         <p data-t="r196">Les faces carrées poussent et se vrillent en changeant de couleur, pendant que le cube fait un tour :</p>
@@ -555,16 +557,16 @@ ANIM::frames = 96
 ANIM::turn = 360
 
 face(*) {
-  extrude(height: ease(0.1e, 0.5e), twist: ramp(0, 60), color: ramp(#e63946, #457b9d))
+  extrude(height: ease_in_out(0.1e, 0.5e), twist: linear(0, 60), color: linear(#e63946, #457b9d))
 }</pre>
         <ul>
           <li data-t="r197">Ce que <code>t</code> anime : la hauteur, la position (<code>outset</code>), l'échelle (<code>scale</code>), la vrille, la couleur, tout autre paramètre d'opération, et les réglages des matières (<code>MATERIAL::</code>) et des palettes. <code>ANIM::turn</code> fait tourner le modèle entier, <code>ANIM::hue</code> la teinte de toutes ses couleurs.</li>
           <li data-t="r198">Les tirages (<code>rand</code>, <code>pick</code>, <code>spread</code>) ne dépendent pas du temps : une couleur tirée au hasard reste la même d'une image à l'autre.</li>
           <li data-t="r199">L'échelle est celle de la première image : un modèle qui grandit grandit à l'écran. La caméra et les lumières aussi, sauf si une ligne <code>CAMERA::</code> ou <code>LIGHT::</code> les change : la vue (curseur de temps et ▶), ▶ Film et le rendu Blender les suivent alors.</li>
           <li data-t="r200">L'animation sert au rendu. Un STL ou un GLB se fait à un temps donné : <code>hedra build modele.hedra --time 0.5 -o modele.stl</code>.</li>
-          <li data-t="r201">Dans l'éditeur visuel, une valeur animée s'affiche telle qu'elle est écrite ; un clic montre sa piste sous la vue, où son début, sa fin et ses valeurs se règlent à la souris. Un mouvement composé (deux <code>ease</code> additionnés, <code>sin</code>…) n'y montre que sa courbe et se change dans le code.</li>
+          <li data-t="r201">Dans l'éditeur visuel, une valeur animée s'affiche telle qu'elle est écrite ; un clic montre sa piste sous la vue, où son début, sa fin et ses valeurs se règlent à la souris, ainsi que la douceur de chaque bout. Un mouvement composé (deux <code>ease_in_out</code> additionnés, <code>sin</code>…) n'y montre que sa courbe et se change dans le code.</li>
           <li data-t="r216">Dans le studio, le bouton <strong>▶ Film</strong> calcule le film dans le navigateur, avec la vue 3D, en quelques secondes, et l'enregistre en MP4 ; il est cadré sur la première et la dernière image. Un modèle sans animation y donne le film standard : voir le manuel.</li>
-          <li data-t="r225">Pour un modèle sans animation, <strong>✎ Code du film</strong>, dans le lecteur, écrit ce film standard dans le code : chaque valeur y va de son début à sa fin avec <code>ease(…)</code>, et <code>ANIM::turn</code> et <code>ANIM::hue</code> font tourner le modèle et ses couleurs. Il se modifie ensuite à la main ; <strong>Annuler</strong> rend le code d'avant.</li>
+          <li data-t="r225">Pour un modèle sans animation, <strong>✎ Code du film</strong>, dans le lecteur, écrit ce film standard dans le code : chaque valeur y va de son début à sa fin avec <code>ease_in_out(…)</code>, et <code>ANIM::turn</code> et <code>ANIM::hue</code> font tourner le modèle et ses couleurs. Il se modifie ensuite à la main ; <strong>Annuler</strong> rend le code d'avant.</li>
         </ul>
       </section>
 

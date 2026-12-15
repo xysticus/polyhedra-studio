@@ -4,8 +4,8 @@
  * after; textures appear and the polish comes with them; glow lights up at the end; every colour makes half a turn of
  * the hue circle back to its own. The recipe of the 122 films of 2026-12-14: docs/films-bilan.md.
  *
- * The recipe writes Hedra: each value becomes an expression of t (`0.2e * ease(0.02, 1, 0, 0.4)`, a draw included:
- * `rand(1.2e, 2.8e) * ease(0.02, 1, 0, 0.4)`), the colours turn with ANIM::hue and the model with ANIM::turn. The film
+ * The recipe writes Hedra: each value becomes an expression of t (`0.2e * ease_in_out(0.02, 1, 0, 0.4)`, a draw included:
+ * `rand(1.2e, 2.8e) * ease_in_out(0.02, 1, 0, 0.4)`), the colours turn with ANIM::hue and the model with ANIM::turn. The film
  * of the Film button is that program; filmCode() gives it as code, for the user to change.
  *
  *   filmProgram(program) → { program: the animated program, notes: what is animated }
@@ -42,10 +42,10 @@ const WINDOWS = {
   vertex: { grow: [0.35, 0.7], soften: [0.55, 0.8], turn: [0.4, 0.8] },
 };
 // the turn of the film when the model gives none: a quarter turn, slowing down, stopped at 85 %
-export const STANDARD_TURN = 'ease(-90, 0, 0, 0.85)';
+export const STANDARD_TURN = 'ease_in_out(-90, 0, 0, 0.85)';
 // every colour comes half round the hue circle, by 85 %
 export const HUE_START = -180;
-export const STANDARD_HUE = `ease(${HUE_START}, 0, 0, 0.85)`;
+export const STANDARD_HUE = `ease_in_out(${HUE_START}, 0, 0, 0.85)`;
 
 const num = (n) => String(Math.round(n * 1e6) / 1e6);
 const timed = (src) => parseTimeExpr(src);
@@ -94,8 +94,8 @@ function animatedValue(v, mode, [a, b]) {
   const x = valueText(v);
   if (x === null) return v;
   const w = `${num(a)}, ${num(b)}`;
-  if (mode === 'grow') return timed(`${x} * ease(${START}, 1, ${w})`);
-  return timed(`ease(${mode === 'one' ? 1 : 0}, ${x}, ${w})`);
+  if (mode === 'grow') return timed(`${x} * ease_in_out(${START}, 1, ${w})`);
+  return timed(`ease_in_out(${mode === 'one' ? 1 : 0}, ${x}, ${w})`);
 }
 
 /** A material (named, or in material(…)): textures from 0, roughness from 0.8, the glow at the end. */
@@ -105,13 +105,13 @@ function animateMaterial(def, notes) {
     if (typeof v !== 'number') continue;
     const w = `${num(TEXTURE_WINDOW[0])}, ${num(TEXTURE_WINDOW[1])}`;
     if (TEXTURE.has(k) && v !== 0) {
-      out[k] = timed(`ease(0, ${num(v)}, ${w})`);
+      out[k] = timed(`ease_in_out(0, ${num(v)}, ${w})`);
       notes.add(`texture:${k}`);
     } else if (k === 'roughness' && v < ROUGH_START) {
-      out[k] = timed(`ease(${ROUGH_START}, ${num(v)}, ${w})`);
+      out[k] = timed(`ease_in_out(${ROUGH_START}, ${num(v)}, ${w})`);
       notes.add('texture:poli');
     } else if (GLOW.has(k) && v !== 0) {
-      out[k] = timed(`ease(0, ${num(v)}, ${num(GLOW_WINDOW[0])}, ${num(GLOW_WINDOW[1])})`);
+      out[k] = timed(`ease_in_out(0, ${num(v)}, ${num(GLOW_WINDOW[0])}, ${num(GLOW_WINDOW[1])})`);
       notes.add('lueur:emissive');
     }
   }
@@ -192,9 +192,9 @@ function assemblyOp() {
   const w = `${num(ASSEMBLY.window[0])}, ${num(ASSEMBLY.window[1])}`;
   return {
     type: 'extrude',
-    height: timed(`ease(${ASSEMBLY.height}, 0, ${w})`),
-    outset: timed(`ease(${ASSEMBLY.outset}, 0, ${w})`),
-    bevel: timed(`ease(${ASSEMBLY.bevel}, 0, ${w})`),
+    height: timed(`ease_in_out(${ASSEMBLY.height}, 0, ${w})`),
+    outset: timed(`ease_in_out(${ASSEMBLY.outset}, 0, ${w})`),
+    bevel: timed(`ease_in_out(${ASSEMBLY.bevel}, 0, ${w})`),
     bevelSteps: 3,
     scale: 1,
     baseScale: 1,
