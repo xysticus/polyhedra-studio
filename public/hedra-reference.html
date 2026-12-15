@@ -221,6 +221,7 @@ face(5/2, n: 3) { color(#e11d48) tuile() }</pre>
           </tbody>
         </table>
         <p data-t="r160">Avec <code>stepped: true</code>, une extrusion monte en escalier au lieu d'une pente : une marche par étape (<code>steps</code>), la première à l'échelle <code>baseScale</code>, la dernière à l'échelle <code>scale</code> et tournée de <code>twist</code>. Elle devient un solide à part. Exemple, une ziggourat :</p>
+        <p data-t="r233">Les parois d'une vrille (<code>twist</code>) sont aussi découpées le long des côtés, d'autant plus finement que la vrille est forte : la surface tourne sans faire de dents. Avec <code>steps: 1</code>, chaque côté garde ses deux triangles plats.</p>
         <pre>face(4) {
   extrude(height: 0.5e, scale: 0.3, steps: 5, stepped: true)
 }</pre>

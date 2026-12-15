@@ -136,6 +136,7 @@ r190 Do primeiro valor ao segundo, a velocidade constante.
 r191 O mesmo, arrancando e parando suavemente.
 r231 Início suave, fim brusco: o movimento acelera.
 r232 Início brusco, fim suave: o movimento abranda.
+r233 As paredes de uma torção ({1}) também são divididas ao longo dos lados, com mais detalhe quanto mais forte for a torção: a superfície roda sem formar dentes. Com {2}, cada lado mantém os seus dois triângulos planos.
 r192 Só entre {1} e {2}: parado antes e depois. O mesmo para {3}.
 r193 Do primeiro valor ao segundo, e volta.
 r194 Ida e volta suave, aqui três vezes (uma sem o terceiro número).

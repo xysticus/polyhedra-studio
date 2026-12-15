@@ -136,6 +136,7 @@ r190 Del primer valor al segundo, a velocidad constante.
 r191 Igual, arrancando y deteniéndose con suavidad.
 r231 Inicio suave, final brusco: el movimiento acelera.
 r232 Inicio brusco, final suave: el movimiento frena.
+r233 Las paredes de una torsión ({1}) también se dividen a lo largo de los lados, con más finura cuanto más fuerte es la torsión: la superficie gira sin formar dientes. Con {2}, cada lado conserva sus dos triángulos planos.
 r192 Solo entre {1} y {2}: quieto antes y después. Igual para {3}.
 r193 Del primer valor al segundo, y vuelta.
 r194 Ida y vuelta con suavidad, aquí tres veces (una sin el tercer número).

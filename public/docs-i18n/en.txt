@@ -136,6 +136,7 @@ r190 From the first value to the second, at constant speed.
 r191 The same, starting and stopping gently.
 r231 Gentle start, sharp stop: the movement speeds up.
 r232 Sharp start, gentle stop: the movement slows down.
+r233 The walls of a twist ({1}) are also cut along their sides, more finely when the twist is strong: the surface turns without making teeth. With {2}, each side keeps its two flat triangles.
 r192 Only between {1} and {2}: still before and after. The same for {3}.
 r193 From the first value to the second, then back.
 r194 There and back gently, here three times (once without the third number).

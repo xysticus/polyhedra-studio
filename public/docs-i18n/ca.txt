@@ -136,6 +136,7 @@ r190 Del primer valor al segon, a velocitat constant.
 r191 Igual, arrencant i aturant-se amb suavitat.
 r231 Inici suau, final brusc: el moviment accelera.
 r232 Inici brusc, final suau: el moviment frena.
+r233 Les parets d'una torsió ({1}) també es divideixen al llarg dels costats, més finament com més forta és la torsió: la superfície gira sense fer dents. Amb {2}, cada costat conserva els seus dos triangles plans.
 r192 Només entre {1} i {2}: quiet abans i després. Igual per a {3}.
 r193 Del primer valor al segon, i tornada.
 r194 Anada i tornada amb suavitat, aquí tres vegades (una sense el tercer nombre).

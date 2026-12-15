@@ -896,7 +896,7 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
  */
 function statusLine(meshData, ms) {
   const lists = [meshData, ...(meshData.solids || []), ...(meshData.edgeSolids || []), ...(meshData.vertexSolids || [])];
-  const triangles = lists.reduce((n, l) => n + (l.faces || []).reduce((k, f) => k + Math.max(0, f.indices.length - 2), 0), 0);
+  const triangles = lists.reduce((n, l) => n + (l.faces || []).reduce((k, f) => k + (f.parts > 1 ? 2 * f.parts : Math.max(0, f.indices.length - 2)), 0), 0);
   const count = (solids) => (solids || []).filter((s) => s.booleanOp !== 'subtract').length;
   const pieces = [
     [count(meshData.solids), 'statusOnFaces'],

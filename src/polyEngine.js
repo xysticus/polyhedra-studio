@@ -18,6 +18,7 @@ import { encodeInlineMaterial } from './materials.js';
 import { expandOps, findShape, shapeUse } from './shapes.js';
 import { miterSection, miterSlopes } from './miter.js';
 import { fanFits, triangulateFace } from './triangulate.js';
+import { closeSplit, splitWall, wallParts } from './twistedWalls.js';
 import { colorPainter, DEFAULT_STRIPES, extrudeSteps, isStepped, splitAtMidSides } from './stepColors.js';
 
 function cross(a, b) {
@@ -1728,13 +1729,16 @@ function buildThickPiercedFace(
   const bands = ringCount - 1;
   const stepAt = stepIndexer(bands, steps);
 
+  const outerParts = wallParts(localVerts, outerRings, steps, twistRad);
+  const innerParts = wallParts(localVerts, innerRings, steps, twistRad);
+
   // Outer side walls (step by step from back to front)
   for (let k = 0; k < ringCount - 1; k++) {
     const prev = outerRings[k];
     const curr = outerRings[k + 1];
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
-      localFaces.push({ indices: [prev[i], prev[j], curr[j], curr[i]], material: outerSideMat, color: wallColorAt(stepPaint, sideColor, cornerOf(i), stepAt(k), steps) || outerSideColor });
+      localFaces.push({ indices: [prev[i], prev[j], curr[j], curr[i]], material: outerSideMat, color: wallColorAt(stepPaint, sideColor, cornerOf(i), stepAt(k), steps) || outerSideColor, parts: outerParts?.[i] });
     }
   }
 
@@ -1746,7 +1750,7 @@ function buildThickPiercedFace(
     const curr = innerRings[k + 1];
     for (let i = 0; i < m; i++) {
       const j = (i + 1) % m;
-      localFaces.push({ indices: [curr[i], curr[j], prev[j], prev[i]], material: innerMat, color: (!ownInnerColor && holeCorner(i)?.at(stepAt(k), steps)) || innerColor });
+      localFaces.push({ indices: [curr[i], curr[j], prev[j], prev[i]], material: innerMat, color: (!ownInnerColor && holeCorner(i)?.at(stepAt(k), steps)) || innerColor, parts: innerParts?.[i] });
     }
   }
 
@@ -1993,13 +1997,14 @@ function buildSimpleExtrude(
   const stepAt = stepIndexer(rings.length - 1, steps);
   const wallColor = sideColor || color;
   const wallMat = sideMaterial || (sideColor && sideColor !== color ? `${material}_side` : material);
+  const parts = wallParts(localVerts, rings, steps, twistRad);
   const localFaces = [];
   for (let k = 0; k < rings.length - 1; k++) {
     const prev = rings[k];
     const curr = rings[k + 1];
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
-      localFaces.push({ indices: [prev[i], prev[j], curr[j], curr[i]], material: wallMat, color: wallColorAt(stepPaint, sideColor, cornerOf(i), flip ? steps - 1 - stepAt(k) : stepAt(k), steps) || wallColor });
+      localFaces.push({ indices: [prev[i], prev[j], curr[j], curr[i]], material: wallMat, color: wallColorAt(stepPaint, sideColor, cornerOf(i), flip ? steps - 1 - stepAt(k) : stepAt(k), steps) || wallColor, parts: parts?.[i] });
     }
   }
 
@@ -2359,6 +2364,7 @@ function buildDetachedPyramid(
   localVerts.push(add(centroid, scaleVec(normal, zApex)));
 
   const localFaces = [];
+  const parts = wallParts(localVerts, rings, numSteps, twistRad);
   const cornerOf = (s) => (owner ? cornerPaint[owner[s]] : null);
   const wallAt = (k, i) => wallColorAt(stepPaint, null, cornerOf(i), k, rings.length) || color;
   const r0 = rings[0];
@@ -2374,7 +2380,7 @@ function buildDetachedPyramid(
       const curr = rings[k + 1];
       for (let i = 0; i < n; i++) {
         const j = (i + 1) % n;
-        localFaces.push({ indices: [prev[i], prev[j], curr[j], curr[i]], material, color: wallAt(k, i) });
+        localFaces.push({ indices: [prev[i], prev[j], curr[j], curr[i]], material, color: wallAt(k, i), parts: parts?.[i] });
       }
     }
     for (let i = 0; i < n; i++) {
@@ -2392,7 +2398,7 @@ function buildDetachedPyramid(
       const curr = rings[k + 1];
       for (let i = 0; i < n; i++) {
         const j = (i + 1) % n;
-        localFaces.push({ indices: [prev[j], prev[i], curr[i], curr[j]], material, color: wallAt(k, i) });
+        localFaces.push({ indices: [prev[j], prev[i], curr[i], curr[j]], material, color: wallAt(k, i), parts: parts?.[i] });
       }
     }
     for (let i = 0; i < n; i++) {
@@ -2449,7 +2455,7 @@ function extrudeRing(vertices, outFaces, ring, { height, scale, scaleX = scale, 
   const baseOffsets = ring.map((idx) => sub(vertices[idx], centroid));
   const axisX = faceAxisX(normal);
 
-  let prevRing = ring;
+  const rings = [ring];
 
   for (let step = 1; step <= steps; step++) {
     const t = step / steps;
@@ -2469,20 +2475,25 @@ function extrudeRing(vertices, outFaces, ring, { height, scale, scaleX = scale, 
       vertices.push(pos);
       nextRing.push(newIdx);
     }
+    rings.push(nextRing);
+  }
 
+  const parts = wallParts(vertices, rings, steps, twist);
+  for (let step = 1; step <= steps; step++) {
+    const prevRing = rings[step - 1];
+    const nextRing = rings[step];
     for (let i = 0; i < n; i++) {
       const iNext = (i + 1) % n;
       outFaces.push({
         indices: [prevRing[i], prevRing[iNext], nextRing[iNext], nextRing[i]],
         material,
         color: stepPaint?.at(step - 1, stripes) || color,
+        parts: parts?.[i],
       });
     }
-
-    prevRing = nextRing;
   }
 
-  return prevRing;
+  return rings.at(-1);
 }
 
 function clamp(v, lo, hi) {
@@ -2491,15 +2502,20 @@ function clamp(v, lo, hi) {
 
 /**
  * Triangulate polygon faces cleanly (fan for convex/planar, shorter-diagonal for quads, see triangulate.js for the
- * others). May add points to `vertices`. The triangles of a crossed face are `twoSided`: some show their back.
+ * others). The walls of a twist are cut along their sides (`parts`, see twistedWalls.js). May add points to `vertices`. The triangles of a crossed face are `twoSided`: some show their back.
  */
 export function triangulateFaces(vertices, faces) {
   const triangles = [];
+  const splits = new Map(); // sides cut into parts by a twisted wall, until its neighbour closes them
   for (const face of faces) {
     const idx = face.indices;
     const n = idx.length;
     const { material, color } = face;
     const ruleKey = face.ruleKey || null;
+    if (face.parts > 1) {
+      for (const [a, b, c] of splitWall(vertices, face, splits)) triangles.push({ a, b, c, material, color, ruleKey });
+      continue;
+    }
     if (n === 3) {
       triangles.push({ a: idx[0], b: idx[1], c: idx[2], material, color, ruleKey });
       continue;
@@ -2524,6 +2540,7 @@ export function triangulateFaces(vertices, faces) {
       triangles.push({ a: idx[first], b: idx[first + i], c: idx[(first + i + 1) % n], material, color, ruleKey });
     }
   }
+  for (const split of splits.values()) triangles.push(...closeSplit(split));
   return triangles;
 }
 
@@ -3169,6 +3186,7 @@ export function buildEdgeSolid(
   }
 
   const localFaces = [];
+  const parts = wallParts(localVerts, rings, numSteps, twistRad);
 
   // Side walls (outward normals verified: (prev[j]-prev[i]) x (curr[i]-prev[i]) = +U)
   for (let k = 0; k < numSteps; k++) {
@@ -3176,7 +3194,7 @@ export function buildEdgeSolid(
     const curr = rings[k + 1];
     for (let i = 0; i < m; i++) {
       const j = (i + 1) % m;
-      localFaces.push({ indices: [prev[i], prev[j], curr[j], curr[i]], material, color: stepPaint?.at(k, numSteps) || color });
+      localFaces.push({ indices: [prev[i], prev[j], curr[j], curr[i]], material, color: stepPaint?.at(k, numSteps) || color, parts: parts?.[i] });
     }
   }
 

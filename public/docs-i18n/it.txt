@@ -136,6 +136,7 @@ r190 Dal primo valore al secondo, a velocità costante.
 r191 Lo stesso, partendo e fermandosi dolcemente.
 r231 Partenza dolce, arrivo netto: il movimento accelera.
 r232 Partenza netta, arrivo dolce: il movimento rallenta.
+r233 Le pareti di una torsione ({1}) sono suddivise anche lungo i lati, tanto più finemente quanto più la torsione è forte: la superficie gira senza formare denti. Con {2}, ogni lato mantiene i suoi due triangoli piatti.
 r192 Solo tra {1} e {2}: fermo prima e dopo. Lo stesso per {3}.
 r193 Dal primo valore al secondo, e ritorno.
 r194 Andata e ritorno dolcemente, qui tre volte (una senza il terzo numero).
