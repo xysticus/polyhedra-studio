@@ -99,6 +99,8 @@ npm run test:e2e           # Tests E2E Playwright (DOM, WebGL, drag 3D des poign
 npm run test:coverage:all  # Couverture V8 combinée Node + Playwright (~93 % sur src/*.js ; avec -- --uncovered, liste les lignes non couvertes)
 ```
 
+Les tests E2E calculent la 3D sur le processeur. Deux variables d'environnement changent cela : `E2E_ANGLE` prend la carte graphique, plus rapide (`d3d11` sous Windows, `metal` sous macOS, `gl` sous Linux), et `E2E_CHANNEL` lance un navigateur installé (`msedge`, `chrome`) au lieu du Chromium de Playwright.
+
 ### Serveur MCP (pilotage par un agent IA)
 
 Polyhedra Studio inclut un serveur **MCP** (`stdio` + pont WebSocket live sur `ws://127.0.0.1:5180`) dans [mcp/server.js](mcp/server.js) permettant à un agent IA (Antigravity, Claude Desktop, Cursor…) d'explorer les 792 polyèdres, valider l'étanchéité Manifold, exporter des STL, **envoyer du code Hedra en direct dans l'onglet navigateur**, **capturer des rendus PNG 3D** pour itérer visuellement, lire la caméra de la vue et en remettre une exacte, inclinaison comprise, exporter le modèle de l'onglet en `.glb`, exactement comme son bouton GLB, pour le rendre dans Blender, et lire les modèles sauvés dans le navigateur (*Mes modèles*), pour les corriger d'un coup. Plusieurs serveurs MCP peuvent tourner en même temps (un par session d'agent) : le premier tient le pont avec le navigateur, les autres passent par lui, et l'un d'eux le reprend quand il s'arrête.
