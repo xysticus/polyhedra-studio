@@ -2826,6 +2826,7 @@ input[type="search"]:focus, select:focus {
 .photo-canvas { max-height: 78vh; border-radius: 6px; }
 .photo-controls { display: flex; align-items: center; gap: 10px; }
 .photo-progress { flex: 1; min-width: 60px; }
+.photo-denoise { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
 .photo-status { color: var(--muted, #94a3b8); font-variant-numeric: tabular-nums; }
 
 /* The time of an animation (main.js): a slider under the 3D view, for animated models */

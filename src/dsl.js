@@ -1440,6 +1440,7 @@ export function parseDSL(source) {
     smooth: false,
     stl: { size: null },
     blender: { smooth: false, samples: null },
+    photo: {},
     camera: {},
     lights: {},
     socle: {},
@@ -1622,7 +1623,7 @@ export function parseDSL(source) {
 
     // CFDG3-style namespaced directives: NAMESPACE::key = value
     // Supports POLYHEDRA::base, POLYHEDRA::dual, POLYHEDRA::seed, VIEW::hide_*,
-    // STL::size, BLENDER::smooth/samples, CAMERA::*, LIGHT::*, SOCLE::*
+    // STL::size, BLENDER::smooth/samples, PHOTO::samples, CAMERA::*, LIGHT::*, SOCLE::*
     const nsMatch = rest.match(/^([a-zA-Z_]+)::([a-zA-Z0-9_]+)\s*=\s*([^\s\n;]+)/);
     if (nsMatch) {
       const ns = nsMatch[1].toUpperCase();
@@ -1659,6 +1660,12 @@ export function parseDSL(source) {
           const num = Math.round(parseFloat(rawVal));
           if (!Number.isNaN(num) && num >= 1) program.blender.samples = num;
         }
+      } else if (ns === 'PHOTO') {
+        // the still image of ◉ Photo; a path-traced film would have its own FILM:: namespace
+        if (key !== 'samples') throw new Error(`Directive inconnue : PHOTO::${key} (attendu : samples)`);
+        const num = Number(rawVal);
+        if (!(num >= 1)) throw new Error(`PHOTO::samples invalide : "${rawVal}" (attendu : un nombre à partir de 1)`);
+        program.photo.samples = Math.round(clampVal(num, 1, 10000));
       } else if (ns === 'CAMERA') {
         const num = parseFloat(rawVal);
         if (!Number.isNaN(num)) {

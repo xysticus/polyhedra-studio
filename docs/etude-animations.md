@@ -275,4 +275,7 @@ en WebGL : la photo demande WebGPU, la vue reste en WebGL. La photo et le rendu 
 les deux retouches du shader et la racine carrée ci-dessus ont donc disparu, et le verre montre le studio derrière lui, teinté
 par sa couleur. Les mesures ci-dessus datent de la version WebGL.
 
+Le même jour, un débruiteur (Open Image Denoise, [public/denoise/](../public/denoise/)) : 64 échantillons suffisent alors, au lieu
+de 300. `PHOTO::samples` les règle ; les films auront leur propre espace, `FILM::`, car ils en voudront sans doute moins par image.
+
 Restent les films : 96 images de 100 échantillons prendraient une dizaine de minutes sur cette puce.

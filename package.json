@@ -21,6 +21,7 @@
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@xmldom/xmldom": "^0.9.12",
     "manifold-3d": "^3.0.0",
+    "oidn-webgpu": "^0.7.1",
     "three": "^0.187.0",
     "three-gpu-pathtracer": "0.0.31",
     "three-mesh-bvh": "0.10.1",

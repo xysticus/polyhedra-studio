@@ -1368,6 +1368,7 @@ btnPhoto.addEventListener('click', async () => {
     const name = currentProgram.base;
     await openPhoto({
       viewer,
+      samples: currentProgram.photo?.samples,
       title: name,
       onDownload: (blob) => {
         downloadBlob(blob, `${name}_photo.png`);

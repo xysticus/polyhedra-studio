@@ -150,6 +150,7 @@ VIEW::hide_edges = true                  # Optional: hide edges (view & export)
 VIEW::hide_vertices = true               # Optional: hide vertices (view & export)
 STL::size = 80                           # Target bounding diameter in mm
 BLENDER::smooth = true                   # Smooth normals for GLB/OBJ export
+PHOTO::samples = 64                      # Optional: samples per pixel of the studio's path-traced still (Photo button), before denoising; default 64, more is cleaner and slower
 CAMERA::azimuth = 35                     # Optional framing, put on the view when the model loads and in the GLB/Blender export: azimuth, elevation (degrees), distance, fov
 CAMERA::target = 0, 0.2, 0               # Optional: the point looked at (x, y, z; the origin by default). CAMERA::target = auto looks at the middle of what was built and, without CAMERA::distance, stands just far enough to see it all: use it when a rule builds far from the origin
 CAMERA::roll = -20                       # Optional: camera tilt about its line of sight, degrees (positive: leans right). live_status gives the view's own framing (azimuth, elevation, distance, target, roll) to copy here

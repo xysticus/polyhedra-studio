@@ -1322,6 +1322,7 @@ export function serializeProgramToDSL(program) {
   if (typeof program.blender?.samples === 'number' && program.blender.samples >= 1) {
     lines.push(`BLENDER::samples = ${Math.round(program.blender.samples)}`);
   }
+  if (program.photo?.samples) lines.push(`PHOTO::samples = ${program.photo.samples}`);
 
   const cam = program.camera || {};
   // a number, or an expression of t as it was written

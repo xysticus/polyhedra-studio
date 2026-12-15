@@ -8,13 +8,16 @@
  */
 import * as THREE from 'three';
 import { WebGPURenderer } from 'three/webgpu';
-import { TRANSMISSIVE_BACKGROUND_ENVIRONMENT, WebGPUPathTracer } from 'three-gpu-pathtracer/webgpu';
+import { OIDNDenoiser, TRANSMISSIVE_BACKGROUND_ENVIRONMENT, WebGPUPathTracer } from 'three-gpu-pathtracer/webgpu';
+import { initUNetFromURL } from 'oidn-webgpu';
 import { studioPanorama } from './studioEnvironment.js';
 import { tr } from './i18n.js';
 
-/** The longer side of the image, in pixels, and the number of samples where it stops. */
+/** The longer side of the image, in pixels. */
 const PHOTO_SIZE = 1280;
-const PHOTO_SAMPLES = 300;
+
+/** Samples per pixel where it stops, unless the code says otherwise (PHOTO::samples): enough for the denoiser. */
+const DEFAULT_SAMPLES = 64;
 
 /** Size of each lamp, in model radii (those of the Blender render, scripts/export_blend.py): soft shadows. */
 const LAMP_SIZE = { key: 2.8, fill: 3.6, rim: 3.6 };
@@ -70,6 +73,18 @@ export function photoScene(viewer) {
   return scene;
 }
 
+/**
+ * Removes the noise left once the samples are done (Open Image Denoise, on the graphics card), guided by the colours and
+ * the directions of the surfaces, so that edges stay sharp. `shown` false: the tracer draws the raw image instead.
+ */
+class PhotoDenoiser extends OIDNDenoiser {
+  shown = true;
+
+  get texture() {
+    return this.shown ? super.texture : null;
+  }
+}
+
 /** Throws, saying why, when the browser has no WebGPU or runs it on the processor: an image would need minutes. */
 export async function requireGraphicsCard(gpu = globalThis.navigator?.gpu) {
   if (!gpu) throw new Error(tr('ce navigateur n’a pas WebGPU, que demande la photo'));
@@ -85,7 +100,7 @@ export async function requireGraphicsCard(gpu = globalThis.navigator?.gpu) {
  * Opens the photo of the model over the page and refines it until it is closed (✕, Escape) or done.
  * onDownload(blob) is given the PNG of the moment. Resolves to { el, close }; rejects without a graphics card.
  */
-export async function openPhoto({ viewer, title = '', onDownload = () => {}, onError = () => {}, onClose = () => {} }) {
+export async function openPhoto({ viewer, samples = DEFAULT_SAMPLES, title = '', onDownload = () => {}, onError = () => {}, onClose = () => {} }) {
   await requireGraphicsCard();
   // trackTimestamp: the path tracer measures its own pace, to keep the page alive
   const renderer = new WebGPURenderer({ alpha: true, powerPreference: 'high-performance', trackTimestamp: true });
@@ -109,8 +124,9 @@ export async function openPhoto({ viewer, title = '', onDownload = () => {}, onE
       <div class="film-head"><span class="film-title"></span>
         <button type="button" class="film-close" title="${tr('Fermer')}">✕</button></div>
       <div class="photo-controls">
-        <progress class="photo-progress" max="${PHOTO_SAMPLES}" value="0"></progress>
+        <progress class="photo-progress" max="${samples}" value="0"></progress>
         <span class="photo-status"></span>
+        <label class="photo-denoise" title="${tr('Enlever le grain une fois les échantillons terminés ; décocher montre l’image brute')}"><input type="checkbox" checked> ${tr('Débruiter')}</label>
         <button type="button" class="btn small photo-png" disabled title="${tr('Télécharger la photo en PNG, telle qu’elle est à cet instant')}">⬇ PNG</button>
       </div>
     </div>`;
@@ -130,6 +146,8 @@ export async function openPhoto({ viewer, title = '', onDownload = () => {}, onE
   let closed = false;
   let scene = null;
   let tracer = null;
+  let denoiser = null;
+  let finished = false; // nothing more to compute: the image is only drawn again on request
   viewer.renderPaused = true; // the graphics card for the photo alone
   const release = () => {
     scene?.environment.dispose();
@@ -139,6 +157,7 @@ export async function openPhoto({ viewer, title = '', onDownload = () => {}, onE
       obj.material.dispose();
     });
     tracer?.dispose();
+    denoiser?.dispose();
     renderer.dispose();
   };
   const close = () => {
@@ -174,11 +193,22 @@ export async function openPhoto({ viewer, title = '', onDownload = () => {}, onE
     out.toBlob((blob) => blob && onDownload(blob), 'image/png');
   });
 
+  const denoise = el.querySelector('.photo-denoise input');
+  denoise.addEventListener('change', () => {
+    if (denoiser) denoiser.shown = denoise.checked;
+    if (finished) tracer.renderSample();
+  });
+  const finish = (message) => {
+    finished = true;
+    bar.value = samples;
+    status.textContent = message;
+  };
+
   const step = () => {
-    if (closed) return;
+    if (closed || finished) return;
     try {
       tracer.renderSample();
-      if (!tracer.complete) requestAnimationFrame(step);
+      requestAnimationFrame(step);
     } catch (err) {
       fail(err);
     }
@@ -191,20 +221,27 @@ export async function openPhoto({ viewer, title = '', onDownload = () => {}, onE
     }
     scene = photoScene(viewer);
     tracer = new WebGPUPathTracer(renderer);
-    tracer.maxSamples = PHOTO_SAMPLES;
+    tracer.maxSamples = samples;
     // glass shows the studio behind it, tinted by its colour; the other modes let the page through, which greys it
     tracer.transmissiveBackground = TRANSMISSIVE_BACKGROUND_ENVIRONMENT;
-    tracer.addEventListener('progress', ({ stage, samples }) => {
-      const done = Math.floor(samples?.avg ?? 0);
+    denoiser = new PhotoDenoiser({ initUNetFromURL, auxWeightsUrl: new URL('denoise/rt_hdr_alb_nrm.tza', document.baseURI).href });
+    denoiser.shown = denoise.checked;
+    denoiser.addEventListener('error', () => {
+      if (closed) return;
+      denoise.checked = false;
+      denoise.disabled = true;
+      finish(tr('Photo terminée, sans débruitage : il n’a pas pu démarrer'));
+    });
+    tracer.setDenoiser(denoiser);
+    tracer.addEventListener('progress', ({ stage, samples: counts }) => {
+      if (!closed && stage === 'denoising') status.textContent = tr('Débruitage…');
+      const done = Math.floor(counts?.avg ?? 0);
       if (closed || stage !== 'rendering' || done < 1) return;
       png.disabled = false;
       bar.value = done;
-      status.textContent = tr(`Échantillon ${done} sur ${PHOTO_SAMPLES}`);
+      status.textContent = tr(`Échantillon ${done} sur ${samples}`);
     });
-    tracer.addEventListener('complete', () => {
-      bar.value = PHOTO_SAMPLES;
-      status.textContent = tr('Photo terminée');
-    });
+    tracer.addEventListener('complete', () => finish(tr('Photo terminée')));
     await tracer.setScene(scene, camera);
     step();
   };

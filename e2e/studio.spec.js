@@ -1168,7 +1168,7 @@ test('E2E: the ↔ boxes stretch the polyhedron and write POLYHEDRA::scale', asy
 test('E2E: ◉ Photo traces the model on a graphics card, and says so without one', async ({ page }) => {
   test.setTimeout(180_000);
   await waitForStudioReady(page);
-  await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  color(#e63946)\n}', 'Cube');
+  await setCode(page, 'POLYHEDRA::base = Cube\nPHOTO::samples = 20\nface(4) {\n  color(#e63946)\n}', 'Cube');
   const button = page.locator('#btn-photo');
   await button.click();
   const overlay = page.locator('.photo-overlay');
@@ -1181,6 +1181,10 @@ test('E2E: ◉ Photo traces the model on a graphics card, and says so without on
   }
   const png = overlay.locator('.photo-png');
   await expect(png).toBeEnabled({ timeout: 120_000 });
+  // PHOTO::samples in the code, then the denoiser, which did start: its box is still ticked
+  await expect(overlay.locator('.photo-progress')).toHaveAttribute('max', '20');
+  await expect(overlay.locator('.photo-status')).toHaveText(/Photo terminée|Photo finished/, { timeout: 120_000 });
+  await expect(overlay.locator('.photo-denoise input')).toBeChecked();
   const [download] = await Promise.all([page.waitForEvent('download'), png.click()]);
   expect(download.suggestedFilename()).toBe('Cube_photo.png');
   const image = fs.readFileSync(await download.path()).toString('base64');

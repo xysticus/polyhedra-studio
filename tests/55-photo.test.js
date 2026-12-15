@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { panelOfLamp, photoScene, photoSize, requireGraphicsCard } from '../src/photoRender.js';
+import { parseDSL } from '../src/dsl.js';
+import { serializeProgramToDSL } from '../src/visualSchema.js';
 import { DEFAULT_KEY_POSITION, studioPanorama } from '../src/studioEnvironment.js';
 
 /** The colour of a panorama in a direction, read as the path tracer reads it. */
@@ -79,4 +81,14 @@ test('55.5 Without WebGPU, without a card or on the processor, the photo says wh
   await assert.rejects(requireGraphicsCard(gpu({ vendor: 'google', architecture: 'swiftshader' })));
   await assert.rejects(requireGraphicsCard(gpu({ vendor: 'amd', isFallbackAdapter: true })));
   await requireGraphicsCard(gpu({ vendor: 'amd', architecture: 'rdna-4' }));
+});
+
+test('55.6 PHOTO::samples is read, written back, and refused when it makes no sense', () => {
+  const program = parseDSL('POLYHEDRA::base = Cube\nPHOTO::samples = 200');
+  assert.equal(program.photo.samples, 200);
+  assert.match(serializeProgramToDSL(program), /^PHOTO::samples = 200$/m);
+  assert.doesNotMatch(serializeProgramToDSL(parseDSL('POLYHEDRA::base = Cube')), /PHOTO/);
+  assert.throws(() => parseDSL('POLYHEDRA::base = Cube\nPHOTO::samples = 0'), /PHOTO::samples/);
+  assert.throws(() => parseDSL('POLYHEDRA::base = Cube\nPHOTO::samples = lots'), /PHOTO::samples/);
+  assert.throws(() => parseDSL('POLYHEDRA::base = Cube\nPHOTO::size = 3'), /PHOTO::size/);
 });
