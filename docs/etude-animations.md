@@ -259,3 +259,15 @@ Ensuite, **un rendu par tracé de chemins dans le navigateur**, avec
 les ombres douces. Essai dans une branche : une image fixe d'abord (un bouton « Rendu photo » qui s'affine sous les yeux),
 puis les films, en option, car il faut quelques secondes par image sur une bonne carte graphique (et il est inutilisable
 sans carte graphique, donc dans les tests headless). Le projet est en version 0.0.x : son interface peut changer.
+
+**L'image fixe est faite le 2026-12-15** : bouton **◉ Photo** ([src/photoRender.js](../src/photoRender.js)), chargé au premier
+clic. Mesuré sur une puce intégrée (Intel Arc Pro 140T), en 698 × 1280 : une vingtaine de secondes de préparation la
+première fois (compilation des shaders), 0,4 s ensuite ; 300 échantillons en moins de 20 s pour un modèle opaque, environ
+une minute pour du verre empilé. Ce qu'il a fallu :
+
+- rester en **0.0.23**, la dernière version pour three 0.172 ; les suivantes demandent three 0.180 ou plus ;
+- donner au décor du studio la forme d'un panorama, avec la lumière d'ambiance dedans, et aux lampes celle de panneaux ;
+- changer deux lignes du shader pour le fond vu à travers le verre, et teinter le verre comme Blender (racine carrée de la
+  couleur à chaque traversée). [tests/55-photo.test.js](../tests/55-photo.test.js) le signale si une mise à jour les casse.
+
+Restent les films : 96 images de 100 échantillons prendraient une dizaine de minutes sur cette puce.

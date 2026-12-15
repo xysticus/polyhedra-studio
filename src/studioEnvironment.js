@@ -90,6 +90,54 @@ export function createStudioEnvironment(renderer, options = {}) {
 }
 
 /**
+ * The same studio as a panorama (equirectangular, linear colours), for the photo render (photoRender.js), which traces
+ * rays to it: RGBA floats, row 0 at the bottom. `intensity` dims it as scene.environmentIntensity does; `ambient`
+ * ({ sky, ground }, linear [r, g, b]) adds the light of the hemisphere lamp, which a path tracer has no lamp for.
+ */
+export function studioPanorama({ theme = 'dark', keyPosition = DEFAULT_KEY_POSITION, intensity = 1, ambient = null, width = 1024 } = {}) {
+  const height = width / 2;
+  const strength = GRADIENT_STRENGTH[theme] ?? GRADIENT_STRENGTH.dark;
+  const scene = buildStudioScene({ theme, keyPosition });
+  const panels = [];
+  scene.traverse((obj) => {
+    if (!obj.isMesh) return;
+    if (obj.geometry.type === 'PlaneGeometry') {
+      obj.updateMatrixWorld(true);
+      const [x, y, z] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+      obj.matrixWorld.extractBasis(x, y, z);
+      const { width: w, height: h } = obj.geometry.parameters;
+      panels.push({ x, y, z, depth: obj.position.dot(z), distance: obj.position.length(), w: w / 2, h: h / 2, color: obj.material.color });
+    }
+    obj.geometry.dispose();
+    obj.material.dispose();
+  });
+  panels.sort((a, b) => b.distance - a.distance); // the nearest last, over the others
+
+  const data = new Float32Array(width * height * 4);
+  const d = new THREE.Vector3();
+  for (let j = 0; j < height; j++) {
+    const lat = ((j + 0.5) / height - 0.5) * Math.PI;
+    const up = Math.sin(lat);
+    const base = rampColor(up).map((v) => v * strength);
+    const extra = ambient ? (up > 0 ? ambient.sky : ambient.ground) : [0, 0, 0];
+    for (let i = 0; i < width; i++) {
+      const lon = ((i + 0.5) / width - 0.5) * 2 * Math.PI;
+      d.set(Math.cos(lat) * Math.cos(lon), up, Math.cos(lat) * Math.sin(lon));
+      let c = base;
+      for (const p of panels) {
+        // the panel faces the origin: the ray from the origin meets its plane at k > 0
+        const k = p.depth / d.dot(p.z);
+        if (k > 0 && Math.abs(k * d.dot(p.x)) <= p.w && Math.abs(k * d.dot(p.y)) <= p.h) c = p.color.toArray();
+      }
+      const o = (j * width + i) * 4;
+      for (let k = 0; k < 3; k++) data[o + k] = c[k] * intensity + extra[k];
+      data[o + 3] = 1;
+    }
+  }
+  return { data, width, height };
+}
+
+/**
  * How much of the studio a material reflects. A metal is nothing but its reflection; a plastic mostly shows its own
  * colour, lit by the lamps, and too much studio would wash it out.
  */

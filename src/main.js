@@ -80,6 +80,7 @@ const btnSTL = document.getElementById('btn-stl');
 const btnGLB = document.getElementById('btn-glb');
 const btnOBJ = document.getElementById('btn-obj');
 const btnPNG = document.getElementById('btn-png');
+const btnPhoto = document.getElementById('btn-photo');
 const btnFilm = document.getElementById('btn-film');
 const timeBar = document.getElementById('time-bar');
 const timeSlider = document.getElementById('time-slider');
@@ -1354,6 +1355,30 @@ btnPNG.addEventListener('click', async () => {
     showError(`Export PNG : ${err.message}`);
   } finally {
     btnPNG.disabled = false;
+  }
+});
+
+// The photo: the light traced ray by ray on the graphics card (photoRender.js, loaded on the first click)
+btnPhoto.addEventListener('click', async () => {
+  if (!currentProgram || btnPhoto.disabled) return;
+  timePlaying = false;
+  btnPhoto.disabled = true;
+  try {
+    const { openPhoto } = await import('./photoRender.js');
+    const name = currentProgram.base;
+    openPhoto({
+      viewer,
+      title: name,
+      onDownload: (blob) => {
+        downloadBlob(blob, `${name}_photo.png`);
+        setStatus(tr(`Photo exportée : ${name}_photo.png`));
+      },
+      onError: (err) => showError(tr(`Photo : ${tr(err.message)}`)),
+      onClose: () => { btnPhoto.disabled = false; },
+    });
+  } catch (err) {
+    showError(tr(`Photo : ${tr(err.message)}`));
+    btnPhoto.disabled = false;
   }
 });
 

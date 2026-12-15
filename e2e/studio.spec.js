@@ -1165,6 +1165,43 @@ test('E2E: the ↔ boxes stretch the polyhedron and write POLYHEDRA::scale', asy
   await expect(page.locator('#error-box')).toContainText('POLYHEDRA::scale');
 });
 
+test('E2E: ◉ Photo traces the model on a graphics card, and says so without one', async ({ page }) => {
+  test.setTimeout(180_000);
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  color(#e63946)\n}', 'Cube');
+  const button = page.locator('#btn-photo');
+  await button.click();
+  const overlay = page.locator('.photo-overlay');
+  if (!process.env.E2E_ANGLE) {
+    // SwiftShader: a message rather than minutes of computing, and the button can be used again
+    await expect(page.locator('#error-box')).toContainText(/graphics card|carte graphique/, { timeout: 30_000 });
+    await expect(overlay).toHaveCount(0);
+    await expect(button).toBeEnabled();
+    return;
+  }
+  const png = overlay.locator('.photo-png');
+  await expect(png).toBeEnabled({ timeout: 120_000 });
+  const [download] = await Promise.all([page.waitForEvent('download'), png.click()]);
+  expect(download.suggestedFilename()).toBe('Cube_photo.png');
+  const image = fs.readFileSync(await download.path()).toString('base64');
+  const [corner, middle] = await page.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${b64}`;
+    await img.decode();
+    const c = document.createElement('canvas');
+    [c.width, c.height] = [img.width, img.height];
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0);
+    return [[2, 2], [img.width / 2, img.height / 2]].map(([x, y]) => [...g.getImageData(x, y, 1, 1).data]);
+  }, image);
+  expect([[230, 237, 246, 255], [15, 23, 42, 255]]).toContainEqual(corner); // the exact colour of the theme
+  expect(middle[0]).toBeGreaterThan(middle[1] + 60); // the red cube
+  await page.keyboard.press('Escape');
+  await expect(overlay).toHaveCount(0);
+  await expect(button).toBeEnabled();
+  await expect(page.locator('#error-box')).toBeHidden();
+});
+
 test('E2E: a stretch that changes (t in POLYHEDRA::scale) is followed by the time slider, by ▶ and by the film', async ({ page }) => {
   test.setTimeout(180_000);
   await waitForStudioReady(page);
