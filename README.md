@@ -76,7 +76,7 @@ A standalone Node.js compiler ([bin/hedra.js](bin/hedra.js)) validates a `.hedra
 # Check a script (syntax + Manifold-3D, exit code 0/1)
 npx hedra check model.hedra --pose resting --socle --json
 
-# Compile to one or more formats (including .blend + Cycles rendering on AMD HIP GPU)
+# Compile to one or more formats (including .blend + Cycles rendering on an AMD (HIP) or Intel Arc (oneAPI) GPU)
 npx hedra build model.hedra -o output.stl
 npx hedra build model.hedra -o scene.blend --render preview.png --samples 32
 npx hedra build model.hedra --out-dir ./build --stl --glb --obj --blend --pose resting --socle --smooth

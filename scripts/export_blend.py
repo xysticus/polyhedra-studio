@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Polyhedra Studio — Blender (.blend) scene generator & AMD HIP GPU renderer.
+Polyhedra Studio — Blender (.blend) scene generator & GPU renderer (AMD HIP, Intel oneAPI).
 Works both via `python scripts/export_blend.py ...` (e.g. conda cad-env with bpy)
 and via `blender --background --python scripts/export_blend.py -- ...`.
 """
@@ -43,7 +43,7 @@ def parse_cli_args():
     p.add_argument("--width", type=int, default=1024, help="Render width in px")
     p.add_argument("--height", type=int, default=1024, help="Render height in px")
     p.add_argument("--engine", default="cycles", choices=["cycles", "eevee"], help="Render engine")
-    p.add_argument("--device", default="auto", choices=["auto", "hip", "cpu"], help="Cycles compute device")
+    p.add_argument("--device", default="auto", choices=["auto", "hip", "oneapi", "cpu"], help="Cycles compute device")
     p.add_argument("--theme", default=None, choices=["dark", "light"], help="World background theme")
     p.add_argument(
         "--lighting",
@@ -206,7 +206,7 @@ def render_animation(scene, args, model_names, theme, scale_factor, set_lights):
 
 
 def configure_cycles_gpu(scene, requested_device="auto"):
-    """Enable AMD HIP GPU acceleration in Cycles when available, with safe CPU fallback."""
+    """Enable GPU acceleration in Cycles (AMD HIP or Intel oneAPI) when available, with safe CPU fallback."""
     scene.render.engine = "CYCLES"
     scene.cycles.samples = max(4, scene.cycles.samples)
     scene.cycles.use_adaptive_sampling = True
@@ -219,40 +219,38 @@ def configure_cycles_gpu(scene, requested_device="auto"):
     active_devices = []
     used_backend = "CPU"
 
-    if requested_device in ("auto", "hip"):
+    scene.cycles.device = "CPU"
+    # AMD (HIP) first, then Intel Arc (oneAPI): the first one that has a device renders
+    backends = {"auto": ("HIP", "ONEAPI"), "hip": ("HIP",), "oneapi": ("ONEAPI",)}.get(requested_device, ())
+    for backend in backends:
         try:
             prefs = bpy.context.preferences.addons["cycles"].preferences
-            prefs.compute_device_type = "HIP"
+            prefs.compute_device_type = backend
             prefs.get_devices()
-            hip_all = [d for d in prefs.devices if d.type == "HIP"]
+            found = [d for d in prefs.devices if d.type == backend]
             # Prefer discrete GPU (exclude integrated CPU/APU graphics like "Ryzen ... Processor")
             discrete = [
                 d
-                for d in hip_all
+                for d in found
                 if not any(tok in d.name.lower() for tok in ("ryzen", "processor", "cpu", "apu"))
             ]
-            chosen = discrete if discrete else hip_all
-            hip_gpus = []
+            chosen = discrete if discrete else found
+            gpus = []
             for dev in prefs.devices:
-                if dev in chosen:
-                    dev.use = True
-                    hip_gpus.append(dev.name)
-                else:
-                    dev.use = False
-            if hip_gpus:
-                scene.cycles.device = "GPU"
-                try:
-                    scene.cycles.denoising_use_gpu = True
-                except Exception:
-                    pass
-                active_devices = hip_gpus
-                used_backend = "HIP"
-            else:
-                scene.cycles.device = "CPU"
+                dev.use = dev in chosen
+                if dev.use:
+                    gpus.append(dev.name)
         except Exception:
-            scene.cycles.device = "CPU"
-    else:
-        scene.cycles.device = "CPU"
+            continue  # this Blender does not know this backend
+        if gpus:
+            scene.cycles.device = "GPU"
+            try:
+                scene.cycles.denoising_use_gpu = True
+            except Exception:
+                pass
+            active_devices = gpus
+            used_backend = backend
+            break
 
     return used_backend, active_devices
 

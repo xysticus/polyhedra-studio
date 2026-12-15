@@ -76,7 +76,7 @@ Un compilateur autonome en Node.js ([bin/hedra.js](bin/hedra.js)) permet de vali
 # Vérifier un script (syntaxe + Manifold-3D, code retour 0/1)
 npx hedra check modele.hedra --pose resting --socle --json
 
-# Compiler vers un ou plusieurs formats (dont .blend + rendu Cycles GPU AMD HIP)
+# Compiler vers un ou plusieurs formats (dont .blend + rendu Cycles sur GPU AMD (HIP) ou Intel Arc (oneAPI))
 npx hedra build modele.hedra -o sortie.stl
 npx hedra build modele.hedra -o scene.blend --render apercu.png --samples 32
 npx hedra build modele.hedra --out-dir ./build --stl --glb --obj --blend --pose resting --socle --smooth

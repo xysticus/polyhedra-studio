@@ -623,9 +623,9 @@ Options de sortie (build) :
   --stl                Génère <nom>.stl (Manifold-3D étanche)
   --glb                Génère <nom>.glb (glTF 2.0 + caméra + 2 lumières)
   --obj                Génère <nom>.obj (Wavefront OBJ + couleurs sRGB)
-  --blend              Génère <nom>.blend (scène Blender + caméra + 2 lumières + Cycles HIP)
+  --blend              Génère <nom>.blend (scène Blender + caméra + 2 lumières + Cycles)
   --hedra              Génère <nom>.hedra (normalisé)
-  --render <out.png>   Calcule un rendu PNG via Blender (GPU AMD HIP par défaut)
+  --render <out.png>   Calcule un rendu PNG via Blender (sur le GPU AMD ou Intel Arc s'il y en a un)
   --render <out.mp4>   Calcule une vidéo de l'animation (ANIM::*, t) : .mp4, .webm ou .gif (Blender et ffmpeg)
 
 Options d'animation :
@@ -642,7 +642,7 @@ Options caméra & rendu Blender :
   --width <px>         Largeur du rendu (défaut : 1024)
   --height <px>        Hauteur du rendu (défaut : 1024)
   --engine <e>         cycles | eevee (défaut : cycles)
-  --device <d>         auto | hip | cpu (défaut : auto → AMD HIP si dispo)
+  --device <d>         auto | hip | oneapi | cpu (défaut : auto → AMD HIP, sinon Intel Arc par oneAPI, sinon processeur)
   --theme <t>          dark | light (fond du monde Blender)
   --lighting <l>       studio | night (nuit : lampes baissées, ce qui émet de la lumière éclaire le modèle)
   --blender <path>     Chemin explicite vers blender ou python (bpy)
