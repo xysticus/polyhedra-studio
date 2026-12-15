@@ -229,7 +229,7 @@ instant la même image que le bouton. Au passage, la pyramide ne perd plus son `
 ## La suite : la caméra, les lumières et l'étirement du polyèdre (prévu le 2026-12-15)
 
 Les échelles d'une extrusion selon les deux axes de la face (`scaleX`, `scaleY`) prennent déjà une expression de `t`.
-Ne prennent encore qu'un nombre fixe, parce que leur ligne est lue jusqu'au premier espace :
+Ne prenaient encore qu'un nombre fixe, parce que leur ligne était lue jusqu'au premier espace :
 
 1. **La caméra** : `CAMERA::azimuth`, `elevation`, `distance`, `roll` et `target`, pour une caméra qui tourne autour du
    modèle ou s'en approche (à distinguer d'`ANIM::turn`, où le modèle tourne et la lumière reste fixe).
@@ -242,7 +242,8 @@ Ne prennent encore qu'un nombre fixe, parce que leur ligne est lue jusqu'au prem
    décor réfléchi à chaque image. Ce décor ne s'éteint pas avec les lampes ; pour une vraie nuit, c'est
    `--lighting night`.
 3. **L'étirement du polyèdre entier** : `POLYHEDRA::scale = 1, ease(0.3, 1), 1`, pour un polyèdre qui se déplie selon un
-   axe de la scène.
+   axe de la scène. **Fait le 2026-12-15.** Chaque nombre reste entre 0,05 et 20. Une règle orientée (`up`, `side`) suit
+   les faces étirées : une face inclinée peut changer de règle en cours d'animation.
 
 Pistes à voir ensuite : l'opacité des matières, le socle (hauteur, couleur), l'arrière-plan.
 

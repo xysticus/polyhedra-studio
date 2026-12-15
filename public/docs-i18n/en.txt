@@ -168,6 +168,7 @@ r221 The same gradient, mixed in hue, saturation and brightness rather than in r
 r222 A colour written as hue (in degrees), saturation and brightness (from 0 to 1), as in CFDG. It goes wherever a colour goes, palettes included. Its numbers may depend on {1}, except in a palette.
 r223 A draw in the calculation ({1} or {2}, of numbers): it is drawn once per element, as it would be alone, and the same draw written twice gives the same number.
 r227 Moves the camera: {1} and each number of {2} take an expression of {3}. Here, it goes round the model, which stays still under its lights; with {4}, the model is the one that turns. With {5}, the point looked at is measured once for the whole animation.
+r229 Stretches the whole polyhedron over the animation: here, it unfolds upwards. Each of the three numbers may be an expression of {1}; the result stays between 0.05 and 20. An oriented rule ({2}) follows the stretched faces, so a slanted face may change rule along the way.
 r228 Changes the lights: their direction, their intensity and their colour ({1}), for the key light ({2}) as for the fill light ({3}). Here, the lamp goes round the model. At an intensity of 0 it is off; the studio around still gives a little light.
 r224 Turns the hue of all the colours of the model, in degrees. A number alone turns by that many degrees over the animation, like {1}.
 r36 Raises a pyramid on the face (outwards by default, centered or inwards according to {1}).

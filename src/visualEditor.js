@@ -682,6 +682,14 @@ export class VisualEditor {
     scaleWrap.className = `ve-pill-toggle ve-pill-scale${Array.isArray(this.program.scale) ? '' : ' is-unset'}`;
     scaleWrap.title = tr('Étirer le polyèdre selon x, y (la verticale) et z, après l’avoir posé (POLYHEDRA::scale)');
     const scaleInputs = ['x', 'y', 'z'].map((axis, i) => {
+      // a stretch that changes over the animation is shown as written, and changed in the code
+      if (scale[i]?.expr === 'time') {
+        const code = document.createElement('code');
+        code.className = 've-field-time';
+        code.textContent = scale[i].src;
+        code.title = tr('Valeur animée : t va de 0 à 1 au fil de l’animation, et la vue montre l’instant du curseur de temps. Elle se change dans le code.');
+        return code;
+      }
       const input = document.createElement('input');
       input.type = 'number';
       input.className = 've-scale-input';
@@ -694,11 +702,12 @@ export class VisualEditor {
     });
     for (const input of scaleInputs) {
       input.addEventListener('change', () => {
-        const k = scaleInputs.map((el) => {
+        const k = scaleInputs.map((el, i) => {
+          if (scale[i]?.expr === 'time') return scale[i];
           const v = Number(el.value);
           return Number.isFinite(v) && v > 0 ? Math.max(0.05, Math.min(20, v)) : 1;
         });
-        scaleInputs.forEach((el, i) => { el.value = String(k[i]); });
+        scaleInputs.forEach((el, i) => { if (typeof k[i] === 'number') el.value = String(k[i]); });
         this.program.scale = k.every((v) => v === 1) ? null : k;
         scaleWrap.classList.toggle('is-unset', !this.program.scale);
         this._emit(true);

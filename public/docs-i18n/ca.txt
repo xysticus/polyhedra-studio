@@ -168,6 +168,7 @@ r221 El mateix degradat, barrejat en to, saturació i brillantor en lloc de verm
 r222 Un color escrit en to (en graus), saturació i brillantor (de 0 a 1), com a CFDG. Va allà on va un color, paletes incloses. Els seus nombres poden dependre de {1}, excepte en una paleta.
 r223 Un sorteig dins el càlcul ({1} o {2}, de nombres): se sorteja un cop per element, com se sortejaria sol, i el mateix sorteig escrit dues vegades dona el mateix nombre.
 r227 Mou la càmera: {1} i cada nombre de {2} accepten una expressió de {3}. Aquí fa la volta al model, que queda quiet sota els seus llums; amb {4}, és el model el que gira. Amb {5}, el punt mirat es mesura una sola vegada per a tota l'animació.
+r229 Estira el políedre sencer al llarg de l'animació: aquí, es desplega en alçada. Cadascun dels tres nombres pot ser una expressió de {1}; el resultat queda entre 0,05 i 20. Una regla orientada ({2}) segueix les cares estirades: una cara inclinada pot, doncs, canviar de regla pel camí.
 r228 Canvia els llums: la direcció, la intensitat i el color ({1}), per al llum principal ({2}) com per al de farciment ({3}). Aquí, el llum fa la volta al model. Amb una intensitat de 0 està apagat; el decorat de l'estudi encara il·lumina una mica.
 r224 Gira el to de tots els colors del model, en graus. Un nombre sol gira aquest nombre de graus al llarg de l'animació, com {1}.
 r36 Aixeca una piràmide sobre la cara (cap enfora per defecte, centrada o cap endins segons {1}).

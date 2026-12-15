@@ -270,7 +270,7 @@ function resolveDeep(val, t) {
 
 // what a time expression may change in a program: the model, the camera that looks at it (CAMERA::*) and its lights
 // (LIGHT::*); ANIM::hue turns the colours of the rules, shapes, palettes and stand
-const MODEL_KEYS = ['shapes', 'faceRules', 'edgeRules', 'vertexRules', 'paletteAdjust', 'materials'];
+const MODEL_KEYS = ['scale', 'shapes', 'faceRules', 'edgeRules', 'vertexRules', 'paletteAdjust', 'materials'];
 const TIMED_KEYS = [...MODEL_KEYS, 'camera', 'lights'];
 const COLOURED_KEYS = ['shapes', 'faceRules', 'edgeRules', 'vertexRules', 'palettes', 'socle'];
 
@@ -310,6 +310,12 @@ export function lightsAtTime(lights = {}, t = 0) {
     if (out[elevation] !== undefined) out[elevation] = Math.max(-89, Math.min(89, out[elevation]));
   }
   return out;
+}
+
+/** POLYHEDRA::scale at time t: three plain numbers within the limits of the directive, or null without a stretch. */
+export function scaleAtTime(scale, t = 0) {
+  if (!Array.isArray(scale)) return null;
+  return resolveDeep(scale, t).map((k) => Math.max(0.05, Math.min(20, k)));
 }
 
 /** The program at time t (0 to 1): the same program, its time expressions replaced by their values. */

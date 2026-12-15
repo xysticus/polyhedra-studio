@@ -1287,7 +1287,7 @@ export function serializeProgramToDSL(program) {
   lines.push(`POLYHEDRA::base = ${program.base}`);
   if (program.dual) lines.push('POLYHEDRA::dual = true');
   if (program.stand) lines.push(`POLYHEDRA::stand = ${program.stand}`);
-  if (Array.isArray(program.scale)) lines.push(`POLYHEDRA::scale = ${program.scale.join(', ')}`);
+  if (Array.isArray(program.scale)) lines.push(`POLYHEDRA::scale = ${program.scale.map((k) => k.src ?? k).join(', ')}`);
   if (program.seed !== null && program.seed !== undefined && program.seed !== '') {
     lines.push(`POLYHEDRA::seed = ${program.seed}`);
   }

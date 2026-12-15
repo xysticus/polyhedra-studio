@@ -1608,12 +1608,14 @@ export function parseDSL(source) {
     const scaleMatch = rest.match(/^POLYHEDRA::scale\s*=\s*([^\n;]*)/i);
     if (scaleMatch) {
       const rawVal = scaleMatch[1].trim();
-      const parts = rawVal.split(/\s*,\s*|\s+/).filter(Boolean);
-      const nums = parts.map(Number);
-      if (nums.length !== 3 || nums.some((x) => !Number.isFinite(x) || x <= 0)) {
+      // each number may be an expression of t (then between commas): POLYHEDRA::scale = 1, ease(0.3, 1), 1
+      const timed = splitTopLevelCommas(rawVal).map((v) => timeExprOf(v, 'number') ?? Number(v));
+      const nums = timed.some((x) => typeof x === 'object') ? timed : rawVal.split(/\s*,\s*|\s+/).filter(Boolean).map(Number);
+      if (nums.length !== 3 || nums.some((x) => typeof x !== 'object' && !(Number.isFinite(x) && x > 0))) {
         throw new Error(`POLYHEDRA::scale invalide : "${rawVal}" (attendu : trois nombres positifs, par exemple 1, 0.7, 2.5)`);
       }
-      program.scale = nums.every((x) => x === 1) ? null : nums.map((x) => clampVal(x, 0.05, 20));
+      // an expression is kept within the same limits when it has its value (workingPolyhedron)
+      program.scale = nums.every((x) => x === 1) ? null : nums.map((x) => (typeof x === 'object' ? x : clampVal(x, 0.05, 20)));
       pos += scaleMatch[0].length;
       continue;
     }

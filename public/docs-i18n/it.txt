@@ -168,6 +168,7 @@ r221 La stessa sfumatura, mescolata in tonalità, saturazione e luminosità anzi
 r222 Un colore scritto in tonalità (in gradi), saturazione e luminosità (da 0 a 1), come in CFDG. Va ovunque vada un colore, tavolozze comprese. I suoi numeri possono dipendere da {1}, tranne in una tavolozza.
 r223 Un'estrazione nel calcolo ({1} o {2}, di numeri): è estratta una volta per elemento, come lo sarebbe da sola, e la stessa estrazione scritta due volte dà lo stesso numero.
 r227 Muove la camera: {1} e ogni numero di {2} accettano un'espressione di {3}. Qui fa il giro del modello, che resta fermo sotto le sue luci; con {4}, è il modello a girare. Con {5}, il punto inquadrato si misura una sola volta per tutta l'animazione.
+r229 Allunga l'intero poliedro lungo l'animazione: qui si dispiega in altezza. Ciascuno dei tre numeri può essere un'espressione di {1}; il risultato resta tra 0,05 e 20. Una regola orientata ({2}) segue le facce allungate: una faccia inclinata può quindi cambiare regola strada facendo.
 r228 Cambia le luci: la direzione, l'intensità e il colore ({1}), per la lampada principale ({2}) come per quella di riempimento ({3}). Qui la lampada fa il giro del modello. Con intensità 0 è spenta; la scena dello studio illumina ancora un po'.
 r224 Ruota la tonalità di tutti i colori del modello, in gradi. Un numero da solo ruota di tanti gradi lungo l'animazione, come {1}.
 r36 Innalza una piramide sulla faccia (verso l'esterno, centrata o verso l'interno secondo {1}).

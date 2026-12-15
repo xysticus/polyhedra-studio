@@ -1165,6 +1165,45 @@ test('E2E: the ↔ boxes stretch the polyhedron and write POLYHEDRA::scale', asy
   await expect(page.locator('#error-box')).toContainText('POLYHEDRA::scale');
 });
 
+test('E2E: a stretch that changes (t in POLYHEDRA::scale) is followed by the time slider, by ▶ and by the film', async ({ page }) => {
+  test.setTimeout(180_000);
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nPOLYHEDRA::scale = 1, ease(0.3, 1), 1\nANIM::frames = 12\nANIM::fps = 6\nface(4) {\n  color(#e63946)\n}', 'Cube');
+  // the animated number is shown as written; the two others are still boxes, which keep it
+  const pill = page.locator('#visual-editor-left .ve-pill-scale');
+  await expect(pill.locator('.ve-field-time')).toHaveText('ease(0.3, 1)');
+  await expect(pill.locator('.ve-scale-input')).toHaveCount(2);
+  await pill.locator('.ve-scale-input').nth(1).fill('1.2');
+  await pill.locator('.ve-scale-input').nth(1).press('Tab');
+  await expect(page.locator('#code-editor')).toHaveValue(/POLYHEDRA::scale = 1, ease\(0\.3, 1\), 1\.2/);
+
+  const bar = page.locator('#time-bar');
+  await expect(bar).toBeVisible();
+  const over = page.locator('#time-bar, #status-bar, #printability-badge');
+  await page.addStyleTag({ content: '#status-bar, #printability-badge { width: 160px !important; box-sizing: border-box; overflow: hidden; }' });
+  const shot = () => page.locator('#viewport canvas').screenshot({ mask: [over] });
+  await page.waitForTimeout(800);
+  const start = await shot();
+  await bar.locator('#time-slider').fill('1');
+  await expect.poll(async () => shareChanged(page, start, await shot())).toBeGreaterThan(0.02);
+  const end = await shot();
+  await bar.locator('#time-slider').fill('0');
+  await expect.poll(async () => shareChanged(page, start, await shot())).toBeLessThan(0.002);
+  await bar.locator('#time-play').click();
+  await expect(bar.locator('#time-play')).toHaveText('⏸');
+  await expect(bar.locator('#time-play')).toHaveText('▶', { timeout: 15_000 });
+  await expect.poll(async () => shareChanged(page, end, await shot())).toBeLessThan(0.002);
+
+  await page.locator('#btn-film').click();
+  const overlay = page.locator('.film-overlay');
+  await expect(overlay.locator('.film-controls')).toBeVisible({ timeout: 120_000 });
+  await expect(overlay.locator('.film-count')).toHaveText('12 / 12', { timeout: 10_000 });
+  const film = overlay.locator('.film-canvas');
+  const last = await film.screenshot();
+  await overlay.locator('.film-slider').fill('0');
+  expect(await shareChanged(page, last, await film.screenshot())).toBeGreaterThan(0.02);
+});
+
 test('E2E: Recentrer looks at the middle of a model built far from the origin', async ({ page }) => {
   await waitForStudioReady(page);
   await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  extrude(height: 4)\n}', 'Cube');

@@ -12,7 +12,7 @@ import { buildEngraveSolidsOnFace, tryCarveMotifIntoFaceCap, isMotifMoved } from
 import { directionVector, drawVariants, faceKind, faceRuleKeys, findFaceRule, perpendicular, sameSelector, selectMatchingFaceRules, standPolyhedron, zoneMatches } from './orientation.js';
 import { faceApothem, meanEdge } from './lengths.js';
 import { isRandomExpr, resolveOpParams, seededUnitFloat, spreadIndices } from './rng.js';
-import { programAtTime } from './timeExpr.js';
+import { programAtTime, scaleAtTime } from './timeExpr.js';
 import { adjustColor, adjustedPalettes, resolveColorParams, resolveHsbColors } from './colorAdjust.js';
 import { encodeInlineMaterial } from './materials.js';
 import { expandOps, findShape, shapeUse } from './shapes.js';
@@ -346,8 +346,8 @@ export function workingPolyhedron(basePoly, program) {
   let poly = { name: basePoly.name, vertices: basePoly.vertices.map((v) => [...v]), faces: basePoly.faces.map((f) => [...f]) };
   if (program.dual) poly = computeDual(poly);
   poly = standPolyhedron(poly, program.stand);
-  const k = program.scale;
-  if (!Array.isArray(k) || k.every((x) => x === 1)) return poly;
+  const k = scaleAtTime(program.scale, program.time ?? 0);
+  if (!k || k.every((x) => x === 1)) return poly;
   return { ...poly, vertices: poly.vertices.map((v) => [v[0] * k[0], v[1] * k[1], v[2] * k[2]]), unstretched: poly.vertices };
 }
 
