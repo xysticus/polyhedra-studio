@@ -33,6 +33,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Un test en échec arrête la publication : l'ancienne version reste en ligne.
+      - name: Run unit tests
+        run: npm test
+
       - name: Build Vite app
         run: npm run build
 
