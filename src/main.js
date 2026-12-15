@@ -87,6 +87,7 @@ const timeBar = document.getElementById('time-bar');
 const timeSlider = document.getElementById('time-slider');
 const timePlay = document.getElementById('time-play');
 const timeValue = document.getElementById('time-value');
+const timeDuration = document.getElementById('time-duration');
 const statusBar = document.getElementById('status-bar');
 const printabilityBadge = document.getElementById('printability-badge');
 
@@ -939,8 +940,13 @@ function isAnimated(program) {
   return programUsesTime(program) || Object.keys(program.anim || {}).length > 0;
 }
 
+/** The length of the film, in seconds. */
+const filmSeconds = (program) => (program.anim?.frames ?? 96) / (program.anim?.fps ?? 24);
+const shortSeconds = (program) => `${Number(filmSeconds(program).toFixed(2))} s`;
+
 function showTimeLabel() {
   timeValue.textContent = `t = ${viewTime.toFixed(2)}`;
+  if (currentProgram) timeValue.title = `${(viewTime * filmSeconds(currentProgram)).toFixed(2)} s`;
   timeTracks.setTime(viewTime);
 }
 
@@ -962,6 +968,7 @@ function showTimeBar(program, animated) {
   timeSteps = Math.max(1, frames - 1);
   timeSlider.step = String(Math.floor(1e9 / timeSteps) / 1e9);
   if (!timePlaying) timeSlider.value = String(viewTime);
+  if (document.activeElement !== timeDuration) timeDuration.value = shortSeconds(program);
   showTimeLabel();
   timeTracks.update(program, visualEditor.selection);
   if (trackToShow) timeTracks.reveal(trackToShow);
@@ -999,6 +1006,45 @@ timeSlider.addEventListener('input', () => {
   if (currentProgram) applyProgramToScene(currentProgram, { syncVisual: false });
 });
 
+/** Another length for the film, in seconds: more or fewer images, at the same rate. */
+function setFilmSeconds(seconds) {
+  const fps = currentProgram.anim?.fps ?? 24;
+  const frames = Math.max(2, Math.min(10000, Math.round(seconds * fps)));
+  const same = !(seconds > 0) || frames === (currentProgram.anim?.frames ?? 96);
+  const program = same ? currentProgram : { ...currentProgram, anim: { ...currentProgram.anim, frames } };
+  timeDuration.value = shortSeconds(program);
+  if (same) return;
+  // the next click on an arrow starts from here, even before the model is drawn again
+  currentProgram = program;
+  changeProgram(program, { structureChanged: true });
+}
+
+timeDuration.addEventListener('focus', () => timeDuration.select());
+timeDuration.addEventListener('change', () => {
+  if (currentProgram) setFilmSeconds(parseFloat(timeDuration.value.replace(',', '.')));
+});
+timeDuration.addEventListener('keydown', (e) => {
+  if (!currentProgram) return;
+  if (e.key === 'Enter') timeDuration.blur();
+  else if (e.key === 'Escape') timeDuration.value = shortSeconds(currentProgram);
+  else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    e.preventDefault();
+    stepDuration(e.key === 'ArrowUp' ? 1 : -1);
+  }
+});
+
+/** The next half second up or down (4.2 gives 4.5 or 4). */
+function stepDuration(dir) {
+  const halves = filmSeconds(currentProgram) * 2;
+  const next = dir > 0 ? Math.floor(halves + 0.01) + 1 : Math.ceil(halves - 0.01) - 1;
+  if (next > 0) setFilmSeconds(next / 2);
+}
+for (const btn of document.querySelectorAll('[data-duration]')) {
+  btn.addEventListener('click', () => {
+    if (currentProgram) stepDuration(Number(btn.dataset.duration));
+  });
+}
+
 /**
  * ▶: plays the animation in the view, at its speed (ANIM::frames, ANIM::fps), the model turning (ANIM::turn). Each
  * image is computed when it is shown: a heavy model skips images to keep time. It stops at the end, or loops
@@ -1008,13 +1054,19 @@ async function playTime() {
   if (!currentProgram || !currentBasePoly) return;
   timePlaying = true;
   timePlay.textContent = '⏸';
-  const seconds = () => (currentProgram.anim?.frames ?? 96) / (currentProgram.anim?.fps ?? 24);
+  const seconds = () => filmSeconds(currentProgram);
   if (viewTime >= 1) viewTime = 0;
   viewer.time = viewTime;
-  let start = performance.now() - viewTime * seconds() * 1000;
+  let length = seconds();
+  let start = performance.now() - viewTime * length * 1000;
   try {
     while (timePlaying && currentProgram && isAnimated(currentProgram)) {
-      let t = (performance.now() - start) / (seconds() * 1000);
+      if (seconds() !== length) {
+        // another duration meanwhile: it goes on from the same moment
+        length = seconds();
+        start = performance.now() - viewTime * length * 1000;
+      }
+      let t = (performance.now() - start) / (length * 1000);
       if (t >= 1) {
         if (currentProgram.anim?.loop) {
           start = performance.now();

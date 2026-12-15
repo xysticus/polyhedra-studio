@@ -153,7 +153,10 @@
 
           <div id="time-bar" class="time-bar hidden">
             <div class="time-row">
-              <button id="time-play" class="btn small" type="button" data-tr-title title="Jouer l’animation dans la vue : chaque image se calcule à la volée (un modèle lourd saute des images) ; on peut tourner autour pendant ce temps">▶</button>
+              <span class="time-left">
+                <button id="time-play" class="btn small" type="button" data-tr-title title="Jouer l’animation dans la vue : chaque image se calcule à la volée (un modèle lourd saute des images) ; on peut tourner autour pendant ce temps">▶</button>
+                <span class="time-duration" data-tr-title title="Durée du film, en secondes : plus longue, tout ralentit. Elle change le nombre d’images (ANIM::frames), pas la cadence (ANIM::fps)."><button type="button" class="ve-slider-arrow" data-duration="-1" tabindex="-1">‹</button><input id="time-duration" type="text" inputmode="decimal" autocomplete="off" value="4 s" /><button type="button" class="ve-slider-arrow" data-duration="1" tabindex="-1">›</button></span>
+              </span>
               <input id="time-slider" type="range" min="0" max="1" step="0.01" value="0" data-tr-title title="Temps de l’animation : la vue et les exports montrent le modèle à cet instant (t de 0 à 1)" />
               <span id="time-value" class="time-value">t = 0.00</span>
             </div>

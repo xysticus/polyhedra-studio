@@ -1407,6 +1407,42 @@ test('E2E: the time slider turns the model (ANIM::turn), and the view keeps the 
   await expect(bar.locator('.tt-line')).toHaveCount(0);
 });
 
+test('E2E: the duration of the film, in seconds, writes its number of images and keeps the rate', async ({ page }) => {
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  color(#e63946)\n  extrude(height: ease_in_out(0.1, 0.4, 0.2, 0.6))\n}', 'Cube');
+  const code = page.locator('#code-editor');
+  const duration = page.locator('#time-duration');
+  await expect(duration).toHaveValue('4 s');
+  await duration.fill('8');
+  await duration.press('Enter');
+  await expect(code).toHaveValue(/ANIM::frames = 192\n/);
+  await expect(code).toHaveValue(/ease_in_out\(0\.1, 0\.4, 0\.2, 0\.6\)/);
+  await expect(code).not.toHaveValue(/ANIM::fps/);
+  // not a duration: nothing changes
+  await duration.fill('0');
+  await duration.press('Enter');
+  await expect(duration).toHaveValue('8 s');
+  // the arrows: half a second, up as well as down, several clicks in a row
+  const [down, up] = [page.locator('[data-duration="-1"]'), page.locator('[data-duration="1"]')];
+  for (let i = 0; i < 3; i++) await up.click();
+  await expect(duration).toHaveValue('9.5 s');
+  await expect(code).toHaveValue(/ANIM::frames = 228\n/);
+  await down.click();
+  await expect(duration).toHaveValue('9 s');
+  await duration.fill('4,2');
+  await duration.press('Enter');
+  await expect(duration).toHaveValue('4.21 s'); // 101 images
+  await up.click();
+  await expect(duration).toHaveValue('4.5 s');
+  await expect(code).toHaveValue(/ANIM::frames = 108\n/);
+  // with another rate in the code
+  await setCode(page, 'POLYHEDRA::base = Cube\nANIM::fps = 60\nANIM::frames = 120\nface(4) {\n  extrude(height: linear(0.1, 0.4))\n}', 'Cube');
+  await expect(duration).toHaveValue('2 s');
+  await duration.fill('1.5');
+  await duration.press('Enter');
+  await expect(code).toHaveValue(/ANIM::frames = 90\nANIM::fps = 60/);
+});
+
 test('E2E: a camera that moves (t in CAMERA::*) is followed by the time slider, by ▶ and by the film', async ({ page }) => {
   test.setTimeout(180_000);
   await waitForStudioReady(page);

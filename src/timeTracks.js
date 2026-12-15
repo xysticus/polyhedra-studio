@@ -8,6 +8,7 @@ import { sliderControl } from './sliderControl.js';
 import { animateSetting, fixSetting, hasWindow, moveTrack, readTrack, sampleCurve, setValue, settingGroups, softEnds, toggleSoft, trackValue, writeTrack } from './timeTrack.js';
 
 const OPEN_KEY = 'polyhedra_studio_tracks_v1';
+const NARROW_VIEW = 620; // px
 const SMALL = '(max-width: 900px)';
 const PLAIN = /^([+-]?(?:\d+\.?\d*|\.\d+))([ea]?)$/;
 
@@ -108,8 +109,14 @@ export class TimeTracks {
     this.toggle.addEventListener('click', () => this.setOpen(!this.open, true));
     bar.querySelector('.time-row').append(this.toggle);
     bar.append(this.panel);
-    // the Undo notice of the view stays above
-    new ResizeObserver(() => bar.parentElement.style.setProperty('--time-bar-height', `${bar.offsetHeight}px`)).observe(bar);
+    // the Undo notice of the view stays above the bar, which is laid out for the width of the view
+    const view = bar.parentElement;
+    const sizes = new ResizeObserver(() => {
+      view.style.setProperty('--time-bar-height', `${bar.offsetHeight}px`);
+      bar.classList.toggle('is-narrow', view.clientWidth < NARROW_VIEW);
+    });
+    sizes.observe(bar);
+    sizes.observe(view);
     let kept = null;
     try { kept = localStorage.getItem(OPEN_KEY); } catch { /* no storage */ }
     this.setOpen(kept ? kept === 'open' : !window.matchMedia?.(SMALL).matches);

@@ -2855,14 +2855,18 @@ button.ve-field-time:hover { text-decoration: underline; }
 .time-row { display: flex; align-items: center; gap: 8px; }
 .time-row input[type="range"] { flex: 1; min-width: 0; margin: 0; }
 .time-tracks-toggle { white-space: nowrap; }
+.time-left { display: flex; align-items: center; gap: 8px; }
+.time-duration { display: inline-flex; align-items: center; gap: 3px; }
+.time-duration .ve-slider-arrow { font-size: 1.1rem; width: 18px; height: 24px; }
+.time-duration input { width: 56px; padding: 3px 4px; background: rgba(2, 6, 23, 0.45); border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 3px; color: inherit; font: inherit; font-size: 0.85rem; text-align: center; }
+[data-theme="light"] .time-duration input { background: rgba(255, 255, 255, 0.8); }
 
 /* The tracks of the animated settings (timeTracks.js), under the slider: name, track, values. The slider takes the
    same columns, so that the line of the time is under its handle (whose middle stays 8 px away from both ends). */
 .time-tracks { display: none; }
-.time-bar.is-open { width: min(1100px, calc(100% - 24px)); --tt-name: minmax(90px, 160px); --tt-ends: 226px; }
+.time-bar.is-open { width: min(1100px, calc(100% - 24px)); --tt-name: minmax(138px, 160px); --tt-ends: 226px; }
 .time-bar.is-open .time-row, .tt-main { display: grid; grid-template-columns: var(--tt-name) minmax(80px, 1fr) var(--tt-ends); gap: 8px; align-items: center; }
 .time-bar.is-open .time-row { grid-template-columns: var(--tt-name) minmax(80px, 1fr) 74px calc(var(--tt-ends) - 82px); padding-right: 6px; }
-.time-bar.is-open #time-play { justify-self: start; }
 .time-bar.is-open .time-tracks-toggle { justify-self: end; }
 .time-bar.is-open .time-tracks { display: block; }
 .tt-list { max-height: 168px; overflow-y: auto; scrollbar-gutter: stable; scrollbar-width: thin; margin-right: -6px; padding-top: 2px; }
@@ -2913,13 +2917,17 @@ button.tt-group-name:hover { text-decoration: underline; }
 [data-theme="light"] .tt-curve path { stroke: #1e3a8a; }
 [data-theme="light"] .tt-handle::before { background: #2563eb; box-shadow: none; }
 [data-theme="light"] .tt-animate option, [data-theme="light"] .tt-animate optgroup { background: #fff; color: #0f172a; }
-@media (max-width: 900px) {
-  .time-bar.is-open { --tt-name: 92px; --tt-ends: 158px; font-size: 0.72rem; }
-  .time-bar.is-open .time-row { grid-template-columns: var(--tt-name) minmax(60px, 1fr) 56px 94px; }
-  .time-bar.is-open .time-value { min-width: 0; }
-  .tt-main { grid-template-columns: var(--tt-name) minmax(60px, 1fr) var(--tt-ends); }
-  .tt-list { max-height: 116px; }
-}
+/* a narrow view: a phone, or the Code panel open (the class comes from timeTracks.js) */
+.time-bar.is-narrow { width: calc(100% - 24px); font-size: 0.72rem; }
+.is-narrow .time-left { gap: 3px; }
+.is-narrow .time-duration { gap: 0; }
+.is-narrow .time-duration input { width: 38px; padding: 3px 0; }
+.is-narrow .time-duration .ve-slider-arrow { width: 13px; }
+.is-narrow .time-value { min-width: 0; }
+.time-bar.is-narrow.is-open { --tt-name: 98px; --tt-ends: 158px; }
+.time-bar.is-narrow.is-open .time-row { grid-template-columns: var(--tt-name) minmax(60px, 1fr) 56px 94px; }
+.is-narrow .tt-main { grid-template-columns: var(--tt-name) minmax(60px, 1fr) var(--tt-ends); }
+.is-narrow .tt-list { max-height: 116px; }
 .time-value { min-width: 64px; font-variant-numeric: tabular-nums; text-align: right; }
 [data-theme="light"] .time-bar {
   background: rgba(255, 255, 255, 0.88);
