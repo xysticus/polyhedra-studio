@@ -1384,6 +1384,29 @@ test('E2E: the time slider shows an animated model at any moment, keeps it while
   await expect(bar.locator('#time-value')).toHaveText('t = 0.00');
 });
 
+test('E2E: the time slider turns the model (ANIM::turn), and the view keeps the turn when ▶ stops', async ({ page }) => {
+  await waitForStudioReady(page);
+  // one blue face: half a turn hides or shows it
+  await setCode(page, 'POLYHEDRA::base = Cube\nANIM::frames = 12\nANIM::fps = 12\nANIM::turn = 180\nface(4) {\n  color(#e63946)\n}\nface(4, n: 2) {\n  color(#457b9d)\n}\nface(4, n: 1) {\n  color(#ffd166)\n  extrude(height: 0.5)\n}', 'Cube');
+  const bar = page.locator('#time-bar');
+  await expect(bar).toBeVisible();
+  const canvas = page.locator('#viewport canvas');
+  await page.waitForTimeout(800);
+  const start = await canvas.screenshot();
+  await bar.locator('#time-slider').fill('1');
+  await expect.poll(async () => shareChanged(page, start, await canvas.screenshot())).toBeGreaterThan(0.05);
+  const end = await canvas.screenshot();
+  await bar.locator('#time-slider').fill('0');
+  await expect.poll(async () => shareChanged(page, start, await canvas.screenshot())).toBeLessThan(0.005);
+  await bar.locator('#time-play').click();
+  await expect(bar.locator('#time-play')).toHaveText('⏸');
+  await expect(bar.locator('#time-play')).toHaveText('▶', { timeout: 15_000 });
+  await expect.poll(async () => shareChanged(page, end, await canvas.screenshot())).toBeLessThan(0.005);
+  // no animation any more: no turn
+  await page.locator('#time-bar .tt-off').click();
+  await expect(bar.locator('.tt-line')).toHaveCount(0);
+});
+
 test('E2E: a camera that moves (t in CAMERA::*) is followed by the time slider, by ▶ and by the film', async ({ page }) => {
   test.setTimeout(180_000);
   await waitForStudioReady(page);

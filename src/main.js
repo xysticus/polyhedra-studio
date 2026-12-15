@@ -159,7 +159,11 @@ function applyCameraFraming(program) {
   // a posed or hung model is moved and framed by its pose: the framing waits for the free view
   if (!sig || poseMode !== 'free') return;
   if (framing.target === 'auto' && !(cameraUsesTime(program) && heldAuto.program === program)) {
+    // measured before the turn of ANIM::turn, as the film does: the same framing at any moment
+    const turn = viewer.poseRoot.rotation.y;
+    viewer.poseRoot.rotation.y = 0;
     const measured = autoFraming({ target: 'auto' }, viewer.modelExtent(), { fov: viewer.camera.fov, aspect: viewer.camera.aspect });
+    viewer.poseRoot.rotation.y = turn;
     heldAuto = { program, framing: measured };
   }
   viewer.setCameraView(cameraFromFraming(heldFraming(framing, heldAuto.framing)));
@@ -841,6 +845,7 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
       viewer.faceMode = isSmooth ? 'smooth' : 'flat';
     }
     viewer.setModel(meshData, program);
+    turnModel(program);
     viewer.applyStudioDirectives(program);
     applyCameraFraming(program);
 
@@ -939,6 +944,11 @@ function showTimeLabel() {
   timeTracks.setTime(viewTime);
 }
 
+/** The model turned on itself (ANIM::turn) as it is at the time shown; a model without animation is not turned. */
+function turnModel(program) {
+  viewer.poseRoot.rotation.y = (Math.PI / 180) * turnAt(program.anim?.turn ?? 0, viewTime);
+}
+
 /** The slider under the view, for an animated model only: one step per image of its film. */
 function showTimeBar(program, animated) {
   timeBar.classList.toggle('hidden', !animated);
@@ -1023,7 +1033,7 @@ async function playTime() {
       const meshData = resolveCutsNow(uncut) ?? (await resolveCuts(uncut));
       if (program !== currentProgram) continue; // the code changed meanwhile
       viewer.setModel(meshData, program);
-      viewer.poseRoot.rotation.y = THREE_DEG * turnAt(program.anim?.turn ?? 0, t);
+      turnModel(program);
       applyCameraFraming(program);
       if (lightsUseTime(program)) viewer.applyStudioDirectives(program);
       await new Promise((ok) => requestAnimationFrame(ok));
@@ -1031,12 +1041,10 @@ async function playTime() {
   } finally {
     timePlaying = false;
     timePlay.textContent = '▶';
-    viewer.poseRoot.rotation.y = 0;
     // the view, its statistics and its exports at the time where it stopped
     if (currentProgram) await applyProgramToScene(currentProgram, { syncVisual: false });
   }
 }
-const THREE_DEG = Math.PI / 180;
 
 timePlay.addEventListener('click', () => {
   if (timePlaying) timePlaying = false;

@@ -1088,6 +1088,7 @@ export class PolyViewer {
     this.poseRoot.updateMatrixWorld(true);
     const exportGroup = new THREE.Group();
     exportGroup.name = 'PolyhedronExport';
+    exportGroup.rotation.y = this.poseRoot.rotation.y; // ANIM::turn at the time shown
 
     const addCleanBranch = (sourceGroup) => {
       if (!sourceGroup || sourceGroup.children.length === 0) return;

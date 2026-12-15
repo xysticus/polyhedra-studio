@@ -66,6 +66,7 @@ export async function renderFilm({ viewer, basePoly, program, followCamera = tru
   renderer.domElement.style.visibility = 'hidden';
   try {
     // framing: the first and the last image (a flat model starts larger than it ends), seen from where the user looks
+    viewer.poseRoot.rotation.y = 0;
     const box = new THREE.Box3();
     for (const t of [0, 1]) {
       viewer.setModel(await meshOf(basePoly, plan.at(t)), plan.at(t));
