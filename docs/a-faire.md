@@ -126,3 +126,33 @@ la vue, fait de même en gardant l'angle de vue.
   trace pas, passe par au plus 12 lampes ponctuelles placées devant les groupes de surfaces qui brillent (k-means,
   [nightLights.js](../src/nightLights.js)), de leur couleur, d'une puissance qui suit leur aire et leur `emissive`
   (gain réglé sur un rendu de nuit de la ville). Pas d'ombres : les teintes et l'ambiance, pas tous les détails.
+
+# À reprendre : idées du 2026-12-16
+
+Notées en fin de séance, sans ordre décidé. On ne continue pas forcément par les animations.
+
+## Le concepteur
+
+- [ ] **Mettre en réserve les règles sans effet**, comme le volet Code le fait déjà
+  ([ruleReserve.js](../src/ruleReserve.js)) : celles qui ne visent aucun élément du polyèdre courant.
+- [ ] **Clarifier la règle couleur.** On voit un carré et un code RVB (`#rrggbb`), mais pas le code teinte, saturation,
+  luminosité, et le sélecteur du navigateur est en RVB. À savoir avant de commencer : le langage et les curseurs emploient
+  HSB (`hsb(…)`, le HSV de Blender), pas HSL. Les curseurs HSB existent, derrière un bouton.
+- [ ] **Expliquer `chroma`** à l'utilisateur, et sa différence avec `sat` ([colorAdjust.js](../src/colorAdjust.js)). Voir ensuite
+  si l'interface doit mieux le dire.
+- [ ] **Distinguer les définitions communes** (palettes, matières, formes) des règles de faces, d'arêtes et de sommets placées
+  dessous : un fond différent, ou autre chose.
+- [ ] **Les matières semblent se régler en deux fois.** À regarder ensemble : sans doute la matière nommée, dans les
+  définitions communes, et l'opération matière d'une règle.
+
+## De plus gros sujets
+
+- [ ] **Le morphisme et le patron** (déplier le polyèdre) : étudiés dans
+  [etude-morphisme-et-squelette.md](etude-morphisme-et-squelette.md).
+- [ ] **Le socle et le sol comme des règles**, avec les mêmes possibilités qu'une face, pour les varier. Aujourd'hui, le socle
+  n'a que ses directives `SOCLE::*`.
+- [ ] **De vrais fonds**, au-delà du jour et de la nuit : nuit étoilée, clairière, fond marin, cathédrale, cave, serre, véranda…
+  Ce sont des *skybox*, ou images panoramiques HDRI, qui éclairent aussi le modèle et s'y reflètent. À étudier : les licences
+  des images, leur poids, des fonds calculés plutôt que photographiés, et la même image dans la vue, ◉ Photo et Blender.
+- [ ] **Les animations** : les images clés (`keys(moment: valeur, …)`, proposées le 2026-12-16, pas encore décidées), la vue de
+  toutes les pistes, un début et une fin pour `wave` et `pingpong`.
