@@ -1165,6 +1165,37 @@ test('E2E: the ↔ boxes stretch the polyhedron and write POLYHEDRA::scale', asy
   await expect(page.locator('#error-box')).toContainText('POLYHEDRA::scale');
 });
 
+test('E2E: a field of the designer keeps the focus and the text being typed when the panels are built again', async ({ page }) => {
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  color(#aaccee)\n}', 'Cube');
+  const code = page.locator('#code-editor');
+  const boxes = page.locator('#visual-editor-left .ve-scale-input');
+
+  // Tab goes to the next box, and stays there
+  await boxes.nth(0).evaluate((el) => { el.dataset.old = '1'; });
+  await boxes.nth(0).fill('2');
+  await boxes.nth(0).press('Tab');
+  await expect(page.locator('#visual-editor-left [data-old]')).toHaveCount(0); // built again
+  await expect(boxes.nth(1)).toBeFocused();
+
+  // a number typed while the change before it is applied is not lost
+  await boxes.evaluateAll((els) => {
+    els[1].dataset.old = '1';
+    els[0].value = '3';
+    els[0].dispatchEvent(new Event('change', { bubbles: true }));
+    els[1].focus();
+    els[1].value = '2.5';
+    els[1].dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await expect(page.locator('#visual-editor-left [data-old]')).toHaveCount(0);
+  await expect(boxes.nth(1)).toBeFocused();
+  await expect(boxes.nth(1)).toHaveValue('2.5');
+  await expect(code).toHaveValue(/POLYHEDRA::scale = 3, 1, 1/);
+  await page.keyboard.press('Tab');
+  await expect(code).toHaveValue(/POLYHEDRA::scale = 3, 2\.5, 1/);
+  await expect(boxes.nth(2)).toBeFocused();
+});
+
 test('E2E: ◉ Photo traces the model on a graphics card, and says so without one', async ({ page }) => {
   test.setTimeout(180_000);
   await waitForStudioReady(page);

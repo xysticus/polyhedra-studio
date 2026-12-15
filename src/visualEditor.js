@@ -3,6 +3,7 @@
  * data-driven from visualSchema.js and bidirectionally synced with the DSL.
  */
 
+import { KeepTyping } from './keepTyping.js';
 import { DEFAULT_FACE_COLORS, applyLook } from './newLooks.js';
 import {
   EDGE_OP_SCHEMAS,
@@ -218,6 +219,7 @@ export class VisualEditor {
   ) {
     this.leftContainer = leftContainer;
     this.rightContainer = rightContainer;
+    this._keepTyping = new KeepTyping([this.leftContainer, this.rightContainer]);
     this.onProgramChange = onProgramChange;
     this.onRuleHover = onRuleHover;
     this.onRuleFocus = onRuleFocus;
@@ -518,6 +520,7 @@ export class VisualEditor {
     const leftTop = leftScrollHost.scrollTop;
     const rightTop = rightScrollHost.scrollTop;
 
+    const typing = this._keepTyping.save();
     this.leftContainer.innerHTML = '';
     this.rightContainer.innerHTML = '';
 
@@ -533,6 +536,7 @@ export class VisualEditor {
     // Right panel: the settings of what is selected
     this._renderInspector();
     this._markSelection();
+    this._keepTyping.restore(typing);
 
     leftScrollHost.scrollTop = leftTop;
     rightScrollHost.scrollTop = rightTop;
