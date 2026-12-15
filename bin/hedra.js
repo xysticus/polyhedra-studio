@@ -30,8 +30,8 @@ import { loadProgramMotifs, svgSearchDirs } from './svg-motifs.js';
 import { createThreeMaterial } from '../src/materials.js';
 import { paintColor, withSurfaceUVs } from '../src/surfaceTextures.js';
 import { encodePNG } from '../scripts/png.mjs';
-import { autoFraming, cameraFromFraming, extentOfPoints } from '../src/cameraFraming.js';
-import { frameTime, programAtTime, programUsesTime, turnAt } from '../src/timeExpr.js';
+import { autoFraming, cameraAtTime, cameraFromFraming, extentOfPoints, heldFraming } from '../src/cameraFraming.js';
+import { cameraUsesTime, frameTime, modelUsesTime, programAtTime, turnAt } from '../src/timeExpr.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -331,8 +331,12 @@ function groupExtent(group) {
   });
 }
 
-/** `group`: the export group, for CAMERA::target = auto. */
-function buildCameraStateFromCLI(values, programCamera = {}, targetY = 0, group = null) {
+/**
+ * The camera at time `time` (a CAMERA::* value may be an expression of t). `group`: the export group, for
+ * CAMERA::target = auto; or `held`, the autoFraming already measured on the first image of a video.
+ */
+function buildCameraStateFromCLI(values, camera = {}, targetY = 0, group = null, { time = 0, held = null } = {}) {
+  const programCamera = cameraAtTime(camera, time);
   const fov = values.fov !== undefined ? Number(values.fov) : (programCamera.fov ?? 42);
   const w = values.width ? Number(values.width) : 1024;
   const h = values.height ? Number(values.height) : 1024;
@@ -349,8 +353,9 @@ function buildCameraStateFromCLI(values, programCamera = {}, targetY = 0, group 
   }
   if (framing.target === 'auto') {
     // the middle of the model is measured where it stands, pose included: no offset to add
-    const { position, target, up } = cameraFromFraming(autoFraming(framing, group ? groupExtent(group) : null, { fov, aspect }));
-    return { position, target, up, fov, aspect };
+    held ??= autoFraming({ target: 'auto' }, group ? groupExtent(group) : null, { fov, aspect });
+    const { position, target, up } = cameraFromFraming(heldFraming(framing, held));
+    return { position, target, up, fov, aspect, held };
   }
   const { position, target, up } = cameraFromFraming(framing, { targetOffset: [0, targetY, 0] });
   return { position, target, up, fov, aspect };
@@ -404,8 +409,9 @@ function resolveBlenderRunner(explicitCmd = null) {
 }
 
 /**
- * Runs scripts/export_blend.py in Blender. `animation`: { frames: [{ glb, t, turn }], framesDir }, turn in degrees, the images of a
- * video, rendered one after the other in this one Blender; the scene is set up on the first one.
+ * Runs scripts/export_blend.py in Blender. `animation`: { frames: [{ glb, t, turn, camera }], framesDir }, turn in
+ * degrees, camera only when it moves (as meta.camera), the images of a video, rendered one after the other in this one
+ * Blender; the scene is set up on the first one.
  */
 async function runBlenderExport({ glbBuffer, outBlendPath, outRenderPath, meta, values, animation = null, onFrame = null }) {
   const runner = resolveBlenderRunner(values.blender || null);
@@ -873,7 +879,7 @@ async function main() {
       if (!cachedExportGroup) {
         cachedExportGroup = buildExportGroup(meshData, program, { smooth, poseData, poseOptions });
       }
-      cameraState ??= buildCameraStateFromCLI(values, program.camera || {}, poseTargetY, cachedExportGroup.group);
+      cameraState ??= buildCameraStateFromCLI(values, program.camera, poseTargetY, cachedExportGroup.group, { time: program.time });
       if (!cachedGlbBuf) {
         cachedGlbBuf = await encodeGroupToGLBBuffer(cachedExportGroup.group, {
           diameterMM,
@@ -976,11 +982,12 @@ async function main() {
       const fps = values.fps !== undefined ? Number(values.fps) : (anim.fps ?? 24);
       if (!Number.isFinite(frames) || frames < 1 || frames > 10000) throw new Error(`Nombre d'images --frames invalide : "${values.frames}" (attendu : de 1 à 10000)`);
       if (!Number.isFinite(fps) || fps < 1 || fps > 120) throw new Error(`Cadence --fps invalide : "${values.fps}" (attendu : de 1 à 120)`);
-      const moving = programUsesTime(program);
+      const moving = modelUsesTime(program);
+      const cameraMoves = cameraUsesTime(program);
       const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hedra-video-'));
       try {
-        // every image keeps the scale, the pose and the camera of the first one: the model grows and turns in a
-        // studio that stays put
+        // every image keeps the scale, the pose and the lights of the first one: the model grows and turns in a
+        // studio that stays put. So does the camera, unless CAMERA::* moves it
         const frameList = [];
         let first = null;
         for (let i = 0; i < frames; i++) {
@@ -991,7 +998,7 @@ async function main() {
             const exportGroup = buildExportGroup(data, { ...program, time: t }, { smooth, poseData, poseOptions });
             first ??= {
               referenceMaxRadius: exportGroup.referenceMaxRadius,
-              camera: buildCameraStateFromCLI(values, program.camera || {}, poseTargetY, exportGroup.group),
+              camera: buildCameraStateFromCLI(values, program.camera, poseTargetY, exportGroup.group),
             };
             const buf = await encodeGroupToGLBBuffer(exportGroup.group, {
               diameterMM,
@@ -1004,6 +1011,9 @@ async function main() {
             frameList.push({ glb, t, turn: turnAt(anim.turn, t) });
           } else {
             frameList.push({ glb: frameList[0].glb, t, turn: turnAt(anim.turn, t) });
+          }
+          if (cameraMoves) {
+            frameList[i].camera = buildCameraStateFromCLI(values, program.camera, poseTargetY, null, { time: t, held: first.camera.held });
           }
         }
         const targetRadiusMeters = diameterMM / 2 / 1000;
@@ -1035,8 +1045,8 @@ async function main() {
           backend: report.backend,
           gpuDevices: report.gpuDevices,
         });
-        if (!moving && !anim.turn) {
-          console.error('Note : rien ne bouge (ni t dans les paramètres, ni ANIM::turn) : la vidéo montre une image fixe.');
+        if (!moving && !cameraMoves && !anim.turn) {
+          console.error('Note : rien ne bouge (ni t dans les paramètres ou la caméra, ni ANIM::turn) : la vidéo montre une image fixe.');
         }
       } finally {
         fs.rmSync(tmpDir, { recursive: true, force: true });

@@ -234,6 +234,10 @@ Ne prennent encore qu'un nombre fixe, parce que leur ligne est lue jusqu'au prem
 
 1. **La caméra** : `CAMERA::azimuth`, `elevation`, `distance`, `roll` et `target`, pour une caméra qui tourne autour du
    modèle ou s'en approche (à distinguer d'`ANIM::turn`, où le modèle tourne et la lumière reste fixe).
+   **Faite le 2026-12-15**, `fov` compris. La vue (curseur et ▶), ▶ Film et le rendu Blender la suivent. Avec
+   `CAMERA::target = auto`, le milieu du modèle n'est mesuré qu'une fois : sur la première image dans Blender, sur la
+   première et la dernière dans ▶ Film, à l'instant affiché dans la vue. Un modèle posé ou suspendu garde le cadrage de
+   sa pose dans le studio.
 2. **Les lumières** (`LIGHT::*`) : intensité, direction, couleur.
 3. **L'étirement du polyèdre entier** : `POLYHEDRA::scale = 1, ease(0.3, 1), 1`, pour un polyèdre qui se déplie selon un
    axe de la scène.

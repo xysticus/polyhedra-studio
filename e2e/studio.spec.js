@@ -1304,6 +1304,41 @@ test('E2E: the time slider shows an animated model at any moment, keeps it while
   await expect(bar.locator('#time-value')).toHaveText('t = 0.00');
 });
 
+test('E2E: a camera that moves (t in CAMERA::*) is followed by the time slider, by ▶ and by the film', async ({ page }) => {
+  test.setTimeout(180_000);
+  await waitForStudioReady(page);
+  // blue in front (face 2), red behind: half a turn of the camera shows the other colour
+  await setCode(page, 'POLYHEDRA::base = Cube\nANIM::frames = 12\nCAMERA::azimuth = 180 * t\nCAMERA::elevation = 20\nCAMERA::target = auto\nface(4) {\n  color(#e63946)\n}\nface(4, n: 2) {\n  color(#457b9d)\n}\nface(4, n: 1) {\n  color(#ffd166)\n  extrude(height: 0.5)\n}', 'Cube');
+  const bar = page.locator('#time-bar');
+  await expect(bar).toBeVisible();
+  await expect(page.locator('#toggle-free-rotate')).not.toBeChecked(); // without roll, the view stays upright
+  const canvas = page.locator('#viewport canvas');
+  await page.waitForTimeout(800);
+  const start = await canvas.screenshot();
+  await bar.locator('#time-slider').fill('1');
+  await expect(bar.locator('#time-value')).toHaveText('t = 1.00'); // the last of 12 images: 11 steps of 1/11
+  await expect.poll(async () => shareChanged(page, start, await canvas.screenshot())).toBeGreaterThan(0.01);
+  const end = await canvas.screenshot();
+  await bar.locator('#time-slider').fill('0');
+  await expect.poll(async () => shareChanged(page, start, await canvas.screenshot())).toBeLessThan(0.005);
+  await bar.locator('#time-play').click();
+  await expect(bar.locator('#time-play')).toHaveText('⏸');
+  await expect(bar.locator('#time-play')).toHaveText('▶', { timeout: 15_000 });
+  await expect.poll(async () => shareChanged(page, end, await canvas.screenshot())).toBeLessThan(0.005);
+
+  await page.locator('#btn-film').click();
+  const overlay = page.locator('.film-overlay');
+  await expect(overlay.locator('.film-controls')).toBeVisible({ timeout: 120_000 });
+  await expect(overlay.locator('.film-count')).toHaveText('12 / 12', { timeout: 10_000 });
+  const film = overlay.locator('.film-canvas');
+  const last = await film.screenshot();
+  await overlay.locator('.film-slider').fill('0');
+  expect(await shareChanged(page, last, await film.screenshot())).toBeGreaterThan(0.01);
+  // the view gets its own camera back
+  await page.keyboard.press('Escape');
+  await expect.poll(async () => shareChanged(page, end, await canvas.screenshot())).toBeLessThan(0.005);
+});
+
 test('E2E: an adjusted colour parameter and a palette with settings are shown as written in the visual editor', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (err) => errors.push(err.message));

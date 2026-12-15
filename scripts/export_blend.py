@@ -36,7 +36,7 @@ def parse_cli_args():
     p.add_argument(
         "--frames",
         default=None,
-        help="Animation: JSON list of {glb, t, turn}, one per image (turn: degrees about the vertical); the scene is set up on --glb, the first one",
+        help="Animation: JSON list of {glb, t, turn, camera}, one per image (turn: degrees about the vertical; camera, only when it moves: as in --meta); the scene is set up on --glb, the first one",
     )
     p.add_argument("--frames-dir", default=None, help="Animation: folder for the images, frame_0000.png...")
     p.add_argument("--samples", type=int, default=32, help="Cycles render samples")
@@ -133,9 +133,17 @@ def dress_cord(obj):
     obj.data.materials.append(mat)
 
 
-def render_animation(scene, args, model_names, theme):
-    """Render the images of an animation in this one Blender: the studio (camera, lights, world) stays, the model of
-    each image replaces the one before when it changes, and a turntable turns it on itself. Returns the image count."""
+def move_camera(cam_obj, cam, scale_factor):
+    """Put the camera where an image of the animation wants it: position, target, up (three.js axes) and fov."""
+    cam_obj.location = three_to_blender(cam["position"]) * scale_factor
+    look_at(cam_obj, three_to_blender(cam["target"]) * scale_factor, three_to_blender(cam["up"]))
+    cam_obj.data.angle_y = math.radians(float(cam["fov"]))
+
+
+def render_animation(scene, args, model_names, theme, scale_factor):
+    """Render the images of an animation in this one Blender: the studio (lights, world, and the camera unless it
+    moves) stays, the model of each image replaces the one before when it changes, and a turntable turns it on itself.
+    Returns the image count."""
     with open(args.frames, "r", encoding="utf-8") as f:
         frames = json.load(f)
     os.makedirs(args.frames_dir, exist_ok=True)
@@ -185,6 +193,8 @@ def render_animation(scene, args, model_names, theme):
             adopt(current)
             current_glb = glb
         turntable.rotation_euler = (0.0, 0.0, math.radians(float(frame.get("turn", 0.0))))
+        if frame.get("camera"):
+            move_camera(scene.camera, frame["camera"], scale_factor)
         out = os.path.join(args.frames_dir, "frame_%04d.png" % i)
         scene.render.filepath = out
         bpy.ops.render.render(write_still=True)
@@ -499,7 +509,7 @@ def main():
     out_render = None
     frame_count = 0
     if args.frames:
-        frame_count = render_animation(scene, args, model_names, theme)
+        frame_count = render_animation(scene, args, model_names, theme, scale_factor)
     elif args.render:
         out_render = os.path.abspath(args.render)
         os.makedirs(os.path.dirname(out_render), exist_ok=True)

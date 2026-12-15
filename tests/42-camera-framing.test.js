@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseDSL } from '../src/dsl.js';
 import { serializeProgramToDSL } from '../src/visualSchema.js';
-import { autoFraming, cameraFromFraming, extentOfPoints, framingFromCamera, isRolled } from '../src/cameraFraming.js';
+import { autoFraming, cameraAtTime, cameraFromFraming, extentOfPoints, framingFromCamera, heldFraming, isRolled } from '../src/cameraFraming.js';
+import { cameraUsesTime, modelUsesTime, programAtTime, programUsesTime } from '../src/timeExpr.js';
 
 const close = (a, b, eps = 1e-6) => a.every((x, i) => Math.abs(x - b[i]) < eps);
 
@@ -24,6 +25,9 @@ test('42.2 framing → camera: upright without roll, around the target, leaning 
   assert.ok(close(upright.position, [1, 2, 7]));
   assert.ok(close(upright.up, [0, 1, 0]));
   assert.equal(isRolled(upright.up), false);
+  // from above too: without roll, the view does not need free rotation
+  assert.equal(isRolled(cameraFromFraming({ azimuth: 35, elevation: 28 }).up), false);
+  assert.equal(isRolled(cameraFromFraming({ azimuth: 35, elevation: 28, roll: 10 }).up), true);
   // looking down -Z, the right is +X: a camera leaning right has its up turned toward +X
   const leaning = cameraFromFraming({ azimuth: 0, elevation: 0, distance: 4, roll: 90 });
   assert.ok(close(leaning.up, [1, 0, 0]), String(leaning.up));
@@ -74,4 +78,45 @@ test('42.4 CAMERA::target = auto: read and written back, made plain from the mid
   assert.equal(autoFraming(fixed, extent), fixed);
   // with nothing built, the target is dropped: the origin
   assert.deepEqual(cameraFromFraming(autoFraming({ target: 'auto' }, null)).target, [0, 0, 0]);
+});
+
+test('42.5 A camera that moves: expressions of t in CAMERA::*, read, written back and given their values', () => {
+  const lines = [
+    'CAMERA::azimuth = 35 + 360 * t',
+    'CAMERA::elevation = ease(10, 40)',
+    'CAMERA::distance = ramp(6, 3)',
+    'CAMERA::target = 0, ease(0, 0.5, 0.2, 0.8), -0.1',
+    'CAMERA::roll = wave(-10, 10)',
+    'CAMERA::fov = ramp(60, 30)',
+  ];
+  const program = parseDSL(`POLYHEDRA::base = Cube\n${lines.join('\n')}\nface(4) { color(#ff0000) }`);
+  assert.deepEqual(serializeProgramToDSL(program).split('\n').filter((l) => l.startsWith('CAMERA::')), lines);
+  assert.deepEqual(cameraAtTime(program.camera, 0), { azimuth: 35, elevation: 10, distance: 6, target: [0, 0, -0.1], roll: -10, fov: 60 });
+  assert.deepEqual(cameraAtTime(program.camera, 0.5), { azimuth: 215, elevation: 25, distance: 4.5, target: [0, 0.25, -0.1], roll: 10, fov: 45 });
+  assert.equal(programAtTime(program, 1).camera.azimuth, 395);
+
+  // the model itself stays: only the camera is to be placed again for each image
+  assert.deepEqual([programUsesTime(program), cameraUsesTime(program), modelUsesTime(program)], [true, true, false]);
+  assert.equal(modelUsesTime(parseDSL('ANIM::hue = 360')), true);
+  assert.equal(cameraUsesTime(parseDSL('CAMERA::azimuth = 35')), false);
+});
+
+test('42.6 A moving camera: kept within the limits, and wrong values pointed out', () => {
+  const { camera } = parseDSL('CAMERA::elevation = 200 * t\nCAMERA::distance = 1 - 2 * t\nCAMERA::fov = 200 * t');
+  assert.deepEqual(cameraAtTime(camera, 1), { elevation: 85, distance: 0.2, fov: 120 });
+  assert.deepEqual(cameraAtTime(undefined, 0.5), {});
+  for (const bad of ['0.2e * t', 'ramp(#ff0000, #0000ff)', 'rand(1, 2) * t']) {
+    assert.throws(() => parseDSL(`CAMERA::azimuth = ${bad}`), /CAMERA::azimuth invalide/, bad);
+    assert.throws(() => parseDSL(`CAMERA::target = 0, ${bad}, 0`), /CAMERA::target invalide/, bad);
+  }
+  assert.throws(() => parseDSL('CAMERA::azimuth = 35 + * t'), /Expression de temps invalide/);
+});
+
+test('42.7 CAMERA::target = auto under a moving camera stays where it was measured', () => {
+  const held = autoFraming({ target: 'auto' }, { centre: [1, 2, 3], radius: 1 });
+  const framed = heldFraming({ azimuth: 90, target: 'auto' }, held);
+  assert.deepEqual(framed, { azimuth: 90, target: [1, 2, 3], distance: held.distance });
+  assert.equal(heldFraming({ target: 'auto', distance: 5 }, held).distance, 5);
+  const fixed = { target: [0, 0, 0] };
+  assert.equal(heldFraming(fixed, held), fixed);
 });

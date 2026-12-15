@@ -7,7 +7,7 @@ import { WALLPAPER_GROUPS } from './wallpaper.js';
 import { PBR_PROP_DEFS } from './materials.js';
 import { lengthRole } from './lengths.js';
 import { isRandomExpr } from './rng.js';
-import { parseTimeExpr } from './timeExpr.js';
+import { atTime, parseTimeExpr } from './timeExpr.js';
 import { COLOR_ADJUST_KEYS, hsbTextToHex } from './colorAdjust.js';
 import { checkShapes, isReservedName } from './shapes.js';
 import { DEFAULT_STRIPES, isStepExpr } from './stepColors.js';
@@ -1536,12 +1536,24 @@ export function parseDSL(source) {
         pos += camTargetMatch[0].length;
         continue;
       }
-      const xyz = camTargetMatch[1].trim().split(/\s*,\s*/).map((v) => Number(v));
-      if (xyz.length !== 3 || !xyz.every((v) => Number.isFinite(v))) {
+      const xyz = splitTopLevelCommas(camTargetMatch[1]).map((v) => cameraTimeExpr(v) ?? Number(v));
+      if (xyz.length !== 3 || !xyz.every((v) => typeof v === 'object' || Number.isFinite(v))) {
         throw new Error(`CAMERA::target invalide : "${camTargetMatch[1].trim()}" (attendu : x, y, z ou auto)`);
       }
       program.camera.target = xyz;
       pos += camTargetMatch[0].length;
+      continue;
+    }
+
+    // The other CAMERA:: values as an expression of t, read to the end of the line: CAMERA::azimuth = 35 + 360 * t. A
+    // plain number is read below, with the other directives
+    const camTimeMatch = rest.match(/^CAMERA::(azimuth|elevation|distance|roll|fov)\s*=\s*([^\n;]+)/i);
+    const camTime = camTimeMatch && cameraTimeExpr(camTimeMatch[2]);
+    if (camTime !== null) {
+      const key = camTimeMatch[1].toLowerCase();
+      if (typeof camTime !== 'object') throw new Error(`CAMERA::${key} invalide : "${camTimeMatch[2].trim()}" (attendu : un nombre)`);
+      program.camera[key] = camTime;
+      pos += camTimeMatch[0].length;
       continue;
     }
 
@@ -2232,6 +2244,13 @@ function parseOps(block, kind) {
     }
   }
   return ops;
+}
+
+/** The time node of a CAMERA:: value; null when it does not depend on time, NaN when it is no plain number (a length, a draw, a colour). */
+function cameraTimeExpr(raw) {
+  const node = parseTimeExpr(raw);
+  if (!node) return null;
+  return typeof atTime(node, 0) === 'number' ? node : NaN;
 }
 
 function splitTopLevelCommas(str) {

@@ -189,10 +189,11 @@ ANIM::loop = true                        # Optional: for a looping video, t stop
   extrude(height: rand(1.2e, 2.8e) * ease(0.02, 1, 0, 0.4))   # a draw (rand, rand_all, pick, pick_all of numbers) inside: drawn once per element, as alone; the same draw written twice is the same number
   MATERIAL::bois = wood: ease(0, 1, 0.15, 0.75)   # material settings animate too (and palette settings)
 ANIM::hue = ease(-180, 0, 0, 0.85)          # turns the hue of every colour of the model, in degrees (a number alone: that many degrees over the animation, like ANIM::turn)
+CAMERA::azimuth = 35 + 360 * t              # moves the camera: azimuth, elevation, distance, roll, fov and each number of target (CAMERA::target = 0, ease(0, 0.5), 0) take an expression of t. Here it goes round the model, which stays still under its lights (with ANIM::turn, the model turns). CAMERA::target = auto is measured once, on the first image
     # The model is recomputed for each image; the studio shows the time of its slider under the view (t = 0 at first; its ▶ plays the animation in the view), every tool here shows t = 0 (hedra --time 0.5 builds another time). Draws (rand, pick, spread) do not change with t
-    # Scale, camera and lights are those of the first image. Animation is for rendering: an STL is made at one time
+    # Scale and lights are those of the first image, the camera too unless CAMERA::* moves it. Animation is for rendering: an STL is made at one time
     # Render: hedra build x.hedra --render x.mp4 [--frames 48 --fps 24 --width 1024 --samples 32]; one Blender renders every image (a few seconds each), ffmpeg writes the video
-    # In the studio, the ▶ Film button makes the film in the browser with the 3D view (seconds, no Blender), framed on the first and last image, and saves an MP4. A model without t gets the standard film: the bare base polyhedron grows into the model (faces, then edges, then vertices), colours coming round the wheel; an almost flat model assembles from detached faces
+    # In the studio, the ▶ Film button makes the film in the browser with the 3D view (seconds, no Blender), framed on the first and last image (or following the camera that CAMERA::* moves), and saves an MP4. A model without t gets the standard film: the bare base polyhedron grows into the model (faces, then edges, then vertices), colours coming round the wheel; an almost flat model assembles from detached faces
     # The film player's ✎ Film code button writes the standard film into the model's code (every value an ease(…) from its start to its end, ANIM::turn and ANIM::hue), to change by hand
 
 ## Rules drawn at random

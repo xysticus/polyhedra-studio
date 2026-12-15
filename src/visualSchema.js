@@ -1324,13 +1324,15 @@ export function serializeProgramToDSL(program) {
   }
 
   const cam = program.camera || {};
-  if (cam.azimuth !== undefined) lines.push(`CAMERA::azimuth = ${fmtNum(cam.azimuth)}`);
-  if (cam.elevation !== undefined) lines.push(`CAMERA::elevation = ${fmtNum(cam.elevation)}`);
-  if (cam.distance !== undefined) lines.push(`CAMERA::distance = ${fmtNum(cam.distance)}`);
-  if (Array.isArray(cam.target)) lines.push(`CAMERA::target = ${cam.target.map(fmtNum).join(', ')}`);
+  // a number, or an expression of t as it was written
+  const fmtCam = (v) => (typeof v === 'number' ? fmtNum(v) : v.src);
+  if (cam.azimuth !== undefined) lines.push(`CAMERA::azimuth = ${fmtCam(cam.azimuth)}`);
+  if (cam.elevation !== undefined) lines.push(`CAMERA::elevation = ${fmtCam(cam.elevation)}`);
+  if (cam.distance !== undefined) lines.push(`CAMERA::distance = ${fmtCam(cam.distance)}`);
+  if (Array.isArray(cam.target)) lines.push(`CAMERA::target = ${cam.target.map(fmtCam).join(', ')}`);
   else if (cam.target === 'auto') lines.push('CAMERA::target = auto');
-  if (cam.roll !== undefined) lines.push(`CAMERA::roll = ${fmtNum(cam.roll)}`);
-  if (cam.fov !== undefined) lines.push(`CAMERA::fov = ${fmtNum(cam.fov)}`);
+  if (cam.roll !== undefined) lines.push(`CAMERA::roll = ${fmtCam(cam.roll)}`);
+  if (cam.fov !== undefined) lines.push(`CAMERA::fov = ${fmtCam(cam.fov)}`);
 
   const anim = program.anim || {};
   if (anim.frames !== undefined) lines.push(`ANIM::frames = ${anim.frames}`);

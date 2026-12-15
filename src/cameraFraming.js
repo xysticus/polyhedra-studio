@@ -6,8 +6,11 @@
  * positive: the camera leans to the right, so the picture turns the other way). A camera is a position, a target and
  * an up vector, as three.js and the GLB export hold it.
  *
+ * Any of these values may be an expression of t (timeExpr.js): the camera then moves over the animation (cameraAtTime).
+ *
  * Plain arrays, no three.js: the studio, the hedra command and the tests share it.
  */
+import { programAtTime } from './timeExpr.js';
 
 const DEG = Math.PI / 180;
 
@@ -44,6 +47,18 @@ export function isRolled(up) {
 }
 
 /**
+ * The CAMERA::* settings at time t, as plain numbers, kept within the limits of the directives (an expression may go
+ * past them on its way).
+ */
+export function cameraAtTime(camera = {}, t = 0) {
+  const out = { ...programAtTime({ camera }, t).camera };
+  if (out.distance !== undefined) out.distance = Math.max(0.2, out.distance);
+  if (out.elevation !== undefined) out.elevation = Math.max(-85, Math.min(85, out.elevation));
+  if (out.fov !== undefined) out.fov = Math.max(10, Math.min(120, out.fov));
+  return out;
+}
+
+/**
  * A camera from the directives: { position, target, up }. Missing angles and distance take `defaults`
  * (DEFAULT_FRAMING); `targetOffset` moves the target, the camera with it (the lift of a posed model).
  */
@@ -61,8 +76,10 @@ export function cameraFromFraming(framing = {}, { defaults = DEFAULT_FRAMING, ta
     target[2] + distance * Math.cos(el) * Math.cos(az),
   ];
   const forward = norm(sub(target, position));
+  // without roll, the vertical itself: an orbit camera keeps it, when a leaning up vector needs free rotation
+  if (!framing.roll) return { position, target, up: [0, 1, 0] };
   const { up: upright, right } = uprightBasis(forward);
-  const r = (framing.roll ?? 0) * DEG;
+  const r = framing.roll * DEG;
   const up = [0, 1, 2].map((i) => upright[i] * Math.cos(r) + right[i] * Math.sin(r));
   return { position, target, up };
 }
@@ -85,6 +102,15 @@ export function framingFromCamera({ position, target = [0, 0, 0], up = [0, 1, 0]
     target: target.map((x) => round(x, 3)),
     roll: round(roll, 2),
   };
+}
+
+/**
+ * The framing of one image of a moving camera, with CAMERA::target = auto measured once for the whole animation:
+ * `held` is the autoFraming it gave, whose target, and distance when none is written, stay put while the model grows.
+ */
+export function heldFraming(framing, held) {
+  if (framing.target !== 'auto') return framing;
+  return { ...framing, target: held.target, distance: framing.distance ?? held.distance };
 }
 
 /**

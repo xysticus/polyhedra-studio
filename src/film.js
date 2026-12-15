@@ -9,7 +9,8 @@
 import * as THREE from 'three';
 import { buildPolyhedronMesh } from './polyEngine.js';
 import { resolveCuts, resolveCutsNow } from './manifoldBuilder.js';
-import { parseTimeExpr, programUsesTime, turnAt } from './timeExpr.js';
+import { cameraUsesTime, parseTimeExpr, programUsesTime, turnAt } from './timeExpr.js';
+import { autoFraming, cameraAtTime, cameraFromFraming, heldFraming } from './cameraFraming.js';
 import { animate, STANDARD_TURN } from './standardFilm.js';
 import { construitMP4 } from './mp4.js';
 import { tr } from './i18n.js';
@@ -38,12 +39,13 @@ async function meshOf(basePoly, program) {
 
 /**
  * Renders every image of the film with the studio's view, square, `size` pixels a side, the camera turned the way
- * the user looks but framed on the first and the last image. Returns { images: ImageBitmap[], fps, size }.
+ * the user looks but framed on the first and the last image; a camera that moves (t in CAMERA::*) is followed instead,
+ * unless followCamera is false. Returns { images: ImageBitmap[], fps, size }.
  * onProgress(k, n) before each image, onImage(image) after; signal (AbortSignal) stops it. The images are drawn on
  * the view's own canvas (the only WebGL context holding the studio's materials and lights), hidden meanwhile; the view
  * is given back as it was.
  */
-export async function renderFilm({ viewer, basePoly, program, size = 720, onProgress = () => {}, onImage = () => {}, signal = null }) {
+export async function renderFilm({ viewer, basePoly, program, followCamera = true, size = 720, onProgress = () => {}, onImage = () => {}, signal = null }) {
   const plan = filmPlan(program);
   const renderer = viewer.renderer;
   const camera = viewer.camera;
@@ -53,6 +55,8 @@ export async function renderFilm({ viewer, basePoly, program, size = 720, onProg
     aspect: camera.aspect,
     position: camera.position.clone(),
     quaternion: camera.quaternion.clone(),
+    up: camera.up.clone(),
+    fov: camera.fov,
     turn: viewer.poseRoot.rotation.y,
   };
   const out = new OffscreenCanvas(size, size);
@@ -78,6 +82,20 @@ export async function renderFilm({ viewer, basePoly, program, size = 720, onProg
     renderer.setPixelRatio(1);
     renderer.setSize(size, size, false);
 
+    // the moving camera at time t; CAMERA::target = auto looks at the middle of the first and the last image
+    const moving = followCamera && cameraUsesTime(program);
+    const held = autoFraming({ target: 'auto' }, { centre: sphere.center.toArray(), radius: sphere.radius },
+      { fov: cameraAtTime(program.camera, 0).fov ?? camera.fov });
+    const moveCamera = (t) => {
+      const framing = cameraAtTime(program.camera, t);
+      const { position, target, up } = cameraFromFraming(heldFraming(framing, held));
+      camera.position.fromArray(position);
+      camera.up.fromArray(up);
+      camera.lookAt(...target);
+      camera.fov = framing.fov ?? saved.fov;
+      camera.updateProjectionMatrix();
+    };
+
     for (let i = 0; i < plan.frames; i++) {
       if (signal?.aborted) throw new DOMException(tr('Film annulé'), 'AbortError');
       onProgress(i + 1, plan.frames);
@@ -85,6 +103,7 @@ export async function renderFilm({ viewer, basePoly, program, size = 720, onProg
       const p = plan.at(t);
       viewer.setModel(await meshOf(basePoly, p), p);
       viewer.poseRoot.rotation.y = THREE.MathUtils.degToRad(turnAt(plan.turn, t));
+      if (moving) moveCamera(t);
       renderer.setViewport(0, 0, size, size);
       renderer.render(viewer.scene, camera);
       // copied in the same task as the render: the WebGL canvas is cleared once shown
@@ -101,6 +120,8 @@ export async function renderFilm({ viewer, basePoly, program, size = 720, onProg
     camera.aspect = saved.aspect;
     camera.position.copy(saved.position);
     camera.quaternion.copy(saved.quaternion);
+    camera.up.copy(saved.up);
+    camera.fov = saved.fov;
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(saved.ratio);
     renderer.setSize(saved.size.x, saved.size.y, false);

@@ -24,8 +24,8 @@ import { LOOKS } from './newLooks.js';
 import { ExamplePicker } from './examplePicker.js';
 import { encodeFilm, filmPlan, openFilmPlayer, renderFilm } from './film.js';
 import { filmCode } from './standardFilm.js';
-import { programUsesTime, turnAt } from './timeExpr.js';
-import { autoFraming, cameraFromFraming, framingFromCamera } from './cameraFraming.js';
+import { cameraUsesTime, programUsesTime, turnAt } from './timeExpr.js';
+import { autoFraming, cameraAtTime, cameraFromFraming, framingFromCamera, heldFraming } from './cameraFraming.js';
 
 const workspaceEl = document.querySelector('.workspace');
 initPanelResize(workspaceEl);
@@ -104,6 +104,7 @@ let rafBuildId = null;
 let buildSeq = 0;
 // The time shown of an animated model (t from 0 to 1), kept while the code changes; and whether ▶ is playing it
 let viewTime = 0;
+let timeSteps = 95; // steps of the time slider: the images of the film, less one
 let timePlaying = false;
 let codeDrawerOpen = localStorage.getItem('polyhedra_studio_code_drawer_v1') === '1';
 
@@ -138,11 +139,14 @@ function updatePoseUI() {
 }
 
 // The CAMERA::* framing of the code, last put on the view: it is put again only when it changes (a model loaded, a
-// CAMERA line edited), so that the view stays free between two edits.
+// CAMERA line edited, or the time of a camera that moves), so that the view stays free in between.
 let appliedFramingSig = '';
+// CAMERA::target = auto under a moving camera: measured once per program, so that it stays put while time goes by
+let heldAuto = { program: null, framing: null };
 
 function applyCameraFraming(program) {
-  const cam = program?.camera || {};
+  const cam = cameraAtTime(program?.camera, viewTime);
+  viewer.setFov(cam.fov);
   const framing = {};
   for (const key of ['azimuth', 'elevation', 'distance', 'target', 'roll']) {
     if (cam[key] !== undefined) framing[key] = cam[key];
@@ -152,7 +156,11 @@ function applyCameraFraming(program) {
   appliedFramingSig = sig;
   // a posed or hung model is moved and framed by its pose: the framing waits for the free view
   if (!sig || poseMode !== 'free') return;
-  viewer.setCameraView(cameraFromFraming(autoFraming(framing, viewer.modelExtent(), { fov: viewer.camera.fov, aspect: viewer.camera.aspect })));
+  if (framing.target === 'auto' && !(cameraUsesTime(program) && heldAuto.program === program)) {
+    const measured = autoFraming({ target: 'auto' }, viewer.modelExtent(), { fov: viewer.camera.fov, aspect: viewer.camera.aspect });
+    heldAuto = { program, framing: measured };
+  }
+  viewer.setCameraView(cameraFromFraming(heldFraming(framing, heldAuto.framing)));
 }
 
 // Recentrer: the camera keeps its angles and looks at the middle of the model, from a distance that holds it all
@@ -918,14 +926,16 @@ function showTimeBar(program, animated) {
     return;
   }
   const frames = program.anim?.frames ?? 96;
-  timeSlider.step = String(1 / Math.max(1, frames - 1));
+  // rounded down: a step a hair too long (1/11) puts the last image past 1, where the slider cannot go
+  timeSteps = Math.max(1, frames - 1);
+  timeSlider.step = String(Math.floor(1e9 / timeSteps) / 1e9);
   if (!timePlaying) timeSlider.value = String(viewTime);
   showTimeLabel();
 }
 
 timeSlider.addEventListener('input', () => {
   timePlaying = false;
-  viewTime = Number(timeSlider.value);
+  viewTime = Math.round(Number(timeSlider.value) * timeSteps) / timeSteps;
   viewer.time = viewTime;
   showTimeLabel();
   if (currentProgram) applyProgramToScene(currentProgram, { syncVisual: false });
@@ -966,6 +976,7 @@ async function playTime() {
       if (program !== currentProgram) continue; // the code changed meanwhile
       viewer.setModel(meshData, program);
       viewer.poseRoot.rotation.y = THREE_DEG * turnAt(program.anim?.turn ?? 0, t);
+      applyCameraFraming(program);
       await new Promise((ok) => requestAnimationFrame(ok));
     }
   } finally {
@@ -1387,6 +1398,8 @@ btnFilm.addEventListener('click', async () => {
       viewer,
       basePoly: currentBasePoly,
       program,
+      // as in the view, a posed or hung model is framed by its pose
+      followCamera: poseMode === 'free',
       signal: abort.signal,
       onProgress: (k, n) => player.setProgress(tr(`Calcul de l'image ${k} sur ${n}…`)),
       onImage: (image) => player.showImage(image),

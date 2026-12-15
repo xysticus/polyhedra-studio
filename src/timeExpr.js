@@ -268,20 +268,33 @@ function resolveDeep(val, t) {
   return val;
 }
 
-/** Whether the program has a parameter that changes with time. */
-export function programUsesTime(program) {
-  const visit = (val) => {
-    if (isTimeNode(val)) return true;
-    if (Array.isArray(val)) return val.some(visit);
-    if (val && typeof val === 'object') return Object.values(val).some(visit);
-    return false;
-  };
-  return ['shapes', 'faceRules', 'edgeRules', 'vertexRules', 'paletteAdjust', 'materials'].some((k) => visit(program[k]));
+// what a time expression may change in a program: the model, and the camera that looks at it (CAMERA::*); ANIM::hue
+// turns the colours of the rules, shapes, palettes and stand
+const MODEL_KEYS = ['shapes', 'faceRules', 'edgeRules', 'vertexRules', 'paletteAdjust', 'materials'];
+const TIMED_KEYS = [...MODEL_KEYS, 'camera'];
+const COLOURED_KEYS = ['shapes', 'faceRules', 'edgeRules', 'vertexRules', 'palettes', 'socle'];
+
+function hasTime(val) {
+  if (isTimeNode(val)) return true;
+  if (Array.isArray(val)) return val.some(hasTime);
+  if (val && typeof val === 'object') return Object.values(val).some(hasTime);
+  return false;
 }
 
-// what a time expression may change in a program; ANIM::hue turns the colours of the rules, shapes, palettes and stand
-const TIMED_KEYS = ['shapes', 'faceRules', 'edgeRules', 'vertexRules', 'paletteAdjust', 'materials'];
-const COLOURED_KEYS = ['shapes', 'faceRules', 'edgeRules', 'vertexRules', 'palettes', 'socle'];
+/** Whether the program has a value that changes with time: in the model, or the camera. */
+export function programUsesTime(program) {
+  return TIMED_KEYS.some((k) => hasTime(program[k]));
+}
+
+/** Whether the model itself changes with time, colours included, so that each image needs its own. */
+export function modelUsesTime(program) {
+  return MODEL_KEYS.some((k) => hasTime(program[k])) || Boolean(program.anim?.hue);
+}
+
+/** Whether the camera moves over the animation: a time expression in a CAMERA::* directive. */
+export function cameraUsesTime(program) {
+  return hasTime(program?.camera);
+}
 
 /** The program at time t (0 to 1): the same program, its time expressions replaced by their values. */
 export function programAtTime(program, t = 0) {

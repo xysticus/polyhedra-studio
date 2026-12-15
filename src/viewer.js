@@ -1207,11 +1207,13 @@ export class PolyViewer {
     };
     this._applyNightLamps();
     if (this.keyLight && this._envKey !== undefined) this._rebuildEnvironment(this.keyLight.position.toArray());
-    const cam = program?.camera || {};
-    if (typeof cam.fov === 'number' && cam.fov >= 10 && cam.fov <= 120 && this.camera.fov !== cam.fov) {
-      this.camera.fov = cam.fov;
-      this.camera.updateProjectionMatrix();
-    }
+  }
+
+  /** The vertical field of view, in degrees (CAMERA::fov); undefined leaves it as it is. */
+  setFov(fov) {
+    if (fov === undefined || this.camera.fov === fov) return;
+    this.camera.fov = fov;
+    this.camera.updateProjectionMatrix();
   }
 
   /** Where the model lies, as it is shown (pose and socle included): { centre, radius }, or null when empty. */
