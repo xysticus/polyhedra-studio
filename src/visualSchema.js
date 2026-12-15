@@ -1325,31 +1325,31 @@ export function serializeProgramToDSL(program) {
 
   const cam = program.camera || {};
   // a number, or an expression of t as it was written
-  const fmtCam = (v) => (typeof v === 'number' ? fmtNum(v) : v.src);
-  if (cam.azimuth !== undefined) lines.push(`CAMERA::azimuth = ${fmtCam(cam.azimuth)}`);
-  if (cam.elevation !== undefined) lines.push(`CAMERA::elevation = ${fmtCam(cam.elevation)}`);
-  if (cam.distance !== undefined) lines.push(`CAMERA::distance = ${fmtCam(cam.distance)}`);
-  if (Array.isArray(cam.target)) lines.push(`CAMERA::target = ${cam.target.map(fmtCam).join(', ')}`);
+  const fmtTimed = (v) => (typeof v === 'number' ? fmtNum(v) : v.src);
+  if (cam.azimuth !== undefined) lines.push(`CAMERA::azimuth = ${fmtTimed(cam.azimuth)}`);
+  if (cam.elevation !== undefined) lines.push(`CAMERA::elevation = ${fmtTimed(cam.elevation)}`);
+  if (cam.distance !== undefined) lines.push(`CAMERA::distance = ${fmtTimed(cam.distance)}`);
+  if (Array.isArray(cam.target)) lines.push(`CAMERA::target = ${cam.target.map(fmtTimed).join(', ')}`);
   else if (cam.target === 'auto') lines.push('CAMERA::target = auto');
-  if (cam.roll !== undefined) lines.push(`CAMERA::roll = ${fmtCam(cam.roll)}`);
-  if (cam.fov !== undefined) lines.push(`CAMERA::fov = ${fmtCam(cam.fov)}`);
+  if (cam.roll !== undefined) lines.push(`CAMERA::roll = ${fmtTimed(cam.roll)}`);
+  if (cam.fov !== undefined) lines.push(`CAMERA::fov = ${fmtTimed(cam.fov)}`);
 
   const anim = program.anim || {};
   if (anim.frames !== undefined) lines.push(`ANIM::frames = ${anim.frames}`);
   if (anim.fps !== undefined) lines.push(`ANIM::fps = ${fmtNum(anim.fps)}`);
-  if (anim.turn !== undefined) lines.push(`ANIM::turn = ${typeof anim.turn === 'number' ? fmtNum(anim.turn) : anim.turn.src}`);
-  if (anim.hue !== undefined) lines.push(`ANIM::hue = ${typeof anim.hue === 'number' ? fmtNum(anim.hue) : anim.hue.src}`);
+  if (anim.turn !== undefined) lines.push(`ANIM::turn = ${fmtTimed(anim.turn)}`);
+  if (anim.hue !== undefined) lines.push(`ANIM::hue = ${fmtTimed(anim.hue)}`);
   if (anim.loop !== undefined) lines.push(`ANIM::loop = ${anim.loop}`);
 
   const lg = program.lights || {};
-  if (lg.keyColor) lines.push(`LIGHT::key_color = ${lg.keyColor}`);
-  if (lg.keyIntensity !== undefined) lines.push(`LIGHT::key_intensity = ${fmtNum(lg.keyIntensity)}`);
-  if (lg.keyAzimuth !== undefined) lines.push(`LIGHT::key_azimuth = ${fmtNum(lg.keyAzimuth)}`);
-  if (lg.keyElevation !== undefined) lines.push(`LIGHT::key_elevation = ${fmtNum(lg.keyElevation)}`);
-  if (lg.fillColor) lines.push(`LIGHT::fill_color = ${lg.fillColor}`);
-  if (lg.fillIntensity !== undefined) lines.push(`LIGHT::fill_intensity = ${fmtNum(lg.fillIntensity)}`);
-  if (lg.fillAzimuth !== undefined) lines.push(`LIGHT::fill_azimuth = ${fmtNum(lg.fillAzimuth)}`);
-  if (lg.fillElevation !== undefined) lines.push(`LIGHT::fill_elevation = ${fmtNum(lg.fillElevation)}`);
+  if (lg.keyColor) lines.push(`LIGHT::key_color = ${lg.keyColor.src ?? lg.keyColor}`);
+  if (lg.keyIntensity !== undefined) lines.push(`LIGHT::key_intensity = ${fmtTimed(lg.keyIntensity)}`);
+  if (lg.keyAzimuth !== undefined) lines.push(`LIGHT::key_azimuth = ${fmtTimed(lg.keyAzimuth)}`);
+  if (lg.keyElevation !== undefined) lines.push(`LIGHT::key_elevation = ${fmtTimed(lg.keyElevation)}`);
+  if (lg.fillColor) lines.push(`LIGHT::fill_color = ${lg.fillColor.src ?? lg.fillColor}`);
+  if (lg.fillIntensity !== undefined) lines.push(`LIGHT::fill_intensity = ${fmtTimed(lg.fillIntensity)}`);
+  if (lg.fillAzimuth !== undefined) lines.push(`LIGHT::fill_azimuth = ${fmtTimed(lg.fillAzimuth)}`);
+  if (lg.fillElevation !== undefined) lines.push(`LIGHT::fill_elevation = ${fmtTimed(lg.fillElevation)}`);
 
   const sc = program.socle || {};
   if (sc.color) lines.push(`SOCLE::color = ${sc.color}`);

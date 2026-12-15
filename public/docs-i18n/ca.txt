@@ -140,7 +140,7 @@ r195 També els colors, a {1} i {2}.
 r196 Les cares quadrades creixen i es torcen canviant de color, mentre el cub fa una volta:
 r197 El que {1} anima: l'alçada, la posició ({2}), l'escala ({3}), la torsió, el color, qualsevol altre paràmetre d'operació, i els ajustos dels materials ({4}) i de les paletes. {5} fa girar el model sencer, {6} el to de tots els seus colors.
 r198 Els sortejos ({1}) no depenen del temps: un color sortejat es manté igual d’una imatge a l’altra.
-r199 L’escala i els llums són els de la primera imatge: un model que creix, creix a la pantalla. La càmera també, tret que una línia {1} la mogui: llavors la segueixen la vista (cursor de temps i ▶), ▶ Pel·lícula i el render de Blender.
+r199 L’escala és la de la primera imatge: un model que creix, creix a la pantalla. La càmera i els llums també, tret que una línia {1} o {2} els canviï: llavors els segueixen la vista (cursor de temps i ▶), ▶ Pel·lícula i el render de Blender.
 r200 L’animació serveix per al render. Un STL o un GLB es fa en un instant donat: {1}.
 r201 A l’editor visual, un valor animat es mostra tal com està escrit; es canvia al codi.
 r216 A l'estudi, el botó **▶ Pel·lícula** calcula la pel·lícula al navegador, amb la vista 3D, en uns segons, i la desa en MP4; està enquadrada en la primera i l'última imatge. Un model sense animació hi dona la pel·lícula estàndard: vegeu el manual.
@@ -168,6 +168,7 @@ r221 El mateix degradat, barrejat en to, saturació i brillantor en lloc de verm
 r222 Un color escrit en to (en graus), saturació i brillantor (de 0 a 1), com a CFDG. Va allà on va un color, paletes incloses. Els seus nombres poden dependre de {1}, excepte en una paleta.
 r223 Un sorteig dins el càlcul ({1} o {2}, de nombres): se sorteja un cop per element, com se sortejaria sol, i el mateix sorteig escrit dues vegades dona el mateix nombre.
 r227 Mou la càmera: {1} i cada nombre de {2} accepten una expressió de {3}. Aquí fa la volta al model, que queda quiet sota els seus llums; amb {4}, és el model el que gira. Amb {5}, el punt mirat es mesura una sola vegada per a tota l'animació.
+r228 Canvia els llums: la direcció, la intensitat i el color ({1}), per al llum principal ({2}) com per al de farciment ({3}). Aquí, el llum fa la volta al model. Amb una intensitat de 0 està apagat; el decorat de l'estudi encara il·lumina una mica.
 r224 Gira el to de tots els colors del model, en graus. Un nombre sol gira aquest nombre de graus al llarg de l'animació, com {1}.
 r36 Aixeca una piràmide sobre la cara (cap enfora per defecte, centrada o cap endins segons {1}).
 r179 Infla la cara en una cúpula que segueix el seu contorn, com a sòlid a part. {1}: 2 = casquet d’el·lipsoide, menys = punxeguda, més = aixafada. {2}: sobresurt del contorn, com un barret de bolet. {3}: de 0 (conserva les cantonades) a 1 (cercle al cim). {4}: un replà al cim, on continuen les operacions següents; sense, res no segueix. {5}: l’angle amb la cara a la vora, de 90 (recta) a 5 (una cara a penes inflada, com sota pressió), sense voladís; com més alta és la cúpula, menys baix pot ser el pendent. Una alçada negativa buida la cara; en cares veïnes, buits profunds desprenen les arestes: reduir abans amb {6}.

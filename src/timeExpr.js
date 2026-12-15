@@ -268,10 +268,10 @@ function resolveDeep(val, t) {
   return val;
 }
 
-// what a time expression may change in a program: the model, and the camera that looks at it (CAMERA::*); ANIM::hue
-// turns the colours of the rules, shapes, palettes and stand
+// what a time expression may change in a program: the model, the camera that looks at it (CAMERA::*) and its lights
+// (LIGHT::*); ANIM::hue turns the colours of the rules, shapes, palettes and stand
 const MODEL_KEYS = ['shapes', 'faceRules', 'edgeRules', 'vertexRules', 'paletteAdjust', 'materials'];
-const TIMED_KEYS = [...MODEL_KEYS, 'camera'];
+const TIMED_KEYS = [...MODEL_KEYS, 'camera', 'lights'];
 const COLOURED_KEYS = ['shapes', 'faceRules', 'edgeRules', 'vertexRules', 'palettes', 'socle'];
 
 function hasTime(val) {
@@ -281,7 +281,7 @@ function hasTime(val) {
   return false;
 }
 
-/** Whether the program has a value that changes with time: in the model, or the camera. */
+/** Whether the program has a value that changes with time: in the model, the camera or the lights. */
 export function programUsesTime(program) {
   return TIMED_KEYS.some((k) => hasTime(program[k]));
 }
@@ -294,6 +294,22 @@ export function modelUsesTime(program) {
 /** Whether the camera moves over the animation: a time expression in a CAMERA::* directive. */
 export function cameraUsesTime(program) {
   return hasTime(program?.camera);
+}
+
+/** Whether a light changes over the animation: a time expression in a LIGHT::* directive. */
+export function lightsUseTime(program) {
+  return hasTime(program?.lights);
+}
+
+/** The LIGHT::* settings at time t, as plain values, kept within the limits of the directives. */
+export function lightsAtTime(lights = {}, t = 0) {
+  const out = { ...resolveDeep(lights, t) };
+  for (const lamp of ['key', 'fill']) {
+    const [intensity, elevation] = [`${lamp}Intensity`, `${lamp}Elevation`];
+    if (out[intensity] !== undefined) out[intensity] = Math.max(0, out[intensity]);
+    if (out[elevation] !== undefined) out[elevation] = Math.max(-89, Math.min(89, out[elevation]));
+  }
+  return out;
 }
 
 /** The program at time t (0 to 1): the same program, its time expressions replaced by their values. */

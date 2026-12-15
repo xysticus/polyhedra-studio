@@ -1308,7 +1308,7 @@ test('E2E: a camera that moves (t in CAMERA::*) is followed by the time slider, 
   test.setTimeout(180_000);
   await waitForStudioReady(page);
   // blue in front (face 2), red behind: half a turn of the camera shows the other colour
-  await setCode(page, 'POLYHEDRA::base = Cube\nANIM::frames = 12\nCAMERA::azimuth = 180 * t\nCAMERA::elevation = 20\nCAMERA::target = auto\nface(4) {\n  color(#e63946)\n}\nface(4, n: 2) {\n  color(#457b9d)\n}\nface(4, n: 1) {\n  color(#ffd166)\n  extrude(height: 0.5)\n}', 'Cube');
+  await setCode(page, 'POLYHEDRA::base = Cube\nANIM::frames = 12\nANIM::fps = 6\nCAMERA::azimuth = 180 * t\nCAMERA::elevation = 20\nCAMERA::target = auto\nface(4) {\n  color(#e63946)\n}\nface(4, n: 2) {\n  color(#457b9d)\n}\nface(4, n: 1) {\n  color(#ffd166)\n  extrude(height: 0.5)\n}', 'Cube');
   const bar = page.locator('#time-bar');
   await expect(bar).toBeVisible();
   await expect(page.locator('#toggle-free-rotate')).not.toBeChecked(); // without roll, the view stays upright
@@ -1337,6 +1337,43 @@ test('E2E: a camera that moves (t in CAMERA::*) is followed by the time slider, 
   // the view gets its own camera back
   await page.keyboard.press('Escape');
   await expect.poll(async () => shareChanged(page, end, await canvas.screenshot())).toBeLessThan(0.005);
+});
+
+test('E2E: lights that change (t in LIGHT::*) are followed by the time slider, by ▶ and by the film', async ({ page }) => {
+  test.setTimeout(180_000);
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nANIM::frames = 12\nANIM::fps = 6\nLIGHT::key_color = ramp(#ffffff, #ff0000)\nLIGHT::key_azimuth = ramp(38, 120)\nLIGHT::key_intensity = ramp(2, 4)\nface(4) {\n  color(#cccccc)\n}', 'Cube');
+  const bar = page.locator('#time-bar');
+  await expect(bar).toBeVisible();
+  // what lies over the view and changes (time, build duration, badge) is hidden: only the model is compared
+  const over = page.locator('#time-bar, #status-bar, #printability-badge');
+  await page.addStyleTag({ content: '#status-bar, #printability-badge { width: 160px !important; box-sizing: border-box; overflow: hidden; }' });
+  const shot = () => page.locator('#viewport canvas').screenshot({ mask: [over] });
+  await page.waitForTimeout(800);
+  const start = await shot();
+  await bar.locator('#time-slider').fill('1');
+  await expect.poll(async () => shareChanged(page, start, await shot())).toBeGreaterThan(0.02);
+  const end = await shot();
+  await bar.locator('#time-slider').fill('0');
+  await expect.poll(async () => shareChanged(page, start, await shot())).toBeLessThan(0.002);
+  await bar.locator('#time-play').click();
+  await expect(bar.locator('#time-play')).toHaveText('⏸');
+  await expect(bar.locator('#time-play')).toHaveText('▶', { timeout: 15_000 });
+  await expect.poll(async () => shareChanged(page, end, await shot())).toBeLessThan(0.002);
+  await bar.locator('#time-slider').fill('0');
+  await expect.poll(async () => shareChanged(page, start, await shot())).toBeLessThan(0.002);
+
+  await page.locator('#btn-film').click();
+  const overlay = page.locator('.film-overlay');
+  await expect(overlay.locator('.film-controls')).toBeVisible({ timeout: 120_000 });
+  await expect(overlay.locator('.film-count')).toHaveText('12 / 12', { timeout: 10_000 });
+  const film = overlay.locator('.film-canvas');
+  const last = await film.screenshot();
+  await overlay.locator('.film-slider').fill('0');
+  expect(await shareChanged(page, last, await film.screenshot())).toBeGreaterThan(0.02);
+  // the view gets its own lights back, those of t = 0
+  await page.keyboard.press('Escape');
+  await expect.poll(async () => shareChanged(page, start, await shot())).toBeLessThan(0.002);
 });
 
 test('E2E: an adjusted colour parameter and a palette with settings are shown as written in the visual editor', async ({ page }) => {

@@ -1536,7 +1536,7 @@ export function parseDSL(source) {
         pos += camTargetMatch[0].length;
         continue;
       }
-      const xyz = splitTopLevelCommas(camTargetMatch[1]).map((v) => cameraTimeExpr(v) ?? Number(v));
+      const xyz = splitTopLevelCommas(camTargetMatch[1]).map((v) => timeExprOf(v, 'number') ?? Number(v));
       if (xyz.length !== 3 || !xyz.every((v) => typeof v === 'object' || Number.isFinite(v))) {
         throw new Error(`CAMERA::target invalide : "${camTargetMatch[1].trim()}" (attendu : x, y, z ou auto)`);
       }
@@ -1548,13 +1548,31 @@ export function parseDSL(source) {
     // The other CAMERA:: values as an expression of t, read to the end of the line: CAMERA::azimuth = 35 + 360 * t. A
     // plain number is read below, with the other directives
     const camTimeMatch = rest.match(/^CAMERA::(azimuth|elevation|distance|roll|fov)\s*=\s*([^\n;]+)/i);
-    const camTime = camTimeMatch && cameraTimeExpr(camTimeMatch[2]);
+    const camTime = camTimeMatch && timeExprOf(camTimeMatch[2], 'number');
     if (camTime !== null) {
       const key = camTimeMatch[1].toLowerCase();
       if (typeof camTime !== 'object') throw new Error(`CAMERA::${key} invalide : "${camTimeMatch[2].trim()}" (attendu : un nombre)`);
       program.camera[key] = camTime;
       pos += camTimeMatch[0].length;
       continue;
+    }
+
+    // The lights the same: LIGHT::key_azimuth = 360 * t, LIGHT::key_color = ramp(#fff8ee, #ff8a3d)
+    const lightTimeMatch = rest.match(/^LIGHT::(key|fill)_(color|intensity|azimuth|elevation)\s*=\s*([^\n;]+)/i);
+    if (lightTimeMatch) {
+      const [lamp, setting] = [lightTimeMatch[1].toLowerCase(), lightTimeMatch[2].toLowerCase()];
+      const raw = lightTimeMatch[3].trim();
+      const node = timeExprOf(raw, setting === 'color' ? 'string' : 'number');
+      if (node !== null) {
+        if (typeof node !== 'object') {
+          throw new Error(setting === 'color'
+            ? `LIGHT::${lamp}_${setting} invalide : "${raw}" (attendu : une couleur)`
+            : `LIGHT::${lamp}_${setting} invalide : "${raw}" (attendu : un nombre)`);
+        }
+        program.lights[`${lamp}${setting[0].toUpperCase()}${setting.slice(1)}`] = node;
+        pos += lightTimeMatch[0].length;
+        continue;
+      }
     }
 
     // ANIM::turn = 360 (degrees over the animation, from 0) or an expression of t, read to the end of the line:
@@ -2246,11 +2264,14 @@ function parseOps(block, kind) {
   return ops;
 }
 
-/** The time node of a CAMERA:: value; null when it does not depend on time, NaN when it is no plain number (a length, a draw, a colour). */
-function cameraTimeExpr(raw) {
+/**
+ * The time node of a CAMERA:: or LIGHT:: value; null when it does not depend on time, NaN when its values are not of
+ * the type wanted: 'number' (a length or a draw is none) or 'string' (a colour).
+ */
+function timeExprOf(raw, type) {
   const node = parseTimeExpr(raw);
   if (!node) return null;
-  return typeof atTime(node, 0) === 'number' ? node : NaN;
+  return typeof atTime(node, 0) === type ? node : NaN;
 }
 
 function splitTopLevelCommas(str) {

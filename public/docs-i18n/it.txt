@@ -140,7 +140,7 @@ r195 Anche i colori, in {1} e {2}.
 r196 Le facce quadrate crescono e si torcono cambiando colore, mentre il cubo fa un giro:
 r197 Ciò che {1} anima: l'altezza, la posizione ({2}), la scala ({3}), la torsione, il colore, ogni altro parametro di operazione, e le regolazioni dei materiali ({4}) e delle tavolozze. {5} fa girare l'intero modello, {6} la tonalità di tutti i suoi colori.
 r198 Le estrazioni ({1}) non dipendono dal tempo: un colore estratto a caso resta lo stesso da un’immagine all’altra.
-r199 La scala e le luci sono quelle della prima immagine: un modello che cresce, cresce sullo schermo. Anche la camera, a meno che una riga {1} non la muova: allora la seguono la vista (cursore del tempo e ▶), ▶ Filmato e il render di Blender.
+r199 La scala è quella della prima immagine: un modello che cresce, cresce sullo schermo. Anche la camera e le luci, a meno che una riga {1} o {2} non le cambi: allora le seguono la vista (cursore del tempo e ▶), ▶ Filmato e il render di Blender.
 r200 L’animazione serve per il rendering. Un STL o un GLB si fa in un istante dato: {1}.
 r201 Nell’editor visuale, un valore animato si mostra come è scritto; si cambia nel codice.
 r216 Nello studio, il pulsante **▶ Filmato** calcola il filmato nel browser, con la vista 3D, in pochi secondi, e lo salva in MP4; è inquadrato sulla prima e sull'ultima immagine. Un modello senza animazione vi dà il filmato standard: vedi il manuale.
@@ -168,6 +168,7 @@ r221 La stessa sfumatura, mescolata in tonalità, saturazione e luminosità anzi
 r222 Un colore scritto in tonalità (in gradi), saturazione e luminosità (da 0 a 1), come in CFDG. Va ovunque vada un colore, tavolozze comprese. I suoi numeri possono dipendere da {1}, tranne in una tavolozza.
 r223 Un'estrazione nel calcolo ({1} o {2}, di numeri): è estratta una volta per elemento, come lo sarebbe da sola, e la stessa estrazione scritta due volte dà lo stesso numero.
 r227 Muove la camera: {1} e ogni numero di {2} accettano un'espressione di {3}. Qui fa il giro del modello, che resta fermo sotto le sue luci; con {4}, è il modello a girare. Con {5}, il punto inquadrato si misura una sola volta per tutta l'animazione.
+r228 Cambia le luci: la direzione, l'intensità e il colore ({1}), per la lampada principale ({2}) come per quella di riempimento ({3}). Qui la lampada fa il giro del modello. Con intensità 0 è spenta; la scena dello studio illumina ancora un po'.
 r224 Ruota la tonalità di tutti i colori del modello, in gradi. Un numero da solo ruota di tanti gradi lungo l'animazione, come {1}.
 r36 Innalza una piramide sulla faccia (verso l'esterno, centrata o verso l'interno secondo {1}).
 r179 Gonfia la faccia in una cupola che ne segue il contorno, come solido a parte. {1}: 2 = calotta di ellissoide, meno = appuntita, più = schiacciata. {2}: sporge dal contorno, come un cappello di fungo. {3}: da 0 (mantiene gli angoli) a 1 (cerchio in cima). {4}: una sommità piatta, su cui continuano le operazioni successive; senza, nulla segue. {5}: l’angolo con la faccia al bordo, da 90 (dritta) a 5 (una faccia appena gonfia, come sotto pressione), senza sporgenza; più alta è la cupola, meno bassa può essere la pendenza. Un’altezza negativa scava la faccia; su facce vicine, cavità profonde staccano gli spigoli: restringere prima con {6}.

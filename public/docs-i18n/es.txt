@@ -140,7 +140,7 @@ r195 También los colores, en {1} y {2}.
 r196 Las caras cuadradas crecen y se retuercen cambiando de color, mientras el cubo da una vuelta:
 r197 Lo que {1} anima: la altura, la posición ({2}), la escala ({3}), la torsión, el color, cualquier otro parámetro de operación, y los ajustes de los materiales ({4}) y de las paletas. {5} hace girar el modelo entero, {6} el tono de todos sus colores.
 r198 Los sorteos ({1}) no dependen del tiempo: un color sorteado sigue igual de una imagen a otra.
-r199 La escala y las luces son las de la primera imagen: un modelo que crece, crece en pantalla. La cámara también, salvo si una línea {1} la mueve: entonces la siguen la vista (cursor de tiempo y ▶), ▶ Película y el render de Blender.
+r199 La escala es la de la primera imagen: un modelo que crece, crece en pantalla. La cámara y las luces también, salvo si una línea {1} o {2} las cambia: entonces las siguen la vista (cursor de tiempo y ▶), ▶ Película y el render de Blender.
 r200 La animación sirve para el render. Un STL o un GLB se hace en un instante dado: {1}.
 r201 En el editor visual, un valor animado se muestra tal como está escrito; se cambia en el código.
 r216 En el estudio, el botón **▶ Película** calcula la película en el navegador, con la vista 3D, en unos segundos, y la guarda en MP4; está encuadrada en la primera y la última imagen. Un modelo sin animación da allí la película estándar: ver el manual.
@@ -168,6 +168,7 @@ r221 El mismo degradado, mezclado en tono, saturación y brillo en lugar de en r
 r222 Un color escrito en tono (en grados), saturación y brillo (de 0 a 1), como en CFDG. Va donde va un color, paletas incluidas. Sus números pueden depender de {1}, salvo en una paleta.
 r223 Un sorteo en el cálculo ({1} o {2}, de números): se sortea una vez por elemento, como se sortearía solo, y el mismo sorteo escrito dos veces da el mismo número.
 r227 Mueve la cámara: {1} y cada número de {2} aceptan una expresión de {3}. Aquí da la vuelta al modelo, que queda quieto bajo sus luces; con {4}, es el modelo el que gira. Con {5}, el punto mirado se mide una sola vez para toda la animación.
+r228 Cambia las luces: su dirección, su intensidad y su color ({1}), para la lámpara principal ({2}) como para la de relleno ({3}). Aquí, la lámpara da la vuelta al modelo. Con una intensidad de 0 está apagada; el decorado del estudio aún ilumina un poco.
 r224 Gira el tono de todos los colores del modelo, en grados. Un número solo gira ese número de grados a lo largo de la animación, como {1}.
 r36 Levanta una pirámide sobre la cara (hacia fuera por defecto, centrada o hacia dentro según {1}).
 r179 Hincha la cara en una cúpula que sigue su contorno, como sólido aparte. {1}: 2 = casquete de elipsoide, menos = puntiaguda, más = achatada. {2}: sobresale del contorno, como un sombrero de seta. {3}: de 0 (conserva las esquinas) a 1 (círculo en la cima). {4}: una meseta en la cima, sobre la que continúan las operaciones siguientes; sin ella, nada sigue. {5}: el ángulo con la cara en su borde, de 90 (recta) a 5 (una cara apenas hinchada, como bajo presión), sin voladizo; cuanto más alta la cúpula, menos baja puede ser la pendiente. Una altura negativa ahueca la cara; en caras vecinas, huecos profundos desprenden las aristas: reducir antes con {6}.

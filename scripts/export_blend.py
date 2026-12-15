@@ -36,7 +36,7 @@ def parse_cli_args():
     p.add_argument(
         "--frames",
         default=None,
-        help="Animation: JSON list of {glb, t, turn, camera}, one per image (turn: degrees about the vertical; camera, only when it moves: as in --meta); the scene is set up on --glb, the first one",
+        help="Animation: JSON list of {glb, t, turn, camera, lights}, one per image (turn: degrees about the vertical; camera and lights, only when they change: as in --meta); the scene is set up on --glb, the first one",
     )
     p.add_argument("--frames-dir", default=None, help="Animation: folder for the images, frame_0000.png...")
     p.add_argument("--samples", type=int, default=32, help="Cycles render samples")
@@ -140,10 +140,10 @@ def move_camera(cam_obj, cam, scale_factor):
     cam_obj.data.angle_y = math.radians(float(cam["fov"]))
 
 
-def render_animation(scene, args, model_names, theme, scale_factor):
-    """Render the images of an animation in this one Blender: the studio (lights, world, and the camera unless it
-    moves) stays, the model of each image replaces the one before when it changes, and a turntable turns it on itself.
-    Returns the image count."""
+def render_animation(scene, args, model_names, theme, scale_factor, set_lights):
+    """Render the images of an animation in this one Blender: the studio (world, and the camera and the lights unless
+    they change) stays, the model of each image replaces the one before when it changes, and a turntable turns it on
+    itself. set_lights(settings) sets the lamps. Returns the image count."""
     with open(args.frames, "r", encoding="utf-8") as f:
         frames = json.load(f)
     os.makedirs(args.frames_dir, exist_ok=True)
@@ -195,6 +195,8 @@ def render_animation(scene, args, model_names, theme, scale_factor):
         turntable.rotation_euler = (0.0, 0.0, math.radians(float(frame.get("turn", 0.0))))
         if frame.get("camera"):
             move_camera(scene.camera, frame["camera"], scale_factor)
+        if frame.get("lights"):
+            set_lights(frame["lights"])
         out = os.path.join(args.frames_dir, "frame_%04d.png" % i)
         scene.render.filepath = out
         bpy.ops.render.render(write_still=True)
@@ -359,39 +361,17 @@ def main():
 
     # --- 2. Two calibrated studio AREA lights (Key warm + Fill cool) ---
     # Power scales with distance^2 so exposure stays consistent across any STL::size
-    def add_area_light(name, pos_three, color_rgb, base_energy_at_1m, size_mult):
+    def add_area_light(name, size_mult):
         ld = bpy.data.lights.new(name=name, type="AREA")
         ld.shape = "RECTANGLE"
         ld.size = mesh_radius * size_mult
         ld.size_y = mesh_radius * size_mult * 0.75
-        ld.color = MOONLIGHT if night else color_rgb
-        loc = target_bl + three_to_blender(pos_three) * mesh_radius
-        dist = max(0.01, (loc - target_bl).length)
-        ld.energy = base_energy_at_1m * (dist * dist) * LAMP_DIM
         lo = bpy.data.objects.new(name=name, object_data=ld)
         scene.collection.objects.link(lo)
-        lo.location = loc
-        look_at(lo, target_bl)
         return lo
 
-    lg = meta.get("lights") or {}
-    key_pos = (
-        spherical_to_three(lg.get("keyAzimuth", 38.0), lg.get("keyElevation", 43.0), 8.8)
-        if ("keyAzimuth" in lg or "keyElevation" in lg)
-        else [4.0, 6.0, 5.0]
-    )
-    fill_pos = (
-        spherical_to_three(lg.get("fillAzimuth", -121.0), lg.get("fillElevation", 20.0), 6.2)
-        if ("fillAzimuth" in lg or "fillElevation" in lg)
-        else [-5.0, 2.5, -3.0]
-    )
-    key_col = hex_to_linear_rgb(lg.get("keyColor"), (1.0, 0.97, 0.92))
-    fill_col = hex_to_linear_rgb(lg.get("fillColor"), (0.72, 0.86, 1.0))
-    key_energy = 18.0 * (float(lg["keyIntensity"]) / 2.4) if "keyIntensity" in lg else 18.0
-    fill_energy = 8.5 * (float(lg["fillIntensity"]) / 1.1) if "fillIntensity" in lg else 8.5
-
-    add_area_light("KeyLight", key_pos, key_col, key_energy, 2.8)
-    add_area_light("FillLight", fill_pos, fill_col, fill_energy, 3.6)
+    key_light = add_area_light("KeyLight", 2.8)
+    fill_light = add_area_light("FillLight", 3.6)
 
     # Softboxes: bright panels seen only in reflections and through glass, as in a photo studio. Without them, glass and
     # polished metal mirror a dark, empty world and look dull. They light nothing directly: exposure stays the same.
@@ -420,9 +400,39 @@ def main():
         ob.visible_volume_scatter = False
         return ob
 
-    add_softbox("SoftboxKey", key_pos, 5.0, 3.5, 6.0, (1.0, 0.97, 0.92))
+    softbox_key = add_softbox("SoftboxKey", [4.0, 6.0, 5.0], 5.0, 3.5, 6.0, (1.0, 0.97, 0.92))
     add_softbox("SoftboxStrip", spherical_to_three(150.0, 25.0, 6.0), 1.2, 6.0, 9.0)
     add_softbox("SoftboxTop", [0.0, 7.0, 0.5], 6.0, 6.0, 3.0, (0.85, 0.92, 1.0))
+
+    def set_lights(lg):
+        """Place, colour and dim the two lamps as the LIGHT::* settings say (the key light's softbox follows it)."""
+
+        def set_lamp(lo, pos_three, color_rgb, base_energy_at_1m):
+            loc = target_bl + three_to_blender(pos_three) * mesh_radius
+            dist = max(0.01, (loc - target_bl).length)
+            lo.data.color = MOONLIGHT if night else color_rgb
+            lo.data.energy = base_energy_at_1m * (dist * dist) * LAMP_DIM
+            lo.location = loc
+            look_at(lo, target_bl)
+
+        key_pos = (
+            spherical_to_three(lg.get("keyAzimuth", 38.0), lg.get("keyElevation", 43.0), 8.8)
+            if ("keyAzimuth" in lg or "keyElevation" in lg)
+            else [4.0, 6.0, 5.0]
+        )
+        fill_pos = (
+            spherical_to_three(lg.get("fillAzimuth", -121.0), lg.get("fillElevation", 20.0), 6.2)
+            if ("fillAzimuth" in lg or "fillElevation" in lg)
+            else [-5.0, 2.5, -3.0]
+        )
+        key_energy = 18.0 * (float(lg["keyIntensity"]) / 2.4) if "keyIntensity" in lg else 18.0
+        fill_energy = 8.5 * (float(lg["fillIntensity"]) / 1.1) if "fillIntensity" in lg else 8.5
+        set_lamp(key_light, key_pos, hex_to_linear_rgb(lg.get("keyColor"), (1.0, 0.97, 0.92)), key_energy)
+        set_lamp(fill_light, fill_pos, hex_to_linear_rgb(lg.get("fillColor"), (0.72, 0.86, 1.0)), fill_energy)
+        softbox_key.location = target_bl + three_to_blender(key_pos) * mesh_radius
+        look_at(softbox_key, target_bl)
+
+    set_lights(meta.get("lights") or {})
 
     # --- 3. Clean studio world background + studio reflection environment for PBR metals ---
     world = bpy.data.worlds.new("StudioWorld")
@@ -509,7 +519,7 @@ def main():
     out_render = None
     frame_count = 0
     if args.frames:
-        frame_count = render_animation(scene, args, model_names, theme, scale_factor)
+        frame_count = render_animation(scene, args, model_names, theme, scale_factor, set_lights)
     elif args.render:
         out_render = os.path.abspath(args.render)
         os.makedirs(os.path.dirname(out_render), exist_ok=True)

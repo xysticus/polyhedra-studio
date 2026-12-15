@@ -181,13 +181,12 @@ Le studio montre toujours `t = 0` au chargement, comme la ligne de commande et l
 
 On livre une vidéo (voir les [décisions](#décisions)) ; cette étape reste notée au cas où.
 
-### Étape 4, plus tard : animer les lumières
-
-Leur position, leur intensité, et les allumer ou les éteindre. Cela viendra après, parce que l'outil gère encore peu les
-lumières et la caméra : il faudra d'abord pouvoir les décrire dans le langage.
-
 Un `.blend` avec de vraies clés : transformations et couleurs en clés, et la géométrie en formes (une par image) quand la
 topologie est stable. Sinon, un USD en séquence de maillages. C'est là, et là seulement, que l'USD devient utile.
+
+### Étape 4 : animer les lumières (faite le 2026-12-15)
+
+Leur direction, leur intensité (0 les éteint) et leur couleur : voir « La suite », plus bas.
 
 ## Décisions
 
@@ -238,7 +237,10 @@ Ne prennent encore qu'un nombre fixe, parce que leur ligne est lue jusqu'au prem
    `CAMERA::target = auto`, le milieu du modèle n'est mesuré qu'une fois : sur la première image dans Blender, sur la
    première et la dernière dans ▶ Film, à l'instant affiché dans la vue. Un modèle posé ou suspendu garde le cadrage de
    sa pose dans le studio.
-2. **Les lumières** (`LIGHT::*`) : intensité, direction, couleur.
+2. **Les lumières** (`LIGHT::*`) : intensité, direction, couleur. **Faites le 2026-12-15**, pour les deux lampes. Quand
+   la lampe principale tourne, son reflet dans les métaux et le verre tourne avec elle : la vue recalcule alors le
+   décor réfléchi à chaque image. Ce décor ne s'éteint pas avec les lampes ; pour une vraie nuit, c'est
+   `--lighting night`.
 3. **L'étirement du polyèdre entier** : `POLYHEDRA::scale = 1, ease(0.3, 1), 1`, pour un polyèdre qui se déplie selon un
    axe de la scène.
 

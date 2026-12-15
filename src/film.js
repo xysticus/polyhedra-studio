@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { buildPolyhedronMesh } from './polyEngine.js';
 import { resolveCuts, resolveCutsNow } from './manifoldBuilder.js';
-import { cameraUsesTime, parseTimeExpr, programUsesTime, turnAt } from './timeExpr.js';
+import { cameraUsesTime, lightsUseTime, parseTimeExpr, programUsesTime, turnAt } from './timeExpr.js';
 import { autoFraming, cameraAtTime, cameraFromFraming, heldFraming } from './cameraFraming.js';
 import { animate, STANDARD_TURN } from './standardFilm.js';
 import { construitMP4 } from './mp4.js';
@@ -104,6 +104,7 @@ export async function renderFilm({ viewer, basePoly, program, followCamera = tru
       viewer.setModel(await meshOf(basePoly, p), p);
       viewer.poseRoot.rotation.y = THREE.MathUtils.degToRad(turnAt(plan.turn, t));
       if (moving) moveCamera(t);
+      if (lightsUseTime(program)) viewer.applyStudioDirectives(program, t);
       renderer.setViewport(0, 0, size, size);
       renderer.render(viewer.scene, camera);
       // copied in the same task as the render: the WebGL canvas is cleared once shown
@@ -117,6 +118,7 @@ export async function renderFilm({ viewer, basePoly, program, followCamera = tru
     throw err;
   } finally {
     viewer.poseRoot.rotation.y = saved.turn;
+    if (lightsUseTime(program)) viewer.applyStudioDirectives(program);
     camera.aspect = saved.aspect;
     camera.position.copy(saved.position);
     camera.quaternion.copy(saved.quaternion);

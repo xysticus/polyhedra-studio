@@ -24,7 +24,7 @@ import { LOOKS } from './newLooks.js';
 import { ExamplePicker } from './examplePicker.js';
 import { encodeFilm, filmPlan, openFilmPlayer, renderFilm } from './film.js';
 import { filmCode } from './standardFilm.js';
-import { cameraUsesTime, programUsesTime, turnAt } from './timeExpr.js';
+import { cameraUsesTime, lightsAtTime, lightsUseTime, programUsesTime, turnAt } from './timeExpr.js';
 import { autoFraming, cameraAtTime, cameraFromFraming, framingFromCamera, heldFraming } from './cameraFraming.js';
 
 const workspaceEl = document.querySelector('.workspace');
@@ -977,6 +977,7 @@ async function playTime() {
       viewer.setModel(meshData, program);
       viewer.poseRoot.rotation.y = THREE_DEG * turnAt(program.anim?.turn ?? 0, t);
       applyCameraFraming(program);
+      if (lightsUseTime(program)) viewer.applyStudioDirectives(program);
       await new Promise((ok) => requestAnimationFrame(ok));
     }
   } finally {
@@ -1308,7 +1309,7 @@ function glbExport() {
       diameterMM,
       referenceMaxRadius: viewer.getExportScaleRadius(),
       cameraState: viewer.getCameraState(),
-      lights: currentProgram?.lights,
+      lights: lightsAtTime(currentProgram?.lights, viewTime),
     },
   };
 }

@@ -2,7 +2,7 @@
  * Three.js interactive studio viewer for polyhedron constructions.
  */
 
-import { programAtTime } from './timeExpr.js';
+import { lightsAtTime, programAtTime } from './timeExpr.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { TrackballControls } from 'three/examples/jsm/controls/TrackballControls.js';
@@ -1173,8 +1173,9 @@ export class PolyViewer {
     this.controls.update();
   }
 
-  applyStudioDirectives(program) {
-    const lg = program?.lights || {};
+  /** The lamps of the program (LIGHT::*) at time t, the time of the view by default. */
+  applyStudioDirectives(program, t = this.time ?? 0) {
+    const lg = lightsAtTime(program?.lights, t);
     if (this.keyLight) {
       this.keyLight.color.set(lg.keyColor || '#ffffff');
       this.keyLight.intensity = lg.keyIntensity !== undefined ? lg.keyIntensity * 0.67 : 1.6;

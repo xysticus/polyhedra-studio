@@ -75,7 +75,10 @@ export function buildStudioScene({ theme = 'dark', keyPosition = DEFAULT_KEY_POS
 export function createStudioEnvironment(renderer, options = {}) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const scene = buildStudioScene(options);
-  const texture = pmrem.fromScene(scene, 0.02).texture;
+  const target = pmrem.fromScene(scene, 0.02);
+  const { texture } = target;
+  // the memory belongs to the render target: a lamp that moves bakes the studio again for each image
+  texture.addEventListener('dispose', () => target.dispose());
   pmrem.dispose();
   scene.traverse((obj) => {
     if (obj.isMesh) {

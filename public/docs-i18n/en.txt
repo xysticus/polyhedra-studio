@@ -140,7 +140,7 @@ r195 Colours too, in {1} and {2}.
 r196 The square faces grow and twist while changing colour, as the cube makes one turn:
 r197 What {1} animates: the height, the position ({2}), the scale ({3}), the twist, the colour, any other operation parameter, and the settings of materials ({4}) and palettes. {5} turns the whole model, {6} the hue of all its colours.
 r198 Draws ({1}) do not depend on time: a colour drawn at random stays the same from one image to the next.
-r199 The scale and the lights are those of the first image: a model that grows grows on screen. So is the camera, unless a {1} line moves it: the view (time slider and ▶), ▶ Film and the Blender render then follow it.
+r199 The scale is that of the first image: a model that grows grows on screen. So are the camera and the lights, unless a {1} or {2} line changes them: the view (time slider and ▶), ▶ Film and the Blender render then follow them.
 r200 Animation is for rendering. An STL or a GLB is made at one given time: {1}.
 r201 In the visual editor, an animated value is shown as it is written; change it in the code.
 r216 In the studio, the **▶ Film** button computes the film in the browser, with the 3D view, in a few seconds, and saves it as MP4; it is framed on the first and the last image. A model without animation gets the standard film there: see the manual.
@@ -168,6 +168,7 @@ r221 The same gradient, mixed in hue, saturation and brightness rather than in r
 r222 A colour written as hue (in degrees), saturation and brightness (from 0 to 1), as in CFDG. It goes wherever a colour goes, palettes included. Its numbers may depend on {1}, except in a palette.
 r223 A draw in the calculation ({1} or {2}, of numbers): it is drawn once per element, as it would be alone, and the same draw written twice gives the same number.
 r227 Moves the camera: {1} and each number of {2} take an expression of {3}. Here, it goes round the model, which stays still under its lights; with {4}, the model is the one that turns. With {5}, the point looked at is measured once for the whole animation.
+r228 Changes the lights: their direction, their intensity and their colour ({1}), for the key light ({2}) as for the fill light ({3}). Here, the lamp goes round the model. At an intensity of 0 it is off; the studio around still gives a little light.
 r224 Turns the hue of all the colours of the model, in degrees. A number alone turns by that many degrees over the animation, like {1}.
 r36 Raises a pyramid on the face (outwards by default, centered or inwards according to {1}).
 r179 Swells the face into a dome that follows its outline, as a separate solid. {1}: 2 = ellipsoid cap, less = pointed, more = flattened. {2}: reaches beyond the outline, like a mushroom cap. {3}: from 0 (keeps the corners) to 1 (a circle at the top). {4}: a flat top, on which the next operations go on; without one, nothing follows. {5}: the angle with the face at its rim, from 90 (upright) to 5 (a face barely swollen, as if under pressure), without overhang; the taller the dome, the less low the slope can be. A negative height hollows the face; on neighbouring faces, deep hollows cut the edges loose: shrink first with {6}.

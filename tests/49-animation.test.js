@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { parseDSL } from '../src/dsl.js';
 import { buildPolyhedronMesh } from '../src/polyEngine.js';
 import { serializeProgramToDSL } from '../src/visualSchema.js';
-import { atTime, frameTime, parseTimeExpr, programAtTime, programUsesTime, turnAt } from '../src/timeExpr.js';
+import { atTime, frameTime, lightsAtTime, lightsUseTime, modelUsesTime, parseTimeExpr, programAtTime, programUsesTime, turnAt } from '../src/timeExpr.js';
 import { ROOT_DIR, loadPoly } from './helpers.js';
 
 const at = (src, t) => atTime(parseTimeExpr(src), t);
@@ -76,6 +76,31 @@ test('49.4b ANIM::turn: a number of degrees from 0, or an expression of t that m
   assert.equal(turnAt(turn, 0), -90);
   assert.equal(turnAt(turn, 1), 0);
   assert.ok(serializeProgramToDSL(parseDSL('POLYHEDRA::base = Cube\nANIM::turn = ease(-90, 0)')).includes('ANIM::turn = ease(-90, 0)'));
+});
+
+test('49.4c Lights that change: expressions of t in LIGHT::*, read, written back and given their values', () => {
+  const lines = [
+    'LIGHT::key_color = ramp(#000000, #ffffff)',
+    'LIGHT::key_intensity = ease(0, 3)',
+    'LIGHT::key_azimuth = 360 * t',
+    'LIGHT::key_elevation = ramp(10, 50)',
+    'LIGHT::fill_color = #93c5fd',
+    'LIGHT::fill_intensity = 1 - 2 * t',
+    'LIGHT::fill_azimuth = -120',
+    'LIGHT::fill_elevation = 200 * t',
+  ];
+  const program = parseDSL(`POLYHEDRA::base = Cube\n${lines.join('\n')}`);
+  assert.deepEqual(serializeProgramToDSL(program).split('\n').filter((l) => l.startsWith('LIGHT::')), lines);
+  assert.deepEqual(lightsAtTime(program.lights, 0.5), {
+    keyColor: '#808080', keyIntensity: 1.5, keyAzimuth: 180, keyElevation: 30,
+    fillColor: '#93c5fd', fillIntensity: 0, fillAzimuth: -120, fillElevation: 89,
+  });
+  assert.equal(lightsAtTime(program.lights, 1).fillIntensity, 0, 'a lamp never takes light away');
+  assert.deepEqual(lightsAtTime(undefined, 0.5), {});
+  assert.deepEqual([programUsesTime(program), lightsUseTime(program), modelUsesTime(program)], [true, true, false]);
+  assert.equal(lightsUseTime(parseDSL('LIGHT::key_color = #fff8ee\nLIGHT::key_azimuth = 45')), false);
+  assert.throws(() => parseDSL('LIGHT::key_color = 2 * t'), /LIGHT::key_color invalide : .*une couleur/);
+  assert.throws(() => parseDSL('LIGHT::fill_intensity = ramp(#000000, #ffffff)'), /LIGHT::fill_intensity invalide : .*un nombre/);
 });
 
 test('49.5 The program at a time: only the time expressions change', () => {
