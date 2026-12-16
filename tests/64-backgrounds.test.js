@@ -220,3 +220,32 @@ test('64.13 The foot of a round table goes down to the ground, closed, its sides
   assert.match(serializeProgramToDSL(wide.program), /^table\(wide\) \{$/m);
   assert.throws(() => parseDSL('table(long) { color(#ffffff) }'), /long/);
 });
+
+test('64.14 table(straight) has a straight edge, as far as asked, across the camera; closed, its sides facing out', async () => {
+  const tableOf = async (head, camera = '') => {
+    const program = parseDSL(`${CUBE}${camera}BACKGROUND::place = chapel\nface(4) { color(#ff0000) }\n${head} { color(#c8995f) material(default, wood: 0.7, textureAngle: 30) }`);
+    const { table, maxRadius } = await supportPose(buildPolyhedronMesh(loadPoly('Cube'), program), program);
+    return { program, table, R: maxRadius };
+  };
+  const { program, table, R } = await tableOf('table(straight, edge: 2.5, turn: 10)', 'CAMERA::azimuth = 50\n');
+  assert.deepEqual([program.table.shape, program.table.edge, program.table.turn], ['straight', 2.5, 10]);
+  assert.match(serializeProgramToDSL(program), /^table\(straight, edge: 2\.5, turn: 10\) \{$/m);
+  const geometry = buildTableMesh(table).geometry;
+  const p = geometry.getAttribute('position');
+  const n = geometry.getAttribute('normal');
+  const away = [-Math.sin(Math.PI / 3), -Math.cos(Math.PI / 3)]; // 50 + 10 degrees, away from the camera
+  let [far, volume] = [0, 0];
+  for (let i = 0; i < p.count; i += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(p, i + k));
+    for (const v of [a, b, c]) far = Math.max(far, v.x * away[0] + v.z * away[1]);
+    volume += a.dot(b.clone().cross(c)) / 6;
+    assert.ok(b.sub(a).cross(c.sub(a)).dot(new THREE.Vector3().fromBufferAttribute(n, i)) > -1e-9);
+  }
+  assert.ok(Math.abs(far - 2.5 * R) < 1e-3 * R, `${far / R}`);
+  assert.ok(Math.abs(volume / (24 * 14.5 * R * R * table.thickness) - 1) < 0.01);
+
+  const wide = await tableOf('table(wide, edge: 4)');
+  assert.ok(Math.abs(wide.table.radius - 4 * wide.R) < 1e-9);
+  assert.throws(() => parseDSL(`${CUBE}table(wide, size: 4) { }`), /size/);
+  assert.throws(() => parseDSL(`${CUBE}table(wide, edge: far) { }`), /edge/);
+});

@@ -26,7 +26,7 @@ import { animateSetting, fixSetting, getPath, settingGroups } from './timeTrack.
 import { animateMenu } from './timeTracks.js';
 import { applyMaterial, definitionUsers } from './definitions.js';
 import { formatRuleLabel, programRules } from './inspector.js';
-import { hasPlace, PLACES, placeName, placeOf, placePage, polyhavenAsset } from './backgrounds.js';
+import { hasPlace, PLACE_TABLES, PLACES, placeName, placeOf, placePage, polyhavenAsset, TABLE_EDGE } from './backgrounds.js';
 import { SOCLES, TABLES, presetBlock, supportCode } from './supportPresets.js';
 import { t, tr, tExtra, tFaceLabel, tFieldLabel, tFieldTip, tOpLabel, tOpTip } from './i18n.js';
 import { numberControl, sliderControl } from './sliderControl.js';
@@ -221,6 +221,8 @@ const SOCLE_FIELDS = [
   { key: 'size', label: 'Largeur', tip: 'Largeur du socle : à 1, un peu plus large que l’appui du modèle', min: 0.2, max: 3, dslMax: 5, step: 0.05, usual: 1 },
   { key: 'height', label: 'Épaisseur du plateau', tip: 'Épaisseur du plateau de départ, sur lequel agissent les opérations, en part de la distance du centre du socle à ses côtés', min: 0.01, max: 1, dslMax: 5, step: 0.01, usual: 0.08 },
 ];
+const TABLE_FIELD = { key: 'edge', label: 'Éloignement du bord', tip: 'La distance du modèle au bord de la table, en rayons du modèle', min: 1.2, max: 10, dslMin: TABLE_EDGE[0], dslMax: TABLE_EDGE[1], step: 0.1 };
+const TABLE_TURN = { key: 'turn', label: 'Biais du bord', tip: 'Tourne le bord droit, en degrés ; à 0 il est droit devant la caméra du code (CAMERA::azimuth)', min: -60, max: 60, dslMin: -180, dslMax: 180, step: 1, usual: 0 };
 const PLACE_FIELDS = [
   { key: 'turn', label: 'Orientation', tip: 'Fait tourner le lieu autour du modèle, en degrés : ce qu’on voit derrière lui, et d’où vient la lumière', min: -180, max: 180, dslMin: -360, dslMax: 360, step: 1, usual: 0 },
   { key: 'light', label: 'Lumière', tip: 'La force de la lumière du lieu, 1 étant la sienne', min: 0, max: 3, dslMax: 10, step: 0.05, usual: 1 },
@@ -1920,8 +1922,7 @@ export class VisualEditor {
         onPick: () => {
           this._clearHighlightIfMatches(kind);
           // another wood does not change the shape of the table
-          const { shape } = this.program[kind] ?? {};
-          if (shape) block.shape = shape;
+          for (const key of ['shape', 'edge', 'turn']) if (this.program[kind]?.[key] !== undefined && kind === 'table') block[key] = this.program[kind][key];
           this.program[kind] = block;
           this._selectNew(block);
           this._emit(true);
@@ -1942,11 +1943,14 @@ export class VisualEditor {
     const sel = document.createElement('select');
     sel.className = 've-socle-outline ve-table-shape';
     sel.title = tr('Dans un lieu : une table ronde dont le pied touche le sol, ou une grande table qui va d’un bord à l’autre de l’image');
-    for (const [value, text] of [['round', 'Ronde, sur un pied'], ['wide', 'Toute la largeur']]) sel.add(new Option(tr(text), value));
+    for (const [value, text] of [['round', 'Ronde, sur un pied'], ['wide', 'Toute la largeur'], ['straight', 'Toute la largeur, bord droit']]) sel.add(new Option(tr(text), value));
     sel.value = table.shape ?? 'round';
     sel.addEventListener('change', () => {
       if (sel.value === 'round') delete table.shape;
       else table.shape = sel.value;
+      // each shape has its own distances
+      delete table.edge;
+      delete table.turn;
       this._emit(true);
     });
     const ctrl = document.createElement('div');
@@ -1954,6 +1958,8 @@ export class VisualEditor {
     ctrl.append(sel);
     row.append(label, ctrl);
     box.append(row);
+    box.append(this._usualSlider(table, { ...TABLE_FIELD, usual: PLACE_TABLES[sel.value].radius }));
+    if (sel.value === 'straight') box.append(this._usualSlider(table, TABLE_TURN));
     return box;
   }
 

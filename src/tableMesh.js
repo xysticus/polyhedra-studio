@@ -1,6 +1,6 @@
 /**
  * The table of the code (`table { … }`) as a mesh, the same in the view, the photo and the exports: a wide disc at the
- * foot of the model; in a place (BACKGROUND::place), a table of its own thickness, round on a foot or very wide. A wooden one is made of
+ * foot of the model; in a place (BACKGROUND::place), a table of its own thickness, round on a foot, very wide, or with a straight edge behind the model. A wooden one is made of
  * boards, each cut elsewhere in the wood, so that the image does not show that it repeats; its veins are finer than on the model, and run towards the viewer (turned by textureAngle).
  */
 import * as THREE from 'three';
@@ -16,13 +16,37 @@ const draw = (a, b) => {
   return x - Math.floor(x);
 };
 
-/** The part of a convex polygon [x, z] inside the disc. */
-function cutByDisc(polygon, radius) {
+/** The points [x, z] of a polygon turned by `angle` radians around the middle. */
+const turned = (points, angle) => {
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+  return points.map(([x, z]) => [cos * x + sin * z, cos * z - sin * x]);
+};
+
+/** The outline of a table, [x, z], a convex polygon: a disc, or with `far` a straight edge that far behind the model. */
+function outlineOf({ radius, far }) {
+  if (far !== undefined) return [[radius, -far], [radius, radius], [-radius, radius], [-radius, -far]];
+  // its sides touch the disc
+  const reach = radius / Math.cos(Math.PI / RIM_SIDES);
+  return Array.from({ length: RIM_SIDES }, (_, i) => {
+    const a = (2 * Math.PI * (i + 0.5)) / RIM_SIDES;
+    return [reach * Math.cos(a), reach * Math.sin(a)];
+  });
+}
+
+/** The sides of an outline: { p, q, n: [x, z] facing out, length }. */
+const sidesOf = (outline) => outline.map((p, i) => {
+  const q = outline[(i + 1) % outline.length];
+  const [dx, dz] = [q[0] - p[0], q[1] - p[1]];
+  const length = Math.hypot(dx, dz);
+  return { p, q, n: [dz / length, -dx / length], length };
+});
+
+/** The part of a convex polygon [x, z] inside the outline. */
+function cutByOutline(polygon, sides) {
   let out = polygon;
-  for (let i = 0; i < RIM_SIDES && out.length; i++) {
-    const a = (2 * Math.PI * i) / RIM_SIDES;
-    const [nx, nz] = [Math.cos(a), Math.sin(a)];
-    const over = out.map(([x, z]) => x * nx + z * nz - radius);
+  for (const { p: [px, pz], n: [nx, nz] } of sides) {
+    if (!out.length) break;
+    const over = out.map(([x, z]) => (x - px) * nx + (z - pz) * nz);
     if (over.every((d) => d <= 0)) continue;
     out = out.flatMap((p, k) => {
       const j = (k + 1) % out.length;
@@ -35,40 +59,38 @@ function cutByDisc(polygon, radius) {
   return out;
 }
 
-/** The boards of a disc: [{ polygon, shift: [u, v] }], laid along z, their ends out of step. */
-function boards(radius, width, length) {
+/** The boards of a table that holds in a disc: [{ polygon, shift: [u, v] }], laid along z, their ends out of step. */
+function boards(sides, width, length) {
   const out = [];
+  const radius = Math.max(...sides.map(({ p }) => Math.hypot(...p)));
   const half = Math.ceil(radius / width);
   for (let i = -half; i < half; i++) {
     const start = -radius - length * draw(i, 1);
     for (let k = 0; start + k * length < radius; k++) {
       const [x0, x1, z0, z1] = [i * width, (i + 1) * width, start + k * length, start + (k + 1) * length];
-      const polygon = cutByDisc([[x0, z0], [x0, z1], [x1, z1], [x1, z0]], radius);
+      const polygon = cutByOutline([[x0, z0], [x0, z1], [x1, z1], [x1, z0]], sides);
       if (polygon.length > 2) out.push({ polygon, shift: [draw(i, k + 10), draw(i, k + 500)] });
     }
   }
   return out;
 }
 
-/** The rim and the underside of a table, after its top. */
-function addEdge({ position, normal, uv }, { radius, y, thickness, across, along }) {
-  // on the corners of the polygon that cutByDisc leaves around the disc
-  const reach = radius / Math.cos(Math.PI / RIM_SIDES);
-  const at = (i) => {
-    const a = (2 * Math.PI * (i + 0.5)) / RIM_SIDES;
-    return { x: Math.cos(a), z: Math.sin(a), u: (a * radius) / along };
-  };
-  const put = (p, down, under) => {
-    position.push(reach * p.x, down ? y - thickness : y, reach * p.z);
-    normal.push(...(under ? [0, -1, 0] : [p.x, 0, p.z]));
+/** The rim and the underside of a table, after its top. `radius`: that of a disc, whose rim is smooth; 0 for flat sides. */
+function addEdge({ position, normal, uv }, sides, { radius, y, thickness, across, along }) {
+  let gone = 0;
+  const put = ([x, z], down, n, u) => {
+    position.push(x, down ? y - thickness : y, z);
+    normal.push(...(n ? [n[0], 0, n[1]] : [0, -1, 0]));
     // the veins of a wooden rim run around it
-    uv.push(...(under ? [(reach * p.x) / across, (reach * p.z) / along] : [down ? thickness / across : 0, p.u]));
+    uv.push(...(n ? [down ? thickness / across : 0, u / along] : [x / across, z / along]));
   };
-  for (let i = 0; i < RIM_SIDES; i++) {
-    const [p, q] = [at(i), at(i + 1)];
-    for (const [corner, down] of [[p, true], [p, false], [q, false], [p, true], [q, false], [q, true]]) put(corner, down, false);
-    if (i > 0 && i < RIM_SIDES - 1) for (const corner of [at(0), p, q]) put(corner, true, true);
-  }
+  const out = (point, n) => (radius ? point.map((x) => x / Math.hypot(...point)) : n);
+  sides.forEach(({ p, q, n, length }, i) => {
+    const [from, to] = [gone, gone + length];
+    for (const [corner, down, u] of [[p, true, from], [p, false, from], [q, false, to], [p, true, from], [q, false, to], [q, true, to]]) put(corner, down, out(corner, n), u);
+    gone = to;
+    if (i > 0 && i < sides.length - 1) for (const corner of [sides[0].p, p, q]) put(corner, true, null);
+  });
 }
 
 // The turned foot: [distance from the axis, in radii of the table; depth, as a share of its height]
@@ -110,20 +132,24 @@ function addFoot({ position, normal, uv }, { radius, top, foot, across, along })
   }
 }
 
-/** The mesh of supportPose().table: { color, material, radius, y, thickness, foot }: no thickness, only its top. */
-export function buildTableMesh({ color, material, radius, y, thickness = 0, foot = 0 }, customMaterials = null) {
+/** The mesh of supportPose().table: { color, material, radius, y, thickness, foot, far, turn }: no thickness, only its top. */
+export function buildTableMesh({ color, material, radius, y, thickness = 0, foot = 0, far, turn = 0 }, customMaterials = null) {
   const mat = createThreeMaterial(color, material, { customMaterials, flatShading: false });
   const props = resolveMaterialProps(material, customMaterials);
   const size = mat.userData.textureSize || 1;
   const natural = ['marble', 'granite', 'weave', 'twill', 'paper'].some((k) => props[k] > 0);
   const wooden = props.wood > 0 && !natural;
   const [across, along] = wooden ? BOARD.grain.map((k) => k * size) : [1, 1].map(() => size * (props.marble > 0 ? WIDE_MARBLE : 1));
-  const pieces = wooden
-    ? boards(radius, BOARD.width * across, BOARD.length * along)
-    : [{ polygon: cutByDisc([[-radius, -radius], [-radius, radius], [radius, radius], [radius, -radius]].map(([x, z]) => [2 * x, 2 * z]), radius), shift: [0, 0] }];
-
   const angle = ((mat.userData.textureAngle || 0) * Math.PI) / 180;
-  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+  const placed = (turn * Math.PI) / 180;
+  // the boards are laid along z, the outline turned the other way: the whole is turned afterwards
+  const outline = outlineOf({ radius, far });
+  const sides = sidesOf(turned(outline, -angle));
+  const pieces = wooden
+    ? boards(sides, BOARD.width * across, BOARD.length * along)
+    : [{ polygon: sides.map(({ p }) => p).reverse(), shift: [0, 0] }];
+
+  const [cos, sin] = [Math.cos(angle + placed), Math.sin(angle + placed)];
   const position = [];
   const normal = [];
   const uv = [];
@@ -136,7 +162,7 @@ export function buildTableMesh({ color, material, radius, y, thickness = 0, foot
       }
     }
   }
-  if (thickness > 0) addEdge({ position, normal, uv }, { radius, y, thickness, across, along });
+  if (thickness > 0) addEdge({ position, normal, uv }, sidesOf(turned(outline, placed)), { radius: far === undefined ? radius : 0, y, thickness, across, along });
   if (foot > 0) addFoot({ position, normal, uv }, { radius, top: y - thickness / 2, foot: foot - thickness / 2, across, along });
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
@@ -161,21 +187,21 @@ const CONTACT_SHADE = 0.6;
  * when a lamp is lit too (shadeAll 0), from that of the place alone. The foot of that table is in the shade of its top:
  * `sun`, the direction of the sun of the place.
  */
-export function dressTableForView(mesh, { radius, y, foot }, { background, occluder, shade, shadeAll, sun }, fades = true) {
+export function dressTableForView(mesh, { radius, y, foot, reach = radius }, { background, occluder, shade, shadeAll, sun }, fades = true) {
   mesh.material.onBeforeCompile = (shader) => {
     shader.uniforms.tableBackground = background;
     shader.uniforms.tableOccluder = occluder;
     shader.uniforms.tableRadius = { value: radius };
-    if (!fades) Object.assign(shader.uniforms, { tableShade: shade, tableShadeAll: shadeAll, tableSun: sun, tableY: { value: y }, tableFoot: { value: foot || 1 } });
+    if (!fades) Object.assign(shader.uniforms, { tableShade: shade, tableShadeAll: shadeAll, tableSun: sun, tableY: { value: y }, tableFoot: { value: foot || 1 }, tableReach: { value: reach } });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vOnTable;\nvarying float vTableUp;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOnTable = position;\nvTableUp = normal.y;');
     if (!fades) {
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vOnTable;\nvarying float vTableUp;\nuniform sampler2D tableShade;\nuniform float tableShadeAll;\nuniform float tableRadius;\nuniform vec3 tableSun;\nuniform float tableY;\nuniform float tableFoot;')
+        .replace('#include <common>', '#include <common>\nvarying vec3 vOnTable;\nvarying float vTableUp;\nuniform sampler2D tableShade;\nuniform float tableShadeAll;\nuniform float tableRadius;\nuniform vec3 tableSun;\nuniform float tableY;\nuniform float tableFoot;\nuniform float tableReach;')
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         // the top of the table only, not its rim
-        vec3 tableLit = vec3(1.0) - texture2D(tableShade, 0.5 * vOnTable.xz / tableRadius + 0.5).rgb * step(0.9, vTableUp) * step(-1e-3 * tableRadius, vOnTable.y - tableY);
+        vec3 tableLit = vec3(1.0) - texture2D(tableShade, 0.5 * vOnTable.xz / tableReach + 0.5).rgb * step(max(abs(vOnTable.x), abs(vOnTable.z)), tableReach) * step(0.9, vTableUp) * step(-1e-3 * tableRadius, vOnTable.y - tableY);
         float under = tableY - vOnTable.y;
         if (under > 0.2 * tableRadius) {
           tableLit *= mix(0.25, 0.85, clamp(under / tableFoot, 0.0, 1.0));

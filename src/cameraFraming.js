@@ -14,6 +14,9 @@ import { programAtTime } from './timeExpr.js';
 
 const DEG = Math.PI / 180;
 
+/** The azimuth of the view when the code has no CAMERA:: line. */
+export const USUAL_AZIMUTH = 40.6;
+
 export const DEFAULT_FRAMING = { azimuth: 35, elevation: 28, distance: 4.1 };
 const DEFAULT_FOV = 42;
 const FIT_MARGIN = 1.1;

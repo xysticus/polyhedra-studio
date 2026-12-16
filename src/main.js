@@ -445,7 +445,9 @@ onLangChange(() => {
 });
 
 /** A program changed by the visual editor or by the tracks: its code, then the view. */
+let designerStale = false; // a change of structure waits to be drawn in the designer
 function changeProgram(updatedProgram, { structureChanged }) {
+  designerStale ||= structureChanged;
   const dsl = serializeProgramToDSL(updatedProgram);
   setCode(dsl);
   saveDraft(dsl);
@@ -454,7 +456,9 @@ function changeProgram(updatedProgram, { structureChanged }) {
   if (rafBuildId !== null) cancelAnimationFrame(rafBuildId);
   rafBuildId = requestAnimationFrame(() => {
     rafBuildId = null;
-    applyProgramToScene(updatedProgram, { syncVisual: structureChanged });
+    const syncVisual = designerStale;
+    designerStale = false;
+    applyProgramToScene(updatedProgram, { syncVisual });
   });
 }
 

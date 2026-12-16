@@ -22,7 +22,14 @@ export const PLACES = {
 export const PLACE_TABLES = {
   round: { radius: 1.9, thickness: 0.12, foot: 3.6 },
   wide: { radius: 7, thickness: 0.12, foot: 0 },
+  straight: { radius: 3, thickness: 0.12, foot: 0 },
 };
+
+/** How far from the middle `table(straight)` goes on the sides and towards the viewer, its far edge being at `edge`. */
+export const STRAIGHT_REACH = 12;
+
+/** The least and the most `edge` of a table. */
+export const TABLE_EDGE = [1.1, 12];
 
 /**
  * What the Blender render needs of stageAtTime() for a model in this pose: in a place, a socle without a table, or the

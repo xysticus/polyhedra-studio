@@ -9,7 +9,8 @@ import * as THREE from 'three';
 import { buildPolyhedronMesh, triangulateFaces } from './polyEngine.js';
 import { resolveCuts, resolveCutsNow } from './manifoldBuilder.js';
 import { collectVisibleSolids, computePose } from './poseSolver.js';
-import { hasPlace, PLACE_TABLES } from './backgrounds.js';
+import { hasPlace, PLACE_TABLES, STRAIGHT_REACH } from './backgrounds.js';
+import { cameraAtTime, USUAL_AZIMUTH } from './cameraFraming.js';
 import { modelUsesTime, programAtTime } from './timeExpr.js';
 
 const ROUND_SIDES = 64;
@@ -131,9 +132,18 @@ async function buildTable(program, pose) {
   // the colour and the material as a face would have them, draws included
   const mesh = await meshOf(plate([[1, 1], [1, -1], [-1, -1], [-1, 1]], 0.1), blockProgram(program, program.table.ops, TABLE_LOOK));
   const { color, material } = mesh.faces.find((f) => f.indices.every((i) => mesh.vertices[i][1] > 0.05));
-  const { radius, thickness, foot } = hasPlace(program) ? PLACE_TABLES[program.table.shape ?? 'round'] : { radius: TABLE_RADIUS, thickness: 0, foot: 0 };
   const R = pose.maxRadius;
-  return { color, material, radius: radius * R, thickness: thickness * R, foot: foot * R, y: -0.001 * R };
+  const y = -0.001 * R;
+  if (!hasPlace(program)) return { color, material, radius: TABLE_RADIUS * R, thickness: 0, foot: 0, y };
+  const { shape = 'round', edge = PLACE_TABLES[shape].radius, turn = 0 } = program.table;
+  const { thickness, foot } = PLACE_TABLES[shape];
+  // `reach`: as far as the shadow of the model is drawn on it
+  const reach = Math.min(shape === 'straight' ? STRAIGHT_REACH : edge, PLACE_TABLES.wide.radius) * R;
+  const out = { color, material, radius: edge * R, thickness: thickness * R, foot: foot * R, y, reach };
+  if (shape !== 'straight') return out;
+  // across the first image of the camera of the code, else of the usual view
+  const azimuth = cameraAtTime(program.camera, 0).azimuth ?? USUAL_AZIMUTH;
+  return { ...out, radius: STRAIGHT_REACH * R, far: edge * R, turn: azimuth + turn };
 }
 
 // ---------------------------------------------------------------- how high the model sits

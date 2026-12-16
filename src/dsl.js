@@ -12,7 +12,7 @@ import { COLOR_ADJUST_KEYS, hsbTextToHex } from './colorAdjust.js';
 import { checkShapes, isReservedName } from './shapes.js';
 import { DEFAULT_STRIPES, isStepExpr } from './stepColors.js';
 import { FILM_FORMATS } from './filmFormat.js';
-import { PLACE_TABLES, PLACES, placeOf } from './backgrounds.js';
+import { PLACE_TABLES, TABLE_EDGE, PLACES, placeOf } from './backgrounds.js';
 import { MORPH_DUAL, MORPH_MODES } from './morph.js';
 import { STANDS, takeFaceNumbers, takeWeight, takeZone, ZONE_SPECIFICITY } from './orientation.js';
 
@@ -1931,16 +1931,22 @@ export function parseDSL(source) {
       continue;
     }
 
-    // table { color(…) material(…) }, table(wide) { … }
+    // table { color(…) material(…) }, table(wide, edge: 5) { … }, table(straight, edge: 3, turn: 10) { … }
     const tableMatch = rest.match(/^table\b(?:\s*\(([^)]*)\))?/i);
     if (tableMatch) {
       pos += tableMatch[0].length;
       if (program.table) throw new Error('Un seul bloc table par modèle');
-      const shape = (tableMatch[1] ?? '').trim().toLowerCase() || 'round';
-      if (!Object.hasOwn(PLACE_TABLES, shape)) throw new Error(`Forme de table inconnue : "${tableMatch[1].trim()}" (attendu : ${Object.keys(PLACE_TABLES).join(', ')})`);
+      const { positional, named } = parseArgs((tableMatch[1] ?? '').trim());
+      const shape = String(positional[0] ?? 'round').toLowerCase();
+      if (positional.length > 1 || !Object.hasOwn(PLACE_TABLES, shape)) throw new Error(`Forme de table inconnue : "${positional.join(', ')}" (attendu : ${Object.keys(PLACE_TABLES).join(', ')})`);
       const rawOps = parseOps(readBlock(), 'face');
       if (rawOps.some((o) => !['color', 'material', 'hide'].includes(o.type))) throw new Error('La table ne prend que color(…) et material(…)');
-      program.table = { ...(shape === 'round' ? {} : { shape }), hidden: rawOps.some((o) => o.type === 'hide'), ops: rawOps.filter((o) => o.type !== 'hide') };
+      for (const [key, value] of Object.entries(named)) {
+        if (key !== 'edge' && key !== 'turn') throw new Error(`table(…) : réglage inconnu « ${key} » (attendu : edge ou turn)`);
+        if (typeof value !== 'number') throw new Error(`table(…) : ${key} demande un nombre`);
+        named[key] = key === 'edge' ? clampVal(value, ...TABLE_EDGE) : clampVal(value, -180, 180);
+      }
+      program.table = { ...(shape === 'round' ? {} : { shape }), ...named, hidden: rawOps.some((o) => o.type === 'hide'), ops: rawOps.filter((o) => o.type !== 'hide') };
       continue;
     }
 

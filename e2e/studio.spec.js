@@ -182,6 +182,10 @@ test('E2E: a place chosen from its picture in the designer, its settings, then t
   await table.locator('[data-preset="table_walnut"]').click();
   await expect(code).toHaveValue(/^table\(wide\) \{\n  color\(#6b4429\)/m);
   await expect(table.locator('[data-preset="table_walnut"]')).toHaveClass(/is-active/);
+  await inspector.locator('.ve-table-shape').selectOption('straight');
+  await inspector.locator('[data-setting="edge"]').fill('4.5');
+  await inspector.locator('[data-setting="turn"]').fill('12');
+  await expect(code).toHaveValue(/^table\(straight, edge: 4\.5, turn: 12\) \{$/m);
   await inspector.locator('.ve-table-shape').selectOption('round');
   await expect(code).toHaveValue(/^table \{$/m);
   await place.locator('.ve-rule-title').click();

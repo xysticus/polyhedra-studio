@@ -856,7 +856,7 @@ export class PolyViewer {
     const { from, sun } = this._placeShown;
     if (table) {
       this._floorShadow ??= new FloorShadow(this.renderer);
-      this._floorShadow.update(meshes, from[sunless ? 'sunless' : 'all'], { turn, floorY: table.y, reach: table.radius });
+      this._floorShadow.update(meshes, from[sunless ? 'sunless' : 'all'], { turn, floorY: table.y, reach: table.reach ?? table.radius });
       this.tableLook.shade.value = this._floorShadow.texture;
       if (sun) this.tableLook.sun.value.copy(sun.direction).applyAxisAngle(new THREE.Vector3(0, 1, 0), turn);
     }

@@ -1292,6 +1292,15 @@ export function formatSocle(socle) {
   return args.length ? `socle(${args.join(', ')})` : 'socle';
 }
 
+function formatTable(table) {
+  if (!table) return '';
+  const args = [
+    ...(table.shape ? [table.shape] : []),
+    ...['edge', 'turn'].filter((k) => table[k] !== undefined).map((k) => `${k}: ${fmtNum(table[k])}`),
+  ];
+  return args.length ? `table(${args.join(', ')})` : 'table';
+}
+
 export function serializeProgramToDSL(program) {
   const lines = [];
   lines.push(`POLYHEDRA::base = ${program.base}`);
@@ -1418,7 +1427,7 @@ export function serializeProgramToDSL(program) {
     lines.push('}');
   }
 
-  for (const [head, block] of [[formatSocle(program.socle), program.socle], [program.table?.shape ? `table(${program.table.shape})` : 'table', program.table]]) {
+  for (const [head, block] of [[formatSocle(program.socle), program.socle], [formatTable(program.table), program.table]]) {
     if (!block) continue;
     lines.push('', `${head} {`);
     if (block.hidden) lines.push('  hide()');
