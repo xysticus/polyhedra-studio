@@ -19,7 +19,7 @@ import { lengthRole, lengthToNumber, numberToLength } from './lengths.js';
 import { formatRandomExpr, isRandomExpr } from './rng.js';
 import { callsShape, isReservedName, removeShape, shapeFits, shapeKeys, shapeNames, shapesNamed, shapeUse } from './shapes.js';
 import { DEFAULT_STRIPES, isStepped } from './stepColors.js';
-import { hsbHex, hsbNode, hsbOf, hsbTextToHex, isPlainHsb, swatchColor } from './colorAdjust.js';
+import { adjustColor, COLOR_ADJUST_KEYS, hasColorAdjust, hsbHex, hsbNode, hsbOf, hsbTextToHex, isPlainHsb, swatchColor } from './colorAdjust.js';
 import { PBR_PROP_DEFS, MATERIAL_PRESETS, resolveMaterialProps } from './materials.js';
 import { animateSetting, fixSetting, getPath, settingGroups } from './timeTrack.js';
 import { animateMenu } from './timeTracks.js';
@@ -515,6 +515,7 @@ export class VisualEditor {
     }
     this._faceFlowTargets = [];
     this._colorDots = [];
+    this._repaints = [];
     this._bindSelection();
 
     const leftScrollHost = this.leftContainer.closest('.sidebar') || this.leftContainer;
@@ -584,6 +585,7 @@ export class VisualEditor {
     }
     if (structureChanged) this._trackSelection();
     else for (const { dot, op } of this._colorDots || []) dot.style.background = swatchColor(op.value);
+    if (!structureChanged) for (const paint of this._repaints || []) paint();
     this.onProgramChange(structuredClone(this.program), { structureChanged });
   }
 
@@ -2169,75 +2171,71 @@ export class VisualEditor {
       }
     }
 
-    const mainFields = schema.fields.filter((f) => f.group !== 'transform' && f.group !== 'pbr');
-    const pbrFields = schema.fields.filter((f) => f.group === 'pbr');
-    const transformFields = schema.fields.filter((f) => f.group === 'transform');
-
     const fieldsWrap = document.createElement('div');
     fieldsWrap.className = 've-fields';
-    for (const field of mainFields) {
+    for (const field of schema.fields.filter((f) => !f.group)) {
       fieldsWrap.appendChild(this._buildFieldRow(op, field, ruleColor));
     }
 
-    if (pbrFields.length > 0) {
-      const subKey = `${cardKey}:pbr`;
-      const hasActivePbr = pbrFields.some((f) => {
-        const v = op[f.key];
-        return v !== undefined && v !== null && v !== '';
-      });
-
+    // the other settings, in folded groups, open when one of them is used
+    const addGroup = (group, title, isActive, { tip = '', before = null } = {}) => {
+      const fields = schema.fields.filter((f) => f.group === group);
+      if (!fields.length) return;
+      const subKey = `${cardKey}:${group}`;
       const sub = document.createElement('details');
       sub.className = 've-subpanel';
-      sub.open = this.openKeys.has(subKey) || hasActivePbr;
+      sub.open = this.openKeys.has(subKey) || fields.some((f) => isActive(f, op[f.key]));
       sub.addEventListener('toggle', () => {
         if (sub.open) this.openKeys.add(subKey);
         else this.openKeys.delete(subKey);
       });
-
       const subSum = document.createElement('summary');
       subSum.className = 've-subpanel-header';
-      subSum.textContent = t('pbrOverridesTitle');
-      sub.appendChild(subSum);
-
+      subSum.textContent = title;
+      subSum.title = tip;
       const subBody = document.createElement('div');
       subBody.className = 've-subpanel-body';
-      for (const field of pbrFields) {
-        subBody.appendChild(this._buildFieldRow(op, field, ruleColor));
-      }
-      sub.appendChild(subBody);
+      if (before) subBody.appendChild(before);
+      for (const field of fields) subBody.appendChild(this._buildFieldRow(op, field, ruleColor));
+      sub.append(subSum, subBody);
       fieldsWrap.appendChild(sub);
-    }
-
-    if (transformFields.length > 0) {
-      const subKey = `${cardKey}:transform`;
-      const hasActiveTransform = transformFields.some((f) => {
-        const v = op[f.key];
-        if (f.optional) return v !== undefined && v !== null && v !== '';
-        return v !== undefined && v !== f.default;
-      });
-
-      const sub = document.createElement('details');
-      sub.className = 've-subpanel';
-      sub.open = this.openKeys.has(subKey) || hasActiveTransform;
-      sub.addEventListener('toggle', () => {
-        if (sub.open) this.openKeys.add(subKey);
-        else this.openKeys.delete(subKey);
-      });
-
-      const subSum = document.createElement('summary');
-      subSum.className = 've-subpanel-header';
-      subSum.textContent = tExtra('advancedTransform');
-      sub.appendChild(subSum);
-
-      const subBody = document.createElement('div');
-      subBody.className = 've-subpanel-body';
-      for (const field of transformFields) {
-        subBody.appendChild(this._buildFieldRow(op, field, ruleColor));
-      }
-      sub.appendChild(subBody);
-      fieldsWrap.appendChild(sub);
-    }
+    };
+    const isSet = (v) => v !== undefined && v !== null && v !== '';
+    addGroup('adjust', tr('Décaler cette couleur'), (f, v) => isSet(v), {
+      tip: tr('Réglages relatifs : ils partent de la couleur ci-dessus et la changent sans la remplacer, dans l’ordre teinte, saturation, luminosité, chroma.'),
+      before: this._adjustPreview(op, ruleColor),
+    });
+    addGroup('pbr', t('pbrOverridesTitle'), (f, v) => isSet(v));
+    addGroup('transform', tExtra('advancedTransform'), (f, v) => (f.optional ? isSet(v) : v !== undefined && v !== f.default));
     return fieldsWrap;
+  }
+
+  /** The colour of a color() operation, then the same with its relative settings; null when it is not a fixed colour. */
+  _adjustPreview(op, ruleColor) {
+    const shown = () => {
+      if (COLOR_ADJUST_KEYS.some((k) => op[k] !== undefined && typeof op[k] !== 'number')) return null; // drawn, or changing with t
+      const base = parseHexColorInput(swatchColor(op.value ?? ruleColor));
+      return base && { base, result: adjustColor(base, op) };
+    };
+    if (!shown()) return null;
+    const line = document.createElement('div');
+    line.className = 've-adjust-preview';
+    const from = document.createElement('span');
+    const to = document.createElement('span');
+    from.className = to.className = 've-color-dot';
+    const code = document.createElement('code');
+    const paint = () => {
+      const colours = shown();
+      line.hidden = !colours || !hasColorAdjust(op);
+      if (!colours) return;
+      from.style.background = colours.base;
+      to.style.background = colours.result;
+      code.textContent = `${colours.base} → ${colours.result}`;
+    };
+    paint();
+    this._repaints.push(paint);
+    line.append(from, '→', to, code);
+    return line;
   }
 
   /** Thumbnails of every standard and imported motif; a click selects it. */
@@ -2280,18 +2278,46 @@ export class VisualEditor {
     return panel;
   }
 
-  /** Colours along the steps or around the corners: a way of distributing them, and a palette or a list. */
   /** The HSB button that opens or closes a panel of sliders; once opened, the panels of the next colours open too. */
-  _hsbToggle(panel, title = tr('Curseurs de teinte, saturation et luminosité : la couleur s’écrit alors hsb(…) dans le code')) {
+  _hsbToggle(panel, title) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `ve-scope-btn ve-hsb-btn${panel.hidden ? '' : ' is-active'}`;
-    btn.textContent = tr('TSL');
+    btn.textContent = 'HSB';
     btn.title = title;
+    btn.setAttribute('aria-expanded', String(!panel.hidden));
     btn.addEventListener('click', () => {
       panel.hidden = !panel.hidden;
       this._hsbOpen = !panel.hidden;
       btn.classList.toggle('is-active', !panel.hidden);
+      btn.setAttribute('aria-expanded', String(!panel.hidden));
+    });
+    return btn;
+  }
+
+  /** A click on a coloured square calls `open` (its HSB sliders) instead of opening the picker of the browser. */
+  _opensSliders(input, open) {
+    input.title = tr('Ouvrir les curseurs de cette couleur');
+    input.addEventListener('click', (e) => {
+      if (input.dataset.native) return;
+      e.preventDefault();
+      open();
+    });
+  }
+
+  /** Under the sliders: the picker of the browser (often with a pipette), for the square that `current()` gives. */
+  _nativePickerButton(current) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 've-scope-btn ve-native-picker';
+    btn.textContent = tr('Sélecteur du navigateur…');
+    btn.title = tr('La fenêtre de couleurs du navigateur, en RVB, souvent avec une pipette : la couleur s’écrit alors #rrggbb');
+    btn.addEventListener('click', () => {
+      const input = current();
+      if (!input) return;
+      input.dataset.native = '1';
+      input.click();
+      delete input.dataset.native;
     });
     return btn;
   }
@@ -2313,18 +2339,20 @@ export class VisualEditor {
     const chips = document.createElement('div');
     chips.className = 've-hsb-chips';
     const chipEls = new Map();
+    const choose = (i) => {
+      chipEls.get(current)?.classList.remove('is-active');
+      current = i;
+      chipEls.get(i).classList.add('is-active');
+      panel.set(colourOf(list[i]));
+      showCode();
+    };
     for (const i of editable) {
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = `ve-hsb-chip${i === current ? ' is-active' : ''}`;
       chip.style.background = swatchColor(list[i]);
       chip.title = tr('Couleur {n} : la régler avec les curseurs').replace('{n}', String(i + 1));
-      chip.addEventListener('click', () => {
-        chipEls.get(current)?.classList.remove('is-active');
-        current = i;
-        chip.classList.add('is-active');
-        panel.set(colourOf(list[i]));
-      });
+      chip.addEventListener('click', () => choose(i));
       chipEls.set(i, chip);
       chips.appendChild(chip);
     }
@@ -2334,21 +2362,41 @@ export class VisualEditor {
       const hex = hsbHex(...node.hsb);
       chipEls.get(current).style.background = hex;
       if (swatches[current]) swatches[current].value = hex;
+      showCode();
       this._emit(false);
     });
-    box.append(chips, panel.el);
+    const code = document.createElement('code');
+    code.className = 've-hsb-code';
+    const showCode = () => { code.textContent = hsbCode(list[current]); };
+    showCode();
+    const foot = document.createElement('div');
+    foot.className = 've-hsb-foot';
+    foot.append(code, this._nativePickerButton(() => swatches[current]));
+    box.append(chips, panel.el, foot);
     // a picker changed colour i: its chip, and the sliders if it is the one chosen
     const follow = (i) => {
       const chip = chipEls.get(i);
       if (chip) chip.style.background = swatchColor(list[i]);
-      if (i === current) panel.set(colourOf(list[i]));
+      if (i === current) {
+        panel.set(colourOf(list[i]));
+        showCode();
+      }
     };
-    return { box, button: this._hsbToggle(box, tr('Curseurs de teinte, saturation et luminosité pour les couleurs de la liste : une couleur réglée ainsi s’écrit hsb(…)')), follow };
+    const button = this._hsbToggle(box, tr('Curseurs de teinte, saturation et luminosité pour les couleurs de la liste : une couleur réglée ainsi s’écrit hsb(…)'));
+    // a click on a colour of the list opens the sliders on it
+    for (const i of editable) {
+      if (swatches[i]) this._opensSliders(swatches[i], () => {
+        choose(i);
+        if (box.hidden) button.click();
+      });
+    }
+    return { box, button, follow };
   }
 
   /**
-   * A fixed colour: the picker, its code (#rrggbb, or hsb(…) as written), and the HSB button that opens three sliders
-   * (hue, saturation, brightness). The sliders write hsb(h, s, b); the picker and the code box write #rrggbb.
+   * A fixed colour: its square, its code #rrggbb and, on the next line, its code hsb(…). The square and the hsb(…) code
+   * open three sliders (hue, saturation, brightness), which write hsb(h, s, b); the code box and the picker of the
+   * browser, under the sliders, write #rrggbb.
    */
   _buildFixedColorCtrl(row, ctrlWrap, targetObj, field, randBtn) {
     const val = targetObj[field.key];
@@ -2373,14 +2421,17 @@ export class VisualEditor {
       targetObj[field.key] = node;
       input.value = hsbHex(...node.hsb);
       hexInput.value = input.value;
+      showHsb();
       this._emit(false);
     });
     const sliders = panel.el;
+    sliders.append(this._nativePickerButton(() => input));
     sliders.hidden = !(this._hsbOpen || isPlainHsb(val));
     // the picker or the code box changed the colour: the sliders follow
     const follow = () => {
       const next = hsbOf(targetObj[field.key]);
       if (next) panel.set(next);
+      showHsb();
     };
 
     const parseTyped = (raw) => {
@@ -2424,13 +2475,18 @@ export class VisualEditor {
       }
     });
 
-    const hsbBtn = this._hsbToggle(sliders);
+    const hsbBtn = this._hsbToggle(sliders, tr('La même couleur en teinte (degrés), saturation et luminosité (de 0 à 1). Un clic ouvre les curseurs ; la couleur s’écrit alors hsb(…) dans le code.'));
+    hsbBtn.className = `ve-hsb-btn ve-hsb-code${sliders.hidden ? '' : ' is-active'}`;
+    const showHsb = () => { hsbBtn.textContent = hsbCode(targetObj[field.key]) || hsbCode(hex); };
+    showHsb();
+    this._opensSliders(input, () => hsbBtn.click());
 
-    ctrlWrap.append(input, hexInput, hsbBtn, randBtn);
+    ctrlWrap.append(input, hexInput, randBtn);
     row.classList.add('has-hsb');
-    row.appendChild(sliders);
+    row.append(hsbBtn, sliders);
   }
 
+  /** Colours along the steps or around the corners: a way of distributing them, and a palette or a list. */
   _buildMultiColorCtrl(ctrlWrap, targetObj, field) {
     const palettes = this.program.palettes || {};
     if (!isRandomExpr(targetObj[field.key])) {
@@ -2474,12 +2530,12 @@ export class VisualEditor {
     if (val.expr === 'gradient') {
       const mixSel = document.createElement('select');
       mixSel.className = 've-select-input ve-rand-select';
-      mixSel.title = tr('Mélange du dégradé : en RGB, il peut passer par le gris ; en TSL, la teinte tourne sur le cercle des couleurs, par le plus court chemin, ou ↑ en montant (rouge, jaune, vert…), ou ↓ en descendant');
+      mixSel.title = tr('Mélange du dégradé : en RGB, il peut passer par le gris ; en HSB, la teinte tourne sur le cercle des couleurs, par le plus court chemin, ou ↑ en montant (rouge, jaune, vert…), ou ↓ en descendant');
       for (const [value, label] of [
         ['rgb', 'RGB'],
-        ['hsb', tr('TSL')],
-        ['hsb:up', `${tr('TSL')} ↑`],
-        ['hsb:down', `${tr('TSL')} ↓`],
+        ['hsb', 'HSB'],
+        ['hsb:up', 'HSB ↑'],
+        ['hsb:down', 'HSB ↓'],
       ]) mixSel.add(new Option(label, value));
       mixSel.value = val.space === 'hsb' ? (val.path ? `hsb:${val.path}` : 'hsb') : 'rgb';
       mixSel.addEventListener('change', () => {
@@ -2709,6 +2765,26 @@ export class VisualEditor {
       code.textContent = val.src;
       code.title = tr('Couleur réglée (teinte, saturation, luminosité, chroma) : elle se change dans le code.');
       ctrlWrap.appendChild(code);
+      row.appendChild(ctrlWrap);
+      return row;
+    }
+
+    // color(bright: -0.3): settings without a colour of its own
+    if (targetObj.type === 'color' && field.key === 'value' && !isSet) {
+      const current = document.createElement('span');
+      current.className = 've-field-auto';
+      current.textContent = tr('couleur courante');
+      current.title = tr('Sans couleur à elle, l’opération décale celle que la règle a déjà.');
+      const own = document.createElement('button');
+      own.type = 'button';
+      own.className = 've-scope-btn';
+      own.textContent = '+';
+      own.title = tr('Donner une couleur à cette opération');
+      own.addEventListener('click', () => {
+        targetObj.value = parseHexColorInput(swatchColor(ruleColor)) || '#38bdf8';
+        this._emit(true);
+      });
+      ctrlWrap.append(current, own);
       row.appendChild(ctrlWrap);
       return row;
     }
@@ -3286,8 +3362,8 @@ function parseHexColorInput(c) {
 }
 
 /**
- * Three sliders (hue, saturation, brightness) on coloured tracks, from [h, s, b]; `onInput(node)` gets the hsb(…) node
- * of every move. `set([h, s, b])` moves them without calling it.
+ * A colour wheel with its brightness bar, laid out as in Blender, then three sliders (hue, saturation, brightness) on
+ * coloured tracks, from [h, s, b]; `onInput(node)` gets the hsb(…) node of every move. `set([h, s, b])` moves them without calling it.
  */
 function hsbSliders(start, onInput) {
   let hsb = [...start];
@@ -3300,8 +3376,62 @@ function hsbSliders(start, onInput) {
   ];
   const ranges = [];
   const readouts = [];
+
+  // the wheel: the hue around, red at the bottom, the saturation from the centre to the edge; the bar: the brightness.
+  // The sliders below do the same from the keyboard.
+  const part = (cls, title = '') => {
+    const node = document.createElement('div');
+    node.className = cls;
+    node.title = title;
+    return node;
+  };
+  const top = part('ve-hsb-top');
+  top.setAttribute('aria-hidden', 'true');
+  const wheel = part('ve-hsb-wheel', tr('Teinte autour du disque, saturation du centre (gris) vers le bord (couleur pure)'));
+  const shade = part('ve-hsb-shade');
+  const spot = part('ve-hsb-spot');
+  const bar = part('ve-hsb-bar', tr('Luminosité : 0 le noir, 1 la couleur à pleine puissance, sans la blanchir.'));
+  const knob = part('ve-hsb-spot');
+  wheel.append(shade, spot);
+  bar.append(knob);
+  top.append(wheel, bar);
+  el.append(top);
+  const clamp01 = (x) => Math.max(0, Math.min(1, x));
+  const drag = (node, move) => {
+    const follow = (e) => {
+      const r = node.getBoundingClientRect();
+      move((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+      ranges.forEach((range, i) => { range.value = String(hsb[i]); });
+      paint();
+      onInput(hsbNode(...hsb));
+    };
+    node.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      node.setPointerCapture(e.pointerId);
+      follow(e);
+    });
+    node.addEventListener('pointermove', (e) => {
+      if (node.hasPointerCapture(e.pointerId)) follow(e);
+    });
+  };
+  drag(wheel, (x, y) => {
+    const [dx, dy] = [2 * x - 1, 2 * y - 1];
+    hsb[1] = clamp01(Math.hypot(dx, dy));
+    // at the very centre, a grey keeps its hue
+    if (hsb[1] > 0.01) hsb[0] = ((Math.atan2(-dx, dy) * 180) / Math.PI + 360) % 360;
+  });
+  drag(bar, (x, y) => { hsb[2] = clamp01(1 - y); });
+
   const paint = () => {
     const [h, sat, b] = hsb;
+    const a = (h * Math.PI) / 180;
+    shade.style.opacity = String(1 - b);
+    spot.style.left = `${50 - 50 * sat * Math.sin(a)}%`;
+    spot.style.top = `${50 + 50 * sat * Math.cos(a)}%`;
+    spot.style.background = hsbHex(h, sat, b);
+    bar.style.background = `linear-gradient(to top, #000000, ${hsbHex(h, sat, 1)})`;
+    knob.style.top = `${100 - 100 * b}%`;
     const stops = Array.from({ length: 7 }, (_, i) => hsbHex((360 * i) / 6, Math.max(sat, 0.15), Math.max(b, 0.35))).join(', ');
     ranges[0].style.background = `linear-gradient(to right, ${stops})`;
     ranges[1].style.background = `linear-gradient(to right, ${hsbHex(h, 0, b)}, ${hsbHex(h, 1, b)})`;
@@ -3345,6 +3475,13 @@ function hsbSliders(start, onInput) {
       paint();
     },
   };
+}
+
+/** The code hsb(h, s, b) of a colour: as written, or worked out from #rrggbb; '' for anything else. */
+function hsbCode(color) {
+  if (isPlainHsb(color)) return color.src || hsbNode(...color.hsb).src;
+  const hsb = hsbOf(color);
+  return hsb ? hsbNode(...hsb).src : '';
 }
 
 function normalizeHexColor(c) {

@@ -2953,7 +2953,29 @@ button.tt-group-name:hover { text-decoration: underline; }
 .ve-hsb-range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 12px; height: 16px; border-radius: 4px; background: #fff; border: 2px solid #1f2937; box-shadow: 0 0 2px rgba(0, 0, 0, 0.5); }
 .ve-hsb-range::-moz-range-thumb { width: 10px; height: 14px; border-radius: 4px; background: #fff; border: 2px solid #1f2937; }
 .ve-hsb-range::-moz-range-track { background: transparent; }
-.ve-hsb-btn { font-size: 10px; padding: 0 5px; }
+.ve-scope-btn.ve-hsb-btn { font-size: 10px; padding: 0 5px; }
+/* the colour wheel (hue around, red at the bottom; saturation outwards) and its brightness bar, as in Blender */
+.ve-hsb-top { display: flex; justify-content: center; gap: 16px; padding: 8px 0; }
+.ve-hsb-wheel, .ve-hsb-bar { position: relative; height: 140px; cursor: crosshair; touch-action: none; }
+.ve-hsb-wheel {
+  width: 140px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fff, rgba(255, 255, 255, 0)), conic-gradient(from 180deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+}
+.ve-hsb-shade { position: absolute; inset: 0; border-radius: 50%; background: #000; pointer-events: none; }
+.ve-hsb-bar { width: 14px; border-radius: 7px; box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.6); }
+.ve-hsb-spot { position: absolute; left: 50%; width: 12px; height: 12px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #1f2937; transform: translate(-50%, -50%); pointer-events: none; }
+/* the code hsb(…) of a colour, under its square: opens its sliders */
+.ve-hsb-code { font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace; font-size: 0.7rem; color: var(--muted); }
+.ve-hsb-btn.ve-hsb-code { grid-column: 2; order: 1; justify-self: start; margin-top: -5px; padding: 1px 0; border: 0; background: none; cursor: pointer; }
+.ve-hsb-btn.ve-hsb-code::before { content: '▸ '; }
+.ve-hsb-btn.ve-hsb-code.is-active::before { content: '▾ '; }
+.ve-hsb-btn.ve-hsb-code:hover { color: var(--text); }
+.ve-hsb-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; }
+.ve-native-picker { justify-self: end; }
+/* a colour, then the same with its relative settings */
+.ve-adjust-preview { display: flex; align-items: center; gap: 6px; font-size: 0.7rem; color: var(--muted); }
+.ve-adjust-preview[hidden] { display: none; }
 
 /* the HSB sliders of a list of colours: chips to choose one, under the list */
 .ve-hsb-list { flex: 1 0 100%; display: grid; gap: 4px; margin: 2px 0 4px 4px; padding: 2px 0 2px 8px; border-left: 2px solid rgba(148, 163, 184, 0.45); }

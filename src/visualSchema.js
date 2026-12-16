@@ -92,10 +92,10 @@ const MOTIF_SHIFT_FIELDS = [
 
 // relative settings of a colour, as in CFDG (colorAdjust.js)
 const COLOR_ADJUST_FIELDS = [
-  { key: 'hue', label: 'Teinte', type: 'range', min: -360, max: 360, step: 1, default: 0, optional: true },
-  { key: 'sat', label: 'Saturation', type: 'range', min: -1, max: 1, step: 0.05, default: 0, optional: true },
-  { key: 'bright', label: 'Luminosité', type: 'range', min: -1, max: 1, step: 0.05, default: 0, optional: true },
-  { key: 'chroma', label: 'Chroma', type: 'range', min: -1, max: 1, step: 0.05, default: 0, optional: true },
+  { key: 'hue', label: 'Teinte', type: 'range', min: -360, max: 360, step: 1, default: 0, optional: true, group: 'adjust' },
+  { key: 'sat', label: 'Saturation', type: 'range', min: -1, max: 1, step: 0.05, default: 0, optional: true, group: 'adjust' },
+  { key: 'bright', label: 'Luminosité', type: 'range', min: -1, max: 1, step: 0.05, default: 0, optional: true, group: 'adjust' },
+  { key: 'chroma', label: 'Chroma', type: 'range', min: -1, max: 1, step: 0.05, default: 0, optional: true, group: 'adjust' },
 ];
 
 export const FACE_OP_SCHEMAS = {

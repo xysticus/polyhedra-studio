@@ -137,11 +137,14 @@ Notées en fin de séance, sans ordre décidé. On ne continue pas forcément pa
   ([ruleReserve.js](../src/ruleReserve.js)) : celles qui ne visent aucun élément du polyèdre courant. Fait le 2026-12-16 :
   un bloc replié « En réserve (n) » à la fin des sections Faces, Arêtes et Sommets, à la place du badge « inactif » ; le
   nombre de règles d'une section ne compte plus que celles qui agissent.
-- [ ] **Clarifier la règle couleur.** On voit un carré et un code RVB (`#rrggbb`), mais pas le code teinte, saturation,
+- [x] **Clarifier la règle couleur.** On voit un carré et un code RVB (`#rrggbb`), mais pas le code teinte, saturation,
   luminosité, et le sélecteur du navigateur est en RVB. À savoir avant de commencer : le langage et les curseurs emploient
-  HSB (`hsb(…)`, le HSV de Blender), pas HSL. Les curseurs HSB existent, derrière un bouton.
-- [ ] **Expliquer `chroma`** à l'utilisateur, et sa différence avec `sat` ([colorAdjust.js](../src/colorAdjust.js)). Voir ensuite
-  si l'interface doit mieux le dire.
+  HSB (`hsb(…)`, le HSV de Blender), pas HSL. Les curseurs HSB existent, derrière un bouton. Fait le 2026-12-16 : le code
+  `hsb(…)` s'affiche sous le code RVB, et le carré ouvre un disque HSB avec sa barre, comme dans Blender, et trois curseurs (le sélecteur du navigateur est un bouton dessous).
+  Les réglages relatifs, qui portaient les mêmes noms que les curseurs, sont dans un groupe à part, « Décaler cette
+  couleur », avec la couleur avant et après. « TSL », qui veut plutôt dire HSL en français, s'écrit maintenant « HSB ».
+- [x] **Expliquer `chroma`** à l'utilisateur, et sa différence avec `sat` ([colorAdjust.js](../src/colorAdjust.js)). Voir ensuite
+  si l'interface doit mieux le dire. Fait le 2026-12-16 : dans l'infobulle et dans le manuel.
 - [ ] **Distinguer les définitions communes** (palettes, matières, formes) des règles de faces, d'arêtes et de sommets placées
   dessous : un fond différent, ou autre chose.
 - [ ] **Les matières semblent se régler en deux fois.** À regarder ensemble : sans doute la matière nommée, dans les

@@ -1604,7 +1604,10 @@ test('E2E: the HSB sliders of a colour write hsb(…), and a gradient chooses it
   const editor = page.locator('#visual-editor-right');
 
   await openOp(page, 'Color');
-  await editor.locator('.ve-hsb-btn').first().click();
+  // its code hsb(…) is shown, and a click on the square opens the sliders
+  await expect(editor.locator('.ve-hsb-code').first()).toHaveText('hsb(355, 0.75, 0.9)');
+  await expect(editor.locator('.ve-hsb').first()).toBeHidden();
+  await editor.locator('.ve-color-input').first().click();
   await expect(editor.locator('.ve-hsb').first()).toBeVisible();
   await editor.locator('.ve-hsb-range').first().evaluate((el) => {
     el.value = '120';
@@ -1612,6 +1615,52 @@ test('E2E: the HSB sliders of a colour write hsb(…), and a gradient chooses it
   });
   await expect(code).toHaveValue(/color\(hsb\(120, 0\.75, 0\.9\)\)/);
   await expect(editor.locator('.ve-hex-input').first()).toHaveValue('#39e639');
+  await expect(editor.locator('.ve-hsb-code').first()).toHaveText('hsb(120, 0.75, 0.9)');
+
+  // the wheel, as in Blender: red at the bottom, yellow then green clockwise, pure at the edge; the bar: the brightness
+  const wheel = editor.locator('.ve-hsb-wheel').first();
+  const size = await wheel.boundingBox();
+  await wheel.click({ position: { x: size.width / 2, y: size.height * 0.75 } });
+  await expect(code).toHaveValue(/color\(hsb\(0, 0\.5, 0\.9\)\)/);
+  await editor.locator('.ve-hsb-bar').first().click({ position: { x: 7, y: size.height / 2 } });
+  await expect(code).toHaveValue(/color\(hsb\(0, 0\.5, 0\.5\)\)/);
+  await wheel.hover({ position: { x: size.width / 2, y: size.height / 2 } });
+  await page.mouse.down();
+  await page.mouse.move(size.x - 30, size.y + size.height / 2, { steps: 3 }); // held at the edge
+  await page.mouse.up();
+  await expect(code).toHaveValue(/color\(hsb\(90, 1, 0\.5\)\)/);
+  for (const [i, v] of [[0, '120'], [1, '0.75'], [2, '0.9']]) {
+    await editor.locator('.ve-hsb-range').nth(i).evaluate((el, value) => {
+      el.value = value;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }, v);
+  }
+
+  // the picker of the browser is still there, behind its button
+  const opened = editor.locator('.ve-color-input').first().evaluate((el) => new Promise((done) => {
+    el.addEventListener('click', (e) => {
+      done(!e.defaultPrevented);
+      e.preventDefault();
+    });
+  }));
+  await editor.locator('.ve-native-picker').first().click();
+  expect(await opened).toBe(true);
+
+  // the relative settings are apart, with the colour before and after
+  const shift = editor.locator('.ve-subpanel', { hasText: 'Shift this colour' });
+  await expect(shift.locator('.ve-field-row').first()).toBeHidden();
+  await shift.locator('summary').click();
+  await shift.locator('.ve-field-row', { hasText: 'Chroma' }).locator('input[type="checkbox"]').check();
+  await shift.locator('.ve-field-row', { hasText: 'Chroma' }).locator('input[type="range"]').evaluate((el) => {
+    el.value = '-1';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await expect(code).toHaveValue(/chroma: -1/);
+  await expect(shift.locator('.ve-adjust-preview code')).toHaveText(/^#39e639 → #([0-9a-f]{2})\1\1$/);
+
+  // without a colour of its own, the operation says so
+  await setCode(page, (await code.inputValue()).replace('color(hsb(120, 0.75, 0.9), ', 'color('), 'Cube');
+  await expect(editor.locator('.ve-field-auto', { hasText: 'current colour' })).toBeVisible();
 
   await openOp(page, '(extrude)');
   await editor.locator('select.ve-rand-select').last().selectOption('hsb:up');
@@ -1629,8 +1678,9 @@ test('E2E: the HSB sliders of a palette and of a list choose a colour by its chi
 
   await page.locator('#visual-editor-left details', { hasText: /Palettes/ }).first().evaluate((d) => { d.open = true; });
   const pal = page.locator('#visual-editor-left .ve-palette-card').first();
-  await pal.locator('.ve-hsb-btn').click();
-  await pal.locator('.ve-hsb-chip').nth(1).click();
+  // a click on a colour opens the sliders on it
+  await pal.locator('.ve-color-input').nth(1).click();
+  await expect(pal.locator('.ve-hsb-chip').nth(1)).toHaveClass(/is-active/);
   await pal.locator('.ve-hsb-range').first().evaluate((el) => {
     el.value = '200';
     el.dispatchEvent(new Event('input', { bubbles: true }));
