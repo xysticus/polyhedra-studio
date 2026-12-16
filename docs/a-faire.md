@@ -157,8 +157,9 @@ Notées en fin de séance, sans ordre décidé. On ne continue pas forcément pa
 
 - [ ] **Le morphisme et le patron** (déplier le polyèdre) : étudiés dans
   [etude-morphisme-et-squelette.md](etude-morphisme-et-squelette.md).
-- [ ] **Le socle et le sol comme des règles**, avec les mêmes possibilités qu'une face, pour les varier. Aujourd'hui, le socle
-  n'a que ses directives `SOCLE::*`.
+- [ ] **Le socle et la table** (le sol) : le socle comme une règle, avec les mêmes possibilités qu'une face, la table avec sa
+  matière, et des modèles tout faits pour les deux. Étudié le 2026-12-16 dans
+  [etude-socle-et-table.md](etude-socle-et-table.md). Aujourd'hui, le socle n'a que ses directives `SOCLE::*`.
 - [ ] **De vrais fonds**, au-delà du jour et de la nuit : nuit étoilée, clairière, fond marin, cathédrale, cave, serre, véranda…
   Ce sont des *skybox*, ou images panoramiques HDRI, qui éclairent aussi le modèle et s'y reflètent. À étudier : les licences
   des images, leur poids, des fonds calculés plutôt que photographiés, et la même image dans la vue, ◉ Photo et Blender.
