@@ -1955,6 +1955,31 @@ test('Unfold: the tick of the designer opens the polyhedron flat, animated, and 
   await expect(code).not.toHaveValue(/unfold/);
 });
 
+test('E2E: the track of the unfolding, while a rule is selected, is reversed and goes there and back', async ({ page }) => {
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nPOLYHEDRA::unfold = ease_in_out(0, 1)\nface(*) {\n  color(#2f6bd6)\n  extrude(height: 0.15e)\n}', 'Cube');
+  const code = page.locator('#code-editor');
+  const line = page.locator('[data-track="unfold.amount"]');
+  await openOp(page, '(extrude)');
+  await expect(line).toHaveCount(0);
+  await page.locator('.tt-model').click();
+  await expect(line).toBeVisible();
+  await openOp(page, '(extrude)');
+  await expect(line).toHaveCount(0);
+  await page.locator('.ve-pill-unfold .ve-field-time').click();
+  await expect(line).toBeVisible();
+
+  await line.locator('.tt-swap').click();
+  await expect(code).toHaveValue(/^POLYHEDRA::unfold = ease_in_out\(1, 0\)$/m);
+  await line.locator('.tt-back').click();
+  await expect(code).toHaveValue(/^POLYHEDRA::unfold = wave\(1, 0\)$/m);
+  await line.locator('.tt-swap').click();
+  await expect(code).toHaveValue(/^POLYHEDRA::unfold = wave\(0, 1\)$/m);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  await line.locator('.tt-back').click();
+  await expect(code).toHaveValue(/^POLYHEDRA::unfold = ease_in_out\(0, 1\)$/m);
+});
+
 test('Morph: the menu of the designer takes the polyhedron to its dual or to another one, and animates it', async ({ page }) => {
   await waitForStudioReady(page);
   await setCode(page, 'POLYHEDRA::base = Cube\nface(*) {\n  color(#2f6bd6)\n  inset(0.1e)\n  extrude(height: 0.15e)\n}', 'Cube');

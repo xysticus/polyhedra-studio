@@ -6,7 +6,7 @@ import { filmProgram } from '../src/standardFilm.js';
 import { atTime, parseTimeExpr, programAtTime } from '../src/timeExpr.js';
 import {
   animateSetting, animateValue, fixedValue, fixSetting, getPath, hasWindow, moveTrack, readTrack, sampleAt, sampleCurve, setValue, settingGroups,
-  softEnds, toggleSoft, trackValue, writeTrack,
+  softEnds, toggleReturn, toggleSoft, trackValue, writeTrack,
 } from '../src/timeTrack.js';
 import { EDGE_OP_SCHEMAS, FACE_OP_SCHEMAS, VERTEX_OP_SCHEMAS, serializeProgramToDSL } from '../src/visualSchema.js';
 
@@ -232,4 +232,13 @@ test('56.14 The names of before and a setting that does not exist are errors tha
   assert.throws(() => read('0.3e * ease(0.02, 1)'), /« ease\(…\) » s’appelle maintenant « ease_in_out\(…\) »/);
   assert.throws(() => parseDSL('ANIM::turn = ease(-90, 0)'), /ease_in_out/);
   assert.throws(() => read('ease_in_out(0.1, 0.3, 0.2, 0.6, out: 2)'), /invalide/);
+});
+
+test('A track there and back, then one way again', () => {
+  const back = (src) => writeTrack(toggleReturn(readTrack(parseTimeExpr(src))));
+  assert.equal(back('ease_in_out(0, 1, 0.2, 0.6)'), 'wave(0, 1)');
+  assert.equal(back('wave(0, 1, 3)'), 'ease_in_out(0, 1)');
+  assert.equal(back('linear(1, 0)'), 'pingpong(1, 0)');
+  assert.equal(back('pingpong(1, 0)'), 'linear(1, 0)');
+  assert.equal(back('rand(1e, 2e) * ease_in(0.1, 1)'), 'rand(1e, 2e) * wave(0.1, 1)');
 });

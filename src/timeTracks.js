@@ -5,7 +5,7 @@
 import { formatRandomExpr } from './rng.js';
 import { onLangChange, tFieldLabel, tOpLabel, tr } from './i18n.js';
 import { sliderControl } from './sliderControl.js';
-import { animateSetting, fixSetting, hasWindow, moveTrack, readTrack, sampleCurve, setValue, settingGroups, softEnds, toggleSoft, trackValue, writeTrack } from './timeTrack.js';
+import { animateSetting, comesBack, fixSetting, hasWindow, moveTrack, readTrack, sampleCurve, setValue, settingGroups, softEnds, toggleReturn, toggleSoft, trackValue, writeTrack } from './timeTrack.js';
 
 const OPEN_KEY = 'polyhedra_studio_tracks_v1';
 const NARROW_VIEW = 620; // px
@@ -147,13 +147,16 @@ export class TimeTracks {
     this.selection = selection && { key: selection.key, op: selection.op ?? null };
     const groups = settingGroups(program, this.selection).map((g) => ({ ...g, rows: g.rows.filter((r) => r.animated) }));
     const shown = groups.filter((g, i) => i === 0 || g.rows.length);
-    const shape = JSON.stringify([this.selection, shown.map((g) => [g.key, g.label, g.shared, g.rows.map((r) => {
+    // the tracks of the model are elsewhere: say so
+    const here = new Set(shown.flatMap((g) => g.rows.map((r) => r.id)));
+    const elsewhere = this.selection ? settingGroups(program, null).flatMap((g) => g.rows).filter((r) => r.animated && !here.has(r.id)).length : 0;
+    const shape = JSON.stringify([this.selection, elsewhere, shown.map((g) => [g.key, g.label, g.shared, g.rows.map((r) => {
       const { form, factor, from } = readTrack(r.value);
       return [r.id, softEnds({ form }) ? 'move' : form, Boolean(factor), String(from).startsWith('#')];
     })])]);
     if (shape !== this.shape) {
       this.shape = shape;
-      this._build(shown);
+      this._build(shown, elsewhere);
     }
     for (const g of shown) for (const r of g.rows) this.rows.get(r.id).refresh(r);
     this._foot();
@@ -162,6 +165,11 @@ export class TimeTracks {
   /** Open the tracks and point at one of them. */
   reveal(id) {
     this.setOpen(true, true);
+    if (!this.rows.has(id) && this.selection && settingGroups(this.program, null).some((g) => g.rows.some((r) => r.id === id))) {
+      // a track of the model, while a rule is selected
+      this.host.onPick(null);
+      this.update(this.program, null);
+    }
     const line = this.rows.get(id)?.line;
     if (!line) return;
     line.scrollIntoView({ block: 'nearest' });
@@ -176,7 +184,7 @@ export class TimeTracks {
     if (menu?.innerHTML !== this.foot.firstChild?.innerHTML) this.foot.replaceChildren(...(menu ? [menu] : []));
   }
 
-  _build(groups) {
+  _build(groups, elsewhere = 0) {
     this.rows.clear();
     this.list.replaceChildren();
     for (const [i, g] of groups.entries()) {
@@ -202,6 +210,13 @@ export class TimeTracks {
       for (const r of g.rows) this.list.append(this._line(r));
     }
     if (!this.rows.size) this.list.append(el('p', 'tt-empty', this.selection ? tr('Rien n’est animé dans cette sélection.') : tr('Le modèle lui-même n’est pas animé ; choisis une règle pour voir ses pistes.')));
+    if (elsewhere) {
+      const go = el('button', 'tt-group-name tt-model', tr(`Voir les pistes du modèle (${elsewhere})`));
+      go.type = 'button';
+      go.title = tr('Le morphisme, le dépliage, la caméra, les lumières, le lieu… : ce qui n’appartient pas à une règle');
+      go.addEventListener('click', () => this.host.onPick(null));
+      this.list.append(go);
+    }
   }
 
   /** The program with this track in place of the setting's value. Throws when a text typed is not a value. */
@@ -341,8 +356,20 @@ export class TimeTracks {
         inputs.push(input);
         return input.el;
       };
-      ends.append(...(movable ? [softButton('start')] : []), add('from', tr('Valeur au début'), () => track.start ?? 0), el('span', 'tt-arrow', '→'),
-        add('to', tr('Valeur à la fin'), () => track.end ?? 0.5), ...(movable ? [softButton('end')] : []));
+      const swap = el('button', 'tt-swap', '→');
+      swap.type = 'button';
+      swap.title = tr('Inverser : échanger la valeur du début et l’autre');
+      swap.setAttribute('aria-label', `${name} — ${swap.title}`);
+      swap.addEventListener('click', () => apply({ ...track, from: track.to, to: track.from }, { commit: true }));
+      const back = el('button', 'tt-back', '⇄');
+      back.type = 'button';
+      back.setAttribute('aria-pressed', String(comesBack(track)));
+      back.title = comesBack(track) ? tr('Aller-retour. Cliquer : aller simple') : tr('Aller simple. Cliquer : aller-retour, sur toute l’animation');
+      back.setAttribute('aria-label', `${name} — ${back.title}`);
+      // another kind of track: its line is built again
+      back.addEventListener('click', () => this.host.onEdit(this._with(row, toggleReturn(track)).program, { commit: true }));
+      ends.append(...(movable ? [softButton('start')] : []), add('from', tr('Valeur au début'), () => track.start ?? 0), swap,
+        add('to', comesBack(track) ? tr('Valeur à mi-chemin') : tr('Valeur à la fin'), () => track.end ?? 0.5), ...(movable ? [softButton('end')] : []), back);
       if (track.factor) ends.append(el('span', 'tt-arrow', '×'), add('factor', tr('La valeur dont les deux pourcentages sont une part'), () => track.end));
       if (track.form === 'wave') ends.append(el('span', 'tt-arrow', '↻'), add('turns', tr('Nombre d’allers-retours'), () => undefined));
     }

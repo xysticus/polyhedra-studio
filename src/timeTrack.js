@@ -120,6 +120,16 @@ export function toggleSoft(track, part) {
   return { ...track, form: Object.keys(SOFT).find((f) => SOFT[f][0] === soft.start && SOFT[f][1] === soft.end) };
 }
 
+/** Whether a track comes back to where it started. */
+export const comesBack = ({ form }) => form === 'wave' || form === 'pingpong';
+
+/** The track there and back over the whole animation, gentle if it was; or, if it came back already, one way only. */
+export function toggleReturn(track) {
+  const { form, factor, from, to } = track;
+  if (comesBack(track)) return { form: form === 'wave' ? 'ease_in_out' : 'linear', factor, from, to, start: 0, end: 1 };
+  return form === 'linear' ? { form: 'pingpong', factor, from, to } : { form: 'wave', factor, from, to, turns: 1 };
+}
+
 /** The expression of a track. */
 export function writeTrack({ form, factor, from, to, start, end, turns, src }) {
   if (form === 'other') return src;
