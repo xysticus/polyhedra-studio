@@ -1556,6 +1556,43 @@ test('E2E: ▶ Film computes the images in the browser, plays them, stops on the
   await expect(overlay).toHaveCount(0);
 });
 
+test('E2E: the film takes another shape and size, written in the code once the player is closed', async ({ page }) => {
+  test.setTimeout(180_000);
+  await waitForStudioReady(page);
+  await setCode(page, '# mine\nPOLYHEDRA::base = Cube\nANIM::frames = 5\nANIM::turn = 90\nface(4) {\n  color(#e63946)\n}', 'Cube');
+  await page.locator('#btn-film').click();
+  const overlay = page.locator('.film-overlay');
+  const controls = overlay.locator('.film-controls');
+  await expect(controls).toBeVisible({ timeout: 60_000 });
+  const film = overlay.locator('.film-canvas');
+  await expect(film).toHaveAttribute('width', '720');
+  await overlay.locator('.film-format').selectOption('wide');
+  await expect(film).toHaveAttribute('width', '1280', { timeout: 60_000 });
+  await expect(controls).toBeVisible({ timeout: 60_000 });
+  await overlay.locator('.film-size').selectOption('1080');
+  await expect(controls).toBeHidden();
+  await expect(controls).toBeVisible({ timeout: 60_000 });
+  // the video is whole, 1920 × 1080; the player keeps smaller images
+  await expect(film).toHaveAttribute('width', '1280');
+  const [download] = await Promise.all([page.waitForEvent('download'), overlay.locator('.film-mp4').click()]);
+  const b64 = fs.readFileSync(await download.path()).toString('base64');
+  const size = await page.evaluate(async (data) => {
+    const video = document.createElement('video');
+    video.src = `data:video/mp4;base64,${data}`;
+    await new Promise((ok, no) => { video.onloadedmetadata = ok; video.onerror = () => no(new Error('unreadable video')); });
+    return [video.videoWidth, video.videoHeight];
+  }, b64);
+  expect(size).toEqual([1920, 1080]);
+  await page.keyboard.press('Escape');
+  const code = page.locator('#code-editor');
+  await expect(code).toHaveValue(/^# mine\nPOLYHEDRA::base = Cube\nANIM::frames = 5\nANIM::turn = 90\nFILM::format = wide\nFILM::size = 1080\nface/);
+  // the next film opens that way
+  await page.locator('#btn-film').click();
+  await expect(controls).toBeVisible({ timeout: 60_000 });
+  await expect(overlay.locator('.film-format')).toHaveValue('wide');
+  await expect(overlay.locator('.film-size')).toHaveValue('1080');
+});
+
 test('E2E: ◉ Photo quality traces the film again, or says why it cannot and leaves the film there was', async ({ page }) => {
   test.setTimeout(180_000);
   await waitForStudioReady(page);

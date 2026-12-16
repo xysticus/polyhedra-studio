@@ -144,11 +144,11 @@ function createRenderer(viewer, width, height) {
 
 /**
  * Traces the images of a film, one after the other, as the photo does: draw(camera, ctx, signal) traces what the view
- * holds at that moment and lays it on ctx. The same grain for every image, so that what is left of it does not flicker.
+ * holds at that moment and lays it on ctx, `width` × `height`. The same grain for every image, so that what is left of it does not flicker.
  */
-export async function createFilmTracer(viewer, { size, samples = FILM_SAMPLES }) {
+export async function createFilmTracer(viewer, { width, height, samples = FILM_SAMPLES }) {
   await requireGraphicsCard();
-  const renderer = createRenderer(viewer, size, size);
+  const renderer = createRenderer(viewer, width, height);
   await renderer.init();
   const { tracer, denoiser } = createTracer(renderer, samples);
   Object.assign(tracer, { dynamicLowRes: false, renderDelay: 0, fadeDuration: 1, minSamples: 0, targetFrameTime: 60 });
@@ -159,7 +159,7 @@ export async function createFilmTracer(viewer, { size, samples = FILM_SAMPLES })
   return {
     async draw(camera, ctx, signal) {
       const scene = photoScene(viewer);
-      const backdrop = viewer.drawBackdrop(camera, size, size);
+      const backdrop = viewer.drawBackdrop(camera, width, height);
       await tracer.setScene(scene, camera);
       disposeScene(last);
       last = scene;
@@ -170,7 +170,7 @@ export async function createFilmTracer(viewer, { size, samples = FILM_SAMPLES })
         await new Promise((ok) => setTimeout(ok, 0));
       }
       ctx.fillStyle = `#${viewer.backgroundColor.getHexString()}`;
-      ctx.fillRect(0, 0, size, size);
+      ctx.fillRect(0, 0, width, height);
       if (backdrop) ctx.drawImage(backdrop, 0, 0);
       // a WebGPU canvas can only be read in the same task as it was drawn
       tracer.renderSample();

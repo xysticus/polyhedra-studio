@@ -11,6 +11,7 @@ import { atTime, parseTimeExpr } from './timeExpr.js';
 import { COLOR_ADJUST_KEYS, hsbTextToHex } from './colorAdjust.js';
 import { checkShapes, isReservedName } from './shapes.js';
 import { DEFAULT_STRIPES, isStepExpr } from './stepColors.js';
+import { FILM_FORMATS } from './filmFormat.js';
 import { PLACE_TABLES, PLACES, placeOf } from './backgrounds.js';
 import { MORPH_DUAL, MORPH_MODES } from './morph.js';
 import { STANDS, takeFaceNumbers, takeWeight, takeZone, ZONE_SPECIFICITY } from './orientation.js';
@@ -1720,8 +1721,23 @@ export function parseDSL(source) {
         }
       } else if (ns === 'PHOTO' || ns === 'FILM') {
         // the still image of ◉ Photo, and each image of a film in photo quality
-        if (key !== 'samples') throw new Error(`Directive inconnue : ${ns}::${key} (attendu : samples)`);
+        // FILM::format = wide and FILM::size = 1080 give the film its picture (filmFormat.js)
         const num = Number(rawVal);
+        if (ns === 'FILM' && key === 'format') {
+          const format = rawVal.toLowerCase();
+          if (!Object.hasOwn(FILM_FORMATS, format)) throw new Error(`FILM::format invalide : "${rawVal}" (attendu : ${Object.keys(FILM_FORMATS).join(', ')})`);
+          program.film.format = format;
+          pos += nsMatch[0].length;
+          continue;
+        }
+        if (ns === 'FILM' && key === 'size') {
+          if (!(num >= 240 && num <= 2160)) throw new Error(`FILM::size invalide : "${rawVal}" (attendu : de 240 à 2160 pixels)`);
+          program.film.size = Math.round(num);
+          pos += nsMatch[0].length;
+          continue;
+        }
+        if (key !== 'samples' && ns === 'FILM') throw new Error(`Directive inconnue : FILM::${key} (attendu : format, size ou samples)`);
+        if (key !== 'samples') throw new Error(`Directive inconnue : PHOTO::${key} (attendu : samples)`);
         if (!(num >= 1)) throw new Error(`${ns}::samples invalide : "${rawVal}" (attendu : un nombre à partir de 1)`);
         program[ns.toLowerCase()].samples = Math.round(clampVal(num, 1, 10000));
       } else if (ns === 'CAMERA') {

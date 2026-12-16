@@ -33,6 +33,7 @@ import { createThreeMaterial } from '../src/materials.js';
 import { paintColor, withSurfaceUVs } from '../src/surfaceTextures.js';
 import { buildTableMesh } from '../src/tableMesh.js';
 import { encodePNG } from '../scripts/png.mjs';
+import { filmSize, fovForAspect } from '../src/filmFormat.js';
 import { autoFraming, cameraAtTime, cameraFromFraming, extentOfPoints, heldFraming } from '../src/cameraFraming.js';
 import { stageFor } from '../src/backgrounds.js';
 import { cameraUsesTime, frameTime, lightsAtTime, modelUsesTime, programAtTime, stageAtTime, stageUsesTime, turnAt } from '../src/timeExpr.js';
@@ -338,10 +339,11 @@ function groupExtent(group) {
  */
 function buildCameraStateFromCLI(values, { camera = {}, unfold = null }, targetY = 0, group = null, { time = 0, held = null } = {}) {
   const programCamera = cameraAtTime(camera, time);
-  const fov = values.fov !== undefined ? Number(values.fov) : (programCamera.fov ?? 42);
   const w = values.width ? Number(values.width) : 1024;
   const h = values.height ? Number(values.height) : 1024;
   const aspect = w > 0 && h > 0 ? w / h : 1;
+  // --fov is the vertical field of view; without it, a tall picture opens wider, so as not to cut the sides
+  const fov = values.fov !== undefined ? Number(values.fov) : fovForAspect(programCamera.fov ?? 42, aspect);
 
   // the CAMERA::* framing, which --azimuth, --elevation and --distance override; without any, the default 3/4 view
   const framing = { ...programCamera };
@@ -641,9 +643,9 @@ Options caméra & rendu Blender :
   --azimuth <deg>      Angle horizontal caméra (défaut : vue 3/4)
   --elevation <deg>    Angle vertical caméra (défaut : 28°)
   --distance <n>       Distance caméra (défaut : 4.1)
-  --fov <deg>          Champ de vision vertical (défaut : 42°)
+  --fov <deg>          Champ de vision vertical (défaut : 42°, plus large pour une image en hauteur)
   --samples <n>        Échantillons Cycles (défaut : 32)
-  --width <px>         Largeur du rendu (défaut : 1024)
+  --width <px>         Largeur du rendu (défaut : 1024 ; pour une vidéo, FILM::format et FILM::size)
   --height <px>        Hauteur du rendu (défaut : 1024)
   --engine <e>         cycles | eevee (défaut : cycles)
   --device <d>         auto | hip | oneapi | cpu (défaut : auto → AMD HIP, sinon Intel Arc par oneAPI, sinon processeur)
@@ -689,8 +691,8 @@ async function main() {
       distance: { type: 'string' },
       fov: { type: 'string' },
       samples: { type: 'string' },
-      width: { type: 'string', default: '1024' },
-      height: { type: 'string', default: '1024' },
+      width: { type: 'string' },
+      height: { type: 'string' },
       engine: { type: 'string', default: 'cycles' },
       device: { type: 'string', default: 'auto' },
       theme: { type: 'string', default: 'dark' },
@@ -866,6 +868,10 @@ async function main() {
     const renderPath = values.render ? path.resolve(values.render) : null;
     const videoOutPath = renderPath && VIDEO_EXTS.includes(path.extname(renderPath).toLowerCase().slice(1)) ? renderPath : null;
     const renderOutPath = videoOutPath ? null : renderPath;
+    // a video takes the shape and size of the code (FILM::format, FILM::size), unless they are given here
+    if (videoOutPath && !values.width && !values.height && (program.film.format || program.film.size)) {
+      [values.width, values.height] = filmSize(program.film).map(String);
+    }
     if (targets.length === 0 && !renderPath) {
       throw new Error('Précise une sortie via -o <fichier.stl|.glb|.obj|.blend|.hedra>, --render <out.png|.mp4> ou --stl/--glb/--obj/--blend.');
     }

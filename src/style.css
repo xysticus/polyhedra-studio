@@ -2869,8 +2869,8 @@ button.ve-field-time:hover { text-decoration: underline; }
 .film-title { font-weight: 600; }
 .film-close { background: none; border: none; color: var(--text); font-size: 18px; cursor: pointer; }
 .film-canvas {
-  width: min(78vh, 86vw);
-  height: min(78vh, 86vw);
+  max-height: 78vh;
+  align-self: center;
   border-radius: 6px;
   background: #0f172a;
 }
@@ -2878,6 +2878,7 @@ button.ve-field-time:hover { text-decoration: underline; }
 .film-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .film-controls button[data-act] { min-width: 36px; }
 .film-slider { flex: 1; min-width: 120px; }
+.film-controls select { width: auto; }
 .film-count { min-width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
 .film-controls.hidden, .film-progress.hidden, .film-photo.hidden { display: none; }
 

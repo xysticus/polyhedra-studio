@@ -1338,6 +1338,8 @@ export function serializeProgramToDSL(program) {
     lines.push(`BLENDER::samples = ${Math.round(program.blender.samples)}`);
   }
   if (program.photo?.samples) lines.push(`PHOTO::samples = ${program.photo.samples}`);
+  if (program.film?.format && program.film.format !== 'square') lines.push(`FILM::format = ${program.film.format}`);
+  if (program.film?.size) lines.push(`FILM::size = ${program.film.size}`);
   if (program.film?.samples) lines.push(`FILM::samples = ${program.film.samples}`);
 
   const cam = program.camera || {};

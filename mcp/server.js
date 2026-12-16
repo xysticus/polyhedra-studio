@@ -167,6 +167,7 @@ VIEW::hide_vertices = true               # Optional: hide vertices (view & expor
 STL::size = 80                           # Target bounding diameter in mm
 BLENDER::smooth = true                   # Smooth normals for GLB/OBJ export
 PHOTO::samples = 64                      # Optional: samples per pixel of the studio's path-traced still (Photo button), before denoising; default 64, more is cleaner and slower
+FILM::format = wide                      # Optional: shape of the film: square (default), wide (16:9) or tall (9:16); FILM::size = 1080 gives its smaller side in pixels (720 by default). Also used by hedra build --render film.mp4 without --width/--height
 FILM::samples = 32                       # Optional: the same for each image of a film made again in photo quality (◉ Photo quality in the film player); default 32
 CAMERA::azimuth = 35                     # Optional framing, put on the view when the model loads and in the GLB/Blender export: azimuth, elevation (degrees), distance, fov
 CAMERA::target = 0, 0.2, 0               # Optional: the point looked at (x, y, z; the origin by default). CAMERA::target = auto looks at the middle of what was built and, without CAMERA::distance, stands just far enough to see it all: use it when a rule builds far from the origin

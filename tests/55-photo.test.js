@@ -99,5 +99,5 @@ test('55.7 FILM::samples, for the film in photo quality, is apart from PHOTO::sa
   assert.equal(program.photo.samples, undefined);
   assert.match(serializeProgramToDSL(program), /^FILM::samples = 48$/m);
   assert.throws(() => parseDSL('POLYHEDRA::base = Cube\nFILM::samples = 0'), /FILM::samples/);
-  assert.throws(() => parseDSL('POLYHEDRA::base = Cube\nFILM::size = 720'), /FILM::size/);
+  assert.throws(() => parseDSL('POLYHEDRA::base = Cube\nFILM::color = 720'), /FILM::color/);
 });

@@ -25,7 +25,8 @@ import { initMcpBridge } from './mcpBridge.js';
 import { initPanelResize } from './panelResize.js';
 import { LOOKS } from './newLooks.js';
 import { ExamplePicker } from './examplePicker.js';
-import { encodeFilm, filmPlan, openFilmPlayer, renderFilm } from './film.js';
+import { filmPlan, openFilmPlayer, renderFilm } from './film.js';
+import { DEFAULT_FILM_SIZE, filmSize, writeFilmLine } from './filmFormat.js';
 import { filmCode } from './standardFilm.js';
 import { TimeTracks } from './timeTracks.js';
 import { stageFor } from './backgrounds.js';
@@ -1498,13 +1499,40 @@ btnFilm.addEventListener('click', async () => {
   if (!currentProgram || !currentBasePoly || btnFilm.disabled) return;
   timePlaying = false;
   btnFilm.disabled = true;
-  const program = currentProgram;
+  let program = currentProgram;
+  let mp4 = null;
+  let computing = false;
+  let closed = false;
+  // the shape and size chosen in the player go to the code once the view is free again
+  const leave = () => {
+    if (!closed || computing || program === currentProgram) return;
+    let code = getCode();
+    for (const key of ['format', 'size']) {
+      if (program.film[key] !== currentProgram.film?.[key]) code = writeFilmLine(code, key, program.film[key]);
+    }
+    setCode(code);
+    saveDraft(code);
+    updateDocTitle();
+    rebuild();
+  };
   // the model's name (an example, a save), else its polyhedron's
   const shown = document.getElementById('doc-title')?.textContent.replace(/\s*•\s*$/, '').trim();
   const name = (shown && shown !== t('draft') ? shown : program.base).replace(/[\\/:*?"<>|]+/g, '_');
   const abort = new AbortController();
   const player = openFilmPlayer({
     title: name,
+    film: program.film,
+    onFormat: ({ format, size }) => {
+      const film = { ...program.film, format, size };
+      if (format === 'square') delete film.format;
+      if (size === DEFAULT_FILM_SIZE) delete film.size;
+      program = { ...program, film };
+      compute(false);
+    },
+    onClose: () => {
+      closed = true;
+      leave();
+    },
     onCancel: () => abort.abort(),
     onPhoto: () => compute(true),
     // the standard film written in the model's code, every value an expression of t: Undo gives the code back
@@ -1520,10 +1548,9 @@ btnFilm.addEventListener('click', async () => {
       document.getElementById('undo-toast-text').textContent = tr('Le code du modèle est devenu celui de son film.');
       undoToast.classList.remove('hidden');
     },
-    onDownload: async () => {
+    onDownload: () => {
       try {
-        setStatus(tr('Encodage du film…'));
-        const blob = await encodeFilm(player.images, player.fps, { title: name });
+        const blob = mp4({ title: name });
         downloadBlob(blob, `${name}.mp4`);
         setStatus(tr(`Film exporté : ${name}.mp4`));
       } catch (err) {
@@ -1535,10 +1562,11 @@ btnFilm.addEventListener('click', async () => {
   const compute = async (traced) => {
     let tracer = null;
     let begun = 0;
-    const size = 720;
+    const [width, height] = filmSize(program.film);
+    computing = true;
     btnFilm.disabled = true;
+    player.setBusy(true);
     if (traced) {
-      player.setBusy(true);
       player.setProgress(tr('Préparation de la photo… (une vingtaine de secondes la première fois)'));
     }
     const progress = (k, n) => {
@@ -1553,13 +1581,14 @@ btnFilm.addEventListener('click', async () => {
     try {
       if (traced) {
         const { createFilmTracer } = await import('./photoRender.js');
-        tracer = await createFilmTracer(viewer, { size, samples: program.film?.samples });
+        tracer = await createFilmTracer(viewer, { width, height, samples: program.film?.samples });
       }
       const film = await renderFilm({
         viewer,
         basePoly: currentBasePoly,
         program,
-        size,
+        width,
+        height,
         tracer,
         // as in the view, a hung model is framed by its pose
         followCamera: poseMode === 'free',
@@ -1571,6 +1600,7 @@ btnFilm.addEventListener('click', async () => {
         onImage: (image) => player.showImage(image),
       });
       player.setProgress('');
+      mp4 = film.mp4;
       player.setImages(film.images, film.fps, { traced });
     } catch (err) {
       const message = tr(`Film : ${tr(err.message)}`);
@@ -1590,6 +1620,8 @@ btnFilm.addEventListener('click', async () => {
         viewer.placeModel(activePoseData, getPoseOptions());
       }
       btnFilm.disabled = false;
+      computing = false;
+      leave();
     }
   };
   compute(false);
