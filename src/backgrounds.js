@@ -28,3 +28,30 @@ export function stageFor(stage, pose) {
 
 /** Whether the program puts a place around the model. */
 export const hasPlace = (program) => Boolean(program?.background?.place);
+
+const PAGE = 'https://polyhaven.com/a/';
+const ADDRESS = /^(?:https?:\/\/)?(?:www\.)?polyhaven\.com\/a\/([\w-]+)\/?(?:\?.*)?$/i;
+const FILE = /^https?:\/\/dl\.polyhaven\.org\/file\/ph-assets\/HDRIs\/\w+\/\w+\/([\w-]+)_\d+k\.\w+$/i;
+
+/**
+ * The place that a text names: one of PLACES, or any panorama of Poly Haven, by the address of its page or of one of its
+ * files; it is then written as the address of its page. null when it is neither.
+ */
+export function placeOf(text) {
+  const name = text.trim();
+  if (Object.hasOwn(PLACES, name.toLowerCase())) return name.toLowerCase();
+  const asset = (name.match(ADDRESS) || name.match(FILE))?.[1];
+  return asset ? PAGE + asset : null;
+}
+
+/** The name of a panorama on Poly Haven; null for one of PLACES. */
+export const polyhavenAsset = (place) => (place.startsWith(PAGE) ? place.slice(PAGE.length) : null);
+
+/** The file of a panorama of Poly Haven: size '1k', '4k'… */
+export const panoramaUrl = (asset, size) => `https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/${size}/${asset}_${size}.hdr`;
+
+/** The page of a place on Poly Haven, where its author is. */
+export const placePage = (place) => PAGE + (PLACES[place]?.asset ?? polyhavenAsset(place));
+
+/** What a place is called: in French for one of PLACES, after its address for another one (« meadow_2 » → « Meadow 2 »). */
+export const placeName = (place) => PLACES[place]?.name ?? polyhavenAsset(place).split('_').map((w) => w[0]?.toUpperCase() + w.slice(1)).join(' ');

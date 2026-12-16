@@ -16,6 +16,7 @@ import { paintColor, withSurfaceUVs } from './surfaceTextures.js';
 import { softNormals } from './softNormals.js';
 import { clusterEmitters } from './nightLights.js';
 import { buildTableMesh, dressTableForView } from './tableMesh.js';
+import { panoramaUrl, polyhavenAsset } from './backgrounds.js';
 import { castShadows, fitShadow } from './keyShadow.js';
 import { FloorShadow, GROUND_RADIUS, groundMesh, lightDirections, sunOf, withoutSun } from './placeShadow.js';
 
@@ -44,14 +45,48 @@ const RENDER_COLORS_EXPOSURE = 1.3;
  * The two images of a place (backgrounds.js), and its light in two parts, for the view: { seen, light, sun, sky, from }:
  * its sun, the light without it, and where the light of the floor comes from, with and without the sun.
  */
-async function loadPlace(id) {
+async function loadPlace(id, holder) {
+  const asset = polyhavenAsset(id);
+  if (asset) return loadPanorama(asset, holder);
   const url = (ext) => new URL(`backgrounds/${id}.${ext}`, document.baseURI).href;
   const [seen, light] = await Promise.all([new THREE.TextureLoader().loadAsync(url('webp')), new HDRLoader().loadAsync(url('hdr'))]);
   seen.colorSpace = THREE.SRGBColorSpace;
+  return placeImages(seen, light);
+}
+
+function placeImages(seen, light) {
   for (const texture of [seen, light]) texture.mapping = THREE.EquirectangularReflectionMapping;
   const sun = sunOf(light.image);
   const all = lightDirections(light.image);
   return { seen, light, sun, sky: sun ? withoutSun(light) : light, from: { all, sunless: sun ? lightDirections(light.image, { sunless: true }) : all } };
+}
+
+/** A place made from a file of Poly Haven, in a worker that holder.stop() ends. */
+function developFile(url, holder) {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL('./polyhavenWorker.js', import.meta.url), { type: 'module' });
+    const end = (settle, value) => { worker.terminate(); settle(value); };
+    holder.stop = () => end(reject, new Error('stopped'));
+    worker.onerror = (e) => end(reject, new Error(e.message));
+    worker.onmessage = ({ data }) => {
+      if (data.error) { end(reject, new Error(data.error)); return; }
+      const seen = new THREE.DataTexture(new Uint8Array(data.seen.buffer), data.width, data.height);
+      Object.assign(seen, { flipY: true, colorSpace: THREE.SRGBColorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+      const light = new THREE.DataTexture(data.light, data.lightWidth, data.lightHeight, THREE.RGBAFormat, THREE.HalfFloatType);
+      Object.assign(light, { flipY: true, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+      for (const texture of [seen, light]) texture.needsUpdate = true;
+      end(resolve, placeImages(seen, light));
+    };
+    worker.postMessage({ url });
+  });
+}
+
+/** A panorama of Poly Haven: the small file first, for the view, then the sharp one, twenty megabytes. */
+async function loadPanorama(asset, holder) {
+  const quick = await developFile(panoramaUrl(asset, '1k'), holder);
+  holder.show(quick);
+  // without the sharp one, the first stays
+  return developFile(panoramaUrl(asset, '4k'), holder).catch(() => quick);
 }
 
 export class PolyViewer {
@@ -80,7 +115,8 @@ export class PolyViewer {
     // The studio that metals and glass reflect: the same as in the Blender render (studioEnvironment.js)
     // a place around the model instead (BACKGROUND::place): the images of those already loaded, the one shown, and the
     // promise that the one asked for is there
-    this._places = new Map();
+    this._places = new Map(); // id → { images, stop, show }
+    this._placeShown = null; // its images
     this.place = null;
     this.placeReady = Promise.resolve();
     this.onPlaceError = null;
@@ -314,7 +350,7 @@ export class PolyViewer {
     if (this.rimLight) this.rimLight.intensity = this.place ? 0 : 0.55 * lamps;
     if (this.hemiLight) this.hemiLight.intensity = this.place ? 0 : 0.85 * sky;
     this.scene.environmentIntensity = (this.place ? this.place.light : ENV_INTENSITY_BASE) * sky;
-    const { sun } = this._places.get(this.place?.place) ?? {};
+    const { sun } = this._placeShown ?? {};
     this.sunLight.visible = Boolean(sun);
     if (sun) {
       this.sunLight.color.setRGB(...sun.color, THREE.LinearSRGBColorSpace);
@@ -805,7 +841,7 @@ export class PolyViewer {
     const sunless = Boolean(table && lamps);
     for (const mesh of this.tableGroup.children) mesh.receiveShadow = lamps;
     const turn = this.scene.environmentRotation.y;
-    const key = [this.place.place, turn, this.poseRoot.rotation.y, sunless].join();
+    const key = [this._placeShown.seen.uuid, turn, this.poseRoot.rotation.y, sunless].join();
     if (key === this._floorShadowKey) return;
     this._floorShadowKey = key;
     this.tableLook.shadeAll.value = sunless ? 0 : 1;
@@ -819,7 +855,7 @@ export class PolyViewer {
       });
     }
     this._floorShadow ??= new FloorShadow(this.renderer);
-    this._floorShadow.update(meshes, this._places.get(this.place.place).from[sunless ? 'sunless' : 'all'], { turn, floorY: table?.y ?? 0, reach });
+    this._floorShadow.update(meshes, this._placeShown.from[sunless ? 'sunless' : 'all'], { turn, floorY: table?.y ?? 0, reach });
     this.tableLook.shade.value = this._floorShadow.texture;
   }
 
@@ -838,7 +874,7 @@ export class PolyViewer {
     }
     fitShadow(this.keyLight, this._shadowExtent, this.activePose?.table?.y ?? 0);
     if (this.sunLight.visible) {
-      const { spread } = this._places.get(this.place.place).sun;
+      const { spread } = this._placeShown.sun;
       fitShadow(this.sunLight, this._sunExtent, this.activePose?.table?.y ?? 0, 3.5 + spread / 2);
     }
     this._updateFloorShadow();
@@ -1244,39 +1280,47 @@ export class PolyViewer {
    * come from the network: until they are there, the studio stays, and lights the model.
    */
   _showPlace(background) {
-    const before = this.place?.place ?? null;
-    const images = background && this._places.get(background.place);
-    this.place = images?.seen ? background : null;
+    const known = background && this._places.get(background.place);
+    const images = known?.images ?? null;
+    this.place = images ? background : null;
     const { scene } = this;
     const turn = THREE.MathUtils.degToRad(this.place?.turn ?? 0);
     scene.backgroundRotation.y = turn;
     scene.environmentRotation.y = turn;
     scene.backgroundBlurriness = this.place?.blur ?? 0;
-    if ((this.place?.place ?? null) !== before) {
+    if (images !== this._placeShown) {
+      const left = this._placeShown;
+      this._placeShown = images;
       scene.background = this.place ? images.seen : this.backgroundColor;
       scene.environment = this.place ? images.sky : this.envTexture;
       this._shadowStale = true;
       this._applyEnvironment(this.poseRoot);
       this._applyEnvironment(this.tableGroup);
       // the graphics card keeps one place at a time (a hundred megabytes each)
-      const left = this._places.get(before);
       left?.seen?.dispose();
       left?.light?.dispose();
       left?.sky?.dispose();
     }
-    if (!background || images) return;
+    // those of Poly Haven weigh as much in memory, and the browser keeps their files
+    for (const [id, holder] of this._places) {
+      if (id === background?.place || !polyhavenAsset(id)) continue;
+      this._places.delete(id);
+      holder.stop?.();
+    }
+    if (!background || known) return;
     const id = background.place;
-    const loading = loadPlace(id).then(
-      (loaded) => { this._places.set(id, loaded); },
-      () => {
-        this._places.delete(id); // asked again at the next change
-        this.onPlaceError?.(id);
-      },
-    ).then(() => {
-      if (this._places.has(id) && this._stageProgram?.background?.place === id) this.applyStudioDirectives(this._stageProgram);
+    const holder = { images: null };
+    holder.show = (loaded) => {
+      if (this._places.get(id) !== holder) return;
+      holder.images = loaded;
+      if (this._stageProgram?.background?.place === id) this.applyStudioDirectives(this._stageProgram);
+    };
+    this._places.set(id, holder);
+    this.placeReady = loadPlace(id, holder).then(holder.show, () => {
+      if (this._places.get(id) !== holder) return; // left meanwhile
+      this._places.delete(id); // asked again at the next change
+      this.onPlaceError?.(id);
     });
-    this._places.set(id, { loading });
-    this.placeReady = loading;
   }
 
   /** The lamps of the program (LIGHT::*) and its place (BACKGROUND::*) at time t, the time of the view by default. */
@@ -1385,7 +1429,7 @@ export class PolyViewer {
 
   /** The light of the place, its sun included (the view gives it a lamp of its own). */
   placeLight() {
-    return this._places.get(this.place.place).light;
+    return this._placeShown.light;
   }
 
   /** The place around the model alone, with the shadow on its ground but without the model, as `camera` sees it: a canvas; null in the plain studio. */

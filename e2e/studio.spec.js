@@ -185,6 +185,38 @@ test('E2E: a place chosen from its picture in the designer, its settings, then t
   await expect(inspector).toHaveCount(0);
 });
 
+test('E2E: a panorama of Poly Haven by its address: the small file, then the sharp one; an address that fails is told', async ({ page }) => {
+  await waitForStudioReady(page);
+  const asked = [];
+  await page.route('https://dl.polyhaven.org/**', (route) => {
+    const file = route.request().url().split('/').at(-1);
+    asked.push(file);
+    if (file.startsWith('nowhere')) return route.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' } });
+    return route.fulfill({ path: 'public/backgrounds/meadow.hdr', headers: { 'access-control-allow-origin': '*' } });
+  });
+  await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  color(#2f6bd6)\n}', 'Cube');
+  const code = page.locator('#code-editor');
+  const place = page.locator('.ve-group-scenery [data-rule-key="place"]');
+  await place.locator('.ve-support-gallery > summary').click();
+  const address = place.locator('.ve-place-address input');
+  await address.fill('https://example.org/a/venice_sunset');
+  await address.press('Enter');
+  await expect(place.locator('.ve-place-wrong')).toBeVisible();
+  await expect(code).not.toHaveValue(/BACKGROUND/);
+
+  await address.fill('https://polyhaven.com/a/venice_sunset?tab=1');
+  await address.press('Enter');
+  await expect(code).toHaveValue(/^BACKGROUND::place = https:\/\/polyhaven\.com\/a\/venice_sunset$/m);
+  await expect(place.locator('.ve-rule-title')).toHaveText('Place — Venice Sunset');
+  await expect(address).toHaveValue('https://polyhaven.com/a/venice_sunset');
+  await expect(page.locator('.ve-place-page')).toHaveAttribute('href', 'https://polyhaven.com/a/venice_sunset');
+  await expect.poll(() => asked).toEqual(['venice_sunset_1k.hdr', 'venice_sunset_4k.hdr']);
+  await expect(page.locator('#error-box')).toBeHidden();
+
+  await setCode(page, 'POLYHEDRA::base = Cube\nBACKGROUND::place = https://polyhaven.com/a/nowhere\nface(4) {\n  color(#2f6bd6)\n}', 'Cube');
+  await expect(page.locator('#error-box')).toContainText('nowhere');
+});
+
 test('E2E 5: Model on a socle and a table, theme toggle & language switch', async ({ page }) => {
   await waitForStudioReady(page);
 

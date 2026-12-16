@@ -11,7 +11,7 @@ import { atTime, parseTimeExpr } from './timeExpr.js';
 import { COLOR_ADJUST_KEYS, hsbTextToHex } from './colorAdjust.js';
 import { checkShapes, isReservedName } from './shapes.js';
 import { DEFAULT_STRIPES, isStepExpr } from './stepColors.js';
-import { PLACES } from './backgrounds.js';
+import { PLACES, placeOf } from './backgrounds.js';
 import { MORPH_DUAL, MORPH_MODES } from './morph.js';
 import { STANDS, takeFaceNumbers, takeWeight, takeZone, ZONE_SPECIFICITY } from './orientation.js';
 
@@ -1457,13 +1457,13 @@ export function parseDSL(source) {
     vertexRules: [],
   };
 
-  // Strip comments (# not followed by a hex color, or //)
+  // Strip comments (# not followed by a hex color, or //, but for an address)
   const cleaned = source
     .split(/\r?\n/)
     .map((line) =>
       line
         .replace(/(^|\s)#(?![0-9a-fA-F]{3,8}\b).*$/, '')
-        .replace(/\/\/.*$/, '')
+        .replace(/(?<!https?:)\/\/.*$/i, '')
         .trim()
     )
     .join('\n');
@@ -1569,8 +1569,8 @@ export function parseDSL(source) {
     if (placeMatch) {
       const [key, raw] = [placeMatch[1].toLowerCase(), placeMatch[2].trim()];
       if (key === 'place') {
-        const place = raw.toLowerCase();
-        if (!Object.hasOwn(PLACES, place)) throw new Error(`Lieu inconnu : "${raw}" (attendu : ${Object.keys(PLACES).join(', ')})`);
+        const place = placeOf(raw);
+        if (!place) throw new Error(`Lieu inconnu : "${raw}" (attendu : ${Object.keys(PLACES).join(', ')}, https://polyhaven.com/a/…)`);
         program.background.place = place;
       } else if (['turn', 'light', 'blur'].includes(key)) {
         const value = timeExprOf(raw, 'number') ?? (raw === '' ? NaN : Number(raw));

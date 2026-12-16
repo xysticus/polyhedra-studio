@@ -16,7 +16,7 @@ function maskComments(code) {
   return code
     .split('\n')
     .map((line) =>
-      line.replace(/(^|\s)#(?![0-9a-fA-F]{3,8}\b).*$/, blank).replace(/\/\/.*$/, blank)
+      line.replace(/(^|\s)#(?![0-9a-fA-F]{3,8}\b).*$/, blank).replace(/(?<!https?:)\/\/.*$/i, blank)
     )
     .join('\n');
 }

@@ -17,6 +17,9 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from places import place_files  # noqa: E402
+
 # Background of the studio's 3D view, by theme (src/viewer.js). The render is made on a transparent film and then laid on
 # this exact colour: the AgX view transform would grey any colour given to the world, the light theme most of all.
 STUDIO_BACKGROUND = {"dark": "0f172a", "light": "e6edf6"}
@@ -92,9 +95,6 @@ def paint_background(path, hex_color):
     bpy.data.images.remove(img)
 
 
-# The places that a program can put around the model (src/backgrounds.js)
-PLACES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public", "backgrounds")
-
 # The image of a place went through AgX, the view transform of this render. These turn it back into light: the three
 # matrices that AgX applies (after three.js and Filament; Rec. 709 to its working space, and its way out), the range of
 # its logarithm, and the inverse of its curve at 33 even steps, measured on a grey ramp in Blender 5.2.
@@ -159,11 +159,9 @@ class PlaceWorld:
 
     def __init__(self, place, nodes, links):
         self.nodes, self.links = nodes, links
-        folder = os.path.join(PLACES_DIR, place)
-        if not os.path.exists(folder + ".webp"):
-            raise SystemExit("Place not found: %s" % place)
-        self.sharp = bpy.data.images.load(os.path.abspath(folder + ".webp"))
-        light = bpy.data.images.load(os.path.abspath(folder + ".hdr"))
+        files = place_files(place)
+        self.sharp = bpy.data.images.load(files + ".webp")
+        light = bpy.data.images.load(files + ".hdr")
         for image in (self.sharp, light):
             image.pack()  # the .blend needs no other file
         self.blur = 0.0

@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import * as THREE from 'three';
-import { PLACE_TABLE, PLACES, stageFor } from '../src/backgrounds.js';
+import { PLACE_TABLE, placeName, placeOf, placePage, PLACES, stageFor } from '../src/backgrounds.js';
 import { buildGLBExportScene } from '../src/exporters.js';
 import { parseDSL } from '../src/dsl.js';
 import { UI_TEXTS } from '../src/i18n-ui.js';
 import { programRules } from '../src/inspector.js';
 import { buildPolyhedronMesh } from '../src/polyEngine.js';
 import { lightDirections, sunOf, withoutSun } from '../src/placeShadow.js';
+import { developPanorama, placeGain } from '../src/polyhaven.js';
 import { computeGeometrySignature } from '../src/poseSolver.js';
 import { supportPose } from '../src/support.js';
 import { buildTableMesh } from '../src/tableMesh.js';
@@ -150,4 +151,34 @@ test('64.10 Places in the designer: a picture and a translated name each, select
   const [group, ...others] = settingGroups(program, { key: 'place' });
   assert.equal(others.length, 0);
   assert.deepEqual(group.rows.map((r) => r.id), ['background.turn', 'background.light', 'background.blur']);
+});
+
+test('64.11 An address of Poly Haven is a place, written back as the address of its page', () => {
+  const page = 'https://polyhaven.com/a/venice_sunset';
+  for (const text of [page, `${page}/`, `${page}?x=1`, 'polyhaven.com/a/venice_sunset', 'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/venice_sunset_4k.hdr']) assert.equal(placeOf(text), page, text);
+  for (const text of ['https://example.org/a/x', 'https://polyhaven.com/hdris', 'https://polyhaven.com/a/../x', 'https://polyhaven.com.example.org/a/x']) assert.equal(placeOf(text), null, text);
+  const program = parseDSL(`${CUBE}BACKGROUND::place = ${page} // a sunset\nBACKGROUND::turn = 30 // degrees\n`);
+  assert.deepEqual(program.background, { place: page, turn: 30 });
+  assert.deepEqual(backgroundLines(program), [`BACKGROUND::place = ${page}`, 'BACKGROUND::turn = 30']);
+  assert.equal(placeName(page), 'Venice Sunset');
+  assert.equal(placePage('meadow'), 'https://polyhaven.com/a/meadow_2');
+});
+
+test('64.12 A panorama made into a place: a usual light is kept, a night is brightened but stays a night', () => {
+  assert.equal(placeGain(1), 1);
+  const night = 0.1 * placeGain(0.1);
+  assert.ok(night > 0.25 && night < 0.7, String(night));
+  assert.ok(4 * placeGain(4) < 4);
+  const [width, height] = [1024, 512];
+  const grey = (v) => {
+    const data = new Uint16Array(4 * width * height).fill(THREE.DataUtils.toHalfFloat(v));
+    return developPanorama({ data, width, height });
+  };
+  const place = grey(1);
+  assert.deepEqual([place.lightWidth, place.lightHeight, place.seen.length], [512, 256, 4 * width * height]);
+  assert.ok(Math.abs(THREE.DataUtils.fromHalfFloat(place.light[0]) - 1) < 0.01);
+  // a grey stays grey, and a light of 0.18 comes out of AgX as a middle grey
+  const [r, g, b] = grey(0.18 / placeGain(0.18)).seen;
+  assert.ok(Math.max(r, g, b) - Math.min(r, g, b) <= 2, [r, g, b].join());
+  assert.ok(r > 90 && r < 160, String(r));
 });

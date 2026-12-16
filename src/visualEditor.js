@@ -26,7 +26,7 @@ import { animateSetting, fixSetting, getPath, settingGroups } from './timeTrack.
 import { animateMenu } from './timeTracks.js';
 import { applyMaterial, definitionUsers } from './definitions.js';
 import { formatRuleLabel, programRules } from './inspector.js';
-import { PLACES } from './backgrounds.js';
+import { PLACES, placeName, placeOf, placePage, polyhavenAsset } from './backgrounds.js';
 import { SOCLES, TABLES, presetBlock, supportCode } from './supportPresets.js';
 import { t, tr, tExtra, tFaceLabel, tFieldLabel, tFieldTip, tOpLabel, tOpTip } from './i18n.js';
 import { numberControl, sliderControl } from './sliderControl.js';
@@ -426,6 +426,9 @@ export class VisualEditor {
     } else if (kind === 'place') {
       const box = el('div', 've-fields ve-place-fields');
       box.append(...PLACE_FIELDS.map((field) => this._usualSlider(rule, field)));
+      const page = el('a', 've-place-page', `${tr('Cette image sur Poly Haven')} ↗`);
+      Object.assign(page, { href: placePage(rule.place), target: '_blank', rel: 'noreferrer' });
+      box.append(page);
       panel.append(box);
       return;
     } else if (kind === 'socle') {
@@ -1802,7 +1805,7 @@ export class VisualEditor {
     card.classList.add('ve-support-card');
     const title = document.createElement('span');
     title.className = 've-rule-title';
-    title.textContent = place ? `${tr('Lieu')} — ${tr(PLACES[place].name)}` : tr('Lieu');
+    title.textContent = place ? `${tr('Lieu')} — ${PLACES[place] ? tr(placeName(place)) : placeName(place)}` : tr('Lieu');
     const actions = document.createElement('span');
     actions.className = 've-op-actions';
     header.append(title, actions);
@@ -1826,15 +1829,46 @@ export class VisualEditor {
       name,
       tip: `${photo} — ${author}, Poly Haven`,
       active: id === place,
-      onPick: () => {
-        // the settings stay: one compares places
-        this.program.background = { ...this.program.background, place: id };
-        this._selectNew(this.program.background);
-        this._emit(true);
-      },
+      onPick: () => this._goToPlace(id),
     }));
-    card.append(header, this._pictureFold('place', place ? tr('Changer de lieu…') : tr('Choisir un lieu…'), thumbs));
+    const fold = this._pictureFold('place', place ? tr('Changer de lieu…') : tr('Choisir un lieu…'), thumbs);
+    fold.append(this._placeAddress(place));
+    card.append(header, fold);
     return card;
+  }
+
+  _goToPlace(place) {
+    // the settings stay: one compares places
+    this.program.background = { ...this.program.background, place };
+    this._selectNew(this.program.background);
+    this._emit(true);
+  }
+
+  /** Under the pictures: the address of any panorama of Poly Haven, and where to look for one. */
+  _placeAddress(place) {
+    const box = document.createElement('div');
+    box.className = 've-place-address';
+    const input = document.createElement('input');
+    const current = place && polyhavenAsset(place) ? place : '';
+    Object.assign(input, { type: 'text', value: current, placeholder: 'https://polyhaven.com/a/…', spellcheck: false });
+    input.title = tr('L’adresse d’un panorama de Poly Haven : le modèle y est mis. L’image, d’environ 20 Mo, est téléchargée depuis leur site.');
+    input.setAttribute('aria-label', tr('Adresse Poly Haven'));
+    const wrong = document.createElement('p');
+    wrong.className = 've-place-wrong';
+    wrong.setAttribute('role', 'alert');
+    wrong.hidden = true;
+    wrong.textContent = tr('Ce n’est pas l’adresse d’un panorama : elle commence par https://polyhaven.com/a/');
+    input.addEventListener('change', () => {
+      const text = input.value.trim();
+      const found = text && placeOf(text);
+      wrong.hidden = !text || Boolean(found);
+      if (found && found !== place) this._goToPlace(found);
+      else if (!text) input.value = current;
+    });
+    const look = document.createElement('a');
+    Object.assign(look, { href: 'https://polyhaven.com/hdris', target: '_blank', rel: 'noreferrer', textContent: `${tr('Chercher sur Poly Haven')} ↗` });
+    box.append(look, input, wrong);
+    return box;
   }
 
   _pictureFold(key, text, thumbs) {
