@@ -60,7 +60,7 @@ export function photoScene(viewer) {
   }
   if (viewer.place) {
     // the place lights the model; its image is laid behind afterwards (drawBackdrop)
-    scene.environment = viewer.scene.environment.clone();
+    scene.environment = viewer.placeLight().clone();
     scene.environmentIntensity = viewer.scene.environmentIntensity;
     scene.environmentRotation.copy(viewer.scene.environmentRotation);
     return scene;

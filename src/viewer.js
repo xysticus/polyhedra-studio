@@ -17,6 +17,7 @@ import { softNormals } from './softNormals.js';
 import { clusterEmitters } from './nightLights.js';
 import { buildTableMesh, dressTableForView } from './tableMesh.js';
 import { castShadows, fitShadow } from './keyShadow.js';
+import { FloorShadow, GROUND_RADIUS, groundMesh, lightDirections, sunOf, withoutSun } from './placeShadow.js';
 
 /** The light that a material gives out by itself (neon), after an element was highlighted or dimmed. */
 function setGlow(material, glow) {
@@ -39,13 +40,18 @@ const NIGHT_LIGHT_GAIN = 0.1;
 // faces, the render lies between 1.1 and 1.5
 const RENDER_COLORS_EXPOSURE = 1.3;
 
-/** The two images of a place (backgrounds.js): { seen, light }. */
+/**
+ * The two images of a place (backgrounds.js), and its light in two parts, for the view: { seen, light, sun, sky, from }:
+ * its sun, the light without it, and where the light of the floor comes from, with and without the sun.
+ */
 async function loadPlace(id) {
   const url = (ext) => new URL(`backgrounds/${id}.${ext}`, document.baseURI).href;
   const [seen, light] = await Promise.all([new THREE.TextureLoader().loadAsync(url('webp')), new HDRLoader().loadAsync(url('hdr'))]);
   seen.colorSpace = THREE.SRGBColorSpace;
   for (const texture of [seen, light]) texture.mapping = THREE.EquirectangularReflectionMapping;
-  return { seen, light };
+  const sun = sunOf(light.image);
+  const all = lightDirections(light.image);
+  return { seen, light, sun, sky: sun ? withoutSun(light) : light, from: { all, sunless: sun ? lightDirections(light.image, { sunless: true }) : all } };
 }
 
 export class PolyViewer {
@@ -67,7 +73,9 @@ export class PolyViewer {
     container.appendChild(this.renderer.domElement);
     // whoever draws the view (the page, a film, a picture), its shadow is up to date
     this.scene.onBeforeRender = () => this._updateShadow();
-    this.tableLook = { background: { value: this.backgroundColor }, occluder: { value: new THREE.Vector4(0, 1, 0, 0) } };
+    this.tableLook = { background: { value: this.backgroundColor }, occluder: { value: new THREE.Vector4(0, 1, 0, 0) },
+      shade: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, shadeAll: { value: 1 } };
+    this.tableLook.shade.value.needsUpdate = true;
 
     // The studio that metals and glass reflect: the same as in the Blender render (studioEnvironment.js)
     // a place around the model instead (BACKGROUND::place): the images of those already loaded, the one shown, and the
@@ -113,6 +121,10 @@ export class PolyViewer {
     rim.position.set(0, -5, -4);
     this.rimLight = rim;
     this.scene.add(rim);
+    // the sun of a place (placeShadow.js): hidden, it costs nothing
+    this.sunLight = new THREE.DirectionalLight();
+    this.sunLight.visible = false;
+    this.scene.add(this.sunLight);
     // the lamps as the studio and the code set them, before the night turns them down
     this.lampBase = { key: 1.6, keyColor: '#ffffff', fill: 0.65, fillColor: '#93c5fd' };
     this.night = false;
@@ -138,6 +150,10 @@ export class PolyViewer {
     this.tableGroup = new THREE.Group();
     this.tableGroup.name = 'TableGroup';
     this.scene.add(this.tableGroup);
+
+    // the ground of a place, under a socle without a table: only its shadow shows
+    this.ground = groundMesh(this.tableLook.shade);
+    this.scene.add(this.ground);
 
     this.stageGroup = new THREE.Group();
     this.stageGroup.name = 'PoseStageHelpers';
@@ -298,6 +314,13 @@ export class PolyViewer {
     if (this.rimLight) this.rimLight.intensity = this.place ? 0 : 0.55 * lamps;
     if (this.hemiLight) this.hemiLight.intensity = this.place ? 0 : 0.85 * sky;
     this.scene.environmentIntensity = (this.place ? this.place.light : ENV_INTENSITY_BASE) * sky;
+    const { sun } = this._places.get(this.place?.place) ?? {};
+    this.sunLight.visible = Boolean(sun);
+    if (sun) {
+      this.sunLight.color.setRGB(...sun.color, THREE.LinearSRGBColorSpace);
+      this.sunLight.intensity = this.place.light * sky;
+      this.sunLight.position.copy(sun.direction).multiplyScalar(8.8).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.scene.environmentRotation.y);
+    }
     this.scene.backgroundIntensity = (this.place?.light ?? 1) * (this.place ? sky : 1);
   }
 
@@ -771,18 +794,54 @@ export class PolyViewer {
     return mesh;
   }
 
-  /** The shadow of a model that rests on a socle or a table; the others float, and have none. */
+  /** In a place, the shadow on the table, or on the ground around a socle, from all the light of the place. */
+  _updateFloorShadow() {
+    const { table } = this.activePose ?? {};
+    const resting = Boolean(this.place && this._shadowExtent);
+    this.ground.visible = resting && !table;
+    if (!resting) return;
+    // a lamp that the code lights (LIGHT::*) throws its own shadow, and so does the sun then
+    const lamps = this.keyLight.intensity > 0;
+    const sunless = Boolean(table && lamps);
+    for (const mesh of this.tableGroup.children) mesh.receiveShadow = lamps;
+    const turn = this.scene.environmentRotation.y;
+    const key = [this.place.place, turn, this.poseRoot.rotation.y, sunless].join();
+    if (key === this._floorShadowKey) return;
+    this._floorShadowKey = key;
+    this.tableLook.shadeAll.value = sunless ? 0 : 1;
+    const reach = table?.radius ?? GROUND_RADIUS * this._shadowExtent.radius;
+    this.ground.scale.set(reach, 1, reach);
+    const meshes = [];
+    for (const group of [this.modelGroup, this.accessoryGroup]) {
+      group.updateWorldMatrix(true, true);
+      group.traverseVisible((obj) => {
+        if (obj.isMesh && !obj.userData.isWireOverlay && !obj.userData.isVertexOverlay) meshes.push(obj);
+      });
+    }
+    this._floorShadow ??= new FloorShadow(this.renderer);
+    this._floorShadow.update(meshes, this._places.get(this.place.place).from[sunless ? 'sunless' : 'all'], { turn, floorY: table?.y ?? 0, reach });
+    this.tableLook.shade.value = this._floorShadow.texture;
+  }
+
+  /** The shadow of a model that rests on a socle or a table; the others float, and only shade themselves in the sun. */
   _updateShadow() {
     if (this._shadowStale) {
       this._shadowStale = false;
       const resting = this.activePose?.mode === 'resting';
       this._shadowExtent = resting ? this.modelExtent() : null;
-      if (resting) for (const group of [this.modelGroup, this.accessoryGroup]) castShadows(group);
+      this._sunExtent = this._shadowExtent ?? (this.sunLight.visible ? this.modelExtent() : null);
+      this._floorShadowKey = null;
+      if (this._sunExtent) for (const group of [this.modelGroup, this.accessoryGroup]) castShadows(group);
       // a ball a little smaller than the one that holds the model, which corners alone reach
       const { centre: [x, y, z], radius } = this._shadowExtent ?? { centre: [0, 1, 0], radius: 0 };
       this.tableLook.occluder.value.set(x, y, z, 0.75 * radius);
     }
     fitShadow(this.keyLight, this._shadowExtent, this.activePose?.table?.y ?? 0);
+    if (this.sunLight.visible) {
+      const { spread } = this._places.get(this.place.place).sun;
+      fitShadow(this.sunLight, this._sunExtent, this.activePose?.table?.y ?? 0, 3.5 + spread / 2);
+    }
+    this._updateFloorShadow();
   }
 
   /** The ring, which the exports take, and the cord, which only the view shows. */
@@ -1195,13 +1254,15 @@ export class PolyViewer {
     scene.backgroundBlurriness = this.place?.blur ?? 0;
     if ((this.place?.place ?? null) !== before) {
       scene.background = this.place ? images.seen : this.backgroundColor;
-      scene.environment = this.place ? images.light : this.envTexture;
+      scene.environment = this.place ? images.sky : this.envTexture;
+      this._shadowStale = true;
       this._applyEnvironment(this.poseRoot);
       this._applyEnvironment(this.tableGroup);
       // the graphics card keeps one place at a time (a hundred megabytes each)
       const left = this._places.get(before);
       left?.seen?.dispose();
       left?.light?.dispose();
+      left?.sky?.dispose();
     }
     if (!background || images) return;
     const id = background.place;
@@ -1322,12 +1383,17 @@ export class PolyViewer {
     };
   }
 
-  /** The place around the model alone, without the model, as `camera` sees it: a canvas; null in the plain studio. */
+  /** The light of the place, its sun included (the view gives it a lamp of its own). */
+  placeLight() {
+    return this._places.get(this.place.place).light;
+  }
+
+  /** The place around the model alone, with the shadow on its ground but without the model, as `camera` sees it: a canvas; null in the plain studio. */
   drawBackdrop(camera, width, height) {
     if (!this.place) return null;
     const { renderer, scene } = this;
     const [size, ratio] = [renderer.getSize(new THREE.Vector2()), renderer.getPixelRatio()];
-    const shown = scene.children.filter((c) => c.visible);
+    const shown = scene.children.filter((c) => c.visible && c !== this.ground);
     for (const c of shown) c.visible = false;
     const out = document.createElement('canvas');
     [out.width, out.height] = [width, height];

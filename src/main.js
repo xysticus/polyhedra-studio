@@ -28,6 +28,7 @@ import { ExamplePicker } from './examplePicker.js';
 import { encodeFilm, filmPlan, openFilmPlayer, renderFilm } from './film.js';
 import { filmCode } from './standardFilm.js';
 import { TimeTracks } from './timeTracks.js';
+import { stageFor } from './backgrounds.js';
 import { cameraUsesTime, lightsAtTime, programUsesTime, stageAtTime, stageUsesTime, turnAt } from './timeExpr.js';
 import { autoFraming, cameraAtTime, cameraFromFraming, framingFromCamera, heldFraming } from './cameraFraming.js';
 
@@ -1419,7 +1420,7 @@ function glbExport() {
       referenceMaxRadius: viewer.getExportScaleRadius(),
       cameraState: viewer.getCameraState(),
       lights: lightsAtTime(currentProgram?.lights, viewTime),
-      stage: stageAtTime(currentProgram, viewTime),
+      stage: stageFor(stageAtTime(currentProgram, viewTime), poseData),
     },
   };
 }

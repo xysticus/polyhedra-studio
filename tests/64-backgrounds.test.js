@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import * as THREE from 'three';
-import { PLACE_TABLE, PLACES } from '../src/backgrounds.js';
+import { PLACE_TABLE, PLACES, stageFor } from '../src/backgrounds.js';
 import { buildGLBExportScene } from '../src/exporters.js';
 import { parseDSL } from '../src/dsl.js';
 import { buildPolyhedronMesh } from '../src/polyEngine.js';
+import { lightDirections, sunOf, withoutSun } from '../src/placeShadow.js';
 import { computeGeometrySignature } from '../src/poseSolver.js';
 import { supportPose } from '../src/support.js';
 import { buildTableMesh } from '../src/tableMesh.js';
@@ -92,4 +93,46 @@ test('64.6 The GLB tells Blender which place it was in, and says nothing of a pl
   const sceneOf = (code) => buildGLBExportScene(new THREE.Group(), { stage: stageAtTime(parseDSL(CUBE + code), 0) }).exportScene;
   assert.equal(sceneOf('BACKGROUND::place = chapel').userData.hedraStage.background.place, 'chapel');
   assert.deepEqual(sceneOf('').userData, {});
+});
+
+/** A panorama of one light everywhere, with a bright spot: RGBA half floats, its top first. */
+function panorama(spot) {
+  const [width, height] = [64, 32];
+  const data = new Uint16Array(width * height * 4);
+  for (let i = 0; i < width * height; i++) {
+    const light = spot && i === spot.at ? spot.light : 1;
+    data.set([light, light, light, 1].map(THREE.DataUtils.toHalfFloat), 4 * i);
+  }
+  return { data, width, height };
+}
+
+test('64.7 The sun of a place: found where it is, taken out of the image; none under a sky that is bright everywhere', () => {
+  assert.equal(sunOf(panorama()), null);
+  // row 8 of 32: 45° up (its middle 42°); column 48 of 64: a quarter turn, along +z
+  const image = panorama({ at: 8 * 64 + 48, light: 5000 });
+  const sun = sunOf(image);
+  assert.ok(sun.direction.distanceTo(new THREE.Vector3(-0.036, 0.672, 0.74)) < 0.02, sun.direction.toArray().join());
+  assert.ok(sun.spread < 0.01);
+  const texture = new THREE.DataTexture(image.data, image.width, image.height, THREE.RGBAFormat, THREE.HalfFloatType);
+  assert.equal(sunOf(withoutSun(texture).image), null);
+  assert.ok(sunOf(texture.image), 'the image itself is left as it was');
+});
+
+test('64.8 The light of the floor: from everywhere under an even sky, mostly from the sun in the sun', () => {
+  const sums = (list) => [0, 1, 2].map((k) => list.reduce((s, d) => s + d.weight[k], 0));
+  const even = lightDirections(panorama());
+  const middle = even.reduce((v, { direction, weight }) => v.addScaledVector(direction, weight[0]), new THREE.Vector3());
+  assert.ok(even.length > 100 && Math.hypot(middle.x, middle.z) < 0.12 && Math.abs(middle.y - 2 / 3) < 0.02, middle.toArray().join());
+  const sunny = panorama({ at: 8 * 64 + 48, light: 5000 });
+  const strongest = (list) => Math.max(...list.map((d) => d.weight[0]));
+  assert.ok(strongest(lightDirections(sunny)) > 0.8);
+  assert.ok(strongest(lightDirections(sunny, { sunless: true })) < 0.05);
+  for (const list of [even, lightDirections(sunny)]) for (const s of sums(list)) assert.ok(Math.abs(s - 1) < 1e-9);
+});
+
+test('64.9 Blender gives a ground to a socle without a table, in a place only', () => {
+  const stage = stageAtTime(parseDSL(`${CUBE}BACKGROUND::place = snow`), 0);
+  assert.equal(stageFor(stage, { mode: 'resting', table: null }).background.ground, true);
+  for (const pose of [null, { mode: 'hanging' }, { mode: 'resting', table: {} }]) assert.equal(stageFor(stage, pose).background.ground, undefined);
+  assert.equal(stageFor(stageAtTime(parseDSL(CUBE), 0), { mode: 'resting' }).background, null);
 });

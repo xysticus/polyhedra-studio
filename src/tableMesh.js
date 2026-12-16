@@ -116,16 +116,32 @@ const CONTACT_SHADE = 0.6;
 /**
  * In the view, the edge of the table takes the colour of `background`, and the model dims the light of the room around
  * its foot, as the ball `occluder` would (x, y, z, radius). Both are uniforms, { value }, which the view goes on
- * changing. The table stays opaque: glass goes on showing it. `fades` false keeps its edge, that of a table in a place.
+ * changing. The table stays opaque: glass goes on showing it. `fades` false keeps its edge, that of a table in a place,
+ * where `shade` is the share of the light of the place that the model hides (placeShadow.js), taken from all the light or,
+ * when a lamp is lit too (shadeAll 0), from that of the place alone.
  */
-export function dressTableForView(mesh, radius, { background, occluder }, fades = true) {
+export function dressTableForView(mesh, radius, { background, occluder, shade, shadeAll }, fades = true) {
   mesh.material.onBeforeCompile = (shader) => {
     shader.uniforms.tableBackground = background;
     shader.uniforms.tableOccluder = occluder;
-    shader.uniforms.tableRadius = { value: fades ? radius : 1e6 };
+    shader.uniforms.tableRadius = { value: radius };
+    if (!fades) Object.assign(shader.uniforms, { tableShade: shade, tableShadeAll: shadeAll });
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vOnTable;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOnTable = position;');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vOnTable;\nvarying float vTableUp;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOnTable = position;\nvTableUp = normal.y;');
+    if (!fades) {
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vOnTable;\nvarying float vTableUp;\nuniform sampler2D tableShade;\nuniform float tableShadeAll;\nuniform float tableRadius;')
+        .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        // the top of the table only, not its rim
+        vec3 tableLit = vec3(1.0) - texture2D(tableShade, 0.5 * vOnTable.xz / tableRadius + 0.5).rgb * step(0.9, vTableUp);
+        reflectedLight.indirectDiffuse *= tableLit;
+        reflectedLight.indirectSpecular *= tableLit;
+        reflectedLight.directDiffuse *= mix(vec3(1.0), tableLit, tableShadeAll);
+        reflectedLight.directSpecular *= mix(vec3(1.0), tableLit, tableShadeAll);
+        `);
+      return;
+    }
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vOnTable;\nuniform vec3 tableBackground;\nuniform vec4 tableOccluder;\nuniform float tableRadius;')
       .replace('#include <opaque_fragment>', `

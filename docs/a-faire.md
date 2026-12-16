@@ -174,7 +174,9 @@ Notées en fin de séance, sans ordre décidé. On ne continue pas forcément pa
   Étudié le 2026-12-16 dans [etude-fonds.md](etude-fonds.md).
   - [x] Cinq lieux photographiés, le 2026-12-16 : `BACKGROUND::place`, `turn`, `light` et `blur`
     ([backgrounds.js](../src/backgrounds.js)), dans la vue, le film, ◉ Photo et Blender ; la table y est ronde, à bord net.
-  - [ ] L'ombre du soleil dans la vue, et l'ombre du modèle sur le sol du lieu, sans table (◉ Photo et Blender compris).
+  - [x] L'ombre, le 2026-12-16 ([placeShadow.js](../src/placeShadow.js)) : dans la vue, le soleil du lieu devient une lampe, et
+    l'ombre de la table se calcule en suivant la lumière depuis 128 directions ; sur un socle sans table, l'ombre est sur le
+    sol du lieu, dans la vue, ◉ Photo et Blender.
   - [ ] Les fonds calculés : nuit étoilée, mer.
   - [ ] Le concepteur : la partie « Décor », avec les lieux en vignettes.
 - [ ] **Les animations** : les images clés (`keys(moment: valeur, …)`, proposées le 2026-12-16, pas encore décidées), la vue de

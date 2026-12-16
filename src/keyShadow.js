@@ -32,7 +32,7 @@ export function castShadows(group) {
  * throws a shadow, whichever way it is turned around the vertical axis; `floorY`: how far down the shadow falls.
  * No extent, or a lamp from below: no shadow.
  */
-export function fitShadow(lamp, extent, floorY) {
+export function fitShadow(lamp, extent, floorY, blur = BLUR) {
   const ray = lamp.position.clone().normalize();
   lamp.castShadow = Boolean(extent) && ray.y > 0.02;
   if (!lamp.castShadow) return;
@@ -41,7 +41,7 @@ export function fitShadow(lamp, extent, floorY) {
   const r = (extent.radius + Math.hypot(x, z)) * 1.03;
   const { shadow } = lamp;
   if (shadow.mapSize.x !== MAP_SIZE) shadow.mapSize.set(MAP_SIZE, MAP_SIZE);
-  shadow.radius = BLUR;
+  shadow.radius = blur;
   shadow.normalBias = (2 * r * 2.5) / MAP_SIZE;
   shadow.bias = -0.0004;
   // the axes of the shadow camera, which looks from the lamp at the origin

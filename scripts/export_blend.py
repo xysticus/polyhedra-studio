@@ -339,6 +339,22 @@ def dress_table(obj):
         links.new(fade.outputs["Result"], bsdf.inputs["Alpha"])
 
 
+def add_ground(scene, centre, height, radius):
+    """The ground of a place, under a socle: a plane that shows nothing but the shadow on it, over the image behind."""
+    half = 40.0 * radius
+    mesh = bpy.data.meshes.new("PlaceGround")
+    corners = [(-half, -half, 0), (half, -half, 0), (half, half, 0), (-half, half, 0)]
+    mesh.from_pydata(corners, [], [(0, 1, 2, 3)])
+    ground = bpy.data.objects.new("PlaceGround", mesh)
+    ground.location = (centre.x, centre.y, height)
+    ground.is_shadow_catcher = True
+    # it must not light the model nor show in it: the image of the place already has its ground
+    ground.visible_diffuse = False
+    ground.visible_glossy = False
+    ground.visible_transmission = False
+    scene.collection.objects.link(ground)
+
+
 def render_animation(scene, args, model_names, theme, scale_factor, set_lights, set_place):
     """Render the images of an animation in this one Blender: the studio (world, and the camera and the lights unless
     they change) stays, the model of each image replaces the one before when it changes, and a turntable turns it on
@@ -718,6 +734,8 @@ def main():
             bg_cam.inputs["Strength"].default_value = float(settings.get("light", 1.0)) * REFLECTION_DIM
 
         set_place(place_settings)
+        if place_settings.get("ground") and has_mesh:
+            add_ground(scene, mesh_center, min_co.z, mesh_radius)
 
     # --- 4. Render & color management settings ---
     scene.render.resolution_x = args.width

@@ -17,5 +17,14 @@ export const PLACES = {
 /** The table in a place: a round one with a clean edge, as one would carry there; in radii of the model. */
 export const PLACE_TABLE = { radius: 1.9, thickness: 0.12 };
 
+/**
+ * What the Blender render needs of stageAtTime() for a model in this pose: in a place, a socle without a table stands on
+ * the ground, which takes its shadow.
+ */
+export function stageFor(stage, pose) {
+  const ground = pose?.mode === 'resting' && !pose.table;
+  return stage.background && ground ? { ...stage, background: { ...stage.background, ground } } : stage;
+}
+
 /** Whether the program puts a place around the model. */
 export const hasPlace = (program) => Boolean(program?.background?.place);

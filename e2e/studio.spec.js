@@ -2006,3 +2006,34 @@ test('E2E: BACKGROUND::place puts a photographed place around the model, and the
   await expect(page.locator('#error-box')).toContainText(/cave/);
   expect(await topRow()).toBe(1);
 });
+
+test('E2E: in the sun of a place, the model throws its shadow on its table or its socle', async ({ page }) => {
+  test.setTimeout(90_000);
+  await waitForStudioReady(page);
+  const code = (support) => `POLYHEDRA::base = Cube\nBACKGROUND::place = meadow\nCAMERA::azimuth = 40\nCAMERA::elevation = 25\nCAMERA::distance = 5\nface(4) {\n  color(#e63946)\n}\n${support}\n`;
+  /** The brightness of the exported image on both sides of the foot of the model: [left, right], from 0 to 255. */
+  const sides = async () => {
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#btn-png').click()]);
+    const image = fs.readFileSync(await download.path()).toString('base64');
+    return page.evaluate(async (b64) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${b64}`;
+      await img.decode();
+      const c = document.createElement('canvas');
+      [c.width, c.height] = [img.width, img.height];
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      return [0.16, 0.89].map((x) => {
+        const { data } = g.getImageData(x * img.width - 20, 0.66 * img.height - 10, 40, 20);
+        return data.reduce((s, v, i) => (i % 4 < 3 ? s + v : s), 0) / (data.length * 0.75);
+      });
+    }, image);
+  };
+  for (const support of ['table { color(#c8c8c8) }', 'socle(round) { color(#c8c8c8) }']) {
+    await setCode(page, code(support), 'Cube');
+    await expect.poll(async () => {
+      const [left, right] = await sides();
+      return left / right;
+    }, { timeout: 30_000 }).toBeLessThan(0.7);
+  }
+});

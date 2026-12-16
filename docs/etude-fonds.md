@@ -113,7 +113,7 @@ apprises en route :
 ## 7. Ordre proposé
 
 1. **Les photos et le langage**, dans la vue et Blender : cinq lieux, `turn`, `light`, `blur`, la table à bord net.
-2. **L'ombre** : celle du soleil dans la vue, sur la table, puis celle du modèle sur le sol du lieu.
+2. **L'ombre** : celle du soleil dans la vue, sur la table, puis celle du modèle sur le sol du lieu. Fait le 2026-12-16.
 3. **Les fonds calculés** : étoiles et mer.
 4. **Le concepteur** : les vignettes.
 

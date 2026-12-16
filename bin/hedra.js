@@ -34,6 +34,7 @@ import { paintColor, withSurfaceUVs } from '../src/surfaceTextures.js';
 import { buildTableMesh } from '../src/tableMesh.js';
 import { encodePNG } from '../scripts/png.mjs';
 import { autoFraming, cameraAtTime, cameraFromFraming, extentOfPoints, heldFraming } from '../src/cameraFraming.js';
+import { stageFor } from '../src/backgrounds.js';
 import { cameraUsesTime, frameTime, lightsAtTime, modelUsesTime, programAtTime, stageAtTime, stageUsesTime, turnAt } from '../src/timeExpr.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -893,7 +894,7 @@ async function main() {
           referenceMaxRadius: cachedExportGroup.referenceMaxRadius,
           cameraState,
           lights: lightsAtTime(program.lights, program.time),
-          stage: stageAtTime(program, program.time),
+          stage: stageFor(stageAtTime(program, program.time), poseData),
         });
       }
       return cachedGlbBuf;
@@ -964,7 +965,7 @@ async function main() {
           scaleFactor,
           theme: values.theme || 'dark',
           camera: cameraState,
-          ...stageAtTime(program, program.time),
+          ...stageFor(stageAtTime(program, program.time), poseData),
         },
         values: { ...values, samples: String(effectiveSamples) },
       });
@@ -1049,7 +1050,7 @@ async function main() {
             scaleFactor: first.referenceMaxRadius > 1e-6 ? targetRadiusMeters / first.referenceMaxRadius : targetRadiusMeters,
             theme: values.theme || 'dark',
             camera: first.camera,
-            ...stageAtTime(program, 0),
+            ...stageFor(stageAtTime(program, 0), poseData),
           },
           values: { ...values, samples: String(effectiveSamples) },
           animation: { frames: frameList, framesDir },
