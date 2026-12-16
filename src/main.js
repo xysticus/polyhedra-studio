@@ -28,7 +28,7 @@ import { ExamplePicker } from './examplePicker.js';
 import { encodeFilm, filmPlan, openFilmPlayer, renderFilm } from './film.js';
 import { filmCode } from './standardFilm.js';
 import { TimeTracks } from './timeTracks.js';
-import { cameraUsesTime, lightsAtTime, lightsUseTime, programUsesTime, turnAt } from './timeExpr.js';
+import { cameraUsesTime, lightsAtTime, programUsesTime, stageAtTime, stageUsesTime, turnAt } from './timeExpr.js';
 import { autoFraming, cameraAtTime, cameraFromFraming, framingFromCamera, heldFraming } from './cameraFraming.js';
 
 const workspaceEl = document.querySelector('.workspace');
@@ -1100,7 +1100,7 @@ async function playTime() {
       if (rest) viewer.placeModel(rest);
       turnModel(program);
       applyCameraFraming(program);
-      if (lightsUseTime(program)) viewer.applyStudioDirectives(program);
+      if (stageUsesTime(program)) viewer.applyStudioDirectives(program);
       await new Promise((ok) => requestAnimationFrame(ok));
     }
   } finally {
@@ -1335,6 +1335,7 @@ toggleNight.addEventListener('change', () => viewer.setNight(toggleNight.checked
 toggleRotate.addEventListener('change', () => viewer.setAutoRotate(toggleRotate.checked));
 toggleFreeRotate.addEventListener('change', () => viewer.setFreeRotation(toggleFreeRotate.checked));
 document.getElementById('btn-recenter').addEventListener('click', recenterView);
+viewer.onPlaceError = (place) => showError(`Image du lieu « ${place} » introuvable : le studio reste`);
 viewer.onFreeRotationChange = (on) => {
   toggleFreeRotate.checked = on;
 };
@@ -1418,6 +1419,7 @@ function glbExport() {
       referenceMaxRadius: viewer.getExportScaleRadius(),
       cameraState: viewer.getCameraState(),
       lights: lightsAtTime(currentProgram?.lights, viewTime),
+      stage: stageAtTime(currentProgram, viewTime),
     },
   };
 }
@@ -1676,7 +1678,8 @@ async function init() {
       else if (opts.pose === 'hanging') hangModel();
       return { ok: true, camera: viewer.getCameraState() };
     },
-    screenshot: ({ azimuth, elevation, distance }) => {
+    screenshot: async ({ azimuth, elevation, distance }) => {
+      await viewer.placeReady;
       if (azimuth !== undefined || elevation !== undefined || distance !== undefined) {
         viewer.setCameraSpherical(azimuth, elevation, distance);
       }

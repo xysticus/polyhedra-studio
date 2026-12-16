@@ -2,9 +2,10 @@
  * Three.js interactive studio viewer for polyhedron constructions.
  */
 
-import { lightsAtTime, programAtTime } from './timeExpr.js';
+import { lightsAtTime, programAtTime, stageAtTime } from './timeExpr.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { TrackballControls } from 'three/examples/jsm/controls/TrackballControls.js';
 import { createStudioEnvironment, DEFAULT_KEY_POSITION, ENV_INTENSITY_BASE, envIntensityFor } from './studioEnvironment.js';
 import { triangulateFaces } from './polyEngine.js';
@@ -38,11 +39,21 @@ const NIGHT_LIGHT_GAIN = 0.1;
 // faces, the render lies between 1.1 and 1.5
 const RENDER_COLORS_EXPOSURE = 1.3;
 
+/** The two images of a place (backgrounds.js): { seen, light }. */
+async function loadPlace(id) {
+  const url = (ext) => new URL(`backgrounds/${id}.${ext}`, document.baseURI).href;
+  const [seen, light] = await Promise.all([new THREE.TextureLoader().loadAsync(url('webp')), new HDRLoader().loadAsync(url('hdr'))]);
+  seen.colorSpace = THREE.SRGBColorSpace;
+  for (const texture of [seen, light]) texture.mapping = THREE.EquirectangularReflectionMapping;
+  return { seen, light };
+}
+
 export class PolyViewer {
   constructor(container) {
     this.container = container;
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#0f172a');
+    this.backgroundColor = new THREE.Color('#0f172a');
+    this.scene.background = this.backgroundColor;
 
     this.camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.05, 100);
     this.camera.position.set(2.4, 1.9, 2.8);
@@ -56,9 +67,15 @@ export class PolyViewer {
     container.appendChild(this.renderer.domElement);
     // whoever draws the view (the page, a film, a picture), its shadow is up to date
     this.scene.onBeforeRender = () => this._updateShadow();
-    this.tableLook = { background: { value: this.scene.background }, occluder: { value: new THREE.Vector4(0, 1, 0, 0) } };
+    this.tableLook = { background: { value: this.backgroundColor }, occluder: { value: new THREE.Vector4(0, 1, 0, 0) } };
 
     // The studio that metals and glass reflect: the same as in the Blender render (studioEnvironment.js)
+    // a place around the model instead (BACKGROUND::place): the images of those already loaded, the one shown, and the
+    // promise that the one asked for is there
+    this._places = new Map();
+    this.place = null;
+    this.placeReady = Promise.resolve();
+    this.onPlaceError = null;
     this.theme = 'dark';
     this._envKey = null;
     this.scene.environmentIntensity = ENV_INTENSITY_BASE;
@@ -278,9 +295,10 @@ export class PolyViewer {
       if (this.night) this.fillLight.color.copy(MOONLIGHT);
       else this.fillLight.color.set(fillColor);
     }
-    if (this.rimLight) this.rimLight.intensity = 0.55 * lamps;
-    if (this.hemiLight) this.hemiLight.intensity = 0.85 * sky;
-    this.scene.environmentIntensity = ENV_INTENSITY_BASE * sky;
+    if (this.rimLight) this.rimLight.intensity = this.place ? 0 : 0.55 * lamps;
+    if (this.hemiLight) this.hemiLight.intensity = this.place ? 0 : 0.85 * sky;
+    this.scene.environmentIntensity = (this.place ? this.place.light : ENV_INTENSITY_BASE) * sky;
+    this.scene.backgroundIntensity = (this.place?.light ?? 1) * (this.place ? sky : 1);
   }
 
   /** The point lights of what glows, in the space of poseRoot (they follow the pose); none by day. */
@@ -357,8 +375,9 @@ export class PolyViewer {
 
   setTheme(theme) {
     this.theme = theme === 'light' ? 'light' : 'dark';
-    this.scene.background = new THREE.Color(this.theme === 'light' ? '#e6edf6' : '#0f172a');
-    this.tableLook.background.value = this.scene.background;
+    this.backgroundColor = new THREE.Color(this.theme === 'light' ? '#e6edf6' : '#0f172a');
+    if (!this.place) this.scene.background = this.backgroundColor;
+    this.tableLook.background.value = this.backgroundColor;
     if (this.keyLight) this._rebuildEnvironment(this.keyLight.position.toArray());
     this._syncRenderOverlays();
   }
@@ -381,9 +400,9 @@ export class PolyViewer {
     const key = `${theme} ${keyPosition.map((v) => v.toFixed(3)).join(' ')}`;
     if (key === this._envKey) return;
     this._envKey = key;
-    const old = this.scene.environment;
+    const old = this.envTexture;
     this.envTexture = createStudioEnvironment(this.renderer, { theme, keyPosition });
-    this.scene.environment = this.envTexture;
+    if (!this.place) this.scene.environment = this.envTexture;
     this._applyEnvironment(this.poseRoot);
     this._applyEnvironment(this.tableGroup);
     old?.dispose();
@@ -405,7 +424,8 @@ export class PolyViewer {
 
   /**
    * Gives each Hedra material its own share of the studio. three.js applies scene.environmentIntensity to any
-   * material without an envMap of its own, so metals get the map explicitly, to reflect more of it.
+   * material without an envMap of its own, so metals get the map explicitly, to reflect more of it. A place lights
+   * them all alike, as it would for real.
    */
   _applyEnvironment(root) {
     if (!root || !this.envTexture) return;
@@ -413,7 +433,7 @@ export class PolyViewer {
       if (!obj.isMesh) return;
       for (const mat of Array.isArray(obj.material) ? obj.material : [obj.material]) {
         if (!mat?.isMeshStandardMaterial || mat.userData.metal === undefined) continue;
-        mat.envMap = this.envTexture;
+        mat.envMap = this.place ? null : this.envTexture;
         mat.envMapIntensity = envIntensityFor(mat.userData.metal) * (this.night ? NIGHT_SKY : 1);
       }
     });
@@ -745,7 +765,7 @@ export class PolyViewer {
   }
 
   _tableMesh(table) {
-    const mesh = dressTableForView(buildTableMesh(table, this._customMaterials), table.radius, this.tableLook);
+    const mesh = dressTableForView(buildTableMesh(table, this._customMaterials), table.radius, this.tableLook, !table.thickness);
     mesh.receiveShadow = true;
     mesh.userData.ruleKey = 'table';
     return mesh;
@@ -1160,9 +1180,50 @@ export class PolyViewer {
     this.controls.update();
   }
 
-  /** The lamps of the program (LIGHT::*) at time t, the time of the view by default. */
+  /**
+   * Puts a place around the model ({ place, turn, light, blur }), or the plain studio back (null). The images of a place
+   * come from the network: until they are there, the studio stays, and lights the model.
+   */
+  _showPlace(background) {
+    const before = this.place?.place ?? null;
+    const images = background && this._places.get(background.place);
+    this.place = images?.seen ? background : null;
+    const { scene } = this;
+    const turn = THREE.MathUtils.degToRad(this.place?.turn ?? 0);
+    scene.backgroundRotation.y = turn;
+    scene.environmentRotation.y = turn;
+    scene.backgroundBlurriness = this.place?.blur ?? 0;
+    if ((this.place?.place ?? null) !== before) {
+      scene.background = this.place ? images.seen : this.backgroundColor;
+      scene.environment = this.place ? images.light : this.envTexture;
+      this._applyEnvironment(this.poseRoot);
+      this._applyEnvironment(this.tableGroup);
+      // the graphics card keeps one place at a time (a hundred megabytes each)
+      const left = this._places.get(before);
+      left?.seen?.dispose();
+      left?.light?.dispose();
+    }
+    if (!background || images) return;
+    const id = background.place;
+    const loading = loadPlace(id).then(
+      (loaded) => { this._places.set(id, loaded); },
+      () => {
+        this._places.delete(id); // asked again at the next change
+        this.onPlaceError?.(id);
+      },
+    ).then(() => {
+      if (this._places.has(id) && this._stageProgram?.background?.place === id) this.applyStudioDirectives(this._stageProgram);
+    });
+    this._places.set(id, { loading });
+    this.placeReady = loading;
+  }
+
+  /** The lamps of the program (LIGHT::*) and its place (BACKGROUND::*) at time t, the time of the view by default. */
   applyStudioDirectives(program, t = this.time ?? 0) {
-    const lg = lightsAtTime(program?.lights, t);
+    this._stageProgram = program;
+    const stage = stageAtTime(program, t);
+    this._showPlace(stage.background);
+    const lg = this.place ? stage.lights : lightsAtTime(program?.lights, t);
     if (this.keyLight) {
       this.keyLight.color.set(lg.keyColor || '#ffffff');
       this.keyLight.intensity = lg.keyIntensity !== undefined ? lg.keyIntensity * 0.67 : 1.6;
@@ -1194,7 +1255,7 @@ export class PolyViewer {
       fillColor: lg.fillColor || '#93c5fd',
     };
     this._applyNightLamps();
-    if (this.keyLight && this._envKey !== undefined) this._rebuildEnvironment(this.keyLight.position.toArray());
+    if (this.keyLight && this._envKey !== undefined && !this.place) this._rebuildEnvironment(this.keyLight.position.toArray());
   }
 
   /** The vertical field of view, in degrees (CAMERA::fov); undefined leaves it as it is. */
@@ -1261,7 +1322,32 @@ export class PolyViewer {
     };
   }
 
-  capturePNGBlob() {
+  /** The place around the model alone, without the model, as `camera` sees it: a canvas; null in the plain studio. */
+  drawBackdrop(camera, width, height) {
+    if (!this.place) return null;
+    const { renderer, scene } = this;
+    const [size, ratio] = [renderer.getSize(new THREE.Vector2()), renderer.getPixelRatio()];
+    const shown = scene.children.filter((c) => c.visible);
+    for (const c of shown) c.visible = false;
+    const out = document.createElement('canvas');
+    [out.width, out.height] = [width, height];
+    try {
+      renderer.setPixelRatio(1);
+      renderer.setSize(width, height, false);
+      renderer.setScissorTest(false);
+      renderer.render(scene, camera);
+      out.getContext('2d').drawImage(renderer.domElement, 0, 0);
+    } finally {
+      for (const c of shown) c.visible = true;
+      renderer.setPixelRatio(ratio);
+      renderer.setSize(size.x, size.y, false);
+      renderer.render(scene, this.camera); // a resized canvas is blank until it is drawn again
+    }
+    return out;
+  }
+
+  async capturePNGBlob() {
+    await this.placeReady;
     this.controls.update();
     this.settleEnvironment();
     this.renderer.render(this.scene, this.camera);

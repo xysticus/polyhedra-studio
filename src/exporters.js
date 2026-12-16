@@ -103,7 +103,7 @@ function sphericalToPos(azDeg, elDeg, dist) {
  */
 export function buildGLBExportScene(
   group,
-  { diameterMM = 80, referenceMaxRadius = null, cameraState = null, lights = null } = {}
+  { diameterMM = 80, referenceMaxRadius = null, cameraState = null, lights = null, stage = null } = {}
 ) {
   const maxR = referenceMaxRadius || computeGroupMaxRadius(group);
   const targetRadiusMeters = (diameterMM / 2) / 1000;
@@ -114,6 +114,8 @@ export function buildGLBExportScene(
 
   const exportScene = new THREE.Scene();
   exportScene.name = 'PolyhedraStudioScene';
+  // a GLB holds no place: its name goes along, for the Blender render (scripts/export_blend.py)
+  if (stage?.background) exportScene.userData.hedraStage = stage;
   exportScene.add(group);
 
   // Camera matching the active Three.js viewport (or default 3/4 view)
@@ -178,9 +180,9 @@ export async function exportGroupToGLB(group, filename = 'polyhedron.glb', optio
 /** The bytes of that GLB, for the MCP server to write to disk. */
 export function encodeGroupToGLB(
   group,
-  { diameterMM = 80, referenceMaxRadius = null, cameraState = null, lights = null } = {}
+  { diameterMM = 80, referenceMaxRadius = null, cameraState = null, lights = null, stage = null } = {}
 ) {
-  const { exportScene } = buildGLBExportScene(group, { diameterMM, referenceMaxRadius, cameraState, lights });
+  const { exportScene } = buildGLBExportScene(group, { diameterMM, referenceMaxRadius, cameraState, lights, stage });
   return new Promise((resolve, reject) => {
     new GLTFExporter().parse(exportScene, resolve, reject, { binary: true });
   });

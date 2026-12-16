@@ -9,6 +9,7 @@ import argparse
 import json
 import math
 import os
+import struct
 import sys
 import time
 
@@ -36,7 +37,7 @@ def parse_cli_args():
     p.add_argument(
         "--frames",
         default=None,
-        help="Animation: JSON list of {glb, t, turn, camera, lights}, one per image (turn: degrees about the vertical; camera and lights, only when they change: as in --meta); the scene is set up on --glb, the first one",
+        help="Animation: JSON list of {glb, t, turn, camera, lights, background}, one per image (turn: degrees about the vertical; camera, lights and background, only when they change: as in --meta); the scene is set up on --glb, the first one",
     )
     p.add_argument("--frames-dir", default=None, help="Animation: folder for the images, frame_0000.png...")
     p.add_argument("--samples", type=int, default=32, help="Cycles render samples")
@@ -89,6 +90,169 @@ def paint_background(path, hex_color):
     img.file_format = "PNG"
     img.save()
     bpy.data.images.remove(img)
+
+
+# The places that a program can put around the model (src/backgrounds.js)
+PLACES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public", "backgrounds")
+
+# The image of a place went through AgX, the view transform of this render. These turn it back into light: the three
+# matrices that AgX applies (after three.js and Filament; Rec. 709 to its working space, and its way out), the range of
+# its logarithm, and the inverse of its curve at 33 even steps, measured on a grey ramp in Blender 5.2.
+TO_REC2020 = Matrix(((0.6274, 0.3293, 0.0433), (0.0691, 0.9195, 0.0113), (0.0164, 0.0880, 0.8956)))
+AGX_INSET = Matrix(
+    (
+        (0.856627153315983, 0.0951212405381588, 0.0482516061458583),
+        (0.137318972929847, 0.761241990602591, 0.101439036467562),
+        (0.11189821299995, 0.0767994186031903, 0.811302368396859),
+    )
+)
+AGX_OUTSET = Matrix(
+    (
+        (1.1271005818144368, -0.11060664309660323, -0.016493938717834573),
+        (-0.1413297634984383, 1.157823702216272, -0.016493938717834257),
+        (-0.14132976349843826, -0.11060664309660294, 1.2519364065950405),
+    )
+)
+AGX_LOG2 = (-12.47393, 4.026069)
+AGX_INVERSE_CURVE = [
+    0.0147, 0.1857, 0.2803, 0.3432, 0.3894, 0.4259, 0.4557, 0.4808, 0.5025, 0.5219, 0.5396, 0.5552, 0.5703, 0.5839,
+    0.5974, 0.6102, 0.6230, 0.6363, 0.6496, 0.6638, 0.6782, 0.6939, 0.7101, 0.7274, 0.7463, 0.7666, 0.7886, 0.8131,
+    0.8406, 0.8719, 0.9079, 0.9497, 1.0,
+]  # fmt: skip
+
+
+def stage_of_glb(path):
+    """The place and the lamps that the studio wrote in a GLB that it exported, or {}."""
+    with open(path, "rb") as f:
+        f.read(12)
+        length = struct.unpack("<I4x", f.read(8))[0]
+        gltf = json.loads(f.read(length))
+    scenes = gltf.get("scenes") or [{}]
+    return (scenes[0].get("extras") or {}).get("hedraStage") or {}
+
+
+def blurred_panorama(px, blur):
+    """A panorama (rows from the bottom, values from 0 to 1) out of focus, as scene.backgroundBlurriness of three.js."""
+    h, w = px.shape[:2]
+    k = max(1, w // 1024)
+    px = px[: h // k * k, : w // k * k].reshape(h // k, k, w // k, k, -1).mean(axis=(1, 3))
+    h, w = px.shape[:2]
+    sigma = math.radians(70.0) * blur * blur * w / (2.0 * math.pi)  # in pixels at the horizon
+    # along each parallel, whose pixels are closer together near the poles
+    shrink = np.maximum(np.cos(((np.arange(h) + 0.5) / h - 0.5) * math.pi), 1e-3)
+    freq = np.fft.rfftfreq(w) * 2.0 * math.pi
+    along = np.exp(-0.5 * (freq[None, :] * np.minimum(sigma / shrink, w)[:, None]) ** 2)
+    px = np.fft.irfft(np.fft.rfft(px, axis=1) * along[:, :, None], n=w, axis=1)
+    # along the meridians, which go on beyond a pole on the other side
+    ring = np.concatenate([px, np.roll(px, w // 2, axis=1)[::-1]])
+    freq = np.fft.rfftfreq(2 * h) * 2.0 * math.pi
+    across = np.exp(-0.5 * (freq * sigma) ** 2)
+    ring = np.fft.irfft(np.fft.rfft(ring, axis=0) * across[:, None, None], n=2 * h, axis=0)
+    return np.clip(ring[:h], 0.0, 1.0).astype(np.float32)
+
+
+class PlaceWorld:
+    """The place around the model (BACKGROUND::*): a photograph taken all around, which is seen and lights the model.
+
+    What lights is a small HDR; what the camera sees, through glass too, and what shines in polished surfaces is a
+    sharp image. set() follows an animation."""
+
+    def __init__(self, place, nodes, links):
+        self.nodes, self.links = nodes, links
+        folder = os.path.join(PLACES_DIR, place)
+        if not os.path.exists(folder + ".webp"):
+            raise SystemExit("Place not found: %s" % place)
+        self.sharp = bpy.data.images.load(os.path.abspath(folder + ".webp"))
+        light = bpy.data.images.load(os.path.abspath(folder + ".hdr"))
+        for image in (self.sharp, light):
+            image.pack()  # the .blend needs no other file
+        self.blur = 0.0
+        self.blurred = None
+
+        coord = nodes.new("ShaderNodeTexCoord")
+        self.turn = nodes.new("ShaderNodeMapping")
+        links.new(coord.outputs["Generated"], self.turn.inputs["Vector"])
+        self.seen = self.panorama(self.sharp)
+        lighting = self.panorama(light)
+        # reflections: the sharp image, and the HDR where it is brighter (the sun)
+        sharp_light = self.seen_light(self.panorama(self.sharp).outputs["Color"])
+        shine = self.vector_math("MAXIMUM", sharp_light, lighting.outputs["Color"])
+        path = nodes.new("ShaderNodeLightPath")
+        swap = nodes.new("ShaderNodeMix")
+        swap.data_type = "VECTOR"
+        sockets = {s.name: s for s in swap.inputs if s.enabled}  # the node has one of each name for every type
+        links.new(path.outputs["Is Glossy Ray"], sockets["Factor"])
+        links.new(lighting.outputs["Color"], sockets["A"])
+        links.new(shine, sockets["B"])
+        self.seen_color = self.seen_light(self.seen.outputs["Color"])
+        self.light_color = next(s for s in swap.outputs if s.enabled)
+
+    def panorama(self, image):
+        node = self.nodes.new("ShaderNodeTexEnvironment")
+        node.image = image
+        self.links.new(self.turn.outputs["Vector"], node.inputs["Vector"])
+        return node
+
+    def vector_math(self, operation, a, b=None):
+        node = self.nodes.new("ShaderNodeVectorMath")
+        node.operation = operation
+        for socket, value in zip(node.inputs, (a, b)):
+            if value is None:
+                continue
+            if isinstance(value, (tuple, Vector)):
+                socket.default_value = value
+            else:
+                self.links.new(value, socket)
+        return node.outputs["Value" if operation == "DOT_PRODUCT" else "Vector"]
+
+    def times_matrix(self, matrix, color):
+        out = self.nodes.new("ShaderNodeCombineXYZ")
+        for i in range(3):
+            self.links.new(self.vector_math("DOT_PRODUCT", color, Vector(matrix[i])), out.inputs[i])
+        return out.outputs["Vector"]
+
+    def seen_light(self, color):
+        """The light that AgX shows as this colour."""
+        flat = self.vector_math("MAXIMUM", self.times_matrix(TO_REC2020, color), (0.0, 0.0, 0.0))
+        display = self.vector_math("POWER", flat, (1 / 2.2,) * 3)
+        curve = self.nodes.new("ShaderNodeVectorCurve")
+        curve.mapping.use_clip = False
+        last = len(AGX_INVERSE_CURVE) - 1
+        for c in curve.mapping.curves:
+            c.points[0].location = (0.0, AGX_INVERSE_CURVE[0])
+            c.points[1].location = (1.0, 1.0)
+            for i in range(1, last):
+                c.points.new(i / last, AGX_INVERSE_CURVE[i])
+        curve.mapping.update()
+        self.links.new(self.times_matrix(AGX_OUTSET.inverted(), display), curve.inputs["Vector"])
+        lo, hi = AGX_LOG2
+        stops = self.vector_math("MULTIPLY", curve.outputs["Vector"], (hi - lo,) * 3)
+        stops = self.vector_math("ADD", stops, (lo,) * 3)
+        light = self.vector_math("POWER", (2.0, 2.0, 2.0), stops)
+        light = self.times_matrix((TO_REC2020.inverted() @ AGX_INSET.inverted()), light)
+        return self.vector_math("MAXIMUM", light, (0.0, 0.0, 0.0))
+
+    def set(self, background):
+        self.turn.inputs["Rotation"].default_value[2] = -math.radians(float(background.get("turn", 0.0)))
+        blur = float(background.get("blur", 0.0))
+        if blur == self.blur:
+            return
+        self.blur = blur
+        if blur <= 0.0:
+            self.seen.image = self.sharp
+            return
+        w, h = self.sharp.size
+        px = np.empty(w * h * self.sharp.channels, dtype=np.float32)
+        self.sharp.pixels.foreach_get(px)
+        out = blurred_panorama(px.reshape(h, w, -1)[:, :, :3], blur)
+        h, w = out.shape[:2]
+        if self.blurred is None:
+            self.blurred = bpy.data.images.new("PlaceBlurred", w, h)
+        self.blurred.pixels.foreach_set(np.concatenate([out, np.ones((h, w, 1), np.float32)], axis=2).ravel())
+        self.blurred.update()
+        self.blurred.pack()
+        self.seen.image = self.blurred
+        self.seen.interpolation = "Cubic"
 
 
 def spherical_to_three(az_deg, el_deg, dist):
@@ -175,10 +339,11 @@ def dress_table(obj):
         links.new(fade.outputs["Result"], bsdf.inputs["Alpha"])
 
 
-def render_animation(scene, args, model_names, theme, scale_factor, set_lights):
+def render_animation(scene, args, model_names, theme, scale_factor, set_lights, set_place):
     """Render the images of an animation in this one Blender: the studio (world, and the camera and the lights unless
     they change) stays, the model of each image replaces the one before when it changes, and a turntable turns it on
-    itself. set_lights(settings) sets the lamps. Returns the image count."""
+    itself. set_lights(settings) sets the lamps, set_place(settings) the place around the model (None in the plain studio).
+    Returns the image count."""
     with open(args.frames, "r", encoding="utf-8") as f:
         frames = json.load(f)
     os.makedirs(args.frames_dir, exist_ok=True)
@@ -210,7 +375,7 @@ def render_animation(scene, args, model_names, theme, scale_factor, set_lights):
                 names.discard(name)
             elif obj.type == "MESH" and "hangingcord" in name.lower():
                 dress_cord(obj)
-            elif obj.type == "MESH" and is_table(obj):
+            elif obj.type == "MESH" and is_table(obj) and not set_place:
                 dress_table(obj)
         return names
 
@@ -218,8 +383,9 @@ def render_animation(scene, args, model_names, theme, scale_factor, set_lights):
     current = {n for n in model_names if n in bpy.data.objects and bpy.data.objects[n].type not in ("CAMERA", "LIGHT")}
     adopt(current)
     current_glb = os.path.abspath(args.glb)
-    scene.render.film_transparent = True
-    scene.render.image_settings.color_mode = "RGBA"
+    if not set_place:
+        scene.render.film_transparent = True
+        scene.render.image_settings.color_mode = "RGBA"
     background = STUDIO_BACKGROUND.get(theme, STUDIO_BACKGROUND["dark"])
 
     for i, frame in enumerate(frames):
@@ -241,10 +407,13 @@ def render_animation(scene, args, model_names, theme, scale_factor, set_lights):
             move_camera(scene.camera, frame["camera"], scale_factor)
         if frame.get("lights"):
             set_lights(frame["lights"])
+        if set_place and frame.get("background"):
+            set_place(frame["background"])
         out = os.path.join(args.frames_dir, "frame_%04d.png" % i)
         scene.render.filepath = out
         bpy.ops.render.render(write_still=True)
-        paint_background(out, background)
+        if not set_place:
+            paint_background(out, background)
         print("FRAME:%d/%d" % (i + 1, len(frames)), flush=True)
     return len(frames)
 
@@ -308,6 +477,10 @@ def main():
         with open(args.meta, "r", encoding="utf-8") as f:
             meta = json.load(f)
 
+    # The place around the model, and the lamps that go with it: from the command line, else from a GLB of the studio
+    stage = meta if args.meta else stage_of_glb(args.glb)
+    place_settings = stage.get("background")
+
     diameter_mm = float(meta.get("diameterMM", 80.0))
     radius_m = (diameter_mm / 2.0) / 1000.0
     scale_factor = float(meta.get("scaleFactor", radius_m))
@@ -342,7 +515,8 @@ def main():
             dress_cord(obj)
             continue
         if is_table(obj):
-            dress_table(obj)
+            if not place_settings:
+                dress_table(obj)
             continue
         has_mesh = True
         for corner in obj.bound_box:
@@ -443,6 +617,7 @@ def main():
         ob.visible_shadow = False
         ob.visible_diffuse = False
         ob.visible_volume_scatter = False
+        ob.hide_render = bool(place_settings)  # a place has its own reflections
         return ob
 
     softbox_key = add_softbox("SoftboxKey", [4.0, 6.0, 5.0], 5.0, 3.5, 6.0, (1.0, 0.97, 0.92))
@@ -459,6 +634,7 @@ def main():
             lo.data.energy = base_energy_at_1m * (dist * dist) * LAMP_DIM
             lo.location = loc
             look_at(lo, target_bl)
+            lo.hide_render = lo.data.energy <= 0.0
 
         key_pos = (
             spherical_to_three(lg.get("keyAzimuth", 38.0), lg.get("keyElevation", 43.0), 8.8)
@@ -477,7 +653,7 @@ def main():
         softbox_key.location = target_bl + three_to_blender(key_pos) * mesh_radius
         look_at(softbox_key, target_bl)
 
-    set_lights(meta.get("lights") or {})
+    set_lights(stage.get("lights") or {})
 
     # --- 3. Clean studio world background + studio reflection environment for PBR metals ---
     world = bpy.data.worlds.new("StudioWorld")
@@ -530,6 +706,19 @@ def main():
     links.new(bg_cam.outputs["Background"], mix_shader.inputs[2])
     links.new(mix_shader.outputs["Shader"], out_world.inputs["Surface"])
 
+    set_place = None
+    if place_settings:
+        place = PlaceWorld(place_settings["place"], nodes, links)
+        links.new(place.light_color, bg_env.inputs["Color"])
+        links.new(place.seen_color, bg_cam.inputs["Color"])
+
+        def set_place(settings):
+            place.set(settings)
+            bg_env.inputs["Strength"].default_value = float(settings.get("light", 1.0)) * REFLECTION_DIM
+            bg_cam.inputs["Strength"].default_value = float(settings.get("light", 1.0)) * REFLECTION_DIM
+
+        set_place(place_settings)
+
     # --- 4. Render & color management settings ---
     scene.render.resolution_x = args.width
     scene.render.resolution_y = args.height
@@ -564,16 +753,18 @@ def main():
     out_render = None
     frame_count = 0
     if args.frames:
-        frame_count = render_animation(scene, args, model_names, theme, scale_factor, set_lights)
+        frame_count = render_animation(scene, args, model_names, theme, scale_factor, set_lights, set_place)
     elif args.render:
         out_render = os.path.abspath(args.render)
         os.makedirs(os.path.dirname(out_render), exist_ok=True)
         scene.render.filepath = out_render
         # only for the image: the .blend, saved above, keeps its opaque world background
-        scene.render.film_transparent = True
-        scene.render.image_settings.color_mode = "RGBA"
+        if not place_settings:
+            scene.render.film_transparent = True
+            scene.render.image_settings.color_mode = "RGBA"
         bpy.ops.render.render(write_still=True)
-        paint_background(out_render, STUDIO_BACKGROUND.get(theme, STUDIO_BACKGROUND["dark"]))
+        if not place_settings:
+            paint_background(out_render, STUDIO_BACKGROUND.get(theme, STUDIO_BACKGROUND["dark"]))
 
     mesh_count = sum(1 for o in bpy.data.objects if o.type == "MESH")
     light_count = sum(1 for o in bpy.data.objects if o.type == "LIGHT")

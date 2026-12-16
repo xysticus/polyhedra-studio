@@ -1,6 +1,6 @@
 /**
  * The table of the code (`table { … }`) as a mesh, the same in the view, the photo and the exports: a wide disc at the
- * foot of the model. A wooden one is made of boards, each cut elsewhere in the wood, so that the image does not show
+ * foot of the model; in a place (BACKGROUND::place), a round table of its own thickness. A wooden one is made of boards, each cut elsewhere in the wood, so that the image does not show
  * that it repeats; its veins are finer than on the model, and run towards the viewer (turned by textureAngle).
  */
 import * as THREE from 'three';
@@ -50,8 +50,29 @@ function boards(radius, width, length) {
   return out;
 }
 
-/** The mesh of supportPose().table: { color, material, radius, y }. */
-export function buildTableMesh({ color, material, radius, y }, customMaterials = null) {
+/** The rim and the underside of a table, after its top. */
+function addEdge({ position, normal, uv }, { radius, y, thickness, across, along }) {
+  // on the corners of the polygon that cutByDisc leaves around the disc
+  const reach = radius / Math.cos(Math.PI / RIM_SIDES);
+  const at = (i) => {
+    const a = (2 * Math.PI * (i + 0.5)) / RIM_SIDES;
+    return { x: Math.cos(a), z: Math.sin(a), u: (a * radius) / along };
+  };
+  const put = (p, down, under) => {
+    position.push(reach * p.x, down ? y - thickness : y, reach * p.z);
+    normal.push(...(under ? [0, -1, 0] : [p.x, 0, p.z]));
+    // the veins of a wooden rim run around it
+    uv.push(...(under ? [(reach * p.x) / across, (reach * p.z) / along] : [down ? thickness / across : 0, p.u]));
+  };
+  for (let i = 0; i < RIM_SIDES; i++) {
+    const [p, q] = [at(i), at(i + 1)];
+    for (const [corner, down] of [[p, true], [p, false], [q, false], [p, true], [q, false], [q, true]]) put(corner, down, false);
+    if (i > 0 && i < RIM_SIDES - 1) for (const corner of [at(0), p, q]) put(corner, true, true);
+  }
+}
+
+/** The mesh of supportPose().table: { color, material, radius, y, thickness }: no thickness, only its top. */
+export function buildTableMesh({ color, material, radius, y, thickness = 0 }, customMaterials = null) {
   const mat = createThreeMaterial(color, material, { customMaterials, flatShading: false });
   const props = resolveMaterialProps(material, customMaterials);
   const size = mat.userData.textureSize || 1;
@@ -65,18 +86,21 @@ export function buildTableMesh({ color, material, radius, y }, customMaterials =
   const angle = ((mat.userData.textureAngle || 0) * Math.PI) / 180;
   const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
   const position = [];
+  const normal = [];
   const uv = [];
   for (const { polygon, shift } of pieces) {
     for (let i = 1; i + 1 < polygon.length; i++) {
       for (const [x, z] of [polygon[0], polygon[i], polygon[i + 1]]) {
         position.push(cos * x + sin * z, y, cos * z - sin * x);
+        normal.push(0, 1, 0);
         uv.push(-x / across + shift[0], -z / along + shift[1]);
       }
     }
   }
+  if (thickness > 0) addEdge({ position, normal, uv }, { radius, y, thickness, across, along });
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
-  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(position.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   const mesh = new THREE.Mesh(geometry, mat);
   mesh.name = 'Table';
@@ -92,13 +116,13 @@ const CONTACT_SHADE = 0.6;
 /**
  * In the view, the edge of the table takes the colour of `background`, and the model dims the light of the room around
  * its foot, as the ball `occluder` would (x, y, z, radius). Both are uniforms, { value }, which the view goes on
- * changing. The table stays opaque: glass goes on showing it.
+ * changing. The table stays opaque: glass goes on showing it. `fades` false keeps its edge, that of a table in a place.
  */
-export function dressTableForView(mesh, radius, { background, occluder }) {
+export function dressTableForView(mesh, radius, { background, occluder }, fades = true) {
   mesh.material.onBeforeCompile = (shader) => {
     shader.uniforms.tableBackground = background;
     shader.uniforms.tableOccluder = occluder;
-    shader.uniforms.tableRadius = { value: radius };
+    shader.uniforms.tableRadius = { value: fades ? radius : 1e6 };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vOnTable;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOnTable = position;');

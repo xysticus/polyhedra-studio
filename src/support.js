@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { buildPolyhedronMesh, triangulateFaces } from './polyEngine.js';
 import { resolveCuts, resolveCutsNow } from './manifoldBuilder.js';
 import { collectVisibleSolids, computePose } from './poseSolver.js';
+import { hasPlace, PLACE_TABLE } from './backgrounds.js';
 import { modelUsesTime, programAtTime } from './timeExpr.js';
 
 const ROUND_SIDES = 64;
@@ -130,7 +131,8 @@ async function buildTable(program, pose) {
   // the colour and the material as a face would have them, draws included
   const mesh = await meshOf(plate([[1, 1], [1, -1], [-1, -1], [-1, 1]], 0.1), blockProgram(program, program.table.ops, TABLE_LOOK));
   const { color, material } = mesh.faces.find((f) => f.indices.every((i) => mesh.vertices[i][1] > 0.05));
-  return { color, material, radius: TABLE_RADIUS * pose.maxRadius, y: -0.001 * pose.maxRadius };
+  const { radius, thickness } = hasPlace(program) ? PLACE_TABLE : { radius: TABLE_RADIUS, thickness: 0 };
+  return { color, material, radius: radius * pose.maxRadius, thickness: thickness * pose.maxRadius, y: -0.001 * pose.maxRadius };
 }
 
 // ---------------------------------------------------------------- how high the model sits

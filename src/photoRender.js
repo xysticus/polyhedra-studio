@@ -49,7 +49,7 @@ export function photoScene(viewer) {
   // the path tracer reorders the triangles of the geometries and adds attributes: copies, not those of the view
   model.traverse((obj) => { if (obj.isMesh) obj.geometry = obj.geometry.clone(); });
   const table = model.getObjectByName('Table');
-  if (table) fadeToTransparent(table);
+  if (table && !viewer.activePose?.table?.thickness) fadeToTransparent(table);
   scene.add(model);
   const extent = viewer.modelExtent();
   const centre = new THREE.Vector3(...(extent?.centre ?? [0, 0, 0]));
@@ -57,6 +57,13 @@ export function photoScene(viewer) {
   for (const name of ['key', 'fill', 'rim']) {
     const lamp = viewer[`${name}Light`];
     if (lamp?.intensity > 0) scene.add(panelOfLamp(lamp, centre, radius, LAMP_SIZE[name]));
+  }
+  if (viewer.place) {
+    // the place lights the model; its image is laid behind afterwards (drawBackdrop)
+    scene.environment = viewer.scene.environment.clone();
+    scene.environmentIntensity = viewer.scene.environmentIntensity;
+    scene.environmentRotation.copy(viewer.scene.environmentRotation);
+    return scene;
   }
   const { hemiLight } = viewer;
   const ambient = (color) => color.toArray().map((c) => (c * hemiLight.intensity) / Math.PI);
@@ -118,7 +125,9 @@ export async function openPhoto({ viewer, samples = DEFAULT_SAMPLES, title = '',
   camera.clearViewOffset();
   camera.aspect = width / height;
   camera.updateProjectionMatrix();
-  const background = `#${viewer.scene.background.getHexString()}`;
+  await viewer.placeReady;
+  const background = `#${viewer.backgroundColor.getHexString()}`;
+  const backdrop = viewer.drawBackdrop(camera, width, height);
 
   const el = document.createElement('div');
   el.className = 'film-overlay photo-overlay';
@@ -138,7 +147,7 @@ export async function openPhoto({ viewer, samples = DEFAULT_SAMPLES, title = '',
   canvas.className = 'photo-canvas';
   canvas.style.aspectRatio = `${width} / ${height}`;
   canvas.style.width = `min(86vw, ${((78 * width) / height).toFixed(2)}vh)`;
-  canvas.style.background = background;
+  canvas.style.background = backdrop ? `url(${backdrop.toDataURL('image/jpeg', 0.95)}) 0 0 / 100% 100%` : background;
   el.querySelector('.film-head').after(canvas);
   document.body.appendChild(el);
   const status = el.querySelector('.photo-status');
@@ -190,6 +199,7 @@ export async function openPhoto({ viewer, samples = DEFAULT_SAMPLES, title = '',
     const ctx = out.getContext('2d');
     ctx.fillStyle = background;
     ctx.fillRect(0, 0, width, height);
+    if (backdrop) ctx.drawImage(backdrop, 0, 0);
     // a WebGPU canvas can only be read in the same task as it was drawn
     tracer.renderSample();
     ctx.drawImage(canvas, 0, 0);

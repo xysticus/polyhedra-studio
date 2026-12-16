@@ -11,6 +11,7 @@ import { atTime, parseTimeExpr } from './timeExpr.js';
 import { COLOR_ADJUST_KEYS, hsbTextToHex } from './colorAdjust.js';
 import { checkShapes, isReservedName } from './shapes.js';
 import { DEFAULT_STRIPES, isStepExpr } from './stepColors.js';
+import { PLACES } from './backgrounds.js';
 import { MORPH_DUAL, MORPH_MODES } from './morph.js';
 import { STANDS, takeFaceNumbers, takeWeight, takeZone, ZONE_SPECIFICITY } from './orientation.js';
 
@@ -1446,6 +1447,7 @@ export function parseDSL(source) {
     photo: {},
     camera: {},
     lights: {},
+    background: {},
     socle: null,
     table: null,
     anim: {},
@@ -1559,6 +1561,24 @@ export function parseDSL(source) {
       if (typeof camTime !== 'object') throw new Error(`CAMERA::${key} invalide : "${camTimeMatch[2].trim()}" (attendu : un nombre)`);
       program.camera[key] = camTime;
       pos += camTimeMatch[0].length;
+      continue;
+    }
+
+    // The place around the model: BACKGROUND::place = meadow, BACKGROUND::turn = 90 * t
+    const placeMatch = rest.match(/^BACKGROUND::([a-z_]+)\s*=\s*([^\n;]+)/i);
+    if (placeMatch) {
+      const [key, raw] = [placeMatch[1].toLowerCase(), placeMatch[2].trim()];
+      if (key === 'place') {
+        const place = raw.toLowerCase();
+        if (!Object.hasOwn(PLACES, place)) throw new Error(`Lieu inconnu : "${raw}" (attendu : ${Object.keys(PLACES).join(', ')})`);
+        program.background.place = place;
+      } else if (['turn', 'light', 'blur'].includes(key)) {
+        const value = timeExprOf(raw, 'number') ?? (raw === '' ? NaN : Number(raw));
+        if (typeof value !== 'object' && !Number.isFinite(value)) throw new Error(`BACKGROUND::${key} invalide : "${raw}" (attendu : un nombre)`);
+        const max = { light: 10, blur: 1 }[key];
+        program.background[key] = typeof value === 'number' && max ? clampVal(value, 0, max) : value;
+      } else throw new Error(`Directive inconnue : BACKGROUND::${key} (attendu : place, turn, light ou blur)`);
+      pos += placeMatch[0].length;
       continue;
     }
 

@@ -324,6 +324,8 @@ const MODEL_SETTINGS = [
     { path: ['lights', `${lamp}Azimuth`], field: num('azimuth', `${name} : azimut`, -360, 360, 1), start: az },
     { path: ['lights', `${lamp}Elevation`], field: num('elevation', `${name} : élévation`, -89, 89, 1), start: el },
   ]),
+  ...[['turn', 'Lieu : orientation', -360, 360, 1, 0], ['light', 'Lieu : lumière', 0, 10, 0.05, 1], ['blur', 'Lieu : flou', 0, 1, 0.01, 0]].map(([k, name, min, max, step, start]) => (
+    { path: ['background', k], field: num(k, name, min, max, step), start, needs: 'background.place' })),
 ];
 
 /** The settings of these operations, as rows { path, value, field, op, sub }: `sub`, a setting inside a colour or a list. */
@@ -395,7 +397,7 @@ export function settingGroups(program, selection = null) {
 }
 
 function modelGroups(program) {
-  const rows = MODEL_SETTINGS.map((s) => {
+  const rows = MODEL_SETTINGS.filter((s) => !s.needs || getPath(program, s.needs.split('.'))).map((s) => {
     const value = getPath(program, s.path);
     const moves = s.path[0] === 'anim' && value !== undefined;
     return { path: s.path, field: s.field, value: value ?? s.start, animated: moves, text: s.text };

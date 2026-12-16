@@ -1367,6 +1367,10 @@ export function serializeProgramToDSL(program) {
   if (lg.fillAzimuth !== undefined) lines.push(`LIGHT::fill_azimuth = ${fmtTimed(lg.fillAzimuth)}`);
   if (lg.fillElevation !== undefined) lines.push(`LIGHT::fill_elevation = ${fmtTimed(lg.fillElevation)}`);
 
+  const bg = program.background || {};
+  if (bg.place) lines.push(`BACKGROUND::place = ${bg.place}`);
+  for (const key of ['turn', 'light', 'blur']) if (bg[key] !== undefined) lines.push(`BACKGROUND::${key} = ${fmtTimed(bg[key])}`);
+
   for (const shape of program.shapes || []) {
     lines.push('');
     lines.push(`shape ${shape.name}${shape.weight === undefined ? '' : `(${formatWeight(shape)})`} {`);

@@ -35,6 +35,7 @@ export function computeGeometrySignature(program) {
           k === 'blender' ||
           k === 'camera' ||
           k === 'lights' ||
+          k === 'background' ||
           k === 'socle' ||
           k === 'table' ||
           k === 'palettes' ||

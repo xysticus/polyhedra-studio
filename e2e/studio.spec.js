@@ -1972,3 +1972,37 @@ test('Morph: the menu of the designer takes the polyhedron to its dual or to ano
   await expect(code).toHaveValue(/85/);
   if (process.env.SHOT) await page.locator('.ve-globals').screenshot({ path: `${process.env.SHOT}.pills.png` });
 });
+
+test('E2E: BACKGROUND::place puts a photographed place around the model, and the studio comes back without it', async ({ page }) => {
+  test.setTimeout(90_000);
+  await waitForStudioReady(page);
+  const cube = 'POLYHEDRA::base = Cube\nface(4) {\n  color(#e63946)\n}';
+  const button = page.locator('#btn-png');
+  /** How many colours the top row of the exported image has. */
+  const topRow = async () => {
+    const [download] = await Promise.all([page.waitForEvent('download'), button.click()]);
+    const image = fs.readFileSync(await download.path()).toString('base64');
+    return page.evaluate(async (b64) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${b64}`;
+      await img.decode();
+      const c = document.createElement('canvas');
+      [c.width, c.height] = [img.width, img.height];
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      const { data } = g.getImageData(0, 4, img.width, 1);
+      return new Set(Array.from({ length: img.width }, (_, i) => data.slice(4 * i, 4 * i + 3).join())).size;
+    }, image);
+  };
+  await setCode(page, cube, 'Cube');
+  await expect.poll(topRow).toBe(1); // the plain colour of the theme
+  await setCode(page, `BACKGROUND::place = chapel\n${cube}`, 'Cube');
+  await expect.poll(topRow, { timeout: 30_000 }).toBeGreaterThan(50);
+  await expect(page.locator('#error-box')).toBeHidden();
+  await setCode(page, cube, 'Cube');
+  await expect.poll(topRow, { timeout: 30_000 }).toBe(1);
+  await page.route('**/backgrounds/cave.*', (route) => route.abort());
+  await setCode(page, `BACKGROUND::place = cave\n${cube}`, 'Cube');
+  await expect(page.locator('#error-box')).toContainText(/cave/);
+  expect(await topRow()).toBe(1);
+});

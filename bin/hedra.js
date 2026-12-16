@@ -34,7 +34,7 @@ import { paintColor, withSurfaceUVs } from '../src/surfaceTextures.js';
 import { buildTableMesh } from '../src/tableMesh.js';
 import { encodePNG } from '../scripts/png.mjs';
 import { autoFraming, cameraAtTime, cameraFromFraming, extentOfPoints, heldFraming } from '../src/cameraFraming.js';
-import { cameraUsesTime, frameTime, lightsAtTime, lightsUseTime, modelUsesTime, programAtTime, turnAt } from '../src/timeExpr.js';
+import { cameraUsesTime, frameTime, lightsAtTime, modelUsesTime, programAtTime, stageAtTime, stageUsesTime, turnAt } from '../src/timeExpr.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -297,9 +297,9 @@ function buildExportGroup(meshData, program, { smooth = false, poseData = null, 
   return { group: root, referenceMaxRadius: maxR || 1 };
 }
 
-function encodeGroupToGLBBuffer(group, { diameterMM = 80, referenceMaxRadius = 1, cameraState = null, lights = null } = {}) {
+function encodeGroupToGLBBuffer(group, { diameterMM = 80, referenceMaxRadius = 1, cameraState = null, lights = null, stage = null } = {}) {
   const cloned = group.clone(true);
-  const { exportScene } = buildGLBExportScene(cloned, { diameterMM, referenceMaxRadius, cameraState, lights });
+  const { exportScene } = buildGLBExportScene(cloned, { diameterMM, referenceMaxRadius, cameraState, lights, stage });
 
   return new Promise((resolve, reject) => {
     const exporter = new GLTFExporter();
@@ -411,8 +411,8 @@ function resolveBlenderRunner(explicitCmd = null) {
 }
 
 /**
- * Runs scripts/export_blend.py in Blender. `animation`: { frames: [{ glb, t, turn, camera, lights }], framesDir },
- * turn in degrees, camera and lights only when they change (as meta.camera, meta.lights), the images of a video,
+ * Runs scripts/export_blend.py in Blender. `animation`: { frames: [{ glb, t, turn, camera, lights, background }], framesDir },
+ * turn in degrees, camera, lights and background only when they change (as in meta), the images of a video,
  * rendered one after the other in this one Blender; the scene is set up on the first one.
  */
 async function runBlenderExport({ glbBuffer, outBlendPath, outRenderPath, meta, values, animation = null, onFrame = null }) {
@@ -893,6 +893,7 @@ async function main() {
           referenceMaxRadius: cachedExportGroup.referenceMaxRadius,
           cameraState,
           lights: lightsAtTime(program.lights, program.time),
+          stage: stageAtTime(program, program.time),
         });
       }
       return cachedGlbBuf;
@@ -963,7 +964,7 @@ async function main() {
           scaleFactor,
           theme: values.theme || 'dark',
           camera: cameraState,
-          lights: lightsAtTime(program.lights, program.time),
+          ...stageAtTime(program, program.time),
         },
         values: { ...values, samples: String(effectiveSamples) },
       });
@@ -994,11 +995,11 @@ async function main() {
       if (!Number.isFinite(fps) || fps < 1 || fps > 120) throw new Error(`Cadence --fps invalide : "${values.fps}" (attendu : de 1 à 120)`);
       const moving = modelUsesTime(program);
       const cameraMoves = cameraUsesTime(program);
-      const lightsMove = lightsUseTime(program);
+      const stageMoves = stageUsesTime(program);
       const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hedra-video-'));
       try {
         // every image keeps the scale and the pose of the first one: the model grows and turns in a studio that stays
-        // put, camera and lights included, unless CAMERA::* or LIGHT::* moves them
+        // put, camera and lights included, unless CAMERA::*, LIGHT::* or BACKGROUND::* moves them
         const frameList = [];
         let first = null;
         for (let i = 0; i < frames; i++) {
@@ -1036,7 +1037,7 @@ async function main() {
           if (cameraMoves) {
             frameList[i].camera = buildCameraStateFromCLI(values, program, poseTargetY, null, { time: t, held: first.camera.held });
           }
-          if (lightsMove) frameList[i].lights = lightsAtTime(program.lights, t);
+          if (stageMoves) Object.assign(frameList[i], stageAtTime(program, t));
         }
         const targetRadiusMeters = diameterMM / 2 / 1000;
         const framesDir = path.join(tmpDir, 'frames');
@@ -1048,7 +1049,7 @@ async function main() {
             scaleFactor: first.referenceMaxRadius > 1e-6 ? targetRadiusMeters / first.referenceMaxRadius : targetRadiusMeters,
             theme: values.theme || 'dark',
             camera: first.camera,
-            lights: lightsAtTime(program.lights, 0),
+            ...stageAtTime(program, 0),
           },
           values: { ...values, samples: String(effectiveSamples) },
           animation: { frames: frameList, framesDir },
@@ -1067,7 +1068,7 @@ async function main() {
           backend: report.backend,
           gpuDevices: report.gpuDevices,
         });
-        if (!moving && !cameraMoves && !lightsMove && !anim.turn) {
+        if (!moving && !cameraMoves && !stageMoves && !anim.turn) {
           console.error('Note : rien ne bouge (ni t dans les paramètres, la caméra ou les lumières, ni ANIM::turn) : la vidéo montre une image fixe.');
         }
       } finally {

@@ -101,10 +101,19 @@ BACKGROUND::blur = 0.3          # le flou du fond, de 0 à 1
 | ◉ Photo | elle lit déjà un panorama ; le fond reste à afficher | à essayer |
 | Blender | essayé, 1 à 2 s par image de 600 × 450 | essayé (*shadow catcher*) |
 
+**Fait le 2026-12-16** (étape 1) : la vue et Blender, et ◉ Photo en même temps, car elle n'a demandé que quelques lignes. Trois choses
+apprises en route :
+
+- Blender écrête les HDR qu'il enregistre : le soleil du pré y perdait toute sa force. [convert_places.py](../scripts/convert_places.py)
+  les écrit lui-même.
+- L'image que l'on voit est passée par AgX avant d'être mise en 8 bits. Elle garde ainsi la lumière du ciel, la vue la montre telle
+  quelle, et Blender la retransforme en lumière (à quelques centièmes près, mesuré sur trois lieux).
+- Chaque lieu est tourné et sa lumière réglée d'avance, pour que `turn = 0` et `light = 1` conviennent à la première vue.
+
 ## 7. Ordre proposé
 
 1. **Les photos et le langage**, dans la vue et Blender : cinq lieux, `turn`, `light`, `blur`, la table à bord net.
-2. **L'ombre sur le sol du lieu**, et ◉ Photo.
+2. **L'ombre** : celle du soleil dans la vue, sur la table, puis celle du modèle sur le sol du lieu.
 3. **Les fonds calculés** : étoiles et mer.
 4. **Le concepteur** : les vignettes.
 

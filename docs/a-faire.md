@@ -171,6 +171,11 @@ Notées en fin de séance, sans ordre décidé. On ne continue pas forcément pa
 - [ ] **De vrais fonds**, au-delà du jour et de la nuit : nuit étoilée, clairière, fond marin, cathédrale, cave, serre, véranda…
   Ce sont des *skybox*, ou images panoramiques HDRI, qui éclairent aussi le modèle et s'y reflètent. À étudier : les licences
   des images, leur poids, des fonds calculés plutôt que photographiés, et la même image dans la vue, ◉ Photo et Blender.
-  Étudié le 2026-12-16 dans [etude-fonds.md](etude-fonds.md) ; à décider.
+  Étudié le 2026-12-16 dans [etude-fonds.md](etude-fonds.md).
+  - [x] Cinq lieux photographiés, le 2026-12-16 : `BACKGROUND::place`, `turn`, `light` et `blur`
+    ([backgrounds.js](../src/backgrounds.js)), dans la vue, le film, ◉ Photo et Blender ; la table y est ronde, à bord net.
+  - [ ] L'ombre du soleil dans la vue, et l'ombre du modèle sur le sol du lieu, sans table (◉ Photo et Blender compris).
+  - [ ] Les fonds calculés : nuit étoilée, mer.
+  - [ ] Le concepteur : la partie « Décor », avec les lieux en vignettes.
 - [ ] **Les animations** : les images clés (`keys(moment: valeur, …)`, proposées le 2026-12-16, pas encore décidées), la vue de
   toutes les pistes, un début et une fin pour `wave` et `pingpong`.
