@@ -379,6 +379,9 @@ export function settingGroups(program, selection = null) {
     })),
   });
   if (entry.kind === 'material') return [materialGroup(entry.name)];
+  if (entry.kind === 'place') {
+    return [group({ key: 'place', kind: 'place', label: entry.target.label, rows: modelGroups(program)[0].rows.filter((r) => r.path[0] === 'background') })];
+  }
 
   const ops = entry.rule.ops || [];
   const only = selection.op ?? null;

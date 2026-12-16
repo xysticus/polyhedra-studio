@@ -26,6 +26,7 @@ import { animateSetting, fixSetting, getPath, settingGroups } from './timeTrack.
 import { animateMenu } from './timeTracks.js';
 import { applyMaterial, definitionUsers } from './definitions.js';
 import { formatRuleLabel, programRules } from './inspector.js';
+import { PLACES } from './backgrounds.js';
 import { SOCLES, TABLES, presetBlock, supportCode } from './supportPresets.js';
 import { t, tr, tExtra, tFaceLabel, tFieldLabel, tFieldTip, tOpLabel, tOpTip } from './i18n.js';
 import { numberControl, sliderControl } from './sliderControl.js';
@@ -219,6 +220,11 @@ const OUTLINE_LABELS = { round: 'Rond', square: 'Carré', hexagon: 'Hexagone', o
 const SOCLE_FIELDS = [
   { key: 'size', label: 'Largeur', tip: 'Largeur du socle : à 1, un peu plus large que l’appui du modèle', min: 0.2, max: 3, dslMax: 5, step: 0.05, usual: 1 },
   { key: 'height', label: 'Épaisseur du plateau', tip: 'Épaisseur du plateau de départ, sur lequel agissent les opérations, en part de la distance du centre du socle à ses côtés', min: 0.01, max: 1, dslMax: 5, step: 0.01, usual: 0.08 },
+];
+const PLACE_FIELDS = [
+  { key: 'turn', label: 'Orientation', tip: 'Fait tourner le lieu autour du modèle, en degrés : ce qu’on voit derrière lui, et d’où vient la lumière', min: -180, max: 180, dslMin: -360, dslMax: 360, step: 1, usual: 0 },
+  { key: 'light', label: 'Lumière', tip: 'La force de la lumière du lieu, 1 étant la sienne', min: 0, max: 3, dslMax: 10, step: 0.05, usual: 1 },
+  { key: 'blur', label: 'Flou', tip: 'Rend le lieu flou derrière le modèle, de 0 (net) à 1 ; l’éclairage ne change pas', min: 0, max: 1, dslMax: 1, step: 0.01, usual: 0 },
 ];
 
 export class VisualEditor {
@@ -417,6 +423,11 @@ export class VisualEditor {
       const row = el('div', 've-zone-row');
       row.append(...this._variantControls(rule, rules, tr('Ajouter une autre version de cette forme : à chaque emploi, l’une d’elles est tirée au hasard')));
       panel.append(row);
+    } else if (kind === 'place') {
+      const box = el('div', 've-fields ve-place-fields');
+      box.append(...PLACE_FIELDS.map((field) => this._usualSlider(rule, field)));
+      panel.append(box);
+      return;
     } else if (kind === 'socle') {
       panel.append(this._socleFields(rule));
     } else if (kind !== 'table') {
@@ -553,6 +564,9 @@ export class VisualEditor {
       this._makeGroup('support', tr('Support'), tr('ce sur quoi le modèle est posé'),
         tr('Un socle, une table, les deux ou aucun. Dès qu’il y en a un, le modèle est posé dessus.'),
         [this._buildSupportSection('socle'), this._buildSupportSection('table')]),
+      this._makeGroup('scenery', tr('Décor'), tr('ce qui entoure le modèle'),
+        tr('Un vrai lieu, photographié tout autour : il éclaire le modèle et s’y reflète. Sans lieu, le modèle est dans le studio.'),
+        [this._buildPlaceSection()]),
     );
 
     // Right panel: the settings of what is selected
@@ -1350,7 +1364,7 @@ export class VisualEditor {
     hint.textContent = tr('Régler cette matière la change partout où elle est utilisée.');
     box.append(hint, this._usedBy('material', name));
     const users = new Set(definitionUsers(this.program, 'material', name).map((e) => e.key));
-    const others = this._entries().filter((e) => e.kind !== 'shape' && e.kind !== 'material' && !users.has(e.key) && !this.inactiveKeys?.has(e.key));
+    const others = this._entries().filter((e) => e.kind !== 'shape' && e.kind !== 'material' && e.kind !== 'place' && !users.has(e.key) && !this.inactiveKeys?.has(e.key));
     if (others.length) {
       const sel = document.createElement('select');
       sel.className = 've-add-select ve-apply-material';
@@ -1780,43 +1794,101 @@ export class VisualEditor {
     return card;
   }
 
+  /** The place around the model: a card as that of the socle; its settings are in the inspector. */
+  _buildPlaceSection() {
+    const { background } = this.program;
+    const place = background?.place;
+    const { card, header } = this._makeRuleCard('place', place ? '' : 'is-off', false);
+    card.classList.add('ve-support-card');
+    const title = document.createElement('span');
+    title.className = 've-rule-title';
+    title.textContent = place ? `${tr('Lieu')} — ${tr(PLACES[place].name)}` : tr('Lieu');
+    const actions = document.createElement('span');
+    actions.className = 've-op-actions';
+    header.append(title, actions);
+    if (place) {
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 've-icon-btn danger';
+      del.title = tr('Enlever le lieu : le modèle revient dans le studio');
+      del.textContent = '✕';
+      del.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.program.background = {};
+        this._emit(true);
+      });
+      actions.append(del);
+      this._selectsOnClick(header, title, 'place');
+    }
+    const thumbs = Object.entries(PLACES).map(([id, { name, title: photo, author }]) => this._supportThumb({
+      id,
+      picture: `backgrounds/thumbs/${id}.webp`,
+      name,
+      tip: `${photo} — ${author}, Poly Haven`,
+      active: id === place,
+      onPick: () => {
+        // the settings stay: one compares places
+        this.program.background = { ...this.program.background, place: id };
+        this._selectNew(this.program.background);
+        this._emit(true);
+      },
+    }));
+    card.append(header, this._pictureFold('place', place ? tr('Changer de lieu…') : tr('Choisir un lieu…'), thumbs));
+    return card;
+  }
+
+  _pictureFold(key, text, thumbs) {
+    const fold = this._makeFold(`gallery:${key}`, 've-support-gallery');
+    const summary = document.createElement('summary');
+    summary.textContent = text;
+    const list = document.createElement('div');
+    list.className = 've-support-list';
+    list.append(...thumbs);
+    fold.append(summary, list);
+    return fold;
+  }
+
+  _supportThumb({ id, picture, name, tip = '', active, onPick }) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 've-support-thumb';
+    btn.dataset.preset = id;
+    btn.title = tip;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-pressed', String(active));
+    const img = document.createElement('img');
+    img.src = `${import.meta.env?.BASE_URL ?? './'}${picture}`;
+    img.alt = '';
+    img.loading = 'lazy';
+    const label = document.createElement('span');
+    label.textContent = tr(name);
+    btn.append(img, label);
+    btn.addEventListener('click', onPick);
+    return btn;
+  }
+
   /** The pictures of the ready-made socles or tables. One chosen takes the place of the block, its settings included. */
   _buildSupportGallery(kind) {
     const presets = kind === 'socle' ? SOCLES : TABLES;
-    const fold = this._makeFold(`gallery:${kind}`, 've-support-gallery');
-    const summary = document.createElement('summary');
-    summary.textContent = this.program[kind]
+    const text = this.program[kind]
       ? tr({ socle: 'Changer de socle…', table: 'Changer de table…' }[kind])
       : tr({ socle: 'Ajouter un socle…', table: 'Ajouter une table…' }[kind]);
-    const list = document.createElement('div');
-    list.className = 've-support-list';
     const current = this.program[kind] && supportCode(kind, this.program[kind]);
-    for (const preset of presets) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 've-support-thumb';
-      btn.dataset.preset = preset.id;
+    return this._pictureFold(kind, text, presets.map((preset) => {
       const block = presetBlock(preset, kind);
-      const active = Boolean(current) && supportCode(kind, block) === current;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-pressed', String(active));
-      const img = document.createElement('img');
-      img.src = `${import.meta.env?.BASE_URL ?? './'}supports/${preset.id}.webp`;
-      img.alt = '';
-      img.loading = 'lazy';
-      const name = document.createElement('span');
-      name.textContent = tr(preset.label);
-      btn.append(img, name);
-      btn.addEventListener('click', () => {
-        this._clearHighlightIfMatches(kind);
-        this.program[kind] = block;
-        this._selectNew(block);
-        this._emit(true);
+      return this._supportThumb({
+        id: preset.id,
+        picture: `supports/${preset.id}.webp`,
+        name: preset.label,
+        active: Boolean(current) && supportCode(kind, block) === current,
+        onPick: () => {
+          this._clearHighlightIfMatches(kind);
+          this.program[kind] = block;
+          this._selectNew(block);
+          this._emit(true);
+        },
       });
-      list.append(btn);
-    }
-    fold.append(summary, list);
-    return fold;
+    }));
   }
 
   /** In the inspector of the socle: its outline, its size and the height of its plate. */
@@ -1855,22 +1927,31 @@ export class VisualEditor {
     }
     row.append(label, ctrl);
     box.append(row);
-    for (const field of SOCLE_FIELDS) box.append(this._socleSlider(socle, field));
+    for (const field of SOCLE_FIELDS) box.append(this._usualSlider(socle, field));
     return box;
   }
 
-  /** A slider for a number of socle(…), which is not written in the code at its usual value. */
-  _socleSlider(socle, { key, label, tip, min, max, dslMax, step, usual }) {
+  /** A slider for a number of the socle or of the place, which is not written in the code at its usual value. */
+  _usualSlider(holder, { key, label, tip, min, max, dslMin = min, dslMax, step, usual }) {
     const row = document.createElement('div');
     row.className = 've-field-row has-slider';
     const name = document.createElement('label');
     name.className = 've-field-label';
     name.textContent = tr(label);
     name.title = tr(tip);
+    name.append(...this._animateButton(holder, key));
+    const ctrl = document.createElement('div');
+    ctrl.className = 've-field-ctrl';
+    row.append(name, ctrl);
+    if (holder[key]?.expr === 'time') {
+      const setting = this._settingOf(holder, key);
+      ctrl.append(this._animatedValue(holder[key], setting?.id), ...(setting ? [this._fixButton(setting)] : []));
+      return row;
+    }
     const range = document.createElement('input');
     range.type = 'range';
     range.className = 've-range';
-    range.dataset.socle = key;
+    range.dataset.setting = key;
     [range.min, range.max, range.step] = [min, max, step].map(String);
     const number = document.createElement('input');
     number.type = 'text';
@@ -1878,14 +1959,14 @@ export class VisualEditor {
     number.className = 've-val-input';
     number.title = tr('Cliquer pour saisir une valeur précise');
     const show = () => {
-      range.value = String(socle[key] ?? usual);
-      number.value = fmtDisplay(socle[key] ?? usual, step);
+      range.value = String(holder[key] ?? usual);
+      number.value = fmtDisplay(holder[key] ?? usual, step);
     };
     show();
     const slider = sliderControl(range);
     const set = (n) => {
-      if (n === usual) delete socle[key];
-      else socle[key] = n;
+      if (n === usual) delete holder[key];
+      else holder[key] = n;
       show();
       slider.sync();
       this._emit(false);
@@ -1893,14 +1974,11 @@ export class VisualEditor {
     range.addEventListener('input', () => set(Number(range.value)));
     number.addEventListener('focus', () => number.select());
     number.addEventListener('change', () => {
-      const n = Number(number.value.trim().replace(',', '.'));
-      if (n > 0) set(Math.min(dslMax, Math.max(min, n)));
+      const text = number.value.trim().replace(',', '.');
+      if (text && Number.isFinite(Number(text))) set(Math.min(dslMax, Math.max(dslMin, Number(text))));
       else show();
     });
-    const ctrl = document.createElement('div');
-    ctrl.className = 've-field-ctrl';
     ctrl.append(slider.el, number);
-    row.append(name, ctrl);
     return row;
   }
 

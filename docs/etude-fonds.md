@@ -91,7 +91,7 @@ BACKGROUND::blur = 0.3          # le flou du fond, de 0 à 1
 - `turn`, `light` et `blur` acceptent `t` : le soleil tourne autour du modèle.
 - Sans `BACKGROUND::place`, rien ne change.
 - Avec un lieu, les lampes du studio s'éteignent, sauf celles qu'une ligne `LIGHT::` règle. Sinon le modèle a deux soleils.
-- Le concepteur : une partie « Décor », avec les lieux en vignettes, comme les socles et les tables.
+- Le concepteur : une partie « Décor », avec les lieux en vignettes, comme les socles et les tables (faite le 2026-12-16).
 
 ## 6. Les trois moteurs
 

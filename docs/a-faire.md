@@ -178,6 +178,6 @@ Notées en fin de séance, sans ordre décidé. On ne continue pas forcément pa
     l'ombre de la table se calcule en suivant la lumière depuis 128 directions ; sur un socle sans table, l'ombre est sur le
     sol du lieu, dans la vue, ◉ Photo et Blender.
   - [ ] Les fonds calculés : nuit étoilée, mer.
-  - [ ] Le concepteur : la partie « Décor », avec les lieux en vignettes.
+  - [x] Le concepteur, le 2026-12-16 : la partie « Décor », avec les lieux en vignettes, et leurs réglages à droite.
 - [ ] **Les animations** : les images clés (`keys(moment: valeur, …)`, proposées le 2026-12-16, pas encore décidées), la vue de
   toutes les pistes, un début et une fin pour `wave` et `pingpong`.

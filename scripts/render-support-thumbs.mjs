@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Renders the picture of every ready-made socle and table (src/supportPresets.js) into public/supports/<id>.webp,
- * for the « Support » part of the designer.
+ * for the « Support » part of the designer, and cuts that of every place (src/backgrounds.js) out of its panorama, into
+ * public/backgrounds/thumbs/<id>.webp, for the « Scenery » part.
  *
  *   node scripts/render-support-thumbs.mjs [--only id1,id2]
  *
@@ -12,6 +13,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { PLACES } from '../src/backgrounds.js';
 import { SOCLES, TABLES } from '../src/supportPresets.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -44,5 +46,16 @@ for (const [list, isTable] of [[SOCLES, false], [TABLES, true]]) {
     execFileSync('magick', [png, '-gravity', 'center', '-crop', '1:1', '+repage', '-resize', `${SIZE}x${SIZE}`, '-quality', '82', join(outDir, `${preset.id}.webp`)]);
     console.log('✓', preset.id);
   }
+}
+
+// the most telling part of each panorama: where its middle is, as a share of the width; a quarter of a turn wide
+const MIDDLES = { meadow: 0.36, chapel: 0.14, cave: 0.39, greenhouse: 0.14, snow: 0.6 };
+const thumbs = join(root, 'public', 'backgrounds', 'thumbs');
+mkdirSync(thumbs, { recursive: true });
+for (const id of Object.keys(PLACES)) {
+  if (only && !only.has(id)) continue;
+  const left = Math.round(MIDDLES[id] * 4096 - 512);
+  execFileSync('magick', [join(root, 'public', 'backgrounds', `${id}.webp`), '-crop', `1024x1024+${left}+450`, '+repage', '-resize', `${SIZE}x${SIZE}`, '-quality', '82', join(thumbs, `${id}.webp`)]);
+  console.log('✓', id);
 }
 rmSync(tmp, { recursive: true, force: true });

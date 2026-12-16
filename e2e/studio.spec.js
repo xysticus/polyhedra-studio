@@ -134,7 +134,7 @@ test('E2E: ready-made socles and tables in the designer, then their settings', a
   await inspector.locator('.ve-socle-sides').fill('7');
   await inspector.locator('.ve-socle-sides').press('Tab');
   await expect(code).toHaveValue(/socle\(7, size: 1\.2\)/);
-  await inspector.locator('[data-socle="size"]').fill('1');
+  await inspector.locator('[data-setting="size"]').fill('1');
   await expect(code).toHaveValue(/socle\(7\) \{/);
 
   // another one takes its place; the table only takes a colour and a material
@@ -148,6 +148,41 @@ test('E2E: ready-made socles and tables in the designer, then their settings', a
   await table.locator('.ve-rule-header .danger').click();
   await expect(code).not.toHaveValue(/table \{/);
   await expect(code).toHaveValue(/socle \{/);
+});
+
+test('E2E: a place chosen from its picture in the designer, its settings, then the studio again', async ({ page }) => {
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  color(#2f6bd6)\n}', 'Cube');
+  const code = page.locator('#code-editor');
+  const place = page.locator('.ve-group-scenery [data-rule-key="place"]');
+  await place.locator('.ve-support-gallery > summary').click();
+  await place.locator('[data-preset="meadow"]').click();
+  await expect(code).toHaveValue(/BACKGROUND::place = meadow/);
+  await expect(place.locator('[data-preset="meadow"]')).toHaveClass(/is-active/);
+
+  // its settings on the right; the usual value is not written, and they stay with another place
+  const inspector = page.locator('.ve-inspector');
+  const turn = inspector.locator('.ve-field-row').first();
+  await turn.locator('.ve-val-input').fill('-90');
+  await turn.locator('.ve-val-input').press('Tab');
+  await expect(code).toHaveValue(/BACKGROUND::turn = -90/);
+  await inspector.locator('[data-setting="blur"]').fill('0.2');
+  await expect(code).toHaveValue(/BACKGROUND::blur = 0\.2/);
+  await inspector.locator('[data-setting="blur"]').fill('0');
+  await expect(code).not.toHaveValue(/BACKGROUND::blur/);
+  await place.locator('[data-preset="snow"]').click();
+  await expect(code).toHaveValue(/BACKGROUND::place = snow\nBACKGROUND::turn = -90/);
+
+  // animated, then fixed again
+  await turn.locator('.ve-anim-btn').click();
+  await expect(code).toHaveValue(/BACKGROUND::turn = [a-z_]+\(.*-90\)/);
+  await expect(page.locator('[data-track="background.turn"]')).toBeVisible();
+  await turn.locator('.ve-anim-off').click();
+  await expect(code).toHaveValue(/BACKGROUND::turn = -90/);
+
+  await place.locator('.ve-rule-header .danger').click();
+  await expect(code).not.toHaveValue(/BACKGROUND::/);
+  await expect(inspector).toHaveCount(0);
 });
 
 test('E2E 5: Model on a socle and a table, theme toggle & language switch', async ({ page }) => {

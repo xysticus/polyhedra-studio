@@ -6,6 +6,8 @@ import * as THREE from 'three';
 import { PLACE_TABLE, PLACES, stageFor } from '../src/backgrounds.js';
 import { buildGLBExportScene } from '../src/exporters.js';
 import { parseDSL } from '../src/dsl.js';
+import { UI_TEXTS } from '../src/i18n-ui.js';
+import { programRules } from '../src/inspector.js';
 import { buildPolyhedronMesh } from '../src/polyEngine.js';
 import { lightDirections, sunOf, withoutSun } from '../src/placeShadow.js';
 import { computeGeometrySignature } from '../src/poseSolver.js';
@@ -135,4 +137,17 @@ test('64.9 Blender gives a ground to a socle without a table, in a place only', 
   assert.equal(stageFor(stage, { mode: 'resting', table: null }).background.ground, true);
   for (const pose of [null, { mode: 'hanging' }, { mode: 'resting', table: {} }]) assert.equal(stageFor(stage, pose).background.ground, undefined);
   assert.equal(stageFor(stageAtTime(parseDSL(CUBE), 0), { mode: 'resting' }).background, null);
+});
+
+test('64.10 Places in the designer: a picture and a translated name each, selected and animated like a rule', () => {
+  for (const [id, { name }] of Object.entries(PLACES)) {
+    assert.ok(fs.existsSync(`public/backgrounds/thumbs/${id}.webp`), id);
+    assert.ok(UI_TEXTS.has(name), name);
+  }
+  const program = parseDSL('POLYHEDRA::base = Cube\nBACKGROUND::place = cave\nface(*) { color(#ffffff) }');
+  assert.deepEqual(programRules(program).map((e) => e.key), ['face:*', 'place']);
+  assert.deepEqual(programRules(parseDSL('POLYHEDRA::base = Cube\nBACKGROUND::turn = 40')).map((e) => e.key), []);
+  const [group, ...others] = settingGroups(program, { key: 'place' });
+  assert.equal(others.length, 0);
+  assert.deepEqual(group.rows.map((r) => r.id), ['background.turn', 'background.light', 'background.blur']);
 });
