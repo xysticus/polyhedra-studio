@@ -2,8 +2,9 @@ import './style.css';
 import { loadCatalog, loadLocalPolyhedron, parseMcCooey, referencesOf } from './mccooey.js';
 import { PolyPicker } from './polyPicker.js';
 import { resolveCuts, resolveCutsNow } from './manifoldBuilder.js';
-import { analyzeRuleActivity, buildPolyhedronMesh, summarizeProgram } from './polyEngine.js';
+import { analyzeRuleActivity, buildPolyhedronMesh, summarizeProgram, workingPolyhedron } from './polyEngine.js';
 import { morphTargetName, withMorphTarget } from './morph.js';
+import { netRadius } from './unfold.js';
 import { PRESETS, parseDSL } from './dsl.js';
 import { findUnknownMotifs, registerCustomSvgMotif, registerMotifShapes } from './engraveMotifs.js';
 import { findRuleBlocks, isProgramReplaced, isWholeProgram, joinRules, splitRules, withPolyhedron } from './ruleReserve.js';
@@ -172,6 +173,19 @@ function applyCameraFraming(program) {
 function recenterView() {
   const { azimuth, elevation, roll } = framingFromCamera(viewer.getCameraState());
   const framing = autoFraming({ azimuth, elevation, roll, target: 'auto' }, viewer.modelExtent(), { fov: viewer.camera.fov, aspect: viewer.camera.aspect });
+  viewer.setCameraView(cameraFromFraming(framing));
+}
+
+// A net is much wider than its polyhedron: the view stands back once, when a model starts to unfold, unless the code
+// says where the camera is
+function holdTheNet(basePoly, program) {
+  const { target, distance } = program.camera ?? {};
+  if (poseMode !== 'free' || target !== undefined || distance !== undefined) return;
+  const { azimuth, elevation, roll } = framingFromCamera(viewer.getCameraState());
+  const extent = viewer.modelExtent();
+  if (!extent) return;
+  const radius = Math.max(extent.radius, netRadius(workingPolyhedron(basePoly, { ...program, time: 1 })));
+  const framing = autoFraming({ azimuth, elevation, roll, target: 'auto' }, { ...extent, radius }, { fov: viewer.camera.fov, aspect: viewer.camera.aspect });
   viewer.setCameraView(cameraFromFraming(framing));
 }
 
@@ -858,6 +872,7 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
     turnModel(program);
     viewer.applyStudioDirectives(program);
     applyCameraFraming(program);
+    if (program.unfold && !currentProgram?.unfold) holdTheNet(basePoly, program);
 
     currentMeshData = meshData;
     currentBasePoly = basePoly;

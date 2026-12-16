@@ -335,7 +335,7 @@ function groupExtent(group) {
  * The camera at time `time` (a CAMERA::* value may be an expression of t). `group`: the export group, for
  * CAMERA::target = auto; or `held`, the autoFraming already measured on the first image of a video.
  */
-function buildCameraStateFromCLI(values, camera = {}, targetY = 0, group = null, { time = 0, held = null } = {}) {
+function buildCameraStateFromCLI(values, { camera = {}, unfold = null }, targetY = 0, group = null, { time = 0, held = null } = {}) {
   const programCamera = cameraAtTime(camera, time);
   const fov = values.fov !== undefined ? Number(values.fov) : (programCamera.fov ?? 42);
   const w = values.width ? Number(values.width) : 1024;
@@ -347,6 +347,8 @@ function buildCameraStateFromCLI(values, camera = {}, targetY = 0, group = null,
   if (values.azimuth !== undefined) framing.azimuth = Number(values.azimuth);
   if (values.elevation !== undefined) framing.elevation = Number(values.elevation);
   if (values.distance !== undefined) framing.distance = Number(values.distance);
+  // a net is much wider than its polyhedron: the camera stands back by itself
+  if (unfold && framing.target === undefined && framing.distance === undefined) framing.target = 'auto';
   const framed = ['azimuth', 'elevation', 'distance', 'target', 'roll'].some((k) => framing[k] !== undefined);
   if (!framed) {
     return { position: [2.4, targetY + 1.9, 2.8], target: [0, targetY, 0], up: [0, 1, 0], fov, aspect };
@@ -883,7 +885,7 @@ async function main() {
       if (!cachedExportGroup) {
         cachedExportGroup = buildExportGroup(meshData, program, { smooth, poseData, poseOptions });
       }
-      cameraState ??= buildCameraStateFromCLI(values, program.camera, poseTargetY, cachedExportGroup.group, { time: program.time });
+      cameraState ??= buildCameraStateFromCLI(values, program, poseTargetY, cachedExportGroup.group, { time: program.time });
       if (!cachedGlbBuf) {
         cachedGlbBuf = await encodeGroupToGLBBuffer(cachedExportGroup.group, {
           diameterMM,
@@ -1005,10 +1007,19 @@ async function main() {
             const data = await resolveCuts(buildPolyhedronMesh(poly, { ...program, time: t }));
             const at = { ...program, time: t };
             const exportGroup = buildExportGroup(data, at, { smooth, poseData: hold ? await poseOf(data, at) : poseData, poseOptions });
-            first ??= {
-              referenceMaxRadius: exportGroup.referenceMaxRadius,
-              camera: buildCameraStateFromCLI(values, program.camera, poseTargetY, exportGroup.group),
-            };
+            if (!first) {
+              // what unfolds is framed as the film of the studio is: so as to hold the first image and the last
+              const framed = new THREE.Group().add(exportGroup.group.clone());
+              if (moving && program.unfold) {
+                const end = { ...program, time: 1 };
+                const open = await resolveCuts(buildPolyhedronMesh(poly, end));
+                framed.add(buildExportGroup(open, end, { smooth, poseData: hold ? await poseOf(open, end) : poseData, poseOptions }).group);
+              }
+              first = {
+                referenceMaxRadius: exportGroup.referenceMaxRadius,
+                camera: buildCameraStateFromCLI(values, program, poseTargetY, framed),
+              };
+            }
             const buf = await encodeGroupToGLBBuffer(exportGroup.group, {
               diameterMM,
               referenceMaxRadius: first.referenceMaxRadius,
@@ -1022,7 +1033,7 @@ async function main() {
             frameList.push({ glb: frameList[0].glb, t, turn: turnAt(anim.turn, t) });
           }
           if (cameraMoves) {
-            frameList[i].camera = buildCameraStateFromCLI(values, program.camera, poseTargetY, null, { time: t, held: first.camera.held });
+            frameList[i].camera = buildCameraStateFromCLI(values, program, poseTargetY, null, { time: t, held: first.camera.held });
           }
           if (lightsMove) frameList[i].lights = lightsAtTime(program.lights, t);
         }

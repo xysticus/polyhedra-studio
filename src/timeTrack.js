@@ -311,6 +311,7 @@ const num = (key, label, min, max, step) => ({ key, label, type: 'range', min, m
 /** The settings of the model itself: the path of each, its field, and the value it has when nothing is written. */
 const MODEL_SETTINGS = [
   { path: ['morph', 'amount'], field: num('amount', 'Morphisme', 0, 1, 0.01), text: 'ease_in_out(0, 1)' },
+  { path: ['unfold', 'amount'], field: num('amount', 'Dépliage', 0, 1, 0.01), text: 'ease_in_out(0, 1)' },
   { path: ['anim', 'turn'], field: num('turn', 'Tour du modèle', -360, 360, 1), start: 360, text: 'linear(0, 360)' },
   { path: ['anim', 'hue'], field: num('hue', 'Teinte de toutes les couleurs', -360, 360, 1), start: 360, text: 'ease_in_out(-180, 0)' },
   ...['x', 'y', 'z'].map((axis, i) => ({ path: ['scale', i], field: num('scale', `Étirement selon ${axis}`, 0.05, 4.05, 0.05), start: 1 })),

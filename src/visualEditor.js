@@ -690,21 +690,48 @@ export class VisualEditor {
     wrap.append(select);
     if (!morph) return wrap;
 
-    if (morph.amount?.expr === 'time') {
-      const setting = this._settingOf(morph, 'amount');
-      wrap.append(this._animatedValue(morph.amount, setting?.id), ...(setting ? [this._fixButton(setting)] : []));
-      return wrap;
-    }
-    const input = document.createElement('input');
-    Object.assign(input, { type: 'number', className: 've-scale-input', min: '0', max: '1', step: '0.05', value: String(morph.amount) });
-    input.title = tr('Avancement : 0, le polyèdre de départ ; 1, celui d’arrivée');
-    input.addEventListener('change', () => {
-      morph.amount = Math.max(0, Math.min(1, Number(input.value) || 0));
-      input.value = String(morph.amount);
+    wrap.append(...this._amountControl(morph, tr('Avancement : 0, le polyèdre de départ ; 1, celui d’arrivée')));
+    return wrap;
+  }
+
+  /** POLYHEDRA::unfold — closed, or opened flat: how far. */
+  _buildUnfoldPill() {
+    const { unfold } = this.program;
+    const wrap = document.createElement('span');
+    wrap.className = `ve-pill-toggle ve-pill-unfold${unfold ? '' : ' is-unset'}`;
+    wrap.title = tr('Ouvrir le polyèdre à plat, en patron : chaque face emporte sa décoration (POLYHEDRA::unfold)');
+    const label = document.createElement('label');
+    const box = document.createElement('input');
+    Object.assign(box, { type: 'checkbox', checked: Boolean(unfold) });
+    box.addEventListener('change', () => {
+      if (box.checked && this.onAnimate) {
+        // as for a morph, it is made to be seen moving
+        this.onAnimate({ ...structuredClone(this.program), unfold: { amount: parseTimeExpr('ease_in_out(0, 1)') } }, 'unfold.amount');
+        return;
+      }
+      this.program.unfold = box.checked ? { amount: 1 } : null;
       this._emit(true);
     });
-    wrap.append(numberControl(input), ...this._animateButton(morph, 'amount'));
+    label.append(box, document.createTextNode(tr('Déplier')));
+    wrap.append(label);
+    if (unfold) wrap.append(...this._amountControl(unfold, tr('Ouverture : 0, fermé ; 1, à plat')));
     return wrap;
+  }
+
+  /** The amount, from 0 to 1, of a morph or of an unfolding: a number, or its expression of time. */
+  _amountControl(holder, title) {
+    if (holder.amount?.expr === 'time') {
+      const setting = this._settingOf(holder, 'amount');
+      return [this._animatedValue(holder.amount, setting?.id), ...(setting ? [this._fixButton(setting)] : [])];
+    }
+    const input = document.createElement('input');
+    Object.assign(input, { type: 'number', className: 've-scale-input', min: '0', max: '1', step: '0.05', value: String(holder.amount), title });
+    input.addEventListener('change', () => {
+      holder.amount = Math.max(0, Math.min(1, Number(input.value) || 0));
+      input.value = String(holder.amount);
+      this._emit(true);
+    });
+    return [numberControl(input), ...this._animateButton(holder, 'amount')];
   }
 
   _buildGlobalsBar() {
@@ -762,6 +789,7 @@ export class VisualEditor {
     bar.appendChild(standWrap);
 
     bar.appendChild(this._buildMorphPill());
+    bar.appendChild(this._buildUnfoldPill());
 
     // POLYHEDRA::scale — stretch along x, y (the vertical), z
     const scale = Array.isArray(this.program.scale) ? this.program.scale : [1, 1, 1];

@@ -1300,6 +1300,7 @@ export function serializeProgramToDSL(program) {
     const { to, amount, mode } = program.morph;
     lines.push(`POLYHEDRA::morph = ${[to, amount.src ?? amount, ...(mode ? [`mode: ${mode}`] : [])].join(', ')}`);
   }
+  if (program.unfold) lines.push(`POLYHEDRA::unfold = ${program.unfold.amount.src ?? program.unfold.amount}`);
   if (program.stand) lines.push(`POLYHEDRA::stand = ${program.stand}`);
   if (Array.isArray(program.scale)) lines.push(`POLYHEDRA::scale = ${program.scale.map((k) => k.src ?? k).join(', ')}`);
   if (program.seed !== null && program.seed !== undefined && program.seed !== '') {

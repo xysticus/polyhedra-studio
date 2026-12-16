@@ -97,7 +97,7 @@ function blockProgram(program, ops, look, { apart = false } = {}) {
   const rule = (rest) => ({ ops: rest, hidden: false, specificity: 0 });
   return {
     ...program,
-    base: 'Socle', dual: false, morph: null, stand: null, scale: null,
+    base: 'Socle', dual: false, morph: null, unfold: null, stand: null, scale: null,
     hideBody: false, hideEdges: false, hideVertices: false,
     socle: null, table: null, edgeRules: [], vertexRules: [],
     faceRules: [

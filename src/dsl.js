@@ -1431,6 +1431,7 @@ export function parseDSL(source) {
     dual: false,
     stand: null,
     morph: null,
+    unfold: null,
     scale: null,
     seed: null,
     palettes: {},
@@ -1641,6 +1642,19 @@ export function parseDSL(source) {
       }
       program.morph = { to: to.toLowerCase() === MORPH_DUAL ? MORPH_DUAL : to, amount, ...(mode && { mode }) };
       pos += morphMatch[0].length;
+      continue;
+    }
+
+    // POLYHEDRA::unfold = 0.5 (or an expression of t): the polyhedron opened flat, from 0 (closed) to 1 (its net)
+    const unfoldMatch = rest.match(/^POLYHEDRA::unfold\s*=\s*([^\n;]*)/i);
+    if (unfoldMatch) {
+      const rawVal = unfoldMatch[1].trim();
+      const amount = timeExprOf(rawVal, 'number') ?? (rawVal ? Number(rawVal) : NaN);
+      if (typeof amount !== 'object' && !(amount >= 0 && amount <= 1)) {
+        throw new Error(`POLYHEDRA::unfold invalide : "${rawVal}" (attendu : un nombre de 0, fermé, à 1, à plat)`);
+      }
+      program.unfold = { amount };
+      pos += unfoldMatch[0].length;
       continue;
     }
 

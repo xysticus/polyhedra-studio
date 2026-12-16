@@ -24,6 +24,8 @@ export const MORPH_DUAL = 'dual';
 const FLAT = 1e-4;
 const END = 1e-4; // closer than this to an end, the shape is the polyhedron of that end
 
+const NEARLY = 1e-3; // as close to the ends as a shape that unfolds goes: the faces that hold its net never vanish
+
 const MOST_CROSSINGS = 2.5e6; // edges of A times edges of B, each pair being looked at once: about one second
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -252,8 +254,8 @@ export function prepareMorph(A, B = null, mode = null) {
   const onTheWay = normals(between(1 - END));
   const endIds = normals(end).map((n) => nearest(onTheWay, n));
   const units = [A, end].map((p) => meanEdge(p.vertices, p.faces));
-  return (amount) => {
-    const k = Math.max(0, Math.min(1, amount));
+  return (amount, { whole = true } = {}) => {
+    const k = whole ? Math.max(0, Math.min(1, amount)) : Math.max(NEARLY, Math.min(1 - NEARLY, amount));
     if (k < END) return { ...A, edgeUnit: units[0] };
     const name = `${A.name} → ${end.name}`;
     if (k > 1 - END) return { ...end, name, ids: endIds, edgeUnit: units[1] };
@@ -274,14 +276,17 @@ export function morphTargetName(program) {
 
 const prepared = new WeakMap(); // the last way prepared from a base: an animation asks for it at each image
 
-/** The shape of a base at `amount` (0 to 1) of its morph { to, mode }; `from`: the base itself, or its dual. */
-export function morphedPolyhedron(basePoly, from, { to, mode = null }, amount) {
+/**
+ * The shape of a base at `amount` (0 to 1) of its morph { to, mode }; `from`: the base itself, or its dual.
+ * `whole: false` stops just before both ends, so that the shape keeps the same faces, in the same order.
+ */
+export function morphedPolyhedron(basePoly, from, { to, mode = null }, amount, options) {
   const target = to === MORPH_DUAL ? null : basePoly.morphTo;
   if (target === undefined) throw new Error(`POLYHEDRA::morph : polyèdre « ${to} » non chargé`);
   const key = `${from.vertices.length}|${from.name}|${to}|${mode}`;
   let way = prepared.get(basePoly);
   if (way?.key !== key) prepared.set(basePoly, (way = { key, at: prepareMorph(from, target, mode) }));
-  return way.at(amount);
+  return way.at(amount, options);
 }
 
 /** The index of the direction closest to `n`. */

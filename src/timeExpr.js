@@ -286,7 +286,7 @@ function resolveDeep(val, t) {
 
 // what a time expression may change in a program: the model, the camera that looks at it (CAMERA::*) and its lights
 // (LIGHT::*); ANIM::hue turns the colours of the rules, shapes, palettes, socle and table
-const MODEL_KEYS = ['morph', 'scale', 'shapes', 'faceRules', 'edgeRules', 'vertexRules', 'paletteAdjust', 'materials', 'socle', 'table'];
+const MODEL_KEYS = ['morph', 'unfold', 'scale', 'shapes', 'faceRules', 'edgeRules', 'vertexRules', 'paletteAdjust', 'materials', 'socle', 'table'];
 const TIMED_KEYS = [...MODEL_KEYS, 'camera', 'lights'];
 const COLOURED_KEYS = ['shapes', 'faceRules', 'edgeRules', 'vertexRules', 'palettes', 'socle', 'table'];
 
@@ -337,6 +337,11 @@ export function scaleAtTime(scale, t = 0) {
 /** The amount of POLYHEDRA::morph at time t, from 0 (the base) to 1 (the other polyhedron). */
 export function morphAmountAtTime(morph, t = 0) {
   return Math.max(0, Math.min(1, resolveDeep(morph, t).amount));
+}
+
+/** The amount of POLYHEDRA::unfold at time t, from 0 (the closed polyhedron, or no directive) to 1 (its flat net). */
+export function unfoldAmountAtTime(unfold, t = 0) {
+  return unfold ? Math.max(0, Math.min(1, resolveDeep(unfold, t).amount)) : 0;
 }
 
 /** The program at time t (0 to 1): the same program, its time expressions replaced by their values. */

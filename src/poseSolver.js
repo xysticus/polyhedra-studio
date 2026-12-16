@@ -439,7 +439,7 @@ function plainPolygon(points, tolerance) {
 }
 
 /**
- * The resting pose: as POLYHEDRA::stand left the model (`stood`), else on its most stable side; `hold`, the pose of
+ * The resting pose: as POLYHEDRA::stand or POLYHEDRA::unfold left the model (`stood`), else on its most stable side; `hold`, the pose of
  * another moment of an animation, whose turn and place are kept. `contact`: what touches the ground, as [x, z] round
  * the vertical of the centre of mass, anticlockwise seen from above.
  */
@@ -562,7 +562,7 @@ function solveHangingPose(analysis) {
 export function computePose(meshData, program, mode, hold = null) {
   const t0 = performance.now();
   const analysis = analyzeVisibleGeometry(meshData, program);
-  const pose = mode === 'hanging' ? solveHangingPose(analysis) : solveRestingPose(analysis, Boolean(program.stand), hold);
+  const pose = mode === 'hanging' ? solveHangingPose(analysis) : solveRestingPose(analysis, Boolean(program.stand || program.unfold), hold);
   pose.computeMs = performance.now() - t0;
   return pose;
 }

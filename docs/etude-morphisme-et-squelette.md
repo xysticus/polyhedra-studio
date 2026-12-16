@@ -221,6 +221,19 @@ au moins un patron valide.** Mais la chance qu'un arbre tiré au hasard marche b
 
 Il faut donc **essayer plusieurs arbres et garder le premier sans recouvrement**. Au-delà de 70 faces, je n'ai pas mesuré.
 
+*Fait, le 2026-12-16 :* `POLYHEDRA::unfold = t`, dans [src/unfold.js](../src/unfold.js). L'arbre n'est pas tiré au hasard : il
+pousse depuis la face du bas (le patron s'ouvre par le haut), les places les plus proches du centre d'abord, et une face ne prend une place que si elle n'y
+recouvre rien. **Les 474 polyèdres convexes du catalogue qui ont 1000 faces ou moins ont ainsi un patron sans recouvrement**,
+trouvé en 25 ms au plus. Sur les 285 non convexes, 92 seulement en ont un : les autres se déplient en se recouvrant. La
+décoration est faite sur le polyèdre fermé, puis suit sa face. Le corps se découpe en plaques fermées, une par face.
+
+*Avec un morphisme animé*, un patron recalculé à chaque instant saute quand les faces changent de voisines. Le patron est donc
+choisi une fois, sur neuf moments de l'animation : les faces ne s'accrochent que par des côtés communs à tous ces moments. Il y
+en a toujours assez : dans une troncature, une face d'un polyèdre borde celles du dual d'un bout à l'autre ; dans un mélange,
+les côtés ne changent pas. Le morphisme s'arrête à un millième de ses deux bouts, pour qu'aucune face ne disparaisse. Essayé
+sur 92 morphismes (46 vers le dual, 46 vers un autre polyèdre) : aucun saut, et 89 patrons sans recouvrement ; dans les trois
+autres, 2 % des faces au plus se recouvrent.
+
 **Se déployer.** Ce sont des mécanismes à un seul degré de liberté.
 
 - **Le Jitterbug de Fuller** : un cuboctaèdre fait de huit triangles rigides, articulés par leurs sommets, se transforme en
@@ -253,7 +266,7 @@ Il faut donc **essayer plusieurs arbres et garder le premier sans recouvrement**
    face (elle suit sa face).
 3. **Quel mouvement pour « se lever » ?** Rouler de face en face jusqu'à un sommet, ou pivoter d'un coup ?
 4. **Des pattes : lesquelles ?** Les piques d'un sommet sur deux ? Un nombre choisi, réparti au mieux ?
-5. **Au-delà de 70 faces**, le dépliage n'est pas mesuré : à tester avant de promettre quoi que ce soit sur les gros polyèdres.
+5. **Au-delà de 1000 faces**, le dépliage n'est pas mesuré.
 
 ## Pour reproduire les mesures
 

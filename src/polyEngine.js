@@ -12,8 +12,9 @@ import { buildEngraveSolidsOnFace, tryCarveMotifIntoFaceCap, isMotifMoved } from
 import { directionVector, drawVariants, faceKind, faceRuleKeys, findFaceRule, perpendicular, sameSelector, selectMatchingFaceRules, standPolyhedron, zoneMatches } from './orientation.js';
 import { faceApothem, grownOp, growthOf, meanEdge } from './lengths.js';
 import { isRandomExpr, resolveOpParams, seededUnitFloat, spreadIndices } from './rng.js';
-import { isTimeNode, morphAmountAtTime, programAtTime, scaleAtTime } from './timeExpr.js';
+import { isTimeNode, morphAmountAtTime, programAtTime, scaleAtTime, unfoldAmountAtTime } from './timeExpr.js';
 import { morphedPolyhedron } from './morph.js';
+import { faceTowards, layOn, lowestFace, openMesh, planNet } from './unfold.js';
 import { adjustColor, adjustedPalettes, resolveColorParams, resolveHsbColors } from './colorAdjust.js';
 import { encodeInlineMaterial } from './materials.js';
 import { expandOps, findShape, shapeUse } from './shapes.js';
@@ -341,18 +342,36 @@ export function extractVertexTopology(vertices, faces, kinds = null) {
 /**
  * The polyhedron the rules build on: the dual if asked, on its way to another one (POLYHEDRA::morph), stood on a face, an edge or a vertex, then stretched along
  * the three axes of the scene (POLYHEDRA::scale = x, y, z; y is the vertical). A stretch keeps the faces flat and
- * the standing face horizontal. A stretched polyhedron keeps its unstretched vertices in `unstretched`: its
+ * the standing face horizontal. One that unfolds (POLYHEDRA::unfold) lies on its lowest face. A stretched polyhedron keeps its unstretched vertices in `unstretched`: its
  * selectors (classes of edge lengths) and its unit `e` stay those of the solid before the stretch.
  */
 export function workingPolyhedron(basePoly, program) {
   let poly = { name: basePoly.name, vertices: basePoly.vertices.map((v) => [...v]), faces: basePoly.faces.map((f) => [...f]) };
   if (program.dual) poly = computeDual(poly);
   const start = poly;
-  if (program.morph) poly = morphedPolyhedron(basePoly, start, program.morph, morphAmountAtTime(program.morph, program.time ?? 0));
+  if (program.morph) poly = morphedPolyhedron(basePoly, start, program.morph, morphAmountAtTime(program.morph, program.time ?? 0), { whole: !program.unfold });
   poly = standPolyhedron(poly, program.stand, start);
+  // the net opens on the lowest face of the start, at every moment of a morph or of a stretch
+  const root = program.unfold ? faceTowards(poly, lowestFace(standPolyhedron(start, program.stand, start))) : null;
   const k = scaleAtTime(program.scale, program.time ?? 0);
-  if (!k || k.every((x) => x === 1)) return poly;
-  return { ...poly, vertices: poly.vertices.map((v) => [v[0] * k[0], v[1] * k[1], v[2] * k[2]]), unstretched: poly.vertices };
+  if (k && !k.every((x) => x === 1)) {
+    poly = { ...poly, vertices: poly.vertices.map((v) => [v[0] * k[0], v[1] * k[1], v[2] * k[2]]), unstretched: poly.vertices };
+  }
+  return root === null ? poly : layOn(poly, root);
+}
+
+const nets = new WeakMap(); // the last net planned from a base: an animation asks for it at each image
+const NET_LOOKS = 8;
+
+/** The net of a program, the same one at every moment when its polyhedron changes with time (POLYHEDRA::morph, scale). */
+function netOf(basePoly, program, poly) {
+  const key = JSON.stringify([program.dual, program.morph, program.stand, program.scale, program.base]);
+  if (nets.get(basePoly)?.key !== key) {
+    const moving = isTimeNode(program.morph?.amount) || (Array.isArray(program.scale) && program.scale.some(isTimeNode));
+    const looks = moving ? Array.from({ length: NET_LOOKS + 1 }, (_, i) => workingPolyhedron(basePoly, { ...program, time: i / NET_LOOKS })) : poly;
+    nets.set(basePoly, { key, plan: planNet(looks) });
+  }
+  return nets.get(basePoly).plan;
 }
 
 /** What face(…) calls the face `i`: its number of sides, or, on the way of a morph, those it has where it comes from. */
@@ -488,6 +507,7 @@ function isNullExtrude(op) {
 }
 
 export function buildPolyhedronMesh(basePoly, program) {
+  const timed = program;
   // the model at one time of its animation (program.time, from 0 to 1; 0 when it is not animated)
   program = programAtTime(program, program.time ?? 0);
   // hsb(…) made #rrggbb, now that its numbers are known
@@ -510,6 +530,10 @@ export function buildPolyhedronMesh(basePoly, program) {
   const solids = [];
   const bodyCuts = []; // solids to remove from the closed body (see cuts.js)
   const wideCuts = []; // those of begin(subtract, from: all)
+  const homes = new Map(); // the face, the edge or the vertex that each solid belongs to
+  const faceOwners = []; // the face that each of outFaces comes from
+  const ownCuts = new Map(); // what cuts a face of an open shell, and no other
+  const amount = unfoldAmountAtTime(program.unfold); // opened, each face of the body becomes a plate (see unfold.js)
   let isOpen = false;
 
   const defaultColor = '#5b8def';
@@ -1233,7 +1257,10 @@ export function buildPolyhedronMesh(basePoly, program) {
     // If the polyhedron shell is open (e.g. another face rule uses hide() or frame() only)
     // and this face built chained surface geometry (e.g. extrude -> hollow) without open(),
     // close its base with reversed origFace and promote it to a watertight closed solid.
-    if (shellWillBeOpen && hasSurfaceOp && !explicitlyOpened && outFaces.length > faceStartIdx) {
+    const apart = shellWillBeOpen && hasSurfaceOp && !explicitlyOpened && outFaces.length > faceStartIdx;
+    if (apart && amount > 0) {
+      ownCuts.set(faceIdx, faceCuts);
+    } else if (apart) {
       const faceSlice = outFaces.splice(faceStartIdx);
       faceSlice.push({
         indices: [...origFace].reverse(),
@@ -1262,9 +1289,11 @@ export function buildPolyhedronMesh(basePoly, program) {
 
     for (let k = faceStartIdx; k < outFaces.length; k++) {
       outFaces[k].ruleKey = ruleKey;
+      faceOwners[k] = faceIdx;
     }
     for (let k = solidStartIdx; k < solids.length; k++) {
       solids[k].ruleKey = ruleKey;
+      homes.set(solids[k], { face: faceIdx });
     }
   }
 
@@ -1275,7 +1304,8 @@ export function buildPolyhedronMesh(basePoly, program) {
     baseEdgeTopo.edges,
     vertices,
     outFaces,
-    wideCuts
+    wideCuts,
+    homes
   );
   const vertexSolids = buildVertexSolidsForProgram(
     program,
@@ -1283,12 +1313,13 @@ export function buildPolyhedronMesh(basePoly, program) {
     vertices,
     outFaces,
     baseEdgeTopo.edges,
-    wideCuts
+    wideCuts,
+    homes
   );
   const body = program.hideBody || !outFaces.length ? null : { vertices, cuts: bodyCuts };
   shareWideCuts(wideCuts, [...(program.hideBody ? [] : solids), ...edgeSolids, ...vertexSolids], body);
 
-  return {
+  const mesh = {
     name: workingPoly.name,
     vertices,
     faces: outFaces,
@@ -1305,6 +1336,7 @@ export function buildPolyhedronMesh(basePoly, program) {
     baseFaces: workingPoly.faces,
     baseFaceRuleKeys: faceRunsOf.map((runs) => (runs.length ? faceKeys[program.faceRules.indexOf(runs[0].rule)] : null)),
   };
+  return amount > 0 ? openMesh(workingPoly, mesh, netOf(basePoly, timed, workingPoly), amount, { homes, faceOwners, ownCuts }) : mesh;
 }
 
 /**
@@ -2747,7 +2779,7 @@ function makeSpreader(kind, seed, items, groupOf, keysOf) {
 /**
  * Evaluate program.edgeRules against base or all edges and generate closed watertight solids.
  */
-function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVertices, outFaces, wideCuts = []) {
+function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVertices, outFaces, wideCuts = [], homes = new Map()) {
   if (program.hideEdges) return [];
   const rules = program.edgeRules || [];
   if (rules.length === 0) return [];
@@ -2945,6 +2977,7 @@ function buildEdgeSolidsForProgram(program, baseVertices, baseEdgeMeta, allVerti
       branches.end();
       for (let k = edgeStartIdx; k < edgeSolids.length; k++) {
         edgeSolids[k].ruleKey = edgeRuleKey;
+        homes.set(edgeSolids[k], edge);
       }
     }
   };
@@ -3640,7 +3673,7 @@ function selectMatchingVertexRules(vm, ruleList) {
  * Evaluate program.vertexRules against base (or all) vertices and produce closed watertight solids
  * reusing sphere + tangent-plane face generators (frame, extrude, twist, pyramid).
  */
-function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFaces, baseEdges = [], wideCuts = []) {
+function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFaces, baseEdges = [], wideCuts = [], homes = new Map()) {
   if (program.hideVertices) return [];
   const rules = program.vertexRules || [];
   if (rules.length === 0) return [];
@@ -3849,6 +3882,7 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
       branches.end();
       for (let k = vertStartIdx; k < vertexSolids.length; k++) {
         vertexSolids[k].ruleKey = vertRuleKey;
+        homes.set(vertexSolids[k], vm);
       }
     }
   };
@@ -4035,6 +4069,7 @@ export function buildRepresentativeSample(basePoly, program, target) {
       edgeUnit,
       dual: false,
       morph: null,
+      unfold: null,
       stand: null,
       scale: null,
       faceRules: rule.zone || rule.faces
@@ -4106,6 +4141,7 @@ export function buildRepresentativeSample(basePoly, program, target) {
       edgeUnit,
       dual: false,
       morph: null,
+      unfold: null,
       stand: null,
       scale: null,
       vertical: [axisX[1], axisY[1], axisZ[1]],
@@ -4172,6 +4208,7 @@ export function buildRepresentativeSample(basePoly, program, target) {
       edgeUnit,
       dual: false,
       morph: null,
+      unfold: null,
       stand: null,
       scale: null,
       vertical: [axisX[1], axisY[1], axisZ[1]],

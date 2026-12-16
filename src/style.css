@@ -732,14 +732,23 @@ input[type="search"]:focus, select:focus {
 }
 
 .ve-pill-morph.is-unset,
+.ve-pill-unfold.is-unset,
 .ve-pill-scale.is-unset {
   opacity: 0.5;
   border-style: dashed;
 }
 
 .ve-pill-morph.is-unset:hover,
+.ve-pill-unfold.is-unset:hover,
 .ve-pill-scale.is-unset:hover {
   opacity: 0.85;
+}
+
+.ve-pill-unfold label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
 }
 
 .ve-scale-input {

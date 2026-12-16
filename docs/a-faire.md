@@ -155,11 +155,12 @@ Notées en fin de séance, sans ordre décidé. On ne continue pas forcément pa
 
 ## De plus gros sujets
 
-- [ ] **Le morphisme et le patron** (déplier le polyèdre) : étudiés dans
+- [x] **Le morphisme et le patron** (déplier le polyèdre) : étudiés dans
   [etude-morphisme-et-squelette.md](etude-morphisme-et-squelette.md).
   - [x] Le morphisme, le 2026-12-16 : `POLYHEDRA::morph = Octahedron, t`, par troncature vers le dual ou par mélange de deux
     polyèdres convexes ([morph.js](../src/morph.js)), avec son menu dans le concepteur.
-  - [ ] Le patron : déplier le polyèdre à plat, sa décoration suivant ses faces.
+  - [x] Le patron, le 2026-12-16 : `POLYHEDRA::unfold = t` ouvre le polyèdre à plat, chaque face emportant sa décoration
+    ([unfold.js](../src/unfold.js)), avec sa case « Déplier » dans le concepteur.
 - [x] **Le socle et la table** (le sol) : le socle comme une règle, avec les mêmes possibilités qu'une face, la table avec sa
   matière, et des modèles tout faits pour les deux. Étudié le 2026-12-16 dans
   [etude-socle-et-table.md](etude-socle-et-table.md).

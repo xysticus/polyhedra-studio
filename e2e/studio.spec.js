@@ -1901,6 +1901,25 @@ test('E2E: ⏱ animates a fixed setting, its end being the model as it was; ✕ 
   expect(errors).toEqual([]);
 });
 
+test('Unfold: the tick of the designer opens the polyhedron flat, animated, and the view stands back', async ({ page }) => {
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nface(*) {\n  color(#2f6bd6)\n  inset(0.1e)\n  extrude(height: 0.15e)\n}', 'Cube');
+  const code = page.locator('#code-editor');
+  const pill = page.locator('.ve-pill-unfold');
+  await pill.locator('input[type=checkbox]').check();
+  await expect(code).toHaveValue(/^POLYHEDRA::unfold = ease_in_out\(0, 1\)$/m);
+  await expect(page.locator('.tt-name', { hasText: 'Unfolding' })).toBeVisible();
+  await expect(page.locator('#status-bar')).toContainText('6');
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  await pill.locator('.ve-anim-off').click();
+  await expect(code).toHaveValue(/^POLYHEDRA::unfold = 1$/m);
+  await pill.locator('.ve-slider-arrow').first().click({ modifiers: ['Shift'] });
+  await expect(code).toHaveValue(/^POLYHEDRA::unfold = 0\.5$/m);
+  await expect(page.locator('#error-box')).toBeHidden();
+  await pill.locator('input[type=checkbox]').uncheck();
+  await expect(code).not.toHaveValue(/unfold/);
+});
+
 test('Morph: the menu of the designer takes the polyhedron to its dual or to another one, and animates it', async ({ page }) => {
   await waitForStudioReady(page);
   await setCode(page, 'POLYHEDRA::base = Cube\nface(*) {\n  color(#2f6bd6)\n  inset(0.1e)\n  extrude(height: 0.15e)\n}', 'Cube');
