@@ -173,6 +173,19 @@ test('E2E: a place chosen from its picture in the designer, its settings, then t
   await place.locator('[data-preset="snow"]').click();
   await expect(code).toHaveValue(/BACKGROUND::place = snow\nBACKGROUND::turn = -90/);
 
+  // a table there has a shape, which another wood keeps
+  const table = page.locator('.ve-group-support [data-rule-key="table"]');
+  await table.locator('.ve-support-gallery > summary').click();
+  await table.locator('[data-preset="table_oak"]').click();
+  await inspector.locator('.ve-table-shape').selectOption('wide');
+  await expect(code).toHaveValue(/^table\(wide\) \{$/m);
+  await table.locator('[data-preset="table_walnut"]').click();
+  await expect(code).toHaveValue(/^table\(wide\) \{\n  color\(#6b4429\)/m);
+  await expect(table.locator('[data-preset="table_walnut"]')).toHaveClass(/is-active/);
+  await inspector.locator('.ve-table-shape').selectOption('round');
+  await expect(code).toHaveValue(/^table \{$/m);
+  await place.locator('.ve-rule-title').click();
+
   // animated, then fixed again
   await turn.locator('.ve-anim-btn').click();
   await expect(code).toHaveValue(/BACKGROUND::turn = [a-z_]+\(.*-90\)/);
@@ -1541,6 +1554,46 @@ test('E2E: ▶ Film computes the images in the browser, plays them, stops on the
   expect(bytes.length).toBeGreaterThan(2000);
   await page.keyboard.press('Escape');
   await expect(overlay).toHaveCount(0);
+});
+
+test('E2E: ◉ Photo quality traces the film again, or says why it cannot and leaves the film there was', async ({ page }) => {
+  test.setTimeout(180_000);
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nANIM::frames = 5\nANIM::turn = 90\nFILM::samples = 8\nface(4) {\n  color(#e63946)\n}', 'Cube');
+  await page.locator('#btn-film').click();
+  const overlay = page.locator('.film-overlay');
+  const controls = overlay.locator('.film-controls');
+  await expect(controls).toBeVisible({ timeout: 60_000 });
+  await overlay.locator('.film-slider').fill('4');
+  const film = overlay.locator('.film-canvas');
+  const quick = await film.screenshot();
+  const button = overlay.locator('.film-photo');
+  await button.click();
+  if (!process.env.E2E_ANGLE) {
+    await expect(overlay.locator('.film-progress')).toContainText(/graphics card/, { timeout: 30_000 });
+    await expect(controls).toBeVisible();
+    await expect(button).toBeVisible();
+    await expect(overlay.locator('.film-count')).toHaveText('5 / 5');
+    return;
+  }
+  await expect(overlay.locator('.film-progress')).toContainText(/photo quality/, { timeout: 60_000 });
+  await expect(controls).toBeHidden();
+  await expect(controls).toBeVisible({ timeout: 120_000 });
+  await expect(button).toBeHidden(); // nothing better to ask for
+  await expect(overlay.locator('.film-count')).toHaveText('5 / 5', { timeout: 10_000 });
+  const traced = await shareChanged(page, quick, await film.screenshot());
+  expect(traced).toBeGreaterThan(0.005); // another light, the same model at the same place
+  expect(traced).toBeLessThan(0.6);
+  // closed while it is computed: the view is given back, and another film can be asked for
+  await page.keyboard.press('Escape');
+  await page.locator('#btn-film').click();
+  await expect(button).toBeVisible({ timeout: 60_000 });
+  await button.click();
+  await expect(overlay.locator('.film-progress')).toContainText(/photo quality/, { timeout: 60_000 });
+  await page.keyboard.press('Escape');
+  await expect(overlay).toHaveCount(0);
+  await expect(page.locator('#btn-film')).toBeEnabled({ timeout: 20_000 });
+  await expect(page.locator('#viewport canvas')).toHaveCSS('visibility', 'visible');
 });
 
 test('E2E: a model without animation gets the standard film, 96 images, and ✎ Film code writes it in the code', async ({ page }) => {

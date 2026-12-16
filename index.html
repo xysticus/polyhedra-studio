@@ -202,6 +202,7 @@ VIEW::hide_vertices = true # masque les sommets (vue & export)
 STL::size = 80            # diamètre cible (mm) pour l'export STL
 BLENDER::smooth = true    # normales lissées pour GLB/OBJ
 PHOTO::samples = 64       # ◉ Photo : échantillons par pixel (plus : plus net, plus long)
+FILM::samples = 32        # ◉ Qualité photo du film : échantillons par pixel de chaque image
 CAMERA::azimuth = 35      # cadrage : aussi elevation, distance, fov ; 35 + 360 * t tourne autour
 CAMERA::target = 0, 0.2, 0 # le point visé (auto : le milieu du modèle)
 CAMERA::roll = -20        # inclinaison de la caméra (degrés)
@@ -266,7 +267,7 @@ socle(round, size: 1.2) {  # sous le modèle : round|square|hexagon|octagon|face
   extrude(height: 0.12a, bevel: 0.05a)  # les opérations des faces, sur le dessus ; a : du centre aux côtés
 }
 
-table {           # couleur et matière seulement ; jamais dans le STL
+table {           # couleur et matière seulement ; jamais dans le STL ; dans un lieu, table(wide) en prend toute la largeur
   color(#c8995f)
   material(default, wood: 0.7)
 }</pre>

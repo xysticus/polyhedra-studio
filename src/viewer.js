@@ -109,7 +109,8 @@ export class PolyViewer {
     // whoever draws the view (the page, a film, a picture), its shadow is up to date
     this.scene.onBeforeRender = () => this._updateShadow();
     this.tableLook = { background: { value: this.backgroundColor }, occluder: { value: new THREE.Vector4(0, 1, 0, 0) },
-      shade: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, shadeAll: { value: 1 } };
+      shade: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, shadeAll: { value: 1 }, sun: { value: new THREE.Vector3(0, 1, 0) } };
+    this.groundShade = { value: this.tableLook.shade.value };
     this.tableLook.shade.value.needsUpdate = true;
 
     // The studio that metals and glass reflect: the same as in the Blender render (studioEnvironment.js)
@@ -187,8 +188,8 @@ export class PolyViewer {
     this.tableGroup.name = 'TableGroup';
     this.scene.add(this.tableGroup);
 
-    // the ground of a place, under a socle without a table: only its shadow shows
-    this.ground = groundMesh(this.tableLook.shade);
+    // the ground of a place, under a socle without a table or the foot of one: only its shadow shows
+    this.ground = groundMesh(this.groundShade);
     this.scene.add(this.ground);
 
     this.stageGroup = new THREE.Group();
@@ -824,17 +825,17 @@ export class PolyViewer {
   }
 
   _tableMesh(table) {
-    const mesh = dressTableForView(buildTableMesh(table, this._customMaterials), table.radius, this.tableLook, !table.thickness);
+    const mesh = dressTableForView(buildTableMesh(table, this._customMaterials), table, this.tableLook, !table.thickness);
     mesh.receiveShadow = true;
     mesh.userData.ruleKey = 'table';
     return mesh;
   }
 
-  /** In a place, the shadow on the table, or on the ground around a socle, from all the light of the place. */
+  /** In a place, the shadow on the table, and on the ground around its foot or around a socle, from all the light of the place. */
   _updateFloorShadow() {
     const { table } = this.activePose ?? {};
     const resting = Boolean(this.place && this._shadowExtent);
-    this.ground.visible = resting && !table;
+    this.ground.visible = resting && (!table || table.foot > 0);
     if (!resting) return;
     // a lamp that the code lights (LIGHT::*) throws its own shadow, and so does the sun then
     const lamps = this.keyLight.intensity > 0;
@@ -845,8 +846,6 @@ export class PolyViewer {
     if (key === this._floorShadowKey) return;
     this._floorShadowKey = key;
     this.tableLook.shadeAll.value = sunless ? 0 : 1;
-    const reach = table?.radius ?? GROUND_RADIUS * this._shadowExtent.radius;
-    this.ground.scale.set(reach, 1, reach);
     const meshes = [];
     for (const group of [this.modelGroup, this.accessoryGroup]) {
       group.updateWorldMatrix(true, true);
@@ -854,9 +853,21 @@ export class PolyViewer {
         if (obj.isMesh && !obj.userData.isWireOverlay && !obj.userData.isVertexOverlay) meshes.push(obj);
       });
     }
-    this._floorShadow ??= new FloorShadow(this.renderer);
-    this._floorShadow.update(meshes, this._placeShown.from[sunless ? 'sunless' : 'all'], { turn, floorY: table?.y ?? 0, reach });
-    this.tableLook.shade.value = this._floorShadow.texture;
+    const { from, sun } = this._placeShown;
+    if (table) {
+      this._floorShadow ??= new FloorShadow(this.renderer);
+      this._floorShadow.update(meshes, from[sunless ? 'sunless' : 'all'], { turn, floorY: table.y, reach: table.radius });
+      this.tableLook.shade.value = this._floorShadow.texture;
+      if (sun) this.tableLook.sun.value.copy(sun.direction).applyAxisAngle(new THREE.Vector3(0, 1, 0), turn);
+    }
+    if (!this.ground.visible) return;
+    const floorY = table ? table.y - table.foot : 0;
+    const reach = (table ? GROUND_RADIUS + 3 : GROUND_RADIUS) * this._shadowExtent.radius;
+    this.ground.position.y = floorY;
+    this.ground.scale.set(reach, 1, reach);
+    this._groundShadow ??= new FloorShadow(this.renderer);
+    this._groundShadow.update([...meshes, ...(table ? this.tableGroup.children : [])], from.all, { turn, floorY, reach });
+    this.groundShade.value = this._groundShadow.texture;
   }
 
   /** The shadow of a model that rests on a socle or a table; the others float, and only shade themselves in the sun. */

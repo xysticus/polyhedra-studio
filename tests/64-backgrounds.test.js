@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import * as THREE from 'three';
-import { PLACE_TABLE, placeName, placeOf, placePage, PLACES, stageFor } from '../src/backgrounds.js';
+import { PLACE_TABLES, placeName, placeOf, placePage, PLACES, stageFor } from '../src/backgrounds.js';
 import { buildGLBExportScene } from '../src/exporters.js';
 import { parseDSL } from '../src/dsl.js';
 import { UI_TEXTS } from '../src/i18n-ui.js';
@@ -77,8 +77,9 @@ test('64.4 A place that turns is an animation, but not one of the model', () => 
 test('64.5 The table of a place is a closed round table, all its sides facing out', async () => {
   const program = parseDSL(`${CUBE}BACKGROUND::place = chapel\nface(4) { color(#ff0000) }\ntable { color(#c8995f) }`);
   const { table, maxRadius } = await supportPose(buildPolyhedronMesh(loadPoly('Cube'), program), program);
-  assert.ok(Math.abs(table.radius - PLACE_TABLE.radius * maxRadius) < 1e-9);
-  const geometry = buildTableMesh(table).geometry;
+  assert.ok(Math.abs(table.radius - PLACE_TABLES.round.radius * maxRadius) < 1e-9);
+  assert.ok(table.foot > table.thickness);
+  const geometry = buildTableMesh({ ...table, foot: 0 }).geometry;
   const p = geometry.getAttribute('position');
   const n = geometry.getAttribute('normal');
   let volume = 0;
@@ -181,4 +182,41 @@ test('64.12 A panorama made into a place: a usual light is kept, a night is brig
   const [r, g, b] = grey(0.18 / placeGain(0.18)).seen;
   assert.ok(Math.max(r, g, b) - Math.min(r, g, b) <= 2, [r, g, b].join());
   assert.ok(r > 90 && r < 160, String(r));
+});
+
+test('64.13 The foot of a round table goes down to the ground, closed, its sides facing out; a wide table has none', async () => {
+  const tableOf = async (head) => {
+    const program = parseDSL(`${CUBE}BACKGROUND::place = chapel\nface(4) { color(#ff0000) }\n${head} { color(#c8995f) }`);
+    return { program, pose: await supportPose(buildPolyhedronMesh(loadPoly('Cube'), program), program) };
+  };
+  const { program, pose } = await tableOf('table(round)');
+  const { table } = pose;
+  assert.equal(program.table.shape, undefined);
+  const whole = buildTableMesh(table).geometry;
+  const top = buildTableMesh({ ...table, foot: 0 }).geometry;
+  whole.computeBoundingBox();
+  assert.ok(Math.abs(whole.boundingBox.min.y - (table.y - table.foot)) < 1e-6);
+  const p = whole.getAttribute('position');
+  const n = whole.getAttribute('normal');
+  let volume = 0;
+  const edges = new Map();
+  const name = (v) => v.toArray().map((x) => Math.round(x * 1e4) + 0).join();
+  for (let i = top.getAttribute('position').count; i < p.count; i += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(p, i + k));
+    volume += a.dot(b.clone().cross(c)) / 6;
+    for (const [u, v] of [[a, b], [b, c], [c, a]]) edges.set(`${name(u)}>${name(v)}`, 1);
+    const facing = b.clone().sub(a).cross(c.clone().sub(a));
+    assert.ok(facing.dot(new THREE.Vector3().fromBufferAttribute(n, i)) > 0);
+  }
+  assert.ok(volume > 0);
+  for (const e of edges.keys()) assert.ok(edges.has(e.split('>').reverse().join('>')), e);
+  const stage = stageAtTime(program, 0);
+  assert.equal(stageFor(stage, pose).background.ground, true);
+
+  const wide = await tableOf('table(wide)');
+  assert.equal(wide.pose.table.foot, 0);
+  assert.ok(wide.pose.table.radius > 3 * table.radius);
+  assert.equal(stageFor(stage, wide.pose).background.ground, undefined);
+  assert.match(serializeProgramToDSL(wide.program), /^table\(wide\) \{$/m);
+  assert.throws(() => parseDSL('table(long) { color(#ffffff) }'), /long/);
 });

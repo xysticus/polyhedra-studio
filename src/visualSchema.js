@@ -1338,6 +1338,7 @@ export function serializeProgramToDSL(program) {
     lines.push(`BLENDER::samples = ${Math.round(program.blender.samples)}`);
   }
   if (program.photo?.samples) lines.push(`PHOTO::samples = ${program.photo.samples}`);
+  if (program.film?.samples) lines.push(`FILM::samples = ${program.film.samples}`);
 
   const cam = program.camera || {};
   // a number, or an expression of t as it was written
@@ -1415,7 +1416,7 @@ export function serializeProgramToDSL(program) {
     lines.push('}');
   }
 
-  for (const [head, block] of [[formatSocle(program.socle), program.socle], ['table', program.table]]) {
+  for (const [head, block] of [[formatSocle(program.socle), program.socle], [program.table?.shape ? `table(${program.table.shape})` : 'table', program.table]]) {
     if (!block) continue;
     lines.push('', `${head} {`);
     if (block.hidden) lines.push('  hide()');

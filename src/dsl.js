@@ -11,7 +11,7 @@ import { atTime, parseTimeExpr } from './timeExpr.js';
 import { COLOR_ADJUST_KEYS, hsbTextToHex } from './colorAdjust.js';
 import { checkShapes, isReservedName } from './shapes.js';
 import { DEFAULT_STRIPES, isStepExpr } from './stepColors.js';
-import { PLACES, placeOf } from './backgrounds.js';
+import { PLACE_TABLES, PLACES, placeOf } from './backgrounds.js';
 import { MORPH_DUAL, MORPH_MODES } from './morph.js';
 import { STANDS, takeFaceNumbers, takeWeight, takeZone, ZONE_SPECIFICITY } from './orientation.js';
 
@@ -1445,6 +1445,7 @@ export function parseDSL(source) {
     stl: { size: null },
     blender: { smooth: false, samples: null },
     photo: {},
+    film: {},
     camera: {},
     lights: {},
     background: {},
@@ -1680,7 +1681,7 @@ export function parseDSL(source) {
 
     // CFDG3-style namespaced directives: NAMESPACE::key = value
     // Supports POLYHEDRA::base, POLYHEDRA::dual, POLYHEDRA::seed, VIEW::hide_*,
-    // STL::size, BLENDER::smooth/samples, PHOTO::samples, CAMERA::*, LIGHT::*
+    // STL::size, BLENDER::smooth/samples, PHOTO::samples, FILM::samples, CAMERA::*, LIGHT::*
     const nsMatch = rest.match(/^([a-zA-Z_]+)::([a-zA-Z0-9_]+)\s*=\s*([^\s\n;]+)/);
     if (nsMatch) {
       const ns = nsMatch[1].toUpperCase();
@@ -1717,12 +1718,12 @@ export function parseDSL(source) {
           const num = Math.round(parseFloat(rawVal));
           if (!Number.isNaN(num) && num >= 1) program.blender.samples = num;
         }
-      } else if (ns === 'PHOTO') {
-        // the still image of ◉ Photo; a path-traced film would have its own FILM:: namespace
-        if (key !== 'samples') throw new Error(`Directive inconnue : PHOTO::${key} (attendu : samples)`);
+      } else if (ns === 'PHOTO' || ns === 'FILM') {
+        // the still image of ◉ Photo, and each image of a film in photo quality
+        if (key !== 'samples') throw new Error(`Directive inconnue : ${ns}::${key} (attendu : samples)`);
         const num = Number(rawVal);
-        if (!(num >= 1)) throw new Error(`PHOTO::samples invalide : "${rawVal}" (attendu : un nombre à partir de 1)`);
-        program.photo.samples = Math.round(clampVal(num, 1, 10000));
+        if (!(num >= 1)) throw new Error(`${ns}::samples invalide : "${rawVal}" (attendu : un nombre à partir de 1)`);
+        program[ns.toLowerCase()].samples = Math.round(clampVal(num, 1, 10000));
       } else if (ns === 'CAMERA') {
         const num = parseFloat(rawVal);
         if (!Number.isNaN(num)) {
@@ -1914,14 +1915,16 @@ export function parseDSL(source) {
       continue;
     }
 
-    // table { color(…) material(…) }
-    const tableMatch = rest.match(/^table\b/i);
+    // table { color(…) material(…) }, table(wide) { … }
+    const tableMatch = rest.match(/^table\b(?:\s*\(([^)]*)\))?/i);
     if (tableMatch) {
       pos += tableMatch[0].length;
       if (program.table) throw new Error('Un seul bloc table par modèle');
+      const shape = (tableMatch[1] ?? '').trim().toLowerCase() || 'round';
+      if (!Object.hasOwn(PLACE_TABLES, shape)) throw new Error(`Forme de table inconnue : "${tableMatch[1].trim()}" (attendu : ${Object.keys(PLACE_TABLES).join(', ')})`);
       const rawOps = parseOps(readBlock(), 'face');
       if (rawOps.some((o) => !['color', 'material', 'hide'].includes(o.type))) throw new Error('La table ne prend que color(…) et material(…)');
-      program.table = { hidden: rawOps.some((o) => o.type === 'hide'), ops: rawOps.filter((o) => o.type !== 'hide') };
+      program.table = { ...(shape === 'round' ? {} : { shape }), hidden: rawOps.some((o) => o.type === 'hide'), ops: rawOps.filter((o) => o.type !== 'hide') };
       continue;
     }
 

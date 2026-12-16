@@ -1,7 +1,7 @@
 /**
  * The table of the code (`table { … }`) as a mesh, the same in the view, the photo and the exports: a wide disc at the
- * foot of the model; in a place (BACKGROUND::place), a round table of its own thickness. A wooden one is made of boards, each cut elsewhere in the wood, so that the image does not show
- * that it repeats; its veins are finer than on the model, and run towards the viewer (turned by textureAngle).
+ * foot of the model; in a place (BACKGROUND::place), a table of its own thickness, round on a foot or very wide. A wooden one is made of
+ * boards, each cut elsewhere in the wood, so that the image does not show that it repeats; its veins are finer than on the model, and run towards the viewer (turned by textureAngle).
  */
 import * as THREE from 'three';
 import { createThreeMaterial, resolveMaterialProps } from './materials.js';
@@ -71,8 +71,47 @@ function addEdge({ position, normal, uv }, { radius, y, thickness, across, along
   }
 }
 
-/** The mesh of supportPose().table: { color, material, radius, y, thickness }: no thickness, only its top. */
-export function buildTableMesh({ color, material, radius, y, thickness = 0 }, customMaterials = null) {
+// The turned foot: [distance from the axis, in radii of the table; depth, as a share of its height]
+const FOOT = [[0, 0], [0.3, 0], [0.27, 0.025], [0.13, 0.07], [0.1, 0.16], [0.095, 0.34], [0.115, 0.58], [0.12, 0.68], [0.1, 0.78], [0.12, 0.85],
+  [0.24, 0.92], [0.46, 0.962], [0.5, 0.978], [0.5, 1], [0, 1]];
+const FOOT_SIDES = 48;
+
+/** The foot of a round table, from inside the top down to the ground: its outline turned around the axis. */
+function addFoot({ position, normal, uv }, { radius, top, foot, across, along }) {
+  const line = FOOT.map(([r, d]) => [r * radius, top - d * foot]);
+  const lie = line.slice(1).map(([r, y], i) => {
+    const [dr, dy] = [r - line[i][0], y - line[i][1]];
+    const l = Math.hypot(dr, dy);
+    return { across: -dy / l, up: dr / l, length: l };
+  });
+  // sharp where the outline turns by more than some 50 degrees, smooth elsewhere
+  const at = (i, k) => {
+    const [a, b] = [lie[i], lie[i + (k ? 1 : -1)]];
+    if (!b || a.across * b.across + a.up * b.up < 0.65) return a;
+    const l = Math.hypot(a.across + b.across, a.up + b.up);
+    return { across: (a.across + b.across) / l, up: (a.up + b.up) / l };
+  };
+  const far = [0];
+  for (const { length } of lie) far.push(far.at(-1) + length);
+  const put = (i, k, side) => {
+    const a = (2 * Math.PI * side) / FOOT_SIDES;
+    const [r, y] = line[i + k];
+    const n = at(i, k);
+    position.push(r * Math.cos(a), y, r * Math.sin(a));
+    normal.push(n.across * Math.cos(a), n.up, n.across * Math.sin(a));
+    // the veins of a wooden foot go down
+    uv.push((a * 0.15 * radius) / across, far[i + k] / along);
+  };
+  for (let i = 0; i < lie.length; i++) {
+    for (let s = 0; s < FOOT_SIDES; s++) {
+      if (line[i + 1][0] > 0) for (const [k, side] of [[0, s], [1, s + 1], [1, s]]) put(i, k, side);
+      if (line[i][0] > 0) for (const [k, side] of [[0, s], [0, s + 1], [1, s + 1]]) put(i, k, side);
+    }
+  }
+}
+
+/** The mesh of supportPose().table: { color, material, radius, y, thickness, foot }: no thickness, only its top. */
+export function buildTableMesh({ color, material, radius, y, thickness = 0, foot = 0 }, customMaterials = null) {
   const mat = createThreeMaterial(color, material, { customMaterials, flatShading: false });
   const props = resolveMaterialProps(material, customMaterials);
   const size = mat.userData.textureSize || 1;
@@ -98,6 +137,7 @@ export function buildTableMesh({ color, material, radius, y, thickness = 0 }, cu
     }
   }
   if (thickness > 0) addEdge({ position, normal, uv }, { radius, y, thickness, across, along });
+  if (foot > 0) addFoot({ position, normal, uv }, { radius, top: y - thickness / 2, foot: foot - thickness / 2, across, along });
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
   geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
@@ -118,23 +158,30 @@ const CONTACT_SHADE = 0.6;
  * its foot, as the ball `occluder` would (x, y, z, radius). Both are uniforms, { value }, which the view goes on
  * changing. The table stays opaque: glass goes on showing it. `fades` false keeps its edge, that of a table in a place,
  * where `shade` is the share of the light of the place that the model hides (placeShadow.js), taken from all the light or,
- * when a lamp is lit too (shadeAll 0), from that of the place alone.
+ * when a lamp is lit too (shadeAll 0), from that of the place alone. The foot of that table is in the shade of its top:
+ * `sun`, the direction of the sun of the place.
  */
-export function dressTableForView(mesh, radius, { background, occluder, shade, shadeAll }, fades = true) {
+export function dressTableForView(mesh, { radius, y, foot }, { background, occluder, shade, shadeAll, sun }, fades = true) {
   mesh.material.onBeforeCompile = (shader) => {
     shader.uniforms.tableBackground = background;
     shader.uniforms.tableOccluder = occluder;
     shader.uniforms.tableRadius = { value: radius };
-    if (!fades) Object.assign(shader.uniforms, { tableShade: shade, tableShadeAll: shadeAll });
+    if (!fades) Object.assign(shader.uniforms, { tableShade: shade, tableShadeAll: shadeAll, tableSun: sun, tableY: { value: y }, tableFoot: { value: foot || 1 } });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vOnTable;\nvarying float vTableUp;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOnTable = position;\nvTableUp = normal.y;');
     if (!fades) {
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vOnTable;\nvarying float vTableUp;\nuniform sampler2D tableShade;\nuniform float tableShadeAll;\nuniform float tableRadius;')
+        .replace('#include <common>', '#include <common>\nvarying vec3 vOnTable;\nvarying float vTableUp;\nuniform sampler2D tableShade;\nuniform float tableShadeAll;\nuniform float tableRadius;\nuniform vec3 tableSun;\nuniform float tableY;\nuniform float tableFoot;')
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         // the top of the table only, not its rim
-        vec3 tableLit = vec3(1.0) - texture2D(tableShade, 0.5 * vOnTable.xz / tableRadius + 0.5).rgb * step(0.9, vTableUp);
+        vec3 tableLit = vec3(1.0) - texture2D(tableShade, 0.5 * vOnTable.xz / tableRadius + 0.5).rgb * step(0.9, vTableUp) * step(-1e-3 * tableRadius, vOnTable.y - tableY);
+        float under = tableY - vOnTable.y;
+        if (under > 0.2 * tableRadius) {
+          tableLit *= mix(0.25, 0.85, clamp(under / tableFoot, 0.0, 1.0));
+          vec2 through = vOnTable.xz + tableSun.xz * under / max(tableSun.y, 1e-3);
+          if (length(through) < tableRadius) { reflectedLight.directDiffuse *= 0.0; reflectedLight.directSpecular *= 0.0; }
+        }
         reflectedLight.indirectDiffuse *= tableLit;
         reflectedLight.indirectSpecular *= tableLit;
         reflectedLight.directDiffuse *= mix(vec3(1.0), tableLit, tableShadeAll);

@@ -278,4 +278,7 @@ par sa couleur. Les mesures ci-dessus datent de la version WebGL.
 Le même jour, un débruiteur (Open Image Denoise, [public/denoise/](../public/denoise/)) : 64 échantillons suffisent alors, au lieu
 de 300. `PHOTO::samples` les règle ; les films auront leur propre espace, `FILM::`, car ils en voudront sans doute moins par image.
 
-Restent les films : 96 images de 100 échantillons prendraient une dizaine de minutes sur cette puce.
+**Les films sont faits le 2026-12-16** : bouton **◉ Qualité photo** du lecteur de film (`createFilmTracer`, dans
+[src/photoRender.js](../src/photoRender.js)). Un seul traceur reçoit une scène nouvelle à chaque image. Mesuré avec 32 échantillons,
+en 720 × 720, un cube de verre dans la chapelle : 1,3 à 2 s par image, débruitage compris. Le traceur garde le même grain d'une
+image à l'autre : une table immobile varie de 0,2 %, sans scintillement visible. `FILM::samples` règle les échantillons.

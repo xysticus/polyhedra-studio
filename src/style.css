@@ -2879,7 +2879,7 @@ button.ve-field-time:hover { text-decoration: underline; }
 .film-controls button[data-act] { min-width: 36px; }
 .film-slider { flex: 1; min-width: 120px; }
 .film-count { min-width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
-.film-controls.hidden, .film-progress.hidden { display: none; }
+.film-controls.hidden, .film-progress.hidden, .film-photo.hidden { display: none; }
 
 /* The photo render (photoRender.js), in the box of the film player */
 .photo-canvas { max-height: 78vh; border-radius: 6px; }

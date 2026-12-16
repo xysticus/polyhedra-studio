@@ -52,9 +52,9 @@ async function showModel(viewer, basePoly, program, hold) {
  * unless followCamera is false. Returns { images: ImageBitmap[], fps, size }.
  * onProgress(k, n) before each image, onImage(image) after; signal (AbortSignal) stops it. The images are drawn on
  * the view's own canvas (the only WebGL context holding the studio's materials and lights), hidden meanwhile; the view
- * is given back as it was.
+ * is given back as it was. `tracer` (createFilmTracer() of photoRender.js) traces them ray by ray instead.
  */
-export async function renderFilm({ viewer, basePoly, program, followCamera = true, size = 720, onProgress = () => {}, onImage = () => {}, signal = null }) {
+export async function renderFilm({ viewer, basePoly, program, followCamera = true, size = 720, onProgress = () => {}, onImage = () => {}, signal = null, tracer = null }) {
   const plan = filmPlan(program);
   const renderer = viewer.renderer;
   const camera = viewer.camera;
@@ -113,8 +113,11 @@ export async function renderFilm({ viewer, basePoly, program, followCamera = tru
       camera.updateProjectionMatrix();
     };
 
-    for (let i = 0; i < plan.frames; i++) {
+    const stopIfCancelled = () => {
       if (signal?.aborted) throw new DOMException(tr('Film annulé'), 'AbortError');
+    };
+    for (let i = 0; i < plan.frames; i++) {
+      stopIfCancelled();
       onProgress(i + 1, plan.frames);
       const t = frameTime(i, plan.frames, Boolean(program.anim?.loop));
       const p = plan.at(t);
@@ -122,10 +125,15 @@ export async function renderFilm({ viewer, basePoly, program, followCamera = tru
       viewer.poseRoot.rotation.y = THREE.MathUtils.degToRad(turnAt(plan.turn, t));
       if (moving) moveCamera(t);
       if (stageUsesTime(program)) viewer.applyStudioDirectives(program, t);
-      renderer.setViewport(0, 0, size, size);
-      renderer.render(viewer.scene, camera);
-      // copied in the same task as the render: the WebGL canvas is cleared once shown
-      ctx.drawImage(renderer.domElement, 0, 0);
+      if (tracer) {
+        await tracer.draw(camera, ctx, signal);
+        stopIfCancelled();
+      } else {
+        renderer.setViewport(0, 0, size, size);
+        renderer.render(viewer.scene, camera);
+        // copied in the same task as the render: the WebGL canvas is cleared once shown
+        ctx.drawImage(renderer.domElement, 0, 0);
+      }
       images.push(out.transferToImageBitmap());
       onImage(images[i]);
       await new Promise((ok) => setTimeout(ok, 0)); // the page stays alive, the progress shows
@@ -234,9 +242,10 @@ export async function encodeFilm(images, fps, { holdMs = 1000, title = '', onPro
  * A small player over the page: the images in order at fps, ▶/⏸, a slider, a loop; at the end it stays on the last
  * image. The arrow keys step image by image. While the film is computed, it shows each image as it comes
  * (showImage). Buttons ⬇ MP4 and ✕. Returns { el, setProgress(text), showImage(image), setImages(images, fps), close() }.
- * onDownload(): asked by ⬇ MP4; onCancel(): ✕ while the images are being computed.
+ * onDownload(): asked by ⬇ MP4; onPhoto(): by ◉ Photo quality, the same film traced ray by ray, meanwhile setBusy(true);
+ * onCancel(): closed while the images are being computed.
  */
-export function openFilmPlayer({ title = '', onDownload = () => {}, onCancel = () => {}, onClose = () => {}, onCode = null } = {}) {
+export function openFilmPlayer({ title = '', onDownload = () => {}, onPhoto = () => {}, onCancel = () => {}, onClose = () => {}, onCode = null } = {}) {
   const el = document.createElement('div');
   el.className = 'film-overlay';
   el.innerHTML = `
@@ -250,6 +259,7 @@ export function openFilmPlayer({ title = '', onDownload = () => {}, onCancel = (
         <input type="range" class="film-slider" min="0" max="0" value="0" title="${tr('Aller à une image')}" />
         <span class="film-count"></span>
         <label class="toggle" title="${tr('Rejouer le film sans fin')}"><input type="checkbox" class="film-loop" /> ${tr('Boucle')}</label>
+        <button type="button" class="btn small film-photo" title="${tr('Refaire ce film avec la lumière de ◉ Photo : ombres douces, vrais reflets, verre juste. Une à quelques secondes par image ; il faut une carte graphique')}">◉ ${tr('Qualité photo')}</button>
         <button type="button" class="btn small film-mp4" title="${tr('Télécharger le film en MP4 (calculé dans le navigateur)')}">⬇ MP4</button>
         <button type="button" class="btn small film-code" title="${tr('Écrire ce film dans le code du modèle, pour le modifier à la main (Annuler le défait)')}">✎ ${tr('Code du film')}</button>
       </div>
@@ -272,6 +282,7 @@ export function openFilmPlayer({ title = '', onDownload = () => {}, onCancel = (
   let startIndex = 0;
   let raf = 0;
   let closed = false;
+  let busy = true; // images are being computed
 
   const show = (i) => {
     index = Math.max(0, Math.min(images.length - 1, i));
@@ -313,6 +324,7 @@ export function openFilmPlayer({ title = '', onDownload = () => {}, onCancel = (
   const close = () => {
     if (closed) return;
     closed = true;
+    if (busy) onCancel();
     stop();
     document.removeEventListener('keydown', onKey);
     el.remove();
@@ -321,16 +333,13 @@ export function openFilmPlayer({ title = '', onDownload = () => {}, onCancel = (
   };
   const onKey = (e) => {
     if (e.key === 'Escape') close();
-    else if (!images.length) return;
+    else if (busy) return;
     else if (e.key === ' ') { e.preventDefault(); playing ? stop() : play(); }
     else if (e.key === 'ArrowLeft') { stop(); show(index - 1); }
     else if (e.key === 'ArrowRight') { stop(); show(index + 1); }
   };
   document.addEventListener('keydown', onKey);
-  el.querySelector('.film-close').addEventListener('click', () => {
-    if (!images.length) onCancel();
-    close();
-  });
+  el.querySelector('.film-close').addEventListener('click', close);
   el.addEventListener('click', (e) => {
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (!act) return;
@@ -338,6 +347,8 @@ export function openFilmPlayer({ title = '', onDownload = () => {}, onCancel = (
   });
   slider.addEventListener('input', () => { stop(); show(Number(slider.value)); });
   el.querySelector('.film-mp4').addEventListener('click', () => onDownload());
+  const photoBtn = el.querySelector('.film-photo');
+  photoBtn.addEventListener('click', () => onPhoto());
   // the standard film only: a film of the model's own is already in its code
   const codeBtn = el.querySelector('.film-code');
   if (onCode) {
@@ -354,8 +365,19 @@ export function openFilmPlayer({ title = '', onDownload = () => {}, onCancel = (
       if (canvas.width !== image.width) { canvas.width = image.width; canvas.height = image.height; }
       ctx.drawImage(image, 0, 0);
     },
-    setImages(list, rate) {
+    /** New images are being computed; false without setImages(): the film there was comes back. */
+    setBusy(value) {
+      busy = value;
+      stop();
+      controls.classList.toggle('hidden', busy);
+      if (!busy) show(index);
+    },
+    /** traced: the film in photo quality, the last one there is to ask for. */
+    setImages(list, rate, { traced = false } = {}) {
+      images.forEach((b) => b.close());
       images = list;
+      busy = false;
+      photoBtn.classList.toggle('hidden', traced);
       fps = rate;
       canvas.width = list[0].width;
       canvas.height = list[0].height;

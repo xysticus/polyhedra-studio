@@ -26,7 +26,7 @@ import { animateSetting, fixSetting, getPath, settingGroups } from './timeTrack.
 import { animateMenu } from './timeTracks.js';
 import { applyMaterial, definitionUsers } from './definitions.js';
 import { formatRuleLabel, programRules } from './inspector.js';
-import { PLACES, placeName, placeOf, placePage, polyhavenAsset } from './backgrounds.js';
+import { hasPlace, PLACES, placeName, placeOf, placePage, polyhavenAsset } from './backgrounds.js';
 import { SOCLES, TABLES, presetBlock, supportCode } from './supportPresets.js';
 import { t, tr, tExtra, tFaceLabel, tFieldLabel, tFieldTip, tOpLabel, tOpTip } from './i18n.js';
 import { numberControl, sliderControl } from './sliderControl.js';
@@ -433,7 +433,9 @@ export class VisualEditor {
       return;
     } else if (kind === 'socle') {
       panel.append(this._socleFields(rule));
-    } else if (kind !== 'table') {
+    } else if (kind === 'table') {
+      if (hasPlace(this.program)) panel.append(this._tableShape(rule));
+    } else {
       if (kind === 'face' && this.pickedFace) panel.append(this._pickedFaceRow(rule, rules));
       panel.append(this._zoneRow(rule, rules));
     }
@@ -1917,12 +1919,42 @@ export class VisualEditor {
         active: Boolean(current) && supportCode(kind, block) === current,
         onPick: () => {
           this._clearHighlightIfMatches(kind);
+          // another wood does not change the shape of the table
+          const { shape } = this.program[kind] ?? {};
+          if (shape) block.shape = shape;
           this.program[kind] = block;
           this._selectNew(block);
           this._emit(true);
         },
       });
     }));
+  }
+
+  /** In the inspector of the table, in a place only: elsewhere it has no edge. */
+  _tableShape(table) {
+    const box = document.createElement('div');
+    box.className = 've-fields';
+    const row = document.createElement('div');
+    row.className = 've-field-row';
+    const label = document.createElement('label');
+    label.className = 've-field-label';
+    label.textContent = tr('Forme');
+    const sel = document.createElement('select');
+    sel.className = 've-socle-outline ve-table-shape';
+    sel.title = tr('Dans un lieu : une table ronde dont le pied touche le sol, ou une grande table qui va d’un bord à l’autre de l’image');
+    for (const [value, text] of [['round', 'Ronde, sur un pied'], ['wide', 'Toute la largeur']]) sel.add(new Option(tr(text), value));
+    sel.value = table.shape ?? 'round';
+    sel.addEventListener('change', () => {
+      if (sel.value === 'round') delete table.shape;
+      else table.shape = sel.value;
+      this._emit(true);
+    });
+    const ctrl = document.createElement('div');
+    ctrl.className = 've-field-ctrl';
+    ctrl.append(sel);
+    row.append(label, ctrl);
+    box.append(row);
+    return box;
   }
 
   /** In the inspector of the socle: its outline, its size and the height of its plate. */

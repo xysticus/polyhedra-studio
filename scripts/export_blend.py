@@ -338,7 +338,7 @@ def dress_table(obj):
 
 
 def add_ground(scene, centre, height, radius):
-    """The ground of a place, under a socle: a plane that shows nothing but the shadow on it, over the image behind."""
+    """The ground of a place, under a socle or a table: a plane that shows nothing but the shadow on it, over the image behind."""
     half = 40.0 * radius
     mesh = bpy.data.meshes.new("PlaceGround")
     corners = [(-half, -half, 0), (half, -half, 0), (half, half, 0), (-half, half, 0)]
@@ -733,7 +733,9 @@ def main():
 
         set_place(place_settings)
         if place_settings.get("ground") and has_mesh:
-            add_ground(scene, mesh_center, min_co.z, mesh_radius)
+            # under the foot of the table, or under the socle
+            tables = [obj.matrix_world @ Vector(c) for obj in bpy.data.objects if obj.type == "MESH" and is_table(obj) for c in obj.bound_box]
+            add_ground(scene, mesh_center, min((c.z for c in tables), default=min_co.z), mesh_radius)
 
     # --- 4. Render & color management settings ---
     scene.render.resolution_x = args.width

@@ -20,6 +20,9 @@ const PHOTO_SIZE = 1280;
 /** Samples per pixel where it stops, unless the code says otherwise (PHOTO::samples): enough for the denoiser. */
 const DEFAULT_SAMPLES = 64;
 
+/** The same for each image of a film (FILM::samples). */
+const FILM_SAMPLES = 32;
+
 /** Size of each lamp, in model radii (those of the Blender render, scripts/export_blend.py): soft shadows. */
 const LAMP_SIZE = { key: 2.8, fill: 3.6, rim: 3.6 };
 
@@ -106,21 +109,93 @@ export async function requireGraphicsCard(gpu = globalThis.navigator?.gpu) {
   }
 }
 
+/** Gives back the copies that photoScene() made. */
+function disposeScene(scene) {
+  scene?.environment.dispose();
+  scene?.traverse((obj) => {
+    if (!obj.isMesh) return;
+    obj.geometry.dispose();
+    obj.material.dispose();
+  });
+}
+
+/** A path tracer with its denoiser, whose first samples are not shown before they are whole. */
+function createTracer(renderer, samples) {
+  const tracer = new WebGPUPathTracer(renderer);
+  tracer.maxSamples = samples;
+  // glass shows the studio behind it, tinted by its colour; the other modes let the page through, which greys it
+  tracer.transmissiveBackground = TRANSMISSIVE_BACKGROUND_ENVIRONMENT;
+  const denoiser = new PhotoDenoiser({ initUNetFromURL, auxWeightsUrl: new URL('denoise/rt_hdr_alb_nrm.tza', document.baseURI).href });
+  tracer.setDenoiser(denoiser);
+  return { tracer, denoiser };
+}
+
+/** The renderer of a photo or of a film, in the colours that the view shows, « Tons doux (AgX) » included. */
+function createRenderer(viewer, width, height) {
+  // trackTimestamp: the path tracer measures its own pace, to keep the page alive
+  const renderer = new WebGPURenderer({ alpha: true, powerPreference: 'high-performance', trackTimestamp: true });
+  renderer.setPixelRatio(1);
+  renderer.setSize(width, height, false);
+  renderer.setClearColor(0x000000, 0);
+  renderer.toneMapping = viewer.renderer.toneMapping;
+  renderer.toneMappingExposure = viewer.renderer.toneMappingExposure;
+  return renderer;
+}
+
+/**
+ * Traces the images of a film, one after the other, as the photo does: draw(camera, ctx, signal) traces what the view
+ * holds at that moment and lays it on ctx. The same grain for every image, so that what is left of it does not flicker.
+ */
+export async function createFilmTracer(viewer, { size, samples = FILM_SAMPLES }) {
+  await requireGraphicsCard();
+  const renderer = createRenderer(viewer, size, size);
+  await renderer.init();
+  const { tracer, denoiser } = createTracer(renderer, samples);
+  Object.assign(tracer, { dynamicLowRes: false, renderDelay: 0, fadeDuration: 1, minSamples: 0, targetFrameTime: 60 });
+  let lost = null;
+  renderer.onDeviceLost = () => { lost = new Error(tr('la carte graphique a interrompu le calcul')); };
+  let last = null;
+  denoiser.addEventListener('error', () => tracer.setDenoiser(null));
+  return {
+    async draw(camera, ctx, signal) {
+      const scene = photoScene(viewer);
+      const backdrop = viewer.drawBackdrop(camera, size, size);
+      await tracer.setScene(scene, camera);
+      disposeScene(last);
+      last = scene;
+      while (!tracer.complete) {
+        if (lost) throw lost;
+        if (signal?.aborted) return;
+        tracer.renderSample();
+        await new Promise((ok) => setTimeout(ok, 0));
+      }
+      ctx.fillStyle = `#${viewer.backgroundColor.getHexString()}`;
+      ctx.fillRect(0, 0, size, size);
+      if (backdrop) ctx.drawImage(backdrop, 0, 0);
+      // a WebGPU canvas can only be read in the same task as it was drawn
+      tracer.renderSample();
+      ctx.drawImage(renderer.domElement, 0, 0);
+    },
+    dispose() {
+      // the last measurements are still being read back from the card: freeing them now would be an error
+      renderer.backend.device.queue.onSubmittedWorkDone().catch(() => {}).then(() => setTimeout(() => {
+        disposeScene(last);
+        tracer.dispose();
+        denoiser.dispose();
+        renderer.dispose();
+      }, 200));
+    },
+  };
+}
+
 /**
  * Opens the photo of the model over the page and refines it until it is closed (✕, Escape) or done.
  * onDownload(blob) is given the PNG of the moment. Resolves to { el, close }; rejects without a graphics card.
  */
 export async function openPhoto({ viewer, samples = DEFAULT_SAMPLES, title = '', onDownload = () => {}, onError = () => {}, onClose = () => {} }) {
   await requireGraphicsCard();
-  // trackTimestamp: the path tracer measures its own pace, to keep the page alive
-  const renderer = new WebGPURenderer({ alpha: true, powerPreference: 'high-performance', trackTimestamp: true });
   const [width, height] = photoSize(viewer.camera.aspect);
-  renderer.setPixelRatio(1);
-  renderer.setSize(width, height, false);
-  renderer.setClearColor(0x000000, 0);
-  // the colours that the view shows, « Tons doux (AgX) » included
-  renderer.toneMapping = viewer.renderer.toneMapping;
-  renderer.toneMappingExposure = viewer.renderer.toneMappingExposure;
+  const renderer = createRenderer(viewer, width, height);
   const camera = viewer.camera.clone();
   camera.clearViewOffset();
   camera.aspect = width / height;
@@ -162,12 +237,7 @@ export async function openPhoto({ viewer, samples = DEFAULT_SAMPLES, title = '',
   let finished = false; // nothing more to compute: the image is only drawn again on request
   viewer.renderPaused = true; // the graphics card for the photo alone
   const release = () => {
-    scene?.environment.dispose();
-    scene?.traverse((obj) => {
-      if (!obj.isMesh) return;
-      obj.geometry.dispose();
-      obj.material.dispose();
-    });
+    disposeScene(scene);
     tracer?.dispose();
     denoiser?.dispose();
     renderer.dispose();
@@ -233,11 +303,7 @@ export async function openPhoto({ viewer, samples = DEFAULT_SAMPLES, title = '',
       return;
     }
     scene = photoScene(viewer);
-    tracer = new WebGPUPathTracer(renderer);
-    tracer.maxSamples = samples;
-    // glass shows the studio behind it, tinted by its colour; the other modes let the page through, which greys it
-    tracer.transmissiveBackground = TRANSMISSIVE_BACKGROUND_ENVIRONMENT;
-    denoiser = new PhotoDenoiser({ initUNetFromURL, auxWeightsUrl: new URL('denoise/rt_hdr_alb_nrm.tza', document.baseURI).href });
+    ({ tracer, denoiser } = createTracer(renderer, samples));
     denoiser.shown = denoise.checked;
     denoiser.addEventListener('error', () => {
       if (closed) return;
@@ -245,7 +311,6 @@ export async function openPhoto({ viewer, samples = DEFAULT_SAMPLES, title = '',
       denoise.disabled = true;
       finish(tr('Photo terminée, sans débruitage : il n’a pas pu démarrer'));
     });
-    tracer.setDenoiser(denoiser);
     tracer.addEventListener('progress', ({ stage, samples: counts }) => {
       if (!closed && stage === 'denoising') status.textContent = tr('Débruitage…');
       const done = Math.floor(counts?.avg ?? 0);

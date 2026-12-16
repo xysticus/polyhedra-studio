@@ -14,15 +14,22 @@ export const PLACES = {
   snow: { name: 'Chemin de neige', title: 'Snowy Forest Path 01', author: 'Oliksiy Yakovlyev', asset: 'snowy_forest_path_01' },
 };
 
-/** The table in a place: a round one with a clean edge, as one would carry there; in radii of the model. */
-export const PLACE_TABLE = { radius: 1.9, thickness: 0.12 };
+/**
+ * The tables of a place, in radii of the model: `round`, with a clean edge, on a foot that stands on the ground, and
+ * `wide`, whose edge is so far that it goes from one side of the image to the other. Elsewhere, the table has no shape:
+ * it fades into the background.
+ */
+export const PLACE_TABLES = {
+  round: { radius: 1.9, thickness: 0.12, foot: 3.6 },
+  wide: { radius: 7, thickness: 0.12, foot: 0 },
+};
 
 /**
- * What the Blender render needs of stageAtTime() for a model in this pose: in a place, a socle without a table stands on
- * the ground, which takes its shadow.
+ * What the Blender render needs of stageAtTime() for a model in this pose: in a place, a socle without a table, or the
+ * foot of a table, stands on the ground, which takes its shadow.
  */
 export function stageFor(stage, pose) {
-  const ground = pose?.mode === 'resting' && !pose.table;
+  const ground = pose?.mode === 'resting' && (!pose.table || pose.table.foot > 0);
   return stage.background && ground ? { ...stage, background: { ...stage.background, ground } } : stage;
 }
 

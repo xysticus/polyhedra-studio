@@ -1506,6 +1506,7 @@ btnFilm.addEventListener('click', async () => {
   const player = openFilmPlayer({
     title: name,
     onCancel: () => abort.abort(),
+    onPhoto: () => compute(true),
     // the standard film written in the model's code, every value an expression of t: Undo gives the code back
     onCode: filmPlan(program).own ? null : () => {
       const before = getCode();
@@ -1530,30 +1531,68 @@ btnFilm.addEventListener('click', async () => {
       }
     },
   });
-  try {
-    const film = await renderFilm({
-      viewer,
-      basePoly: currentBasePoly,
-      program,
-      // as in the view, a hung model is framed by its pose
-      followCamera: poseMode === 'free',
-      signal: abort.signal,
-      onProgress: (k, n) => player.setProgress(tr(`Calcul de l'image ${k} sur ${n}…`)),
-      onImage: (image) => player.showImage(image),
-    });
-    player.setProgress('');
-    player.setImages(film.images, film.fps);
-  } catch (err) {
-    player.close();
-    if (err.name !== 'AbortError') showError(tr(`Film : ${err.message}`));
-  } finally {
-    // the view gets its model back
-    if (currentMeshData) {
-      viewer.setModel(currentMeshData, currentProgram);
-      viewer.placeModel(activePoseData, getPoseOptions());
+  // the film with the 3D view, or traced ray by ray as the photo is; the second replaces the first when it is whole
+  const compute = async (traced) => {
+    let tracer = null;
+    let begun = 0;
+    const size = 720;
+    btnFilm.disabled = true;
+    if (traced) {
+      player.setBusy(true);
+      player.setProgress(tr('Préparation de la photo… (une vingtaine de secondes la première fois)'));
     }
-    btnFilm.disabled = false;
-  }
+    const progress = (k, n) => {
+      if (!traced) return tr(`Calcul de l'image ${k} sur ${n}…`);
+      if (k === 2) begun = performance.now(); // the first image also pays for the preparation
+      if (k === 1) return null;
+      if (k < 4) return tr(`Image ${k} sur ${n}, en qualité photo…`);
+      const seconds = ((performance.now() - begun) / (k - 2)) * (n - k + 1) / 1000;
+      const left = seconds < 90 ? `${Math.ceil(seconds / 5) * 5} s` : `${Math.round(seconds / 60)} min`;
+      return tr(`Image ${k} sur ${n}, en qualité photo : encore ${left} environ`);
+    };
+    try {
+      if (traced) {
+        const { createFilmTracer } = await import('./photoRender.js');
+        tracer = await createFilmTracer(viewer, { size, samples: program.film?.samples });
+      }
+      const film = await renderFilm({
+        viewer,
+        basePoly: currentBasePoly,
+        program,
+        size,
+        tracer,
+        // as in the view, a hung model is framed by its pose
+        followCamera: poseMode === 'free',
+        signal: abort.signal,
+        onProgress: (k, n) => {
+          const text = progress(k, n);
+          if (text) player.setProgress(text);
+        },
+        onImage: (image) => player.showImage(image),
+      });
+      player.setProgress('');
+      player.setImages(film.images, film.fps, { traced });
+    } catch (err) {
+      const message = tr(`Film : ${tr(err.message)}`);
+      if (traced && err.name !== 'AbortError') {
+        // the film there was stays, the reason under it
+        player.setBusy(false);
+        player.setProgress(message);
+      } else {
+        player.close();
+        if (err.name !== 'AbortError') showError(message);
+      }
+    } finally {
+      tracer?.dispose();
+      // the view gets its model back
+      if (currentMeshData) {
+        viewer.setModel(currentMeshData, currentProgram);
+        viewer.placeModel(activePoseData, getPoseOptions());
+      }
+      btnFilm.disabled = false;
+    }
+  };
+  compute(false);
 });
 
 // Boot

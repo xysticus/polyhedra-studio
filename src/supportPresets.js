@@ -49,5 +49,5 @@ export const TABLES = [
 /** The block of a program, { hidden, ops, … }, that a preset writes. `kind`: 'socle' or 'table'. */
 export const presetBlock = (preset, kind) => parseDSL(`POLYHEDRA::base = Cube\n${preset.code}`)[kind];
 
-/** The code of a block as the studio writes it, whether it is hidden or not: to tell which preset it is. */
-export const supportCode = (kind, block) => serializeProgramToDSL({ base: 'Cube', [kind]: { ...block, hidden: false } });
+/** The code of a block as the studio writes it, whether it is hidden or not and whatever the shape of the table: to tell which preset it is. */
+export const supportCode = (kind, block) => serializeProgramToDSL({ base: 'Cube', [kind]: { ...block, hidden: false, shape: undefined } });
