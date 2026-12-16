@@ -1,7 +1,7 @@
 /**
  * The photo render: the model as the view shows it, its light traced ray by ray on the graphics card
  * (three-gpu-pathtracer). The 3D view only imitates glass seen through glass, the reflections of one part in another
- * and shadows; here they are right. The image is noisy at first and settles under the user's eyes.
+ * and soft shadows; here they are right. The image is noisy at first and settles under the user's eyes.
  *
  * Loaded on the first click (main.js), with its own WebGPU device, given back on closing: the view, in WebGL, is left
  * alone. The path tracer relies on parts of three-mesh-bvh that still change: update the two together.
@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { WebGPURenderer } from 'three/webgpu';
 import { OIDNDenoiser, TRANSMISSIVE_BACKGROUND_ENVIRONMENT, WebGPUPathTracer } from 'three-gpu-pathtracer/webgpu';
 import { initUNetFromURL } from 'oidn-webgpu';
+import { fadeToTransparent } from './tableMesh.js';
 import { studioPanorama } from './studioEnvironment.js';
 import { tr } from './i18n.js';
 
@@ -47,6 +48,8 @@ export function photoScene(viewer) {
   const model = viewer.getExportGroup({ includeHangingCord: true });
   // the path tracer reorders the triangles of the geometries and adds attributes: copies, not those of the view
   model.traverse((obj) => { if (obj.isMesh) obj.geometry = obj.geometry.clone(); });
+  const table = model.getObjectByName('Table');
+  if (table) fadeToTransparent(table);
   scene.add(model);
   const extent = viewer.modelExtent();
   const centre = new THREE.Vector3(...(extent?.centre ?? [0, 0, 0]));

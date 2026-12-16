@@ -14,6 +14,8 @@ import { createThreeMaterial, createVeilMaterial, isStackedGlass, realGlass, res
 import { paintColor, withSurfaceUVs } from './surfaceTextures.js';
 import { softNormals } from './softNormals.js';
 import { clusterEmitters } from './nightLights.js';
+import { buildTableMesh, dressTableForView } from './tableMesh.js';
+import { castShadows, fitShadow } from './keyShadow.js';
 
 /** The light that a material gives out by itself (neon), after an element was highlighted or dimmed. */
 function setGlow(material, glow) {
@@ -50,7 +52,11 @@ export class PolyViewer {
     this.renderer.setSize(container.clientWidth, container.clientHeight);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.1;
+    this.renderer.shadowMap.enabled = true;
     container.appendChild(this.renderer.domElement);
+    // whoever draws the view (the page, a film, a picture), its shadow is up to date
+    this.scene.onBeforeRender = () => this._updateShadow();
+    this.tableLook = { background: { value: this.scene.background }, occluder: { value: new THREE.Vector4(0, 1, 0, 0) } };
 
     // The studio that metals and glass reflect: the same as in the Blender render (studioEnvironment.js)
     this.theme = 'dark';
@@ -352,6 +358,7 @@ export class PolyViewer {
   setTheme(theme) {
     this.theme = theme === 'light' ? 'light' : 'dark';
     this.scene.background = new THREE.Color(this.theme === 'light' ? '#e6edf6' : '#0f172a');
+    this.tableLook.background.value = this.scene.background;
     if (this.keyLight) this._rebuildEnvironment(this.keyLight.position.toArray());
     this._syncRenderOverlays();
   }
@@ -689,6 +696,7 @@ export class PolyViewer {
    */
   placeModel(poseData, options = null) {
     this.activePose = poseData || null;
+    this._shadowStale = true;
     this.poseOptions = { withRing: Boolean(options?.withRing) };
     for (const group of [this.accessoryGroup, this.tableGroup, this.stageGroup]) this._disposeGroupChildren(group);
 
@@ -708,14 +716,24 @@ export class PolyViewer {
     if (this.night) this._buildNightLights();
   }
 
-  _tableMesh({ color, material, radius, y }) {
-    const geom = new THREE.CircleGeometry(radius, 128);
-    geom.rotateX(-Math.PI / 2);
-    geom.translate(0, y, 0);
-    const mat = createThreeMaterial(color, material, { customMaterials: this._customMaterials });
-    const mesh = new THREE.Mesh(withSurfaceUVs(geom, mat), mat);
-    mesh.name = 'Table';
+  _tableMesh(table) {
+    const mesh = dressTableForView(buildTableMesh(table, this._customMaterials), table.radius, this.tableLook);
+    mesh.receiveShadow = true;
     return mesh;
+  }
+
+  /** The shadow of a model that rests on a socle or a table; the others float, and have none. */
+  _updateShadow() {
+    if (this._shadowStale) {
+      this._shadowStale = false;
+      const resting = this.activePose?.mode === 'resting';
+      this._shadowExtent = resting ? this.modelExtent() : null;
+      if (resting) for (const group of [this.modelGroup, this.accessoryGroup]) castShadows(group);
+      // a ball a little smaller than the one that holds the model, which corners alone reach
+      const { centre: [x, y, z], radius } = this._shadowExtent ?? { centre: [0, 1, 0], radius: 0 };
+      this.tableLook.occluder.value.set(x, y, z, 0.75 * radius);
+    }
+    fitShadow(this.keyLight, this._shadowExtent, this.activePose?.table?.y ?? 0);
   }
 
   /** The ring, which the exports take, and the cord, which only the view shows. */
@@ -782,6 +800,7 @@ export class PolyViewer {
     // the materials at the time shown (they may change over an animation: MATERIAL::x = wood: ease_in_out(0, 1))
     if (program) program = programAtTime(program, program.time ?? this.time ?? 0);
     this._customMaterials = program?.materials || null;
+    this._shadowStale = true;
     this._disposeGroupChildren(this.modelGroup);
     this._addMeshes(this.modelGroup, meshData, {
       materials: this._customMaterials,

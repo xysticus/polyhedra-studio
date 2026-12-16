@@ -161,7 +161,8 @@ Notées en fin de séance, sans ordre décidé. On ne continue pas forcément pa
   matière, et des modèles tout faits pour les deux. Étudié le 2026-12-16 dans
   [etude-socle-et-table.md](etude-socle-et-table.md).
   - [x] Le langage et la géométrie, le 2026-12-16 : blocs `socle(…) { … }` et `table { … }`, dans la vue et tous les exports.
-  - [ ] La vue : l'ombre, le bord de la table, des veines plus fines.
+  - [x] La vue, le 2026-12-16 : l'ombre, le bord de la table fondu dans le décor, le bois en planches aux veines plus fines ; la
+    table est la même dans ◉ Photo et Blender.
   - [ ] Le concepteur : la partie « Support », avec les socles et les tables tout faits.
 - [ ] **De vrais fonds**, au-delà du jour et de la nuit : nuit étoilée, clairière, fond marin, cathédrale, cave, serre, véranda…
   Ce sont des *skybox*, ou images panoramiques HDRI, qui éclairent aussi le modèle et s'y reflètent. À étudier : les licences

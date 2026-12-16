@@ -30,6 +30,7 @@ import { buildGLBExportScene } from '../src/exporters.js';
 import { loadProgramMotifs, svgSearchDirs } from './svg-motifs.js';
 import { createThreeMaterial } from '../src/materials.js';
 import { paintColor, withSurfaceUVs } from '../src/surfaceTextures.js';
+import { buildTableMesh } from '../src/tableMesh.js';
 import { encodePNG } from '../scripts/png.mjs';
 import { autoFraming, cameraAtTime, cameraFromFraming, extentOfPoints, heldFraming } from '../src/cameraFraming.js';
 import { cameraUsesTime, frameTime, lightsAtTime, lightsUseTime, modelUsesTime, programAtTime, turnAt } from '../src/timeExpr.js';
@@ -269,16 +270,7 @@ function buildExportGroup(meshData, program, { smooth = false, poseData = null, 
       addColored(poseData.socle.vertices, poseData.socle.faces, 'socle', { target: socle });
       addSolids(poseData.socle.solids, 'socle', '#cbd5e1', socle);
     }
-    if (poseData.table) {
-      const { color, material, radius, y } = poseData.table;
-      const geom = new THREE.CircleGeometry(radius, 128);
-      geom.rotateX(-Math.PI / 2);
-      geom.translate(0, y, 0);
-      const mat = createThreeMaterial(color, material, { customMaterials: program?.materials || null });
-      const table = new THREE.Mesh(withSurfaceUVs(geom, mat), mat);
-      table.name = 'Table';
-      root.add(table);
-    }
+    if (poseData.table) root.add(buildTableMesh(poseData.table, program?.materials || null));
     if (poseData.mode === 'hanging') {
       const R = poseData.maxRadius || maxR || 1;
       const startY = acc.solid ? acc.ringTopY - 0.015 * R : poseData.attachPointY;

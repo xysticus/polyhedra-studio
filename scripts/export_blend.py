@@ -145,6 +145,36 @@ def is_table(obj):
     return obj.name.split(".")[0] == "Table"
 
 
+# Where the table starts to fade, as a share of its radius (FADE_START in src/tableMesh.js)
+TABLE_FADE_START = 0.3
+
+
+def dress_table(obj):
+    """Make the table fade into the background towards its edge, as in the studio."""
+    radius = max((math.hypot(v.co.x, v.co.y) for v in obj.data.vertices), default=0.0)
+    for mat in obj.data.materials:
+        bsdf = mat and mat.node_tree and next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+        if not bsdf or radius <= 0.0:
+            continue
+        nodes, links = mat.node_tree.nodes, mat.node_tree.links
+        place = nodes.new("ShaderNodeTexCoord")
+        flat = nodes.new("ShaderNodeVectorMath")
+        flat.operation = "MULTIPLY"
+        flat.inputs[1].default_value = (1.0, 1.0, 0.0)
+        length = nodes.new("ShaderNodeVectorMath")
+        length.operation = "LENGTH"
+        fade = nodes.new("ShaderNodeMapRange")
+        fade.interpolation_type = "SMOOTHSTEP"
+        fade.inputs["From Min"].default_value = TABLE_FADE_START * radius
+        fade.inputs["From Max"].default_value = 0.98 * radius
+        fade.inputs["To Min"].default_value = 1.0
+        fade.inputs["To Max"].default_value = 0.0
+        links.new(place.outputs["Object"], flat.inputs[0])
+        links.new(flat.outputs["Vector"], length.inputs[0])
+        links.new(length.outputs["Value"], fade.inputs["Value"])
+        links.new(fade.outputs["Result"], bsdf.inputs["Alpha"])
+
+
 def render_animation(scene, args, model_names, theme, scale_factor, set_lights):
     """Render the images of an animation in this one Blender: the studio (world, and the camera and the lights unless
     they change) stays, the model of each image replaces the one before when it changes, and a turntable turns it on
@@ -180,6 +210,8 @@ def render_animation(scene, args, model_names, theme, scale_factor, set_lights):
                 names.discard(name)
             elif obj.type == "MESH" and "hangingcord" in name.lower():
                 dress_cord(obj)
+            elif obj.type == "MESH" and is_table(obj):
+                dress_table(obj)
         return names
 
     # the camera and lights of the GLB were replaced by the studio's, which may have taken their names
@@ -310,6 +342,7 @@ def main():
             dress_cord(obj)
             continue
         if is_table(obj):
+            dress_table(obj)
             continue
         has_mesh = True
         for corner in obj.bound_box:

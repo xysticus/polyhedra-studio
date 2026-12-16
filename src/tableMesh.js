@@ -1,0 +1,141 @@
+/**
+ * The table of the code (`table { … }`) as a mesh, the same in the view, the photo and the exports: a wide disc at the
+ * foot of the model. A wooden one is made of boards, each cut elsewhere in the wood, so that the image does not show
+ * that it repeats; its veins are finer than on the model, and run towards the viewer (turned by textureAngle).
+ */
+import * as THREE from 'three';
+import { createThreeMaterial, resolveMaterialProps } from './materials.js';
+
+const BOARD = { width: 0.6, length: 2.6, grain: [0.34, 1] }; // in repeats of the image; size of a repeat across, along
+const WIDE_MARBLE = 1.7; // the veins of a slab lie further apart than those of a small object
+const RIM_SIDES = 96;
+
+/** Always the same number from 0 to 1 for the same two numbers. */
+const draw = (a, b) => {
+  const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+
+/** The part of a convex polygon [x, z] inside the disc. */
+function cutByDisc(polygon, radius) {
+  let out = polygon;
+  for (let i = 0; i < RIM_SIDES && out.length; i++) {
+    const a = (2 * Math.PI * i) / RIM_SIDES;
+    const [nx, nz] = [Math.cos(a), Math.sin(a)];
+    const over = out.map(([x, z]) => x * nx + z * nz - radius);
+    if (over.every((d) => d <= 0)) continue;
+    out = out.flatMap((p, k) => {
+      const j = (k + 1) % out.length;
+      const inside = over[k] <= 0 ? [p] : [];
+      if ((over[k] <= 0) === (over[j] <= 0)) return inside;
+      const t = over[k] / (over[k] - over[j]);
+      return [...inside, [p[0] + (out[j][0] - p[0]) * t, p[1] + (out[j][1] - p[1]) * t]];
+    });
+  }
+  return out;
+}
+
+/** The boards of a disc: [{ polygon, shift: [u, v] }], laid along z, their ends out of step. */
+function boards(radius, width, length) {
+  const out = [];
+  const half = Math.ceil(radius / width);
+  for (let i = -half; i < half; i++) {
+    const start = -radius - length * draw(i, 1);
+    for (let k = 0; start + k * length < radius; k++) {
+      const [x0, x1, z0, z1] = [i * width, (i + 1) * width, start + k * length, start + (k + 1) * length];
+      const polygon = cutByDisc([[x0, z0], [x0, z1], [x1, z1], [x1, z0]], radius);
+      if (polygon.length > 2) out.push({ polygon, shift: [draw(i, k + 10), draw(i, k + 500)] });
+    }
+  }
+  return out;
+}
+
+/** The mesh of supportPose().table: { color, material, radius, y }. */
+export function buildTableMesh({ color, material, radius, y }, customMaterials = null) {
+  const mat = createThreeMaterial(color, material, { customMaterials, flatShading: false });
+  const props = resolveMaterialProps(material, customMaterials);
+  const size = mat.userData.textureSize || 1;
+  const natural = ['marble', 'granite', 'weave', 'twill', 'paper'].some((k) => props[k] > 0);
+  const wooden = props.wood > 0 && !natural;
+  const [across, along] = wooden ? BOARD.grain.map((k) => k * size) : [1, 1].map(() => size * (props.marble > 0 ? WIDE_MARBLE : 1));
+  const pieces = wooden
+    ? boards(radius, BOARD.width * across, BOARD.length * along)
+    : [{ polygon: cutByDisc([[-radius, -radius], [-radius, radius], [radius, radius], [radius, -radius]].map(([x, z]) => [2 * x, 2 * z]), radius), shift: [0, 0] }];
+
+  const angle = ((mat.userData.textureAngle || 0) * Math.PI) / 180;
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+  const position = [];
+  const uv = [];
+  for (const { polygon, shift } of pieces) {
+    for (let i = 1; i + 1 < polygon.length; i++) {
+      for (const [x, z] of [polygon[0], polygon[i], polygon[i + 1]]) {
+        position.push(cos * x + sin * z, y, cos * z - sin * x);
+        uv.push(-x / across + shift[0], -z / along + shift[1]);
+      }
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(position.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  const mesh = new THREE.Mesh(geometry, mat);
+  mesh.name = 'Table';
+  return mesh;
+}
+
+/** Where the table starts to fade into the background, as a share of its radius; at the rim it is gone. */
+export const FADE_START = 0.3;
+
+// How much of the light of the room the model hides from the table right under it
+const CONTACT_SHADE = 0.6;
+
+/**
+ * In the view, the edge of the table takes the colour of `background`, and the model dims the light of the room around
+ * its foot, as the ball `occluder` would (x, y, z, radius). Both are uniforms, { value }, which the view goes on
+ * changing. The table stays opaque: glass goes on showing it.
+ */
+export function dressTableForView(mesh, radius, { background, occluder }) {
+  mesh.material.onBeforeCompile = (shader) => {
+    shader.uniforms.tableBackground = background;
+    shader.uniforms.tableOccluder = occluder;
+    shader.uniforms.tableRadius = { value: radius };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vOnTable;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOnTable = position;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vOnTable;\nuniform vec3 tableBackground;\nuniform vec4 tableOccluder;\nuniform float tableRadius;')
+      .replace('#include <opaque_fragment>', `
+        vec3 toOccluder = tableOccluder.xyz - vOnTable;
+        float occluderDistance = max(length(toOccluder), tableOccluder.w);
+        outgoingLight *= 1.0 - ${CONTACT_SHADE.toFixed(2)} * tableOccluder.w * tableOccluder.w * max(toOccluder.y, 0.0) / pow(occluderDistance, 3.0);
+        #include <opaque_fragment>`)
+      .replace('#include <colorspace_fragment>', `#include <colorspace_fragment>
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, linearToOutputTexel(vec4(tableBackground, 1.0)).rgb,
+          smoothstep(${FADE_START.toFixed(2)}, 0.98, length(vOnTable.xz) / tableRadius));`);
+  };
+  return mesh;
+}
+
+/** For the photo, whose image is laid on the background afterwards: a table that becomes transparent at its edge. */
+export function fadeToTransparent(mesh) {
+  const size = 256;
+  const data = new Uint8Array(size * size * 4).fill(255);
+  for (let i = 0; i < size * size; i++) {
+    const d = Math.hypot((i % size) + 0.5 - size / 2, Math.floor(i / size) + 0.5 - size / 2) / (size / 2);
+    data[4 * i + 1] = Math.round(255 * (1 - THREE.MathUtils.smoothstep(d, FADE_START, 0.98)));
+  }
+  const map = new THREE.DataTexture(data, size, size);
+  map.minFilter = map.magFilter = THREE.LinearFilter;
+  map.channel = 1;
+  map.needsUpdate = true;
+  const p = mesh.geometry.getAttribute('position');
+  let radius = 0;
+  for (let i = 0; i < p.count; i++) radius = Math.max(radius, Math.hypot(p.getX(i), p.getZ(i)));
+  const uv = new Float32Array(2 * p.count);
+  for (let i = 0; i < p.count; i++) uv.set([0.5 + p.getX(i) / (2 * radius), 0.5 + p.getZ(i) / (2 * radius)], 2 * i);
+  mesh.geometry.setAttribute('uv1', new THREE.BufferAttribute(uv, 2));
+  mesh.material = mesh.material.clone();
+  mesh.material.alphaMap = map;
+  mesh.material.transparent = true;
+  return mesh;
+}
