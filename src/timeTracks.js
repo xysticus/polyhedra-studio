@@ -36,7 +36,7 @@ const opName = ({ op, schema, nth }) => {
 /** The name of a setting: « Extrusion · Hauteur »; without its operation, « Hauteur ». */
 export function settingName(row, { withOp = true } = {}) {
   if (row.palette) return `${tr(`Palette ${row.palette}`)} · ${tFieldLabel(row.sub, row.sub)}`;
-  if (row.path[0] === 'anim' || row.path[0] === 'scale' || row.path[0] === 'camera' || row.path[0] === 'lights') return tr(row.field.label);
+  if (['anim', 'morph', 'scale', 'camera', 'lights'].includes(row.path[0])) return tr(row.field.label);
   if (row.path[0] === 'materials') return tFieldLabel(row.field.key, row.field.label);
   const key = row.sub ? row.path.find((k, i) => i > 3) : row.field.key;
   const own = row.op.type === 'color' && key === 'value' ? '' : tFieldLabel(key, row.sub ? key : row.field.label || key);

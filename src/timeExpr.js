@@ -181,7 +181,7 @@ export function parseTimeExpr(raw) {
   return node;
 }
 
-const isTimeNode = (v) => Boolean(v && typeof v === 'object' && v.expr === 'time');
+export const isTimeNode = (v) => Boolean(v && typeof v === 'object' && v.expr === 'time');
 
 function hexToRgb(hex) {
   let h = hex.slice(1);
@@ -286,7 +286,7 @@ function resolveDeep(val, t) {
 
 // what a time expression may change in a program: the model, the camera that looks at it (CAMERA::*) and its lights
 // (LIGHT::*); ANIM::hue turns the colours of the rules, shapes, palettes, socle and table
-const MODEL_KEYS = ['scale', 'shapes', 'faceRules', 'edgeRules', 'vertexRules', 'paletteAdjust', 'materials', 'socle', 'table'];
+const MODEL_KEYS = ['morph', 'scale', 'shapes', 'faceRules', 'edgeRules', 'vertexRules', 'paletteAdjust', 'materials', 'socle', 'table'];
 const TIMED_KEYS = [...MODEL_KEYS, 'camera', 'lights'];
 const COLOURED_KEYS = ['shapes', 'faceRules', 'edgeRules', 'vertexRules', 'palettes', 'socle', 'table'];
 
@@ -332,6 +332,11 @@ export function lightsAtTime(lights = {}, t = 0) {
 export function scaleAtTime(scale, t = 0) {
   if (!Array.isArray(scale)) return null;
   return resolveDeep(scale, t).map((k) => Math.max(0.05, Math.min(20, k)));
+}
+
+/** The amount of POLYHEDRA::morph at time t, from 0 (the base) to 1 (the other polyhedron). */
+export function morphAmountAtTime(morph, t = 0) {
+  return Math.max(0, Math.min(1, resolveDeep(morph, t).amount));
 }
 
 /** The program at time t (0 to 1): the same program, its time expressions replaced by their values. */

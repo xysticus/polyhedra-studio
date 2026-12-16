@@ -1296,6 +1296,10 @@ export function serializeProgramToDSL(program) {
   const lines = [];
   lines.push(`POLYHEDRA::base = ${program.base}`);
   if (program.dual) lines.push('POLYHEDRA::dual = true');
+  if (program.morph) {
+    const { to, amount, mode } = program.morph;
+    lines.push(`POLYHEDRA::morph = ${[to, amount.src ?? amount, ...(mode ? [`mode: ${mode}`] : [])].join(', ')}`);
+  }
   if (program.stand) lines.push(`POLYHEDRA::stand = ${program.stand}`);
   if (Array.isArray(program.scale)) lines.push(`POLYHEDRA::scale = ${program.scale.map((k) => k.src ?? k).join(', ')}`);
   if (program.seed !== null && program.seed !== undefined && program.seed !== '') {

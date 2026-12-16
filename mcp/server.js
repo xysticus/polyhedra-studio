@@ -32,6 +32,7 @@ import { parseDSL } from '../src/dsl.js';
 import { findIdleMaterialSettings } from '../src/materialChecks.js';
 import { translateUI } from '../src/i18n-ui.js';
 import { buildPolyhedronMesh, computeDual, listFaces, summarizePolyhedron, workingPolyhedron } from '../src/polyEngine.js';
+import { morphTargetName, withMorphTarget } from '../src/morph.js';
 import { analyzePrintability, buildWatertightManifold, resolveCuts } from '../src/manifoldBuilder.js';
 import { listProgramMotifs, parseSVGToNormalizedShapes } from '../src/engraveMotifs.js';
 import { loadProgramMotifs, svgSearchDirs } from '../bin/svg-motifs.js';
@@ -81,6 +82,12 @@ function loadPolyhedronById(name) {
     throw new Error(`Polyèdre introuvable dans le catalogue : "${name}". Utilise search_polyhedra pour trouver l'identifiant exact.`);
   }
   return JSON.parse(fs.readFileSync(geomPath, 'utf8'));
+}
+
+/** The polyhedron of a program, with the one that its POLYHEDRA::morph goes to. */
+function loadBase(program) {
+  const target = morphTargetName(program);
+  return withMorphTarget(loadPolyhedronById(program.base), target && loadPolyhedronById(target));
 }
 
 function encodeManifoldToBinarySTL(manifoldResult) {
@@ -146,6 +153,7 @@ const HEDRA_GUIDE = `# Hedra DSL — Quick Reference (Polyhedra Studio)
 POLYHEDRA::base = TruncatedIcosahedron   # Any ID from search_polyhedra (792 solids)
 POLYHEDRA::dual = true                   # Optional: compute exact dual polyhedron
 POLYHEDRA::stand = face                  # Optional: rotate so that it stands on its most stable face (or: edge, vertex)
+POLYHEDRA::morph = Octahedron, 0.5       # Optional: the polyhedron on its way to another one (a catalogue id, or dual), from 0 (the base) to 1. Both must be convex. mode: truncate (a polyhedron and its dual: cube, cuboctahedron, octahedron) or blend (Minkowski sum, any convex pair); by default truncate when possible, else blend. Computed after dual, before stand and scale.
 POLYHEDRA::scale = 1, 0.7, 2.5           # Optional: stretch along x, y (vertical), z, after stand. Faces stay flat; up/down/side follow the stretched normals; e and len: classes stay those of the unstretched solid, a follows the stretched face. The model grows: CAMERA::target = auto frames it.
 POLYHEDRA::seed = 42                     # Optional: deterministic PRNG seed (int or word)
 PALETTE::noel = #1e3a5f, #fbbf24, #f43f5e # Optional: named reusable color palette
@@ -198,6 +206,7 @@ ANIM::loop = true                        # Optional: for a looping video, t stop
   MATERIAL::bois = wood: ease_in_out(0, 1, 0.15, 0.75)   # material settings animate too (and palette settings)
 ANIM::hue = ease_in_out(-180, 0, 0, 0.85)          # turns the hue of every colour of the model, in degrees (a number alone: that many degrees over the animation, like ANIM::turn)
 POLYHEDRA::scale = 1, ease_in_out(0.3, 1), 1       # stretches the whole polyhedron over the animation (here it unfolds upwards): each number may be an expression of t, kept between 0.05 and 20. up/down/side follow the stretched faces, so a slanted face may change rule along the way
+POLYHEDRA::morph = Octahedron, ease_in_out(0, 1)   # turns the polyhedron into another one over the animation. Faces appear and vanish on the way, but each keeps the kind it has in the polyhedron it comes from, so no rule changes: give a rule to the kinds of both (cube to octahedron: 4 and 3, never 8 or 6), or face(*). In a blend, the faces that come from neither are face(4). The lengths of a small face grow with it.
 CAMERA::azimuth = 35 + 360 * t              # moves the camera: azimuth, elevation, distance, roll, fov and each number of target (CAMERA::target = 0, ease_in_out(0, 0.5), 0) take an expression of t. Here it goes round the model, which stays still under its lights (with ANIM::turn, the model turns). CAMERA::target = auto is measured once, on the first image
 LIGHT::key_azimuth = 360 * t                # changes the lights: key_ (main lamp) and fill_ (fill lamp), each with azimuth, elevation (degrees), intensity (default 2.4 for key, 1.1 for fill; 0 is off, the studio around still gives a little light) and color: LIGHT::key_color = linear(#fff8ee, #ff8a3d). Plain values work too
     # The model is recomputed for each image; the studio shows the time of its slider under the view (t = 0 at first; its ▶ plays the animation in the view), every tool here shows t = 0 (hedra --time 0.5 builds another time). Draws (rand, pick, spread) do not change with t
@@ -249,7 +258,7 @@ LIGHT::key_azimuth = 360 * t                # changes the lights: key_ (main lam
   # Star faces {n/d}: face(8/3) octagrams, face(5/2) pentagrams, face(10/3) decagrams. face(8) still covers the 8-cornered faces that have no face(8/3) rule.
   # One face: face(5/2, n: 3) targets face number 3 only, face(4, n: 2, 5) faces 2 and 5 (numbered from 1, in the order of the base polyhedron). A numbered rule wins over every other rule, oriented ones included, and REPLACES them on its faces: repeat their operations, or put them in a shape. To find a number: get_polyhedron_topology with faces: true (and the code, for its stand and scale) lists each face with its n, centre and normal; the face on top has the largest normal y. In the studio, a click on a face gives its number
   color(#38bdf8)
-  frame(thickness: 0.12, ratio: 0.34, outset: 0.025, scale: 1.0, backScale: 1.0, holeSides: 6, holeScale: 0.6, holeTwist: 0, roll: 0, twist: 0, steps: 1, round: 2, roundSize: 0.25, bevel: 0.015, bevelSteps: 6, color: #38bdf8, innerColor: #0369a1)
+  frame(thickness: 0.12, ratio: 0.34, outset: 0.025, scale: 1.0, backScale: 1.0, holeSides: 6, holeScale: 0.6, holeTwist: 0, roll: 0, twist: 0, steps: 1, round: 2, roundSize: 0.25, bevel: 0.015, bevelSteps: 6, color: #38bdf8, innerColor: #0369a1)   # a hole turned (holeTwist) or with its own sides (holeSides) is made smaller if it would touch the sides of the face
   extrude(height: 0.2, scale: 0.7, baseScale: 1.0, outset: 0, roll: 0, twist: 20, steps: 6, round: 0, bevel: 0.01, color: #f59e0b)
     # fillet: 0.04e rounds the outward corners with true arcs of that radius (inward corners, as in stars, stay sharp). Rounded plate: extrude(anchor: center, outset: 0.015e, height: 0.05e, bevel: 0.02e, fillet: 0.05e)
     # Made apart (outset ≠ 0, anchor ≠ out, baseScale ≠ 1, roll, round, fillet, bevel, cornerColor, stepped): a separate closed solid. The next operations go on on its top, leaving the face of the polyhedron alone (e.g. extrude(outset: 0.2e, height: 0.3e) pyramid(height: 0.4e)). After a begin(), each operation starts again from the base face
@@ -521,7 +530,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
       let poly;
       if (args.code) {
         const program = parseDSL(args.code);
-        poly = workingPolyhedron(loadPolyhedronById(program.base), program);
+        poly = workingPolyhedron(loadBase(program), program);
       } else {
         if (!args.name) throw new Error('get_polyhedron_topology: give name or code.');
         poly = loadPolyhedronById(args.name);
@@ -538,7 +547,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
     if (name === 'validate_hedra') {
       const program = parseDSL(args.code);
       loadProgramMotifs(program, svgSearchDirs(null, args.svgDir));
-      const basePoly = loadPolyhedronById(program.base);
+      const basePoly = loadBase(program);
       const meshData = await resolveCuts(buildPolyhedronMesh(basePoly, program));
       const diameterMM = Number(args.diameterMM || program.stl?.size || 80);
 
@@ -587,7 +596,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
     if (name === 'export_stl') {
       const program = parseDSL(args.code);
       loadProgramMotifs(program, svgSearchDirs(null, args.svgDir));
-      const basePoly = loadPolyhedronById(program.base);
+      const basePoly = loadBase(program);
       const meshData = await resolveCuts(buildPolyhedronMesh(basePoly, program));
       const diameterMM = Number(args.diameterMM || program.stl?.size || 80);
 

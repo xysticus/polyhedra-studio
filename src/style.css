@@ -731,11 +731,13 @@ input[type="search"]:focus, select:focus {
   opacity: 0.85;
 }
 
+.ve-pill-morph.is-unset,
 .ve-pill-scale.is-unset {
   opacity: 0.5;
   border-style: dashed;
 }
 
+.ve-pill-morph.is-unset:hover,
 .ve-pill-scale.is-unset:hover {
   opacity: 0.85;
 }
@@ -746,6 +748,14 @@ input[type="search"]:focus, select:focus {
   font-size: 0.74rem !important;
   text-align: right;
 }
+
+/* the up and down arrows that browsers put in number fields: ours are beside them (numberControl) */
+input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.ve-number { display: inline-flex; align-items: center; }
+.ve-number .ve-slider-arrow { width: 13px; }
+.ve-number input { text-align: center; }
 
 .ve-size-input {
   width: 50px !important;
@@ -2743,7 +2753,8 @@ button.ve-field-time:hover { text-decoration: underline; }
 }
 .ve-zone-row > .ve-zone-select,
 .ve-zone-row > .ve-zone-angle,
-.ve-stand-select {
+.ve-stand-select,
+.ve-morph-select {
   width: auto;
   min-height: 0;
   height: auto;
@@ -2761,7 +2772,8 @@ button.ve-field-time:hover { text-decoration: underline; }
 .ve-variant-chance { color: var(--muted); white-space: nowrap; }
 .ve-variant-btn { margin-left: auto; font-size: 0.7rem; padding: 1px 6px; min-height: 0; }
 .ve-zone-select option,
-.ve-stand-select option { color: #0f172a; background: #fff; }
+.ve-stand-select option,
+.ve-morph-select option { color: #0f172a; background: #fff; }
 
 /* The face clicked in the 3D view, and the numbers of a numbered rule */
 .ve-picked-face {

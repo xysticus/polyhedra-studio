@@ -10,9 +10,10 @@ import { roundedOutline } from './roundedOutline.js';
 import { computePolygonCentroid, computePolygonNormal } from './mccooey.js';
 import { buildEngraveSolidsOnFace, tryCarveMotifIntoFaceCap, isMotifMoved } from './engraveMotifs.js';
 import { directionVector, drawVariants, faceKind, faceRuleKeys, findFaceRule, perpendicular, sameSelector, selectMatchingFaceRules, standPolyhedron, zoneMatches } from './orientation.js';
-import { faceApothem, meanEdge } from './lengths.js';
+import { faceApothem, grownOp, growthOf, meanEdge } from './lengths.js';
 import { isRandomExpr, resolveOpParams, seededUnitFloat, spreadIndices } from './rng.js';
-import { programAtTime, scaleAtTime } from './timeExpr.js';
+import { isTimeNode, morphAmountAtTime, programAtTime, scaleAtTime } from './timeExpr.js';
+import { morphedPolyhedron } from './morph.js';
 import { adjustColor, adjustedPalettes, resolveColorParams, resolveHsbColors } from './colorAdjust.js';
 import { encodeInlineMaterial } from './materials.js';
 import { expandOps, findShape, shapeUse } from './shapes.js';
@@ -173,7 +174,7 @@ export function extractUniqueEdges(faces) {
  * adjacent face side counts [minN, maxN], averaged outward normal,
  * length, and 1-based lengthClass (grouped within 1e-3 relative tolerance).
  */
-export function extractEdgeTopology(vertices, faces) {
+export function extractEdgeTopology(vertices, faces, kinds = null) {
   const edgeMap = new Map();
   const faceNormals = faces.map((f) => computePolygonNormal(vertices, f));
 
@@ -197,7 +198,7 @@ export function extractEdgeTopology(vertices, faces) {
         };
         edgeMap.set(key, rec);
       }
-      rec.sides.push(n);
+      rec.sides.push(kinds?.[fi] ?? n);
       rec.normalSum[0] += fNorm[0];
       rec.normalSum[1] += fNorm[1];
       rec.normalSum[2] += fNorm[2];
@@ -267,7 +268,7 @@ export function extractEdgeTopology(vertices, faces) {
  * degree (valence), sorted incident face side counts, averaged outward normal,
  * and a canonical tangent reference direction aligned with the first incident edge.
  */
-export function extractVertexTopology(vertices, faces) {
+export function extractVertexTopology(vertices, faces, kinds = null) {
   const nVerts = vertices.length;
   const incidentSides = Array.from({ length: nVerts }, () => []);
   const neighbors = Array.from({ length: nVerts }, () => new Set());
@@ -281,7 +282,7 @@ export function extractVertexTopology(vertices, faces) {
       const vi = f[i];
       const vNext = f[(i + 1) % fn];
       const vPrev = f[(i - 1 + fn) % fn];
-      incidentSides[vi].push(fn);
+      incidentSides[vi].push(kinds?.[fi] ?? fn);
       neighbors[vi].add(vNext);
       neighbors[vi].add(vPrev);
       normalSums[vi][0] += fNorm[0];
@@ -338,7 +339,7 @@ export function extractVertexTopology(vertices, faces) {
 }
 
 /**
- * The polyhedron the rules build on: the dual if asked, stood on a face, an edge or a vertex, then stretched along
+ * The polyhedron the rules build on: the dual if asked, on its way to another one (POLYHEDRA::morph), stood on a face, an edge or a vertex, then stretched along
  * the three axes of the scene (POLYHEDRA::scale = x, y, z; y is the vertical). A stretch keeps the faces flat and
  * the standing face horizontal. A stretched polyhedron keeps its unstretched vertices in `unstretched`: its
  * selectors (classes of edge lengths) and its unit `e` stay those of the solid before the stretch.
@@ -346,23 +347,28 @@ export function extractVertexTopology(vertices, faces) {
 export function workingPolyhedron(basePoly, program) {
   let poly = { name: basePoly.name, vertices: basePoly.vertices.map((v) => [...v]), faces: basePoly.faces.map((f) => [...f]) };
   if (program.dual) poly = computeDual(poly);
-  poly = standPolyhedron(poly, program.stand);
+  const start = poly;
+  if (program.morph) poly = morphedPolyhedron(basePoly, start, program.morph, morphAmountAtTime(program.morph, program.time ?? 0));
+  poly = standPolyhedron(poly, program.stand, start);
   const k = scaleAtTime(program.scale, program.time ?? 0);
   if (!k || k.every((x) => x === 1)) return poly;
   return { ...poly, vertices: poly.vertices.map((v) => [v[0] * k[0], v[1] * k[1], v[2] * k[2]]), unstretched: poly.vertices };
 }
 
+/** What face(…) calls the face `i`: its number of sides, or, on the way of a morph, those it has where it comes from. */
+const kindOfFace = (poly, i) => poly.kinds?.[i] ?? faceKind(poly.vertices, poly.faces[i]);
+
 /** Edge topology of a working polyhedron: its length classes are those of the polyhedron before the stretch. */
 function workingEdgeTopology(poly) {
-  const topo = extractEdgeTopology(poly.vertices, poly.faces);
+  const topo = extractEdgeTopology(poly.vertices, poly.faces, poly.kinds);
   if (!poly.unstretched) return topo;
-  const before = extractEdgeTopology(poly.unstretched, poly.faces);
+  const before = extractEdgeTopology(poly.unstretched, poly.faces, poly.kinds);
   topo.edges.forEach((e, i) => { e.lengthClass = before.edges[i].lengthClass; });
   return { ...topo, lengthClassCount: before.lengthClassCount };
 }
 
-/** The unit `e` of a working polyhedron: its mean edge, before the stretch. */
-const workingEdgeUnit = (poly) => meanEdge(poly.unstretched ?? poly.vertices, poly.faces);
+/** The unit `e` of a working polyhedron: its mean edge, before the stretch; that of a morph goes evenly from end to end. */
+const workingEdgeUnit = (poly) => poly.edgeUnit ?? meanEdge(poly.unstretched ?? poly.vertices, poly.faces);
 
 /**
  * Inspect face, edge, and vertex types of a polyhedron.
@@ -376,7 +382,7 @@ export function listFaces(poly) {
   const r3 = (v) => v.map((x) => Math.round(x * 1000) / 1000 + 0);
   return poly.faces.map((f, i) => ({
     n: i + 1,
-    kind: faceKind(poly.vertices, f),
+    kind: kindOfFace(poly, i),
     centre: r3(computePolygonCentroid(poly.vertices, f)),
     normal: r3(computePolygonNormal(poly.vertices, f)),
   }));
@@ -384,7 +390,7 @@ export function listFaces(poly) {
 
 export function summarizePolyhedron(poly) {
   const counts = new Map();
-  const kinds = poly.faces.map((f) => faceKind(poly.vertices, f));
+  const kinds = poly.faces.map((_, i) => kindOfFace(poly, i));
   for (const kind of kinds) {
     counts.set(kind, (counts.get(kind) || 0) + 1);
   }
@@ -395,7 +401,7 @@ export function summarizePolyhedron(poly) {
       return { sides, count, apothem: faceApothem(poly.vertices, poly.faces[kinds.indexOf(sides)]) };
     });
 
-  const { edges, lengthClassCount } = extractEdgeTopology(poly.vertices, poly.faces);
+  const { edges, lengthClassCount } = extractEdgeTopology(poly.vertices, poly.faces, poly.kinds);
   const edgeCounts = new Map();
   for (const e of edges) {
     const key =
@@ -420,7 +426,7 @@ export function summarizePolyhedron(poly) {
       (a.lengthClass || 0) - (b.lengthClass || 0)
   );
 
-  const vertMeta = extractVertexTopology(poly.vertices, poly.faces);
+  const vertMeta = extractVertexTopology(poly.vertices, poly.faces, poly.kinds);
   const vertCounts = new Map();
   const degreesSeen = new Map();
   for (const vm of vertMeta) {
@@ -496,7 +502,7 @@ export function buildPolyhedronMesh(basePoly, program) {
 
   const baseVertices = workingPoly.vertices.map((v) => [...v]);
   const baseEdgeTopo = workingEdgeTopology(workingPoly);
-  const baseVertexTopo = extractVertexTopology(workingPoly.vertices, workingPoly.faces);
+  const baseVertexTopo = extractVertexTopology(workingPoly.vertices, workingPoly.faces, workingPoly.kinds);
   const baseEdges = baseEdgeTopo.edges.map((e) => [e.a, e.b]);
 
   const vertices = workingPoly.vertices.map((v) => [...v]);
@@ -574,15 +580,16 @@ export function buildPolyhedronMesh(basePoly, program) {
   };
 
   let shellWillBeOpen = Boolean(program.isolated);
+  const drawIdx = (i) => workingPoly.ids?.[i] ?? i; // a face draws the same values all along a morph
   const faceRulesOf = workingPoly.faces.map((f, idx) => drawVariants(
-    selectMatchingFaceRules(faceKind(workingPoly.vertices, f), computePolygonNormal(workingPoly.vertices, f), program.faceRules, idx),
-    { seed: progSeed, kind: 'face', idx }
+    selectMatchingFaceRules(kindOfFace(workingPoly, idx), computePolygonNormal(workingPoly.vertices, f), program.faceRules, idx),
+    { seed: progSeed, kind: 'face', idx: drawIdx(idx) }
   ));
   const faceKeys = faceRuleKeys(program.faceRules);
   // visible rules of each face, with the operations of the shapes they call
   const faceRunsOf = faceRulesOf.map((rules, idx) => rules
     .filter((r) => !r.hidden)
-    .map((rule) => ({ rule, ops: expandOps(rule.ops, program, { seed: progSeed, kind: 'face', idx }) }))
+    .map((rule) => ({ rule, ops: expandOps(rule.ops, program, { seed: progSeed, kind: 'face', idx: drawIdx(idx) }) }))
     .filter(({ ops }) => !ops.some((op) => op.type === 'hide')));
   const distinctRuns = new Map(faceRunsOf.map((runs, idx) => [
     program.shapes?.length ? idx : runs.map((r) => program.faceRules.indexOf(r.rule)).join(), runs,
@@ -735,6 +742,8 @@ export function buildPolyhedronMesh(basePoly, program) {
       faceCuts.push(...cutters);
     };
 
+    const growth = program.morph ? growthOf(vertices, origFace, program.edgeUnit) : 1;
+    const lengths = () => ({ e: program.edgeUnit * growth, a: faceApothem(vertices, origFace), ring: faceApothem(vertices, currentRing) });
     for (let opIdx = 0; opIdx < ops.length; opIdx++) {
       const rawOp = ops[opIdx];
       if (rawOp.type === 'begin') {
@@ -747,21 +756,21 @@ export function buildPolyhedronMesh(basePoly, program) {
         continue;
       }
       if (rawOp.hidden || branch?.hidden) continue;
-      const op = resolveColorParams(resolveOpParams(rawOp, {
+      const op = resolveColorParams(resolveOpParams(grownOp(rawOp, growth), {
         seed: progSeed,
         palettes: progPalettes,
         kind: 'face',
-        elemIdx: faceIdx,
+        elemIdx: drawIdx(faceIdx),
         opIdx,
         spread: (n) => spreadFace(faceIdx, n),
-        lengths: () => ({ e: program.edgeUnit, a: faceApothem(vertices, origFace), ring: faceApothem(vertices, currentRing) }),
+        lengths,
       }), currentColor);
       const stepPaint = colorPainter(op.stepColor, {
         current: currentColor,
         seed: progSeed,
         palettes: progPalettes,
         kind: 'face',
-        elemIdx: faceIdx,
+        elemIdx: drawIdx(faceIdx),
         opIdx,
         key: 'stepColor',
         spread: (n) => spreadFace(faceIdx, n),
@@ -813,11 +822,10 @@ export function buildPolyhedronMesh(basePoly, program) {
         continue;
       }
       if (op.type === 'scatter') {
-        const lengths = () => ({ e: program.edgeUnit, a: faceApothem(vertices, origFace), ring: faceApothem(vertices, currentRing) });
-        const random = randomStream(`${progSeed}:${faceIdx}:${rawOp.seed ?? 1}`);
+        const random = randomStream(`${progSeed}:${drawIdx(faceIdx)}:${rawOp.seed ?? 1}`);
         for (const [i, { at, normal }] of scatterSpots(vertices, currentRing, op.count ?? 7, random).entries()) {
           // each piece draws its own values: rand() and pick() differ from one to the next
-          const item = resolveOpParams(rawOp, { seed: progSeed, palettes: progPalettes, kind: 'face', elemIdx: faceIdx, opIdx: `${opIdx}.${i}`, lengths });
+          const item = resolveOpParams(grownOp(rawOp, growth), { seed: progSeed, palettes: progPalettes, kind: 'face', elemIdx: drawIdx(faceIdx), opIdx: `${opIdx}.${i}`, lengths });
           const solid = buildScatterPiece(at, normal, item, { material: currentMat, color: item.color || currentColor, turn: random() * Math.PI * 2 });
           if (!solid) continue;
           if (item.form !== 'sphere' && item.height < 0 && branch?.mode !== 'subtract') {
@@ -3859,6 +3867,36 @@ function buildVertexSolidsForProgram(program, baseVertexTopo, allVertices, outFa
   return vertexSolids;
 }
 
+const MORPH_LOOKS = 24;
+
+/**
+ * The types of faces, edges and vertices that the rules of a program can meet. A morph that is animated meets others on its
+ * way: those of every moment are listed, each with its largest count.
+ */
+export function summarizeProgram(basePoly, program) {
+  if (!program.morph) return summarizePolyhedron(program.dual ? computeDual(basePoly) : basePoly);
+  const moving = isTimeNode(program.morph.amount);
+  const all = new Map();
+  for (let i = 0; i <= (moving ? MORPH_LOOKS : 0); i++) {
+    const time = moving ? i / MORPH_LOOKS : program.time ?? 0;
+    const poly = workingPolyhedron(basePoly, { base: program.base, dual: program.dual, morph: program.morph, time });
+    const kinds = JSON.stringify([poly.faces.map((f) => f.length), poly.kinds]);
+    if (!all.has(kinds)) all.set(kinds, summarizePolyhedron(poly));
+  }
+  const [first, ...others] = all.values();
+  const out = { ...first, name: [first, ...others].find((s) => s.name.includes('→'))?.name ?? first.name };
+  const same = { faceTypes: (x) => `${x.sides}`, edgeTypes: (x) => `${x.faceSides}|${x.lengthClass}`, vertexTypes: (x) => `${x.faceSides}` };
+  for (const s of others) {
+    for (const k of ['faceCount', 'edgeCount', 'vertexCount']) out[k] = Math.max(out[k], s[k]);
+    for (const [k, id] of Object.entries(same)) {
+      const types = new Map((out[k] ?? []).map((x) => [id(x), x]));
+      for (const x of s[k] ?? []) if (!(types.get(id(x))?.count >= x.count)) types.set(id(x), x);
+      out[k] = [...types.values()];
+    }
+  }
+  return out;
+}
+
 /**
  * Determine which face, edge, and vertex rules in `program` actually match
  * the currently selected base polyhedron (`summary`). Unmatched ("dead") rules
@@ -3966,9 +4004,9 @@ export function buildRepresentativeSample(basePoly, program, target) {
     const wantSides = target.sides;
     const found = findFaceRule(target.ruleKey, program.faceRules);
     const rule = found || { sides: wantSides };
-    const fits = (ok) => faces.findIndex((f) => ok(f) && zoneMatches(computePolygonNormal(verts, f), rule));
+    const fits = (ok) => faces.findIndex((f, i) => ok(f, i) && zoneMatches(computePolygonNormal(verts, f), rule));
     let fIdx = rule.faces?.length && rule.faces[0] <= faces.length ? rule.faces[0] - 1 : -1;
-    if (fIdx < 0) fIdx = fits((f) => wantSides === '*' || faceKind(verts, f) === wantSides);
+    if (fIdx < 0) fIdx = fits((f, i) => wantSides === '*' || kindOfFace(working, i) === wantSides);
     if (fIdx < 0) fIdx = fits((f) => f.length === wantSides);
     if (fIdx < 0) fIdx = 0;
     const face = faces[fIdx];
@@ -3996,6 +4034,7 @@ export function buildRepresentativeSample(basePoly, program, target) {
       ...program,
       edgeUnit,
       dual: false,
+      morph: null,
       stand: null,
       scale: null,
       faceRules: rule.zone || rule.faces
@@ -4066,6 +4105,7 @@ export function buildRepresentativeSample(basePoly, program, target) {
       ...program,
       edgeUnit,
       dual: false,
+      morph: null,
       stand: null,
       scale: null,
       vertical: [axisX[1], axisY[1], axisZ[1]],
@@ -4109,7 +4149,7 @@ export function buildRepresentativeSample(basePoly, program, target) {
   if (target.kind === 'vertex') {
     const rule = (program.vertexRules || [])[target.ruleIdx];
     if (!rule) return null;
-    const vertTopo = extractVertexTopology(verts, faces);
+    const vertTopo = extractVertexTopology(verts, faces, working.kinds);
     let vm = vertTopo.find((v) => selectMatchingVertexRules(v, [rule]).length > 0);
     if (!vm) vm = vertTopo[0];
     if (!vm) return null;
@@ -4131,6 +4171,7 @@ export function buildRepresentativeSample(basePoly, program, target) {
       ...program,
       edgeUnit,
       dual: false,
+      morph: null,
       stand: null,
       scale: null,
       vertical: [axisX[1], axisY[1], axisZ[1]],

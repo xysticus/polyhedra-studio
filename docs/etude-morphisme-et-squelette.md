@@ -136,6 +136,24 @@ POLYHEDRA::base = morph(CanonicalX, EqualEdgeX, t, mode: vertex) # variantes
 Le mode par défaut serait celui qui marche : troncature si les deux polyèdres sont duaux, sinon Minkowski. Avec Minkowski, il
 faut choisir l'orientation et l'échelle relatives des deux formes ; on les met au même rayon et au même centre.
 
+### Ce qui a été fait, le 2026-12-16
+
+La directive est à part (`POLYHEDRA::morph = Octahedron, t`), pour que la base reste un simple nom. Le calcul est dans
+[src/morph.js](../src/morph.js).
+
+- **Troncature** : comme prévu ; la forme est remise au rayon 1 à chaque instant, si bien qu'à mi-chemin on retrouve exactement
+  le cuboctaèdre du catalogue.
+- **Minkowski** : sans enveloppe convexe. Les faces se déduisent une fois pour toutes des normales et des arêtes des deux
+  polyèdres, puis seules les positions changent. Le maillage est donc le même de 0 à 1 (exclus), sans la fusion de plans
+  presque confondus que je craignais. Essayé sur 1 670 paires du catalogue, toutes fermées et convexes.
+- **Petites faces** : la crainte était fondée (pointes et ailettes). Les longueurs d'une face dont le centre est à moins de
+  `0.2e` d'un côté sont réduites d'autant ; elles grandissent donc avec la face.
+- **L'unité `e`** va en ligne droite d'une arête moyenne à l'autre : celle de la forme elle-même saute quand naissent les
+  petites faces.
+- **Les règles par type** ne sautent plus : une face garde tout du long le type (et les tirages) qu'elle a dans le polyèdre d'où
+  elle vient. Seules les règles de sommets peuvent encore changer, car des sommets se rejoignent aux deux bouts.
+- **Non fait** : l'interpolation sommet par sommet, qui gauchit les faces.
+
 ## 2. Le squelette et les mouvements
 
 ### Ce qui existe déjà dans Hedra

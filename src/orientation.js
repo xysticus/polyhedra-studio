@@ -257,10 +257,13 @@ function footDirection({ vertices, faces }, stand) {
   return low;
 }
 
-/** Rotate a polyhedron by the smallest angle that makes it stand on a face, an edge or a vertex. */
-export function standPolyhedron(poly, stand) {
+/**
+ * Rotate a polyhedron by the smallest angle that makes it stand on a face, an edge or a vertex. `as`: the polyhedron whose
+ * foot is looked for, for a shape on its way to another one: it keeps the turn of its start, without a jump.
+ */
+export function standPolyhedron(poly, stand, as = poly) {
   if (!STANDS.includes(stand)) return poly;
-  const n = footDirection(poly, stand);
+  const n = footDirection(as, stand);
   if (!n) return poly;
   // rotation bringing n onto -Y
   const axis = [n[2], 0, -n[0]];

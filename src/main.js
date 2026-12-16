@@ -2,7 +2,8 @@ import './style.css';
 import { loadCatalog, loadLocalPolyhedron, parseMcCooey, referencesOf } from './mccooey.js';
 import { PolyPicker } from './polyPicker.js';
 import { resolveCuts, resolveCutsNow } from './manifoldBuilder.js';
-import { analyzeRuleActivity, buildPolyhedronMesh, computeDual, summarizePolyhedron } from './polyEngine.js';
+import { analyzeRuleActivity, buildPolyhedronMesh, summarizeProgram } from './polyEngine.js';
+import { morphTargetName, withMorphTarget } from './morph.js';
 import { PRESETS, parseDSL } from './dsl.js';
 import { findUnknownMotifs, registerCustomSvgMotif, registerMotifShapes } from './engraveMotifs.js';
 import { findRuleBlocks, isProgramReplaced, isWholeProgram, joinRules, splitRules, withPolyhedron } from './ruleReserve.js';
@@ -262,7 +263,7 @@ function setCode(code) {
 }
 
 function polyhedronKey(program) {
-  return `${program.base}|${program.dual}`;
+  return `${program.base}|${program.dual}|${JSON.stringify(program.morph)}`;
 }
 
 /** Split the code between both panes. No-op while it is invalid or its polyhedron not loaded yet. */
@@ -458,6 +459,9 @@ const visualEditor = new VisualEditor(visualEditorLeftEl, visualEditorRightEl, {
   onAnimate: changeAnimation,
   onShowTrack(id) {
     timeTracks.reveal(id);
+  },
+  onPickPolyhedron(request) {
+    polyPicker.pick(request);
   },
   onRuleFocus(ruleKey) {
     lockedFocusRuleKey = ruleKey;
@@ -756,6 +760,13 @@ async function resolvePolyhedron(id) {
   return loadLocalPolyhedron(id);
 }
 
+/** The polyhedron of a program, with the one that its POLYHEDRA::morph goes to. */
+async function resolveBase(program) {
+  const target = morphTargetName(program);
+  const [base, to] = await Promise.all([resolvePolyhedron(program.base), target && resolvePolyhedron(target)]);
+  return withMorphTarget(base, to);
+}
+
 /** Works that a polyhedron comes from, with their links, under its description. */
 function showReferences(refs) {
   if (!refs.length) return;
@@ -781,13 +792,12 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
   try {
     showError(null);
     const basePoly =
-      currentBasePoly && currentProgram?.base === program.base
+      currentBasePoly && currentProgram?.base === program.base && morphTargetName(currentProgram) === morphTargetName(program)
         ? currentBasePoly
-        : await resolvePolyhedron(program.base);
+        : await resolveBase(program);
     if (seq !== buildSeq) return; // a newer build started while the polyhedron was loading
 
-    const workingForSummary = program.dual ? computeDual(basePoly) : basePoly;
-    const summary = summarizePolyhedron(workingForSummary);
+    const summary = summarizeProgram(basePoly, program);
     currentSummary = summary;
 
     const faceBadges = summary.faceTypes

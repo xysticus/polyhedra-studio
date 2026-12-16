@@ -29,6 +29,22 @@ export function lengthRole(kind, type, key) {
   return null;
 }
 
+const GROWN = 0.2; // a face whose nearest side is at least 0.2e from its centre has its full lengths
+
+/**
+ * How much of its lengths a face takes while the polyhedron turns into another one (POLYHEDRA::morph), from 0 to 1: a face
+ * being born would otherwise carry an extrusion as high as that of the others, a needle.
+ */
+export function growthOf(vertices, face, edgeUnit) {
+  return Math.min(1, ...sideDistances(vertices, face).map((d) => d / (GROWN * edgeUnit)));
+}
+
+/** An operation with the lengths written without a unit multiplied by `growth` (those in `e` follow the unit). */
+export function grownOp(op, growth) {
+  if (growth === 1) return op;
+  return Object.fromEntries(Object.entries(op).map(([k, v]) => [k, typeof v === 'number' && LENGTHS.has(k) ? v * growth : v]));
+}
+
 /** Parameters worked out after the others, because they are relative to a face already resized by them. */
 export function isDependentKey(type, key) {
   return (type === 'frame' && (key === 'ratio' || key === 'holeScale')) || (type === 'hollow' && key === 'scale');
@@ -87,19 +103,22 @@ export function meanEdge(vertices, faces) {
   return sum / (seen.size || 1);
 }
 
-/** Mean distance from the centre of a face to its sides. */
-export function faceApothem(vertices, face) {
+/** Distances from the centre of a face to its sides. */
+function sideDistances(vertices, face) {
   const n = face.length;
   const c = [0, 1, 2].map((k) => face.reduce((sum, vi) => sum + vertices[vi][k], 0) / n);
-  let sum = 0;
-  for (let i = 0; i < n; i++) {
-    const p = vertices[face[i]];
+  return face.flatMap((vi, i) => {
+    const p = vertices[vi];
     const q = vertices[face[(i + 1) % n]];
     const side = dist(p, q);
-    if (side < 1e-9) continue;
+    if (side < 1e-9) return [];
     const d = [0, 1, 2].map((k) => (q[k] - p[k]) / side);
     const t = [0, 1, 2].reduce((acc, k) => acc + (c[k] - p[k]) * d[k], 0);
-    sum += dist(c, [0, 1, 2].map((k) => p[k] + t * d[k]));
-  }
-  return sum / n;
+    return [dist(c, [0, 1, 2].map((k) => p[k] + t * d[k]))];
+  });
+}
+
+/** Mean distance from the centre of a face to its sides. */
+export function faceApothem(vertices, face) {
+  return sideDistances(vertices, face).reduce((sum, d) => sum + d, 0) / face.length;
 }

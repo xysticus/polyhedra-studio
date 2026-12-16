@@ -944,7 +944,7 @@ test('E2E: a polyhedron of McCooey is imported from its file', async ({ page }) 
 test('E2E: hanging pose with its ring, a pose made stale by an edit, and the face layers', async ({ page }) => {
   await waitForStudioReady(page);
   await page.locator('#lang-select').selectOption('fr');
-  await setCode(page, 'POLYHEDRA::base = Octahedron\nface(3) {\n  extrude(height: 0.1)\n}', 'Octahedron');
+  await setCode(page, 'POLYHEDRA::base = Octahedron\nface(3) {\n  extrude(height: 0.1)\n}', /^Octahedron/); // the first model of the studio is an octahedron too, by its name
   await page.locator('#pose-hanging').check({ force: true });
   await expect(page.locator('#pose-ring-label')).not.toHaveClass(/hidden/);
   await page.locator('#pose-ring').check({ force: true });
@@ -1899,4 +1899,57 @@ test('E2E: ⏱ animates a fixed setting, its end being the model as it was; ✕ 
   await expect(code).toHaveValue(/ANIM::turn = linear\(0, 360\)/);
   await expect(bar.locator('.tt-line .tt-name')).toHaveText('Turn of the model');
   expect(errors).toEqual([]);
+});
+
+test('Morph: the menu of the designer takes the polyhedron to its dual or to another one, and animates it', async ({ page }) => {
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nface(*) {\n  color(#2f6bd6)\n  inset(0.1e)\n  extrude(height: 0.15e)\n}', 'Cube');
+  const code = page.locator('#code-editor');
+  const menu = page.locator('.ve-morph-select');
+  const info = page.locator('#poly-info');
+
+  await menu.selectOption('dual');
+  // the first choice moves at once, its track open; ✕ makes it a number, with its arrows
+  await expect(code).toHaveValue(/^POLYHEDRA::morph = dual, ease_in_out\(0, 1\)$/m);
+  await expect(page.locator('.tt-name', { hasText: 'Morph' })).toBeVisible();
+  await page.locator('.ve-pill-morph .ve-anim-off').click();
+  await expect(code).toHaveValue(/^POLYHEDRA::morph = dual, 1$/m);
+  await page.locator('.ve-pill-morph .ve-slider-arrow').first().click({ modifiers: ['Shift'] });
+  await expect(code).toHaveValue(/^POLYHEDRA::morph = dual, 0\.5$/m);
+  await expect(info).toContainText('6× face(4)');
+  await expect(info).toContainText('8× face(3)');
+
+  // another polyhedron: the catalogue, its convex polyhedra only, then back to the choice of the base
+  await menu.selectOption('?');
+  await expect(page.locator('#pm-title-text')).toHaveText('Final polyhedron (convex)');
+  await page.locator('#pm-search').fill('great dodecahedron');
+  await expect(page.locator('#pm-grid-header')).toBeVisible();
+  await expect(page.locator('.poly-thumb-card', { hasText: /^Great Dodecahedron/ })).toHaveCount(0);
+  await page.locator('#pm-search').fill('');
+  await page.locator('.poly-thumb-card', { hasText: /^Dodecahedron/ }).first().click();
+  await expect(code).toHaveValue(/^POLYHEDRA::base = Cube\nPOLYHEDRA::morph = Dodecahedron, 0\.5$/m);
+  await expect(info).toContainText('→ Dodecahedron');
+  await expect(page.locator('.poly-trigger-name')).toHaveText('Cube');
+
+  await page.locator('.ve-pill-morph .ve-anim-btn').click();
+  await expect(code).toHaveValue(/^POLYHEDRA::morph = Dodecahedron, ease_in_out\(0, 1\)$/m);
+  await expect(info).toContainText('face(5)'); // the faces of every moment
+  await expect(page.locator('.ve-pill-morph .ve-field-time')).toBeVisible();
+  await expect(page.locator('.tt-name', { hasText: 'Morph' })).toBeVisible();
+  await expect(page.locator('#status-bar')).toContainText('→ Dodecahedron');
+  await expect(page.locator('#error-box')).toBeHidden();
+  await page.locator('#time-slider').fill('0');
+  await expect(page.locator('#status-bar')).not.toContainText('→');
+  await page.locator('#time-slider').fill('0.4');
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+
+  await menu.selectOption('');
+  await expect(code).not.toHaveValue(/morph/);
+
+  // the same arrows for the stretch and the printed size
+  await page.locator('.ve-pill-scale .ve-slider-arrow').nth(3).click();
+  await expect(code).toHaveValue(/^POLYHEDRA::scale = 1, 1\.1, 1$/m);
+  await page.locator('.ve-pill-size .ve-slider-arrow').nth(1).click();
+  await expect(code).toHaveValue(/85/);
+  if (process.env.SHOT) await page.locator('.ve-globals').screenshot({ path: `${process.env.SHOT}.pills.png` });
 });

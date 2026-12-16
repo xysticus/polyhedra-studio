@@ -5,6 +5,7 @@
 
 import { FEATURED_IDS, renderPolyThumbDataURL } from './mccooey.js';
 import { tr, t } from './i18n.js';
+import { isConvex } from './morph.js';
 
 export class PolyPicker {
   constructor(triggerHost, { onSelect }) {
@@ -34,6 +35,8 @@ export class PolyPicker {
       </span>
       <span class="poly-trigger-caret">▾</span>
     `;
+    /** While the catalogue is open for another use than the base (pick): { id, title, onPick }; convex polyhedra only. */
+    this.picking = null;
     this.triggerBtn.addEventListener('click', () => this.open());
     this.triggerHost.appendChild(this.triggerBtn);
 
@@ -117,6 +120,7 @@ export class PolyPicker {
       faceCount: parsedPoly.faces.length,
       sides,
       thumb: renderPolyThumbDataURL(parsedPoly),
+      convex: isConvex(parsedPoly),
     });
     if (this.isOpen) {
       this._renderCategories();
@@ -164,7 +168,22 @@ export class PolyPicker {
     if (this.customEntries.size > 0) {
       list.push({ id: '__custom__', title: t('importedCat'), items: [...this.customEntries.keys()] });
     }
-    return list;
+    if (!this.picking) return list;
+    return list
+      .map((cat) => ({ ...cat, items: cat.items.filter((id) => this._getEntry(id)?.convex) }))
+      .filter((cat) => cat.items.length);
+  }
+
+  /** Open the catalogue to choose a convex polyhedron other than the base; onPick(id) is not called if it is closed. */
+  pick({ id = null, title, onPick }) {
+    this.picking = { id, title, onPick };
+    this.titleTextEl.textContent = title;
+    this.countEl.textContent = '';
+    this.open();
+  }
+
+  get _shownId() {
+    return this.picking ? this.picking.id : this.currentId;
   }
 
   open() {
@@ -172,11 +191,11 @@ export class PolyPicker {
     this.backdrop.classList.remove('hidden');
 
     // Auto-select the category containing the current polyhedron if not searching
-    if (!this.searchQuery && this.currentId) {
+    if (!this.searchQuery && this._shownId) {
       const cats = this._getAllCategories();
       const foundCat =
-        cats.find((c) => c.id !== '__featured__' && c.items.includes(this.currentId)) ||
-        cats.find((c) => c.items.includes(this.currentId));
+        cats.find((c) => c.id !== '__featured__' && c.items.includes(this._shownId)) ||
+        cats.find((c) => c.items.includes(this._shownId));
       if (foundCat) this.activeCategoryId = foundCat.id;
     }
 
@@ -192,6 +211,9 @@ export class PolyPicker {
   close() {
     this.isOpen = false;
     this.backdrop.classList.add('hidden');
+    if (!this.picking) return;
+    this.picking = null;
+    this.refreshI18n();
   }
 
   _renderCategories() {
@@ -218,7 +240,7 @@ export class PolyPicker {
   _makeThumbCard(entry) {
     const card = document.createElement('button');
     card.type = 'button';
-    card.className = `poly-thumb-card${entry.id === this.currentId ? ' is-selected' : ''}`;
+    card.className = `poly-thumb-card${entry.id === this._shownId ? ' is-selected' : ''}`;
     card.title = `${entry.label} — ${tr(`${entry.faceCount || '?'} faces, ${entry.vertexCount || '?'} sommets`)}`;
 
     const img = document.createElement('img');
@@ -239,6 +261,12 @@ export class PolyPicker {
 
     card.append(img, lbl, meta);
     card.addEventListener('click', () => {
+      if (this.picking) {
+        const { onPick } = this.picking;
+        this.close();
+        onPick(entry.id);
+        return;
+      }
       this.currentId = entry.id;
       this._updateTrigger();
       this.close();

@@ -27,6 +27,7 @@ A JavaScript web studio (`Three.js` + `manifold-3d` WASM) for designing and scul
   - **Edges** (`edges`, `edges(a, b)`, `edges(len: k)`, `edges(all)`): `prism`, `tube`, `beads`, `rings`, `chain`, `spikes` (thorns or icicles), `none`.
   - **Vertices** (`vertices`, `vertices(d)`, `vertices(a, b, c…)`): `sphere`, `frame`, `extrude`, `pyramid`.
   - **Up, down and sides** (`face(up)`, `edges(down)`, `vertices(side)`…): rules limited to elements facing a given way, for snow or icicles for instance. `POLYHEDRA::stand` stands the polyhedron on a face, an edge or a vertex.
+  - **Morphing** (`POLYHEDRA::morph = Octahedron, 0.5`): the polyhedron on its way to another convex one, its dual (by cutting its corners: cube, cuboctahedron, octahedron) or any other (by mixing both). The faces stay flat, the rules apply at every moment, and `ease_in_out(0, 1)` in place of the number animates the change.
   - **Stretching** (`POLYHEDRA::scale = 1, 0.7, 2.5`): the polyhedron stretched along x, y and z, for elongated subjects (animals, vehicles, vases). The faces stay flat, and oriented rules follow them.
   - **One face** (`face(5/2, n: 3)`): a rule for numbered faces only, which wins over every other. A click on a face in the 3D view gives its number, and a button creates its rule.
   - **Seeded randomness**: `rand`, `pick`, and `spread`, which distributes colors so that two neighbors always differ if the list is long enough. A selector written several times (`face(4)` twice, with a `weight` if needed) gives several ways to dress an element, drawn at random.

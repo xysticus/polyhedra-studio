@@ -121,3 +121,32 @@ export function sliderControl(range) {
   sync();
   return { el, sync };
 }
+
+/** The next whole step of a number typed freely (1.03 by 0.1 gives 1.1 or 1), `count` steps away, within the limits. */
+export function nextStep(value, dir, { min, max, step }, count = 1) {
+  const k = dir > 0 ? Math.floor(value / step + 1e-6) + count : Math.ceil(value / step - 1e-6) - count;
+  return Math.min(max, Math.max(min, Number((k * step).toFixed(decimalsOf(step)))));
+}
+
+/** A number field between two arrows, ‹ 1 ›: one step each (Shift: ten). The field says the rest with its own "change". */
+export function numberControl(input) {
+  const el = document.createElement('span');
+  el.className = 've-number';
+  const arrow = (dir) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 've-slider-arrow';
+    btn.textContent = dir < 0 ? '‹' : '›';
+    btn.tabIndex = -1; // the field itself takes the up and down keys
+    btn.title = dir < 0 ? tr('Diminuer d’un cran (Maj : 10 crans)') : tr('Augmenter d’un cran (Maj : 10 crans)');
+    btn.addEventListener('click', (e) => {
+      const next = String(nextStep(Number(input.value), dir, { min: Number(input.min), max: Number(input.max), step: Number(input.step) }, e.shiftKey ? 10 : 1));
+      if (next === input.value) return;
+      input.value = next;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    return btn;
+  };
+  el.append(arrow(-1), input, arrow(1));
+  return el;
+}

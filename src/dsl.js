@@ -11,6 +11,7 @@ import { atTime, parseTimeExpr } from './timeExpr.js';
 import { COLOR_ADJUST_KEYS, hsbTextToHex } from './colorAdjust.js';
 import { checkShapes, isReservedName } from './shapes.js';
 import { DEFAULT_STRIPES, isStepExpr } from './stepColors.js';
+import { MORPH_DUAL, MORPH_MODES } from './morph.js';
 import { STANDS, takeFaceNumbers, takeWeight, takeZone, ZONE_SPECIFICITY } from './orientation.js';
 
 export const PRESETS = [
@@ -1429,6 +1430,7 @@ export function parseDSL(source) {
     base: 'TruncatedIcosahedron',
     dual: false,
     stand: null,
+    morph: null,
     scale: null,
     seed: null,
     palettes: {},
@@ -1619,6 +1621,26 @@ export function parseDSL(source) {
       // an expression is kept within the same limits when it has its value (workingPolyhedron)
       program.scale = nums.every((x) => x === 1) ? null : nums.map((x) => (typeof x === 'object' ? x : clampVal(x, 0.05, 20)));
       pos += scaleMatch[0].length;
+      continue;
+    }
+
+    // POLYHEDRA::morph = Octahedron, 0.5 (or an expression of t) [, mode: blend]: the shape on its way to another polyhedron
+    const morphMatch = rest.match(/^POLYHEDRA::morph\s*=\s*([^\n;]*)/i);
+    if (morphMatch) {
+      const rawVal = morphMatch[1].trim();
+      const parts = splitTopLevelCommas(rawVal);
+      const at = parts.findIndex((p) => /^mode\s*:/i.test(p));
+      const mode = at < 0 ? null : parts.splice(at, 1)[0].replace(/^mode\s*:\s*/i, '').toLowerCase();
+      const [to, rawAmount = '0.5', ...more] = parts;
+      const amount = timeExprOf(rawAmount, 'number') ?? Number(rawAmount);
+      if (!/^(?![\d.]+$)[\w.-]+$/.test(to ?? '') || more.length || (typeof amount !== 'object' && !(amount >= 0 && amount <= 1))) {
+        throw new Error(`POLYHEDRA::morph invalide : "${rawVal}" (attendu : un polyèdre ou dual, puis un nombre de 0 à 1, par exemple Octahedron, 0.5)`);
+      }
+      if (mode !== null && !MORPH_MODES.includes(mode)) {
+        throw new Error(`Mode de POLYHEDRA::morph invalide : "${mode}" (attendu : ${MORPH_MODES.join(', ')})`);
+      }
+      program.morph = { to: to.toLowerCase() === MORPH_DUAL ? MORPH_DUAL : to, amount, ...(mode && { mode }) };
+      pos += morphMatch[0].length;
       continue;
     }
 

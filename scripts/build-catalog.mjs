@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseMcCooeyHTML } from '../src/mccooey.js';
+import { isConvex } from '../src/morph.js';
 import { renderPolyThumb } from '../src/polyThumb.js';
 import { encodePNG } from './png.mjs';
 import { variantLinks, dualLink } from './mccooey-links.mjs';
@@ -207,6 +208,7 @@ for (const [id, { category, label }] of owner) {
     sides,
     thumb: `./polyhedra-data/thumbs/${id}.png`,
   };
+  if (isConvex(geomPayload)) entry.convex = true; // what POLYHEDRA::morph takes
   if (references.length > 0) entry.references = references;
   entriesMap.set(id, entry);
 }

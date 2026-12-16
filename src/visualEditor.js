@@ -3,6 +3,7 @@
  * data-driven from visualSchema.js and bidirectionally synced with the DSL.
  */
 
+import { MORPH_DUAL } from './morph.js';
 import { KeepTyping } from './keepTyping.js';
 import { DEFAULT_FACE_COLORS, applyLook } from './newLooks.js';
 import {
@@ -27,7 +28,8 @@ import { applyMaterial, definitionUsers } from './definitions.js';
 import { formatRuleLabel, programRules } from './inspector.js';
 import { SOCLES, TABLES, presetBlock, supportCode } from './supportPresets.js';
 import { t, tr, tExtra, tFaceLabel, tFieldLabel, tFieldTip, tOpLabel, tOpTip } from './i18n.js';
-import { sliderControl } from './sliderControl.js';
+import { numberControl, sliderControl } from './sliderControl.js';
+import { parseTimeExpr } from './timeExpr.js';
 
 const FACE_NAMES = {
   3: 'Triangles',
@@ -223,7 +225,7 @@ export class VisualEditor {
   constructor(
     leftContainer,
     rightContainer,
-    { onProgramChange, onRuleHover = null, onRuleFocus = null, onOpInteract = null, onBeforeLook = null, onLook = null, onLookHintClose = null, onSelect = null, onAnimate = null, onShowTrack = null }
+    { onProgramChange, onRuleHover = null, onRuleFocus = null, onOpInteract = null, onBeforeLook = null, onLook = null, onLookHintClose = null, onSelect = null, onAnimate = null, onShowTrack = null, onPickPolyhedron = null }
   ) {
     this.leftContainer = leftContainer;
     this.rightContainer = rightContainer;
@@ -239,6 +241,8 @@ export class VisualEditor {
     this.onSelect = onSelect;
     this.onAnimate = onAnimate;
     this.onShowTrack = onShowTrack;
+    /** Choose a convex polyhedron in the catalogue: { id, title, onPick }. */
+    this.onPickPolyhedron = onPickPolyhedron;
     /** The polyhedron has no rule for its faces: the Faces section points at its looks. */
     this.lookHint = false;
     this.program = null;
@@ -655,6 +659,54 @@ export class VisualEditor {
     });
   }
 
+  /** POLYHEDRA::morph — none, towards the dual, or towards a polyhedron of the catalogue; then how far. */
+  _buildMorphPill() {
+    const { morph } = this.program;
+    const wrap = document.createElement('span');
+    wrap.className = `ve-pill-toggle ve-pill-morph${morph ? '' : ' is-unset'}`;
+    wrap.title = tr('Changer peu à peu le polyèdre en un autre, convexe comme lui (POLYHEDRA::morph)');
+    const select = document.createElement('select');
+    select.className = 've-morph-select';
+    select.setAttribute('aria-label', tr('Morphisme'));
+    select.add(new Option(tr('Sans morphisme'), ''));
+    select.add(new Option(tr('⇝ son dual'), MORPH_DUAL));
+    if (morph && morph.to !== MORPH_DUAL) select.add(new Option(`⇝ ${morph.to}`, morph.to));
+    if (this.onPickPolyhedron) select.add(new Option(tr('⇝ un autre polyèdre…'), '?'));
+    select.value = morph?.to ?? '';
+    const goTo = (to) => {
+      if (to && !this.program.morph && this.onAnimate) {
+        // a first choice is made to be seen moving: its track opens under the view
+        this.onAnimate({ ...structuredClone(this.program), morph: { to, amount: parseTimeExpr('ease_in_out(0, 1)') } }, 'morph.amount');
+        return;
+      }
+      this.program.morph = to ? { amount: 0.5, ...this.program.morph, to } : null;
+      this._emit(true);
+    };
+    select.addEventListener('change', () => {
+      if (select.value !== '?') return goTo(select.value);
+      select.value = morph?.to ?? '';
+      this.onPickPolyhedron({ id: morph?.to ?? null, title: tr('Polyèdre d’arrivée (convexe)'), onPick: goTo });
+    });
+    wrap.append(select);
+    if (!morph) return wrap;
+
+    if (morph.amount?.expr === 'time') {
+      const setting = this._settingOf(morph, 'amount');
+      wrap.append(this._animatedValue(morph.amount, setting?.id), ...(setting ? [this._fixButton(setting)] : []));
+      return wrap;
+    }
+    const input = document.createElement('input');
+    Object.assign(input, { type: 'number', className: 've-scale-input', min: '0', max: '1', step: '0.05', value: String(morph.amount) });
+    input.title = tr('Avancement : 0, le polyèdre de départ ; 1, celui d’arrivée');
+    input.addEventListener('change', () => {
+      morph.amount = Math.max(0, Math.min(1, Number(input.value) || 0));
+      input.value = String(morph.amount);
+      this._emit(true);
+    });
+    wrap.append(numberControl(input), ...this._animateButton(morph, 'amount'));
+    return wrap;
+  }
+
   _buildGlobalsBar() {
     const bar = document.createElement('div');
     bar.className = 've-globals';
@@ -709,6 +761,8 @@ export class VisualEditor {
     standWrap.append(standSel);
     bar.appendChild(standWrap);
 
+    bar.appendChild(this._buildMorphPill());
+
     // POLYHEDRA::scale — stretch along x, y (the vertical), z
     const scale = Array.isArray(this.program.scale) ? this.program.scale : [1, 1, 1];
     const scaleWrap = document.createElement('span');
@@ -742,7 +796,7 @@ export class VisualEditor {
         this._emit(true);
       });
     }
-    scaleWrap.append(document.createTextNode('↔'), ...scaleInputs);
+    scaleWrap.append(document.createTextNode('↔'), ...scaleInputs.map((el) => (el.tagName === 'INPUT' ? numberControl(el) : el)));
     bar.appendChild(scaleWrap);
 
     // STL target diameter (mm) — optional directive stl { size: N }
@@ -785,7 +839,7 @@ export class VisualEditor {
       this._emit(false);
     });
 
-    sizeLbl.append(sizeCb, document.createTextNode('STL Ø'), sizeInput, document.createTextNode('mm'));
+    sizeLbl.append(sizeCb, document.createTextNode('STL Ø'), numberControl(sizeInput), document.createTextNode('mm'));
     bar.appendChild(sizeLbl);
 
     // Seeded PRNG directive (POLYHEDRA::seed = N)

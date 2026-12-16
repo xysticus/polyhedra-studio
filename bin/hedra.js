@@ -26,6 +26,7 @@ import { analyzePrintability, buildWatertightManifold, resolveCuts } from '../sr
 import { computePose, buildPoseAccessory } from '../src/poseSolver.js';
 import { hasSupport, supportHold, supportPose } from '../src/support.js';
 import { parseMcCooey } from '../src/mccooey.js';
+import { morphTargetName, withMorphTarget } from '../src/morph.js';
 import { buildGLBExportScene } from '../src/exporters.js';
 import { loadProgramMotifs, svgSearchDirs } from './svg-motifs.js';
 import { createThreeMaterial } from '../src/materials.js';
@@ -770,7 +771,8 @@ async function main() {
       program.time = time;
     }
     loadProgramMotifs(program, svgSearchDirs(fileArg, values.svg || null));
-    const poly = loadPolyhedron(program.base, values.base || null);
+    const target = morphTargetName(program);
+    const poly = withMorphTarget(loadPolyhedron(program.base, values.base || null), target && loadPolyhedron(target));
     const meshData = await resolveCuts(buildPolyhedronMesh(poly, program));
 
     const diameterMM = values.size ? Number(values.size) : Number(program.stl?.size || 80);
