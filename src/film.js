@@ -72,6 +72,7 @@ export async function renderFilm({ viewer, basePoly, program, followCamera = tru
   const ctx = out.getContext('2d');
   const images = [];
   viewer.renderPaused = true;
+  viewer.settleEnvironment();
   renderer.domElement.style.visibility = 'hidden';
   try {
     // framing: the first and the last image (a flat model starts larger than it ends), seen from where the user looks

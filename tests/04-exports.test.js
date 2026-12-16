@@ -236,12 +236,17 @@ test('4.8 PNG export: PolyViewer.capturePNG() & capturePNGBlob() produce valid P
 
   let rendered = 0;
   let updated = 0;
+  let settled = 0;
   const mockViewer = {
+    settleEnvironment() { settled++; },
     controls: { update() { updated++; } },
     scene: {},
     camera: {},
     renderer: {
-      render() { rendered++; },
+      render() {
+        rendered++;
+        assert.equal(settled, rendered); // the studio it reflects is baked before each picture
+      },
       domElement: {
         width: 800,
         height: 600,

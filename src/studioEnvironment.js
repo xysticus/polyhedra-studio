@@ -71,15 +71,18 @@ export function buildStudioScene({ theme = 'dark', keyPosition = DEFAULT_KEY_POS
   return scene;
 }
 
+// one generator per renderer: a new one would compile its shaders again for each bake
+const generators = new WeakMap();
+
 /** Bakes the studio for PBR materials (scene.environment, material.envMap). */
 export function createStudioEnvironment(renderer, options = {}) {
-  const pmrem = new THREE.PMREMGenerator(renderer);
+  if (!generators.has(renderer)) generators.set(renderer, new THREE.PMREMGenerator(renderer));
+  const pmrem = generators.get(renderer);
   const scene = buildStudioScene(options);
   const target = pmrem.fromScene(scene, 0.02);
   const { texture } = target;
   // the memory belongs to the render target: a lamp that moves bakes the studio again for each image
   texture.addEventListener('dispose', () => target.dispose());
-  pmrem.dispose();
   scene.traverse((obj) => {
     if (obj.isMesh) {
       obj.geometry.dispose();

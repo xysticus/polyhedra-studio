@@ -363,17 +363,44 @@ export class PolyViewer {
     this._syncRenderOverlays();
   }
 
-  /** Bakes the studio again when the theme or the key light changes: its softbox follows the lamp, as in Blender. */
+  /**
+   * Bakes the studio again when the theme or the key light changes: its softbox follows the lamp, as in Blender. It is
+   * a long work for a computer without a graphics card: one bake at a time, or those of a lamp that moves would pile
+   * up. The last position asked for waits (_animate), but never for a picture (settleEnvironment).
+   */
   _rebuildEnvironment(keyPosition) {
-    const key = `${this.theme} ${keyPosition.map((v) => v.toFixed(3)).join(' ')}`;
+    this._envWanted = { theme: this.theme, keyPosition };
+    if (!this._envBaking || this.renderPaused) this.settleEnvironment();
+  }
+
+  /** Bakes now the studio that waits, if any. */
+  settleEnvironment() {
+    if (!this._envWanted) return;
+    const { theme, keyPosition } = this._envWanted;
+    this._envWanted = null;
+    const key = `${theme} ${keyPosition.map((v) => v.toFixed(3)).join(' ')}`;
     if (key === this._envKey) return;
     this._envKey = key;
     const old = this.scene.environment;
-    this.envTexture = createStudioEnvironment(this.renderer, { theme: this.theme, keyPosition });
+    this.envTexture = createStudioEnvironment(this.renderer, { theme, keyPosition });
     this.scene.environment = this.envTexture;
     this._applyEnvironment(this.poseRoot);
     this._applyEnvironment(this.tableGroup);
     old?.dispose();
+    const gl = this.renderer.getContext();
+    if (this._envBaking) gl.deleteSync(this._envBaking);
+    this._envBaking = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+  }
+
+  /** Once the last bake is done, the one that waits. */
+  _continueEnvironment() {
+    if (!this._envBaking) return;
+    const gl = this.renderer.getContext();
+    if (!gl.isContextLost() && gl.getSyncParameter(this._envBaking, gl.SYNC_STATUS) !== gl.SIGNALED) return;
+    gl.deleteSync(this._envBaking);
+    this._envBaking = null;
+    this.settleEnvironment();
   }
 
   /**
@@ -452,6 +479,7 @@ export class PolyViewer {
     requestAnimationFrame(() => this._animate());
     // a film is being rendered (film.js): it draws the view itself, at its own size
     if (this.renderPaused) return;
+    this._continueEnvironment();
     this.controls.update();
 
     const w = this.container.clientWidth;
@@ -1223,6 +1251,7 @@ export class PolyViewer {
 
   capturePNG() {
     this.controls.update();
+    this.settleEnvironment();
     this.renderer.render(this.scene, this.camera);
     const dataUrl = this.renderer.domElement.toDataURL('image/png');
     return {
@@ -1234,6 +1263,7 @@ export class PolyViewer {
 
   capturePNGBlob() {
     this.controls.update();
+    this.settleEnvironment();
     this.renderer.render(this.scene, this.camera);
     const canvas = this.renderer.domElement;
     return new Promise((resolve, reject) => {
