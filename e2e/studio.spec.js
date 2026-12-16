@@ -116,6 +116,40 @@ test('E2E 4: Isolated 3D design sub-view (◫) & Focus lock (◎)', async ({ pag
   await expect(subWin.locator('canvas')).toBeVisible();
 });
 
+test('E2E: ready-made socles and tables in the designer, then their settings', async ({ page }) => {
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  color(#2f6bd6)\n}', 'Cube');
+  const code = page.locator('#code-editor');
+  const support = page.locator('.ve-group-support');
+  const [socle, table] = [support.locator('[data-rule-key="socle"]'), support.locator('[data-rule-key="table"]')];
+  await socle.locator('.ve-support-gallery > summary').click();
+  await socle.locator('[data-preset="socle_stone"]').click();
+  await expect(code).toHaveValue(/socle\(hexagon, size: 1\.2\) \{[^}]*granite: 0\.8/);
+  await expect(socle.locator('[data-preset="socle_stone"]')).toHaveClass(/is-active/);
+
+  // the inspector: outline, a number of sides, width; the usual width is not written
+  const inspector = page.locator('.ve-inspector');
+  await inspector.locator('.ve-socle-outline').selectOption('sides');
+  await expect(code).toHaveValue(/socle\(5, size: 1\.2\)/);
+  await inspector.locator('.ve-socle-sides').fill('7');
+  await inspector.locator('.ve-socle-sides').press('Tab');
+  await expect(code).toHaveValue(/socle\(7, size: 1\.2\)/);
+  await inspector.locator('[data-socle="size"]').fill('1');
+  await expect(code).toHaveValue(/socle\(7\) \{/);
+
+  // another one takes its place; the table only takes a colour and a material
+  await socle.locator('[data-preset="socle_round"]').click();
+  await expect(code).toHaveValue(/socle \{[^}]*marble: 0\.6/);
+  await expect(code).not.toHaveValue(/granite/);
+  await table.locator('.ve-support-gallery > summary').click();
+  await table.locator('[data-preset="table_oak"]').click();
+  await expect(code).toHaveValue(/table \{[^}]*wood: 0\.7/);
+  await expect(table.locator('.ve-add-select option')).toHaveCount(3);
+  await table.locator('.ve-rule-header .danger').click();
+  await expect(code).not.toHaveValue(/table \{/);
+  await expect(code).toHaveValue(/socle \{/);
+});
+
 test('E2E 5: Model on a socle and a table, theme toggle & language switch', async ({ page }) => {
   await waitForStudioReady(page);
 

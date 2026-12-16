@@ -415,11 +415,11 @@ export class PolyViewer {
   /** What is under the pointer: { ruleKey, point }, the point in the coordinates of the model; or null. */
   _raycastHit() {
     const targets = [];
-    this.modelGroup.traverse((obj) => {
-      if (obj.isMesh && !obj.userData?.isWireOverlay && !obj.userData?.isVertexOverlay && obj.userData?.ruleKey) {
-        targets.push(obj);
-      }
-    });
+    for (const group of [this.modelGroup, this.accessoryGroup, this.tableGroup]) {
+      group.traverse((obj) => {
+        if (obj.isMesh && !obj.userData?.isWireOverlay && !obj.userData?.isVertexOverlay && obj.userData?.ruleKey) targets.push(obj);
+      });
+    }
     if (targets.length === 0) return null;
     this._raycaster.setFromCamera(this._pointer, this.camera);
     const hits = this._raycaster.intersectObjects(targets, false);
@@ -719,6 +719,7 @@ export class PolyViewer {
   _tableMesh(table) {
     const mesh = dressTableForView(buildTableMesh(table, this._customMaterials), table.radius, this.tableLook);
     mesh.receiveShadow = true;
+    mesh.userData.ruleKey = 'table';
     return mesh;
   }
 

@@ -157,13 +157,13 @@ Notées en fin de séance, sans ordre décidé. On ne continue pas forcément pa
 
 - [ ] **Le morphisme et le patron** (déplier le polyèdre) : étudiés dans
   [etude-morphisme-et-squelette.md](etude-morphisme-et-squelette.md).
-- [ ] **Le socle et la table** (le sol) : le socle comme une règle, avec les mêmes possibilités qu'une face, la table avec sa
+- [x] **Le socle et la table** (le sol) : le socle comme une règle, avec les mêmes possibilités qu'une face, la table avec sa
   matière, et des modèles tout faits pour les deux. Étudié le 2026-12-16 dans
   [etude-socle-et-table.md](etude-socle-et-table.md).
   - [x] Le langage et la géométrie, le 2026-12-16 : blocs `socle(…) { … }` et `table { … }`, dans la vue et tous les exports.
   - [x] La vue, le 2026-12-16 : l'ombre, le bord de la table fondu dans le décor, le bois en planches aux veines plus fines ; la
     table est la même dans ◉ Photo et Blender.
-  - [ ] Le concepteur : la partie « Support », avec les socles et les tables tout faits.
+  - [x] Le concepteur, le 2026-12-16 : la partie « Support », avec dix socles et seize tables tout faits, en vignettes.
 - [ ] **De vrais fonds**, au-delà du jour et de la nuit : nuit étoilée, clairière, fond marin, cathédrale, cave, serre, véranda…
   Ce sont des *skybox*, ou images panoramiques HDRI, qui éclairent aussi le modèle et s'y reflètent. À étudier : les licences
   des images, leur poids, des fonds calculés plutôt que photographiés, et la même image dans la vue, ◉ Photo et Blender.

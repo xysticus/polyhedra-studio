@@ -1,6 +1,6 @@
 # Étude : le socle et la table
 
-**État au 2026-12-16 : les étapes 1 (le langage) et 2 (la vue, avec l'ombre) sont faites**, avec les trois réponses recommandées au paragraphe 10. La partie « Ce qui existe »
+**État au 2026-12-16 : les étapes 1 (le langage), 2 (la vue, avec l'ombre) et 3 (le concepteur) sont faites**, avec les trois réponses recommandées au paragraphe 10. La partie « Ce qui existe »
 décrit le studio d'avant. En plus de ce qui est proposé ici, `socle(…)` a un réglage `height`, l'épaisseur du plateau de départ.
 
 **Conclusion.**

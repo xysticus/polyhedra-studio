@@ -288,7 +288,7 @@ function timedPaths(val, path = []) {
   return Object.entries(val).flatMap(([k, v]) => timedPaths(v, [...path, Array.isArray(val) ? Number(k) : k]));
 }
 
-const ROOT = { face: 'faceRules', edge: 'edgeRules', vertex: 'vertexRules', shape: 'shapes' };
+const ROOT = { face: 'faceRules', edge: 'edgeRules', vertex: 'vertexRules', shape: 'shapes', socle: 'socle', table: 'table' };
 const MATERIAL_KEYS = /material$/i;
 
 /** The names of the materials an operation puts on: material(or), sideMaterial: or, a draw of several. */
@@ -378,7 +378,7 @@ export function settingGroups(program, selection = null) {
 
   const ops = entry.rule.ops || [];
   const only = selection.op ?? null;
-  const at = (e) => [ROOT[e.kind], e.rules.indexOf(e.rule), 'ops'];
+  const at = (e) => (e.target.support ? [e.kind, 'ops'] : [ROOT[e.kind], e.rules.indexOf(e.rule), 'ops']);
   const own = { key: entry.key, kind: entry.kind, label: formatRuleLabel(entry), rows: opRows(ops, at(entry), entry.schemas, only) };
   const used = usedBy(only === null ? ops : ops.slice(only, only + 1), program);
   return [

@@ -23,8 +23,9 @@ import { adjustColor, COLOR_ADJUST_KEYS, hasColorAdjust, hsbHex, hsbNode, hsbOf,
 import { PBR_PROP_DEFS, MATERIAL_PRESETS, resolveMaterialProps } from './materials.js';
 import { animateSetting, fixSetting, getPath, settingGroups } from './timeTrack.js';
 import { animateMenu } from './timeTracks.js';
-import { applyMaterial, definitionUsers, usesDefinition } from './definitions.js';
+import { applyMaterial, definitionUsers } from './definitions.js';
 import { formatRuleLabel, programRules } from './inspector.js';
+import { SOCLES, TABLES, presetBlock, supportCode } from './supportPresets.js';
 import { t, tr, tExtra, tFaceLabel, tFieldLabel, tFieldTip, tOpLabel, tOpTip } from './i18n.js';
 import { sliderControl } from './sliderControl.js';
 
@@ -211,6 +212,12 @@ function flatOpFlow(ops) {
     return { flow: 'state', closedAfter: closed, reasons: [] };
   });
 }
+
+const OUTLINE_LABELS = { round: 'Rond', square: 'Carré', hexagon: 'Hexagone', octagon: 'Octogone', sides: 'Nombre de côtés…', face: 'Face posée' };
+const SOCLE_FIELDS = [
+  { key: 'size', label: 'Largeur', tip: 'Largeur du socle : à 1, un peu plus large que l’appui du modèle', min: 0.2, max: 3, dslMax: 5, step: 0.05, usual: 1 },
+  { key: 'height', label: 'Épaisseur du plateau', tip: 'Épaisseur du plateau de départ, sur lequel agissent les opérations, en part de la distance du centre du socle à ses côtés', min: 0.01, max: 1, dslMax: 5, step: 0.01, usual: 0.08 },
+];
 
 export class VisualEditor {
   constructor(
@@ -406,7 +413,9 @@ export class VisualEditor {
       const row = el('div', 've-zone-row');
       row.append(...this._variantControls(rule, rules, tr('Ajouter une autre version de cette forme : à chaque emploi, l’une d’elles est tirée au hasard')));
       panel.append(row);
-    } else {
+    } else if (kind === 'socle') {
+      panel.append(this._socleFields(rule));
+    } else if (kind !== 'table') {
       if (kind === 'face' && this.pickedFace) panel.append(this._pickedFaceRow(rule, rules));
       panel.append(this._zoneRow(rule, rules));
     }
@@ -537,6 +546,9 @@ export class VisualEditor {
       this._makeGroup('rules', tr('Règles'), tr('elles construisent le modèle'),
         tr('Ce qui est posé sur les faces, les arêtes et les sommets du polyèdre.'),
         [this._buildFacesSection(), this._buildEdgesSection(), this._buildVerticesSection()]),
+      this._makeGroup('support', tr('Support'), tr('ce sur quoi le modèle est posé'),
+        tr('Un socle, une table, les deux ou aucun. Dès qu’il y en a un, le modèle est posé dessus.'),
+        [this._buildSupportSection('socle'), this._buildSupportSection('table')]),
     );
 
     // Right panel: the settings of what is selected
@@ -1225,10 +1237,9 @@ export class VisualEditor {
     const line = document.createElement('div');
     line.className = 've-used-by';
     const users = definitionUsers(this.program, kind, name);
-    const under = [['socle', 'le socle'], ['table', 'la table']].filter(([key]) => this.program[key] && usesDefinition(this.program[key], kind, name)).map(([, label]) => tr(label));
     const text = document.createElement('span');
-    text.textContent = users.length || under.length ? tr('Utilisée par :') : tr('Aucune règle ne l’utilise');
-    line.classList.toggle('is-unused-def', !users.length && !under.length);
+    text.textContent = users.length ? tr('Utilisée par :') : tr('Aucune règle ne l’utilise');
+    line.classList.toggle('is-unused-def', !users.length);
     line.append(text);
     for (const entry of users) {
       const btn = document.createElement('button');
@@ -1241,7 +1252,6 @@ export class VisualEditor {
       });
       line.append(btn);
     }
-    if (under.length) line.append(under.join(', '));
     return line;
   }
 
@@ -1258,7 +1268,7 @@ export class VisualEditor {
     hint.textContent = tr('Régler cette matière la change partout où elle est utilisée.');
     box.append(hint, this._usedBy('material', name));
     const users = new Set(definitionUsers(this.program, 'material', name).map((e) => e.key));
-    const others = this._entries().filter((e) => ['face', 'edge', 'vertex'].includes(e.kind) && !users.has(e.key) && !this.inactiveKeys?.has(e.key));
+    const others = this._entries().filter((e) => e.kind !== 'shape' && e.kind !== 'material' && !users.has(e.key) && !this.inactiveKeys?.has(e.key));
     if (others.length) {
       const sel = document.createElement('select');
       sel.className = 've-add-select ve-apply-material';
@@ -1643,6 +1653,173 @@ export class VisualEditor {
     this._appendReserve(body, 'sec:faces', reserve);
 
     return details;
+  }
+
+  /** The socle or the table: a card as that of a rule, and the ready-made ones, which take its place. */
+  _buildSupportSection(kind) {
+    const block = this.program[kind];
+    const entry = this._entries().find((e) => e.key === kind);
+    const label = tr({ socle: 'Socle', table: 'Table' }[kind]);
+    const { card, header } = this._makeRuleCard(kind, !block ? 'is-off' : block.hidden ? 'is-hidden-item' : '', false);
+    card.classList.add('ve-support-card');
+    const title = document.createElement('span');
+    title.className = 've-rule-title';
+    title.textContent = label;
+    const actions = document.createElement('span');
+    actions.className = 've-op-actions';
+    header.append(title, actions);
+    card.append(header, this._buildSupportGallery(kind));
+
+    if (block) {
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 've-icon-btn danger';
+      del.title = tr({ socle: 'Enlever le socle', table: 'Enlever la table' }[kind]);
+      del.textContent = '✕';
+      del.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this._clearHighlightIfMatches(kind);
+        this.program[kind] = null;
+        this._emit(true);
+      });
+      actions.append(this._makeEyeButton(block.hidden, label, () => {
+        block.hidden = !block.hidden;
+        if (block.hidden) this._clearHighlightIfMatches(kind);
+        this._emit(true);
+      }), del);
+      this._selectsOnClick(header, title, kind);
+      const stack = document.createElement('div');
+      stack.className = 've-op-stack';
+      block.ops.forEach((op, opIdx) => stack.append(this._buildOpRow({
+        op, opIdx, opsArray: block.ops, schemas: entry.schemas, ruleTarget: entry.target,
+      })));
+      card.append(stack, this._buildAddOpRow(block.ops, entry.schemas, t('addFaceOp')));
+    }
+    return card;
+  }
+
+  /** The pictures of the ready-made socles or tables. One chosen takes the place of the block, its settings included. */
+  _buildSupportGallery(kind) {
+    const presets = kind === 'socle' ? SOCLES : TABLES;
+    const fold = this._makeFold(`gallery:${kind}`, 've-support-gallery');
+    const summary = document.createElement('summary');
+    summary.textContent = this.program[kind]
+      ? tr({ socle: 'Changer de socle…', table: 'Changer de table…' }[kind])
+      : tr({ socle: 'Ajouter un socle…', table: 'Ajouter une table…' }[kind]);
+    const list = document.createElement('div');
+    list.className = 've-support-list';
+    const current = this.program[kind] && supportCode(kind, this.program[kind]);
+    for (const preset of presets) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 've-support-thumb';
+      btn.dataset.preset = preset.id;
+      const block = presetBlock(preset, kind);
+      const active = Boolean(current) && supportCode(kind, block) === current;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+      const img = document.createElement('img');
+      img.src = `${import.meta.env?.BASE_URL ?? './'}supports/${preset.id}.webp`;
+      img.alt = '';
+      img.loading = 'lazy';
+      const name = document.createElement('span');
+      name.textContent = tr(preset.label);
+      btn.append(img, name);
+      btn.addEventListener('click', () => {
+        this._clearHighlightIfMatches(kind);
+        this.program[kind] = block;
+        this._selectNew(block);
+        this._emit(true);
+      });
+      list.append(btn);
+    }
+    fold.append(summary, list);
+    return fold;
+  }
+
+  /** In the inspector of the socle: its outline, its size and the height of its plate. */
+  _socleFields(socle) {
+    const box = document.createElement('div');
+    box.className = 've-fields ve-socle-fields';
+    const row = document.createElement('div');
+    row.className = 've-field-row';
+    const label = document.createElement('label');
+    label.className = 've-field-label';
+    label.textContent = tr('Contour');
+    const ctrl = document.createElement('div');
+    ctrl.className = 've-field-ctrl';
+    const sel = document.createElement('select');
+    sel.className = 've-socle-outline';
+    sel.title = tr('La forme du socle vu de dessus ; « Face posée » reprend le contour de la face sur laquelle le modèle repose');
+    for (const [value, text] of Object.entries(OUTLINE_LABELS)) sel.add(new Option(tr(text), value));
+    const sides = typeof socle.outline === 'number' ? socle.outline : null;
+    sel.value = sides ? 'sides' : socle.outline;
+    sel.addEventListener('change', () => {
+      socle.outline = sel.value === 'sides' ? 5 : sel.value;
+      this._emit(true);
+    });
+    ctrl.append(sel);
+    if (sides) {
+      const n = document.createElement('input');
+      n.type = 'number';
+      n.className = 've-zone-angle ve-socle-sides';
+      [n.min, n.max, n.step, n.value] = ['3', '64', '1', String(sides)];
+      n.title = tr('Nombre de côtés, de 3 à 64');
+      n.addEventListener('change', () => {
+        socle.outline = Math.min(64, Math.max(3, Math.round(Number(n.value)) || sides));
+        this._emit(true);
+      });
+      ctrl.append(n);
+    }
+    row.append(label, ctrl);
+    box.append(row);
+    for (const field of SOCLE_FIELDS) box.append(this._socleSlider(socle, field));
+    return box;
+  }
+
+  /** A slider for a number of socle(…), which is not written in the code at its usual value. */
+  _socleSlider(socle, { key, label, tip, min, max, dslMax, step, usual }) {
+    const row = document.createElement('div');
+    row.className = 've-field-row has-slider';
+    const name = document.createElement('label');
+    name.className = 've-field-label';
+    name.textContent = tr(label);
+    name.title = tr(tip);
+    const range = document.createElement('input');
+    range.type = 'range';
+    range.className = 've-range';
+    range.dataset.socle = key;
+    [range.min, range.max, range.step] = [min, max, step].map(String);
+    const number = document.createElement('input');
+    number.type = 'text';
+    number.inputMode = 'decimal';
+    number.className = 've-val-input';
+    number.title = tr('Cliquer pour saisir une valeur précise');
+    const show = () => {
+      range.value = String(socle[key] ?? usual);
+      number.value = fmtDisplay(socle[key] ?? usual, step);
+    };
+    show();
+    const slider = sliderControl(range);
+    const set = (n) => {
+      if (n === usual) delete socle[key];
+      else socle[key] = n;
+      show();
+      slider.sync();
+      this._emit(false);
+    };
+    range.addEventListener('input', () => set(Number(range.value)));
+    number.addEventListener('focus', () => number.select());
+    number.addEventListener('change', () => {
+      const n = Number(number.value.trim().replace(',', '.'));
+      if (n > 0) set(Math.min(dslMax, Math.max(min, n)));
+      else show();
+    });
+    const ctrl = document.createElement('div');
+    ctrl.className = 've-field-ctrl';
+    ctrl.append(slider.el, number);
+    row.append(name, ctrl);
+    return row;
   }
 
   /** Orientation menu of a rule (everywhere, up, down, side) and its optional angle. */
@@ -2691,24 +2868,26 @@ export class VisualEditor {
       const ft = faceTypes.find((f) => f.sides === rule.sides) || faceTypes[0];
       return { kind: 'face', lengths: { e, a: ft?.apothem ?? 1 } };
     }
+    // the socle knows no edge of the polyhedron: its lengths are in a
+    if (this.program.socle && inRule(this.program.socle)) return { kind: 'face', lengths: { a: 0.6 }, noEdge: true };
     if (this.program.edgeRules.some(inRule)) return { kind: 'edge', lengths: { e } };
     if (this.program.vertexRules.some(inRule)) return { kind: 'vertex', lengths: { e } };
     return null;
   }
 
   /** Unit of a parameter: plain number, edge (e) or apothem (a). Changing it keeps the same size on the model. */
-  _buildUnitSelect(op, field, { kind, lengths }, role) {
+  _buildUnitSelect(op, field, { kind, lengths, noEdge = false }, role) {
     const val = op[field.key];
     const from = val?.unit || '';
     const sel = document.createElement('select');
     sel.className = 've-unit-select';
     sel.add(new Option(role === 'length' ? 'R' : '×', ''));
-    sel.add(new Option('e', 'e'));
+    if (!noEdge) sel.add(new Option('e', 'e'));
     if (kind === 'face') sel.add(new Option('a', 'a'));
     sel.value = from;
     sel.title = `${role === 'length'
       ? tr('R : fraction du rayon du polyèdre')
-      : tr('× : proportion de la face')}\n${tr('e : fraction de l’arête')}${kind === 'face' ? `\n${tr('a : fraction de l’apothème (du centre de la face à ses côtés)')}` : ''}`;
+      : tr('× : proportion de la face')}${noEdge ? '' : `\n${tr('e : fraction de l’arête')}`}${kind === 'face' ? `\n${tr('a : fraction de l’apothème (du centre de la face à ses côtés)')}` : ''}`;
     sel.addEventListener('change', () => {
       const to = sel.value;
       const plain = { ...op, [field.key]: undefined };
@@ -2732,7 +2911,7 @@ export class VisualEditor {
   /** The setting of an operation or of a named material, as the tracks know it (timeTrack.js). */
   _settingOf(target, key) {
     this._settings ||= settingGroups(this.program, this.selection && { key: this.selection.key }).flatMap((g) => g.rows);
-    return this._settings.find((r) => r.path.at(-1) === key && (r.op ? r.op === target && r.path.length === 5 : getPath(this.program, r.path.slice(0, -1)) === target));
+    return this._settings.find((r) => r.path.at(-1) === key && (r.op ? r.op === target && r.path.at(-3) === 'ops' : getPath(this.program, r.path.slice(0, -1)) === target));
   }
 
   /** An animated value: its expression, a click showing its track under the view. */

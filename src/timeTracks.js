@@ -58,7 +58,7 @@ export function animateMenu(program, selection, onChoose, current = () => progra
     for (const row of group.rows) {
       if (!animateSetting(program, row)) continue;
       const title = row.op ? `${selection?.key === group.key ? '' : `${group.label} › `}${opName(row)}` : group.label || tr('Modèle');
-      const at = row.op ? row.path[3] : '';
+      const at = row.op ? row.path[row.path.indexOf('ops') + 1] : '';
       if (!boxes.has(at)) {
         const box = el('optgroup');
         box.label = title;

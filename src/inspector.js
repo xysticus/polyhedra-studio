@@ -1,10 +1,14 @@
-/** What can be selected in the outline and set in the inspector: rules, shapes and materials. */
+/** What can be selected in the outline and set in the inspector: rules, shapes, materials, the socle and the table. */
 
 import { EDGE_OP_SCHEMAS, FACE_OP_SCHEMAS, VERTEX_OP_SCHEMAS, formatEdgeSelector, formatVertexSelector } from './visualSchema.js';
 import { faceRuleKeys, formatFaceSelector } from './orientation.js';
 import { shapeKeys, shapeUse } from './shapes.js';
+import { tr } from './i18n.js';
 
 const SCHEMAS = { face: FACE_OP_SCHEMAS, edge: EDGE_OP_SCHEMAS, vertex: VERTEX_OP_SCHEMAS };
+
+const { color, material } = FACE_OP_SCHEMAS;
+const BLOCKS = { socle: { label: 'Socle', schemas: FACE_OP_SCHEMAS }, table: { label: 'Table', schemas: { color, material } } };
 
 /** [{ key, kind, rule, rules, schemas, target }]: `target` is what the tuning window needs to know. */
 export function programRules(program) {
@@ -23,6 +27,9 @@ export function programRules(program) {
       const { kind, rule: user } = shapeUse(program, rule.name);
       return entry('shape', rule, shapes, keys[i], { shape: true, kind, sides: user?.sides ?? '*', label: `🧩 ${rule.name}` });
     }),
+    ...Object.entries(BLOCKS).filter(([kind]) => program[kind]).map(([kind, { label, schemas }]) => ({
+      key: kind, kind, rule: program[kind], rules: [program[kind]], schemas, target: { kind: 'face', ruleKey: kind, sides: '*', label: tr(label), support: true },
+    })),
     ...Object.entries(program.materials || {}).map(([name, rule]) => ({ key: `material:${name}`, kind: 'material', name, rule })),
   ];
 }
