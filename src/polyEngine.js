@@ -1547,6 +1547,24 @@ function resolveAnchoredSpan(outset, size, anchor = 'out') {
   return { zStart: outset, zEnd: outset + size };
 }
 
+const HOLE_REACH = 0.95; // how far a hole may go towards the sides of its frame (1: it touches them)
+
+/** The scale at which the hole would touch a side of the face; no limit for a face that is not convex. */
+function largestHole(outline, hole, normal) {
+  let largest = Infinity;
+  for (let i = 0; i < outline.length; i++) {
+    const a = outline[i];
+    const side = sub(outline[(i + 1) % outline.length], a);
+    const len = Math.hypot(...side);
+    if (len < 1e-9) continue;
+    const out = scaleVec(cross(side, normal), 1 / len);
+    const away = dot(a, out);
+    if (outline.some((p) => dot(p, out) > away + 1e-6)) return Infinity;
+    for (const h of hole) if (dot(h, out) > 1e-9) largest = Math.min(largest, away / dot(h, out));
+  }
+  return largest;
+}
+
 /**
  * Build a self-contained closed watertight toroidal slab (thick face pierced
  * by a smaller copy of itself, or by a regular polygon with `holeSides` sides),
@@ -1628,6 +1646,9 @@ function buildThickPiercedFace(
       baseHoleOffsets.push(rotateAroundAxis(baseOffsets[i], normal, holeTwistRad));
     }
   }
+
+  // a hole turned or with other sides than the face has its corners in front of the sides: it stops before them
+  if (useCustomHole || Math.abs(holeTwistRad) > 1e-6) holeScale = Math.min(holeScale, HOLE_REACH * largestHole(baseOffsets, baseHoleOffsets, normal));
 
   // Build vertical profile samples { z, inset } with optional rounded/elliptical bevel.
   // rZ is limited by half-thickness; rX can grow wider (up to maxRadialBevel) so

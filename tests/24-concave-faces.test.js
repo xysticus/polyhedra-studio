@@ -146,3 +146,12 @@ test('24.6 polyhedra with concave faces can be printed', async () => {
     }
   }
 });
+
+test('A frame whose hole is turned stays in one piece: the hole stops before the sides of the face', async () => {
+  for (const hole of ['holeTwist: 60', 'holeSides: 5, holeScale: 0.9']) {
+    const program = parseDSL(`POLYHEDRA::base = Octahedron\nface(3) { frame(thickness: 0.1, ratio: 0.36, anchor: in, ${hole}) }`);
+    const verdict = await analyzePrintability(buildPolyhedronMesh(loadPoly('Octahedron'), program), program, { diameterMM: 80 });
+    assert.equal(verdict.crossingTriangles, 0, hole);
+    assert.ok(verdict.watertight, hole);
+  }
+});
