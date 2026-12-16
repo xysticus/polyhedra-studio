@@ -262,6 +262,8 @@ export class VisualEditor {
     if (reveal && card) {
       const section = card.closest('.ve-section');
       if (section) section.open = true;
+      const reserve = card.closest('.ve-reserve');
+      if (reserve) reserve.open = true;
       card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
     this.onSelect?.(this.selection);
@@ -321,7 +323,7 @@ export class VisualEditor {
       });
     });
     // a folded section says that what is being edited is inside
-    this.leftContainer.querySelectorAll('.ve-section').forEach((section) => {
+    this.leftContainer.querySelectorAll('.ve-section, .ve-reserve').forEach((section) => {
       section.classList.toggle('has-selection', Boolean(found && section.contains(found)));
     });
     return found;
@@ -1249,6 +1251,40 @@ export class VisualEditor {
     return { details, body };
   }
 
+  /** A <details> that stays open or folded when the panels are built again. */
+  _makeFold(foldKey, className) {
+    const fold = document.createElement('details');
+    fold.className = className;
+    fold.open = this.openKeys.has(foldKey);
+    fold.addEventListener('toggle', () => {
+      if (fold.open) this.openKeys.add(foldKey);
+      else this.openKeys.delete(foldKey);
+    });
+    return fold;
+  }
+
+  /** The card of a rule and its header; a rule with no effect on this polyhedron is folded. */
+  _makeRuleCard(ruleKey, state, isUnused) {
+    const className = ['ve-rule-card', state, isUnused && 'is-unused'].filter(Boolean).join(' ');
+    const card = isUnused ? this._makeFold(`unused:${ruleKey}`, className) : document.createElement('div');
+    if (!isUnused) card.className = className;
+    if (ruleKey) card.dataset.ruleKey = ruleKey;
+    const header = document.createElement(isUnused ? 'summary' : 'div');
+    header.className = 've-rule-header';
+    return { card, header };
+  }
+
+  /** At the end of a section, folded: its rules with no effect on this polyhedron, as in the Code pane. */
+  _appendReserve(body, sectionKey, rules) {
+    if (!rules.length) return;
+    const fold = this._makeFold(`reserve:${sectionKey}`, 've-reserve');
+    const summary = document.createElement('summary');
+    summary.textContent = t('codeReserve', { n: rules.length, rules: rules.map((r) => r.label).join(', ') });
+    summary.title = t('codeReserveTitle');
+    fold.append(summary, ...rules.map((r) => r.card));
+    body.appendChild(fold);
+  }
+
   /** Reusable lists of operations: `shape name { … }`. */
   _buildShapesSection() {
     const shapes = this.program.shapes || [];
@@ -1342,7 +1378,7 @@ export class VisualEditor {
 
   _buildFacesSection() {
     const faceTypes = this.summary?.faceTypes || [];
-    const activeCount = (this.program.faceRules || []).length;
+    const activeCount = faceRuleKeys(this.program.faceRules).filter((key) => !this.inactiveKeys?.has(key)).length;
     const { details, body } = this._makeSection('sec:faces', t('secFaces'), t('ruleCount', { n: activeCount }), 'hideBody');
     details.dataset.section = 'faces';
     this._addLookButtons(details, 'sec:faces', ['extruded', 'colored']);
@@ -1367,6 +1403,7 @@ export class VisualEditor {
     }
 
     const listedSides = new Set();
+    const reserve = [];
     const entries = [];
     const keys = faceRuleKeys(this.program.faceRules);
     const addRules = (accepts, count) => this.program.faceRules.forEach((rule, k) => {
@@ -1390,31 +1427,12 @@ export class VisualEditor {
       const selector = rule ? formatFaceSelector(rule) : `face(${entry.sides})`;
       const isUnused = Boolean(rule && this.inactiveKeys?.has(ruleKey));
 
-      const card = document.createElement(isUnused ? 'details' : 'div');
-      card.className = `ve-rule-card${!rule ? ' is-off' : isHidden ? ' is-hidden-item' : ''}${isUnused ? ' is-unused' : ''}`;
-      if (rule) card.dataset.ruleKey = ruleKey;
-      if (isUnused) {
-        const foldKey = `unused:${ruleKey}`;
-        card.open = this.openKeys.has(foldKey);
-        card.addEventListener('toggle', () => {
-          if (card.open) this.openKeys.add(foldKey);
-          else this.openKeys.delete(foldKey);
-        });
-      }
-
-      const header = document.createElement(isUnused ? 'summary' : 'div');
-      header.className = 've-rule-header';
+      const { card, header } = this._makeRuleCard(rule && ruleKey, !rule ? 'is-off' : isHidden ? 'is-hidden-item' : '', isUnused);
 
       const titleSpan = document.createElement('span');
       titleSpan.className = 've-rule-title';
-      titleSpan.textContent = (rule?.zone || rule?.faces ? selector : faceLabel(entry.sides, entry.count)) + this._variantSuffix(rule, this.program.faceRules);
-      if (isUnused) {
-        const badge = document.createElement('span');
-        badge.className = 've-unused-badge';
-        badge.textContent = t('inactive');
-        badge.title = t('inactiveTitle');
-        titleSpan.appendChild(badge);
-      }
+      const suffix = this._variantSuffix(rule, this.program.faceRules);
+      titleSpan.textContent = (rule?.zone || rule?.faces ? selector : faceLabel(entry.sides, entry.count)) + suffix;
 
       const actions = document.createElement('span');
       actions.className = 've-op-actions';
@@ -1498,7 +1516,8 @@ export class VisualEditor {
         card.appendChild(this._buildAddOpRow(rule.ops, FACE_OP_SCHEMAS, t('addFaceOp')));
       }
 
-      body.appendChild(card);
+      if (isUnused) reserve.push({ card, label: selector + suffix });
+      else body.appendChild(card);
     });
 
     // Offer wildcard face(*) if not already present
@@ -1513,6 +1532,8 @@ export class VisualEditor {
           ops: [{ type: 'color', value: '#5b8def' }],
         });
         this._selectNew(this.program.faceRules.at(-1));
+        // every type of face may have its own rule already: the new one goes straight to the reserve
+        if (analyzeRuleActivity(this.program, this.summary).inactiveKeys.has('face:*')) this.openKeys.add('reserve:sec:faces');
         this._emit(true);
       });
       body.appendChild(addWild);
@@ -1542,6 +1563,7 @@ export class VisualEditor {
     });
     addRow.appendChild(sel);
     body.appendChild(addRow);
+    this._appendReserve(body, 'sec:faces', reserve);
 
     return details;
   }
@@ -1687,39 +1709,20 @@ export class VisualEditor {
 
   _buildEdgesSection() {
     const rules = this.program.edgeRules || [];
-    const { details, body } = this._makeSection('sec:edges', t('secEdges'), t('ruleCount', { n: rules.length }), 'hideEdges');
+    const { details, body } = this._makeSection('sec:edges', t('secEdges'), t('ruleCount', { n: rules.filter((_, i) => !this.inactiveKeys?.has(`edge:${i}`)).length }), 'hideEdges');
     this._addLookButtons(details, 'sec:edges', ['tubes']);
 
+    const reserve = [];
     rules.forEach((rule, ruleIdx) => {
       const isHidden = Boolean(rule.hidden);
       const edgeKey = `edge:${ruleIdx}`;
       const isUnused = Boolean(this.inactiveKeys?.has(edgeKey));
 
-      const card = document.createElement(isUnused ? 'details' : 'div');
-      card.className = `ve-rule-card${isHidden ? ' is-hidden-item' : ''}${isUnused ? ' is-unused' : ''}`;
-      card.dataset.ruleKey = edgeKey;
-      if (isUnused) {
-        const foldKey = `unused:${edgeKey}`;
-        card.open = this.openKeys.has(foldKey);
-        card.addEventListener('toggle', () => {
-          if (card.open) this.openKeys.add(foldKey);
-          else this.openKeys.delete(foldKey);
-        });
-      }
-
-      const header = document.createElement(isUnused ? 'summary' : 'div');
-      header.className = 've-rule-header';
+      const { card, header } = this._makeRuleCard(edgeKey, isHidden ? 'is-hidden-item' : '', isUnused);
 
       const title = document.createElement('span');
       title.className = 've-rule-title';
       title.textContent = formatEdgeSelector(rule) + this._variantSuffix(rule, rules);
-      if (isUnused) {
-        const badge = document.createElement('span');
-        badge.className = 've-unused-badge';
-        badge.textContent = t('inactive');
-        badge.title = t('inactiveTitle');
-        title.appendChild(badge);
-      }
 
       const actions = document.createElement('span');
       actions.className = 've-op-actions';
@@ -1775,7 +1778,8 @@ export class VisualEditor {
 
       card.appendChild(stack);
       card.appendChild(this._buildAddOpRow(rule.ops, EDGE_OP_SCHEMAS, t('addEdgeOp')));
-      body.appendChild(card);
+      if (isUnused) reserve.push({ card, label: title.textContent });
+      else body.appendChild(card);
     });
 
     // Quick-add selector for detected edge types + global rules
@@ -1840,45 +1844,27 @@ export class VisualEditor {
 
     addRow.appendChild(sel);
     body.appendChild(addRow);
+    this._appendReserve(body, 'sec:edges', reserve);
 
     return details;
   }
 
   _buildVerticesSection() {
     const rules = this.program.vertexRules || [];
-    const { details, body } = this._makeSection('sec:vertices', t('secVertices'), t('ruleCount', { n: rules.length }), 'hideVertices');
+    const { details, body } = this._makeSection('sec:vertices', t('secVertices'), t('ruleCount', { n: rules.filter((_, i) => !this.inactiveKeys?.has(`vertex:${i}`)).length }), 'hideVertices');
     this._addLookButtons(details, 'sec:vertices', ['balls']);
 
+    const reserve = [];
     rules.forEach((rule, ruleIdx) => {
       const isHidden = Boolean(rule.hidden);
       const vertKey = `vertex:${ruleIdx}`;
       const isUnused = Boolean(this.inactiveKeys?.has(vertKey));
 
-      const card = document.createElement(isUnused ? 'details' : 'div');
-      card.className = `ve-rule-card${isHidden ? ' is-hidden-item' : ''}${isUnused ? ' is-unused' : ''}`;
-      card.dataset.ruleKey = vertKey;
-      if (isUnused) {
-        const foldKey = `unused:${vertKey}`;
-        card.open = this.openKeys.has(foldKey);
-        card.addEventListener('toggle', () => {
-          if (card.open) this.openKeys.add(foldKey);
-          else this.openKeys.delete(foldKey);
-        });
-      }
-
-      const header = document.createElement(isUnused ? 'summary' : 'div');
-      header.className = 've-rule-header';
+      const { card, header } = this._makeRuleCard(vertKey, isHidden ? 'is-hidden-item' : '', isUnused);
 
       const title = document.createElement('span');
       title.className = 've-rule-title';
       title.textContent = formatVertexSelector(rule) + this._variantSuffix(rule, rules);
-      if (isUnused) {
-        const badge = document.createElement('span');
-        badge.className = 've-unused-badge';
-        badge.textContent = t('inactive');
-        badge.title = t('inactiveTitle');
-        title.appendChild(badge);
-      }
 
       const actions = document.createElement('span');
       actions.className = 've-op-actions';
@@ -1934,7 +1920,8 @@ export class VisualEditor {
 
       card.appendChild(stack);
       card.appendChild(this._buildAddOpRow(rule.ops, VERTEX_OP_SCHEMAS, t('addVertexOp')));
-      body.appendChild(card);
+      if (isUnused) reserve.push({ card, label: title.textContent });
+      else body.appendChild(card);
     });
 
     const addRow = document.createElement('div');
@@ -2005,6 +1992,7 @@ export class VisualEditor {
 
     addRow.appendChild(sel);
     body.appendChild(addRow);
+    this._appendReserve(body, 'sec:vertices', reserve);
 
     return details;
   }

@@ -133,8 +133,10 @@ Notées en fin de séance, sans ordre décidé. On ne continue pas forcément pa
 
 ## Le concepteur
 
-- [ ] **Mettre en réserve les règles sans effet**, comme le volet Code le fait déjà
-  ([ruleReserve.js](../src/ruleReserve.js)) : celles qui ne visent aucun élément du polyèdre courant.
+- [x] **Mettre en réserve les règles sans effet**, comme le volet Code le fait déjà
+  ([ruleReserve.js](../src/ruleReserve.js)) : celles qui ne visent aucun élément du polyèdre courant. Fait le 2026-12-16 :
+  un bloc replié « En réserve (n) » à la fin des sections Faces, Arêtes et Sommets, à la place du badge « inactif » ; le
+  nombre de règles d'une section ne compte plus que celles qui agissent.
 - [ ] **Clarifier la règle couleur.** On voit un carré et un code RVB (`#rrggbb`), mais pas le code teinte, saturation,
   luminosité, et le sélecteur du navigateur est en RVB. À savoir avant de commencer : le langage et les curseurs emploient
   HSB (`hsb(…)`, le HSV de Blender), pas HSL. Les curseurs HSB existent, derrière un bouton.

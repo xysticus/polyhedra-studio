@@ -345,6 +345,42 @@ test('E2E: rules unused by the polyhedron wait in the reserve; presets can keep 
   await expect(page.locator('#error-box')).toBeHidden();
 });
 
+test('E2E: in the designer, rules with no effect on the polyhedron are folded in the reserve of their section', async ({ page }) => {
+  await waitForStudioReady(page);
+  await page.locator('#lang-select').selectOption('en');
+  const rules = 'face(4) { color(#ffffff) }\nface(8) { color(#ff0000) }\nedges(8, 8) { prism(radius: 0.05) }\nvertices(5) { sphere(radius: 0.1) }';
+  await setCode(page, `POLYHEDRA::base = Cube\n${rules}`, 'Cube');
+  const left = page.locator('#visual-editor-left');
+  const reserves = left.locator('.ve-reserve');
+  await expect(reserves).toHaveCount(3);
+  const faces = left.locator('[data-section="faces"]');
+  const reserve = faces.locator('.ve-reserve');
+  await expect(reserve.locator(':scope > summary')).toHaveText('In reserve (1): face(8)');
+  await expect(faces.locator('.ve-badge')).toHaveText('1 rule(s)');
+  const idle = reserve.locator('.ve-rule-card[data-rule-key="face:8"]');
+  await expect(idle).toBeHidden();
+
+  // opened, its rule can be selected, and the reserve stays open when the panels are built again
+  await reserve.locator(':scope > summary').click();
+  await idle.locator('.ve-rule-title').click();
+  await expect(page.locator('#visual-editor-right .ve-inspector-title')).toContainText('8');
+  await faces.locator('.ve-rule-card[data-rule-key="face:4"] .ve-eye-btn').first().click();
+  await expect(reserve).toHaveAttribute('open', '');
+
+  // folded, it says that what is being edited is inside
+  await reserve.locator(':scope > summary').click();
+  await expect(reserve).toHaveClass(/has-selection/);
+
+  // a face(*) that has no face left goes to the reserve, which opens to show it
+  await faces.locator('.ve-section-body > .ve-add-btn').click();
+  await expect(reserve.locator('.ve-rule-card[data-rule-key="face:*"]')).toBeVisible();
+
+  // another polyhedron: the rule is back among the others
+  await setCode(page, `POLYHEDRA::base = TruncatedCube\n${rules}`, 'Truncated');
+  await expect(faces.locator('.ve-section-body > .ve-rule-card[data-rule-key="face:8"]')).toBeVisible();
+  await expect(reserve.locator(':scope > summary')).toHaveText('In reserve (1): face(4)');
+});
+
 test('E2E: the examples window shows groups of thumbnails, searches and loads an example', async ({ page }) => {
   await waitForStudioReady(page);
   await page.locator('#lang-select').selectOption('fr');
