@@ -23,6 +23,7 @@ import { adjustColor, COLOR_ADJUST_KEYS, hasColorAdjust, hsbHex, hsbNode, hsbOf,
 import { PBR_PROP_DEFS, MATERIAL_PRESETS, resolveMaterialProps } from './materials.js';
 import { animateSetting, fixSetting, getPath, settingGroups } from './timeTrack.js';
 import { animateMenu } from './timeTracks.js';
+import { applyMaterial, definitionUsers } from './definitions.js';
 import { formatRuleLabel, programRules } from './inspector.js';
 import { t, tr, tExtra, tFaceLabel, tFieldLabel, tFieldTip, tOpLabel, tOpTip } from './i18n.js';
 import { sliderControl } from './sliderControl.js';
@@ -388,7 +389,7 @@ export class VisualEditor {
     root.append(panel);
 
     if (kind === 'material') {
-      panel.append(this._buildMaterialFields(entry.name));
+      panel.append(this._materialIntro(entry.name), this._buildMaterialFields(entry.name));
       return;
     }
     const ruleTarget = entry.target;
@@ -529,12 +530,14 @@ export class VisualEditor {
 
     // Left panel: the outline of the model
     this.leftContainer.appendChild(this._buildGlobalsBar());
-    this.leftContainer.appendChild(this._buildPalettesSection());
-    this.leftContainer.appendChild(this._buildMaterialsSection());
-    this.leftContainer.appendChild(this._buildShapesSection());
-    this.leftContainer.appendChild(this._buildFacesSection());
-    this.leftContainer.appendChild(this._buildEdgesSection());
-    this.leftContainer.appendChild(this._buildVerticesSection());
+    this.leftContainer.append(
+      this._makeGroup('defs', tr('Définitions'), tr('partagées par les règles'),
+        tr('Des palettes, des matières et des formes à réutiliser : elles ne changent le modèle que si une règle les emploie.'),
+        [this._buildPalettesSection(), this._buildMaterialsSection(), this._buildShapesSection()]),
+      this._makeGroup('rules', tr('Règles'), tr('elles construisent le modèle'),
+        tr('Ce qui est posé sur les faces, les arêtes et les sommets du polyèdre.'),
+        [this._buildFacesSection(), this._buildEdgesSection(), this._buildVerticesSection()]),
+    );
 
     // Right panel: the settings of what is selected
     this._renderInspector();
@@ -911,7 +914,7 @@ export class VisualEditor {
 
       // HSB sliders for its colours, written hsb(…) in the palette
       hsbList = this._buildListHsb(colors, pickers, { asText: true });
-      card.append(head, swatches);
+      card.append(head, swatches, this._usedBy('palette', palName));
       if (hsbList) {
         swatches.appendChild(hsbList.button);
         card.appendChild(hsbList.box);
@@ -1066,7 +1069,7 @@ export class VisualEditor {
 
       card.dataset.ruleKey = `material:${matName}`;
       this._selectsOnClick(head, nameEl, card.dataset.ruleKey);
-      card.append(head);
+      card.append(head, this._usedBy('material', matName));
       body.appendChild(card);
     }
 
@@ -1199,6 +1202,78 @@ export class VisualEditor {
       fieldsWrap.appendChild(row);
     }
     return fieldsWrap;
+  }
+
+  /** The two parts of the outline: the definitions shared by the rules, and the rules. */
+  _makeGroup(name, title, note, tip, sections) {
+    const group = document.createElement('div');
+    group.className = `ve-group ve-group-${name}`;
+    const head = document.createElement('div');
+    head.className = 've-group-head';
+    head.title = tip;
+    const strong = document.createElement('strong');
+    strong.textContent = title;
+    const small = document.createElement('span');
+    small.textContent = note;
+    head.append(strong, small);
+    group.append(head, ...sections);
+    return group;
+  }
+
+  /** Who uses this palette, material or shape: a button for each rule, which selects it. */
+  _usedBy(kind, name) {
+    const line = document.createElement('div');
+    line.className = 've-used-by';
+    const users = definitionUsers(this.program, kind, name);
+    const onBase = kind === 'material' && this.program.socle?.material?.toLowerCase?.() === name.toLowerCase();
+    const text = document.createElement('span');
+    text.textContent = users.length || onBase ? tr('Utilisée par :') : tr('Aucune règle ne l’utilise');
+    line.classList.toggle('is-unused-def', !users.length && !onBase);
+    line.append(text);
+    for (const entry of users) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 've-link-btn';
+      btn.textContent = this._entryLabel(entry);
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.select(entry.key, null, { reveal: true });
+      });
+      line.append(btn);
+    }
+    if (onBase) line.append(tr('le socle'));
+    return line;
+  }
+
+  _entryLabel(entry) {
+    return formatRuleLabel(entry) + this._variantSuffix(entry.rule, entry.rules);
+  }
+
+  /** In the inspector of a material: what it changes, who uses it, and a menu to give it to a rule. */
+  _materialIntro(name) {
+    const box = document.createElement('div');
+    box.className = 've-material-intro';
+    const hint = document.createElement('p');
+    hint.className = 've-inspector-hint';
+    hint.textContent = tr('Régler cette matière la change partout où elle est utilisée.');
+    box.append(hint, this._usedBy('material', name));
+    const users = new Set(definitionUsers(this.program, 'material', name).map((e) => e.key));
+    const others = this._entries().filter((e) => ['face', 'edge', 'vertex'].includes(e.kind) && !users.has(e.key) && !this.inactiveKeys?.has(e.key));
+    if (others.length) {
+      const sel = document.createElement('select');
+      sel.className = 've-add-select ve-apply-material';
+      sel.title = tr('La règle choisie prend cette matière, à la place de la sienne si elle en a une');
+      sel.add(new Option(tr('+ Donner cette matière à une règle…'), ''));
+      others.forEach((e) => sel.add(new Option(this._entryLabel(e), e.key)));
+      sel.addEventListener('change', () => {
+        const entry = others.find((e) => e.key === sel.value);
+        if (!entry) return;
+        applyMaterial(entry.rule, name);
+        this._emit(true);
+      });
+      box.append(sel);
+    }
+    return box;
   }
 
   _makeSection(key, title, badgeText, hideProp) {
@@ -1354,7 +1429,7 @@ export class VisualEditor {
         this._applyFaceFlowToStack(shape.ops, stack);
         this._faceFlowTargets.push({ rule: shape, stack });
       }
-      card.append(header, stack, this._buildAddOpRow(shape.ops, schemas, addText, shape.name));
+      card.append(header, this._usedBy('shape', shape.name), stack, this._buildAddOpRow(shape.ops, schemas, addText, shape.name));
       body.appendChild(card);
     });
 
@@ -2205,7 +2280,21 @@ export class VisualEditor {
       tip: tr('Réglages relatifs : ils partent de la couleur ci-dessus et la changent sans la remplacer, dans l’ordre teinte, saturation, luminosité, chroma.'),
       before: this._adjustPreview(op, ruleColor),
     });
-    addGroup('pbr', t('pbrOverridesTitle'), (f, v) => isSet(v));
+    // the material itself is set in the definitions, for every rule; its settings here are for this operation only
+    const shared = op.type === 'material' && typeof op.value === 'string'
+      && Object.keys(this.program.materials || {}).find((n) => n.toLowerCase() === op.value.toLowerCase());
+    if (shared) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn small ve-edit-material';
+      btn.textContent = tr(`Modifier ${shared} partout…`);
+      btn.title = tr('Ouvrir la définition de cette matière : la régler change toutes les règles qui l’utilisent');
+      btn.addEventListener('click', () => this.select(`material:${shared}`, null, { reveal: true }));
+      fieldsWrap.appendChild(btn);
+    }
+    addGroup('pbr', t('pbrOverridesTitle'), (f, v) => isSet(v), {
+      tip: tr('Les réglages cochés remplacent ceux de la matière, pour cette utilisation seulement ; les autres sont hérités de la matière.'),
+    });
     addGroup('transform', tExtra('advancedTransform'), (f, v) => (f.optional ? isSet(v) : v !== undefined && v !== f.default));
     return fieldsWrap;
   }
@@ -2691,8 +2780,11 @@ export class VisualEditor {
     const row = document.createElement('div');
     row.className = 've-field-row';
 
-    const val = targetObj[field.key];
+    let val = targetObj[field.key];
     const isSet = val !== undefined && val !== null && val !== '';
+    // a setting of material(x) that is not changed here: it shows the value of the material x, and moving it changes it here
+    const inherits = !isSet && field.group === 'pbr' && targetObj.type === 'material';
+    let makeOwn = () => {};
 
     const labelWrap = document.createElement('label');
     labelWrap.className = 've-field-label';
@@ -2701,7 +2793,14 @@ export class VisualEditor {
       const optCb = document.createElement('input');
       optCb.type = 'checkbox';
       optCb.checked = isSet;
-      optCb.title = tr('Activer / désactiver ce paramètre optionnel');
+      optCb.title = field.group === 'pbr' && targetObj.type === 'material'
+        ? tr('Coché : réglage modifié pour cette utilisation ; décoché : hérité de la matière')
+        : tr('Activer / désactiver ce paramètre optionnel');
+      makeOwn = () => {
+        optCb.checked = true;
+        row.classList.remove('is-inherited');
+        row.querySelector('.ve-inherited-tag')?.remove();
+      };
       optCb.addEventListener('change', () => {
         if (optCb.checked) {
           if (field.type === 'color') {
@@ -2732,7 +2831,8 @@ export class VisualEditor {
     }
 
     const nameSpan = document.createElement('span');
-    nameSpan.textContent = tFieldLabel(field.key, field.label);
+    // the `value` of a colour and the one of a material share their key
+    nameSpan.textContent = field.materialSelect === 'required' ? tr(field.label) : tFieldLabel(field.key, field.label);
     const tip = tFieldTip(field.tip || field.key);
     if (tip) nameSpan.title = tip;
     labelWrap.append(nameSpan, ...this._animateButton(targetObj, field.key));
@@ -2741,7 +2841,23 @@ export class VisualEditor {
     const ctrlWrap = document.createElement('div');
     ctrlWrap.className = 've-field-ctrl';
 
-    if (field.optional && !isSet) {
+    if (inherits) {
+      const inherited = typeof targetObj.value === 'string'
+        ? resolveMaterialProps(targetObj.value, this.program.materials)[field.key] ?? field.default
+        : undefined; // drawn among several materials
+      const tag = document.createElement('span');
+      tag.className = 've-inherited-tag';
+      tag.textContent = tr('hérité');
+      tag.title = tr('Valeur de la matière. La changer ici ne la change que pour cette utilisation.');
+      row.classList.add('is-inherited');
+      ctrlWrap.appendChild(tag);
+      if (typeof inherited !== 'number') {
+        if (inherited?.src) tag.before(this._animatedValue(inherited));
+        row.appendChild(ctrlWrap);
+        return row;
+      }
+      val = inherited;
+    } else if (field.optional && !isSet) {
       const autoSpan = document.createElement('span');
       autoSpan.className = 've-field-auto';
       autoSpan.textContent = 'auto';
@@ -3001,7 +3117,8 @@ export class VisualEditor {
         sel.value = isRandomExpr(val) ? formatRandomExpr(val) : val ?? field.default;
         sel.addEventListener('change', () => {
           targetObj[field.key] = sel.value;
-          this._emit(false);
+          // a material: the definitions say who uses them
+          this._emit(Boolean(field.materialSelect));
         });
         ctrlWrap.appendChild(sel);
 
@@ -3245,6 +3362,9 @@ export class VisualEditor {
             return;
           }
           const next = field.step >= 1 ? Math.round(parsed) : parsed;
+          // leaving the box of an inherited value without changing it
+          if (row.classList.contains('is-inherited') && normalized === fmtDisplay(currentNum, step)) return;
+          makeOwn();
           currentNum = next;
           targetObj[field.key] = toValue(next);
           if (targetObj.type === 'frame' && field.key === 'ratio' && targetObj.holeScale !== undefined) {
@@ -3261,6 +3381,7 @@ export class VisualEditor {
 
         slider.addEventListener('input', () => {
           const next = parseFloat(slider.value);
+          makeOwn();
           currentNum = next;
           targetObj[field.key] = toValue(next);
           if (targetObj.type === 'frame' && field.key === 'ratio' && targetObj.holeScale !== undefined) {

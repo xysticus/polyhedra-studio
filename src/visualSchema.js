@@ -103,7 +103,7 @@ export const FACE_OP_SCHEMAS = {
     label: 'Couleur',
     badge: '🎨',
     defaults: () => ({ type: 'color', value: '#38bdf8' }),
-    fields: [{ key: 'value', label: 'Couleur', type: 'color' }, ...COLOR_ADJUST_FIELDS],
+    fields: [{ key: 'value', label: 'Couleur', type: 'color', tip: 'color' }, ...COLOR_ADJUST_FIELDS],
   },
   material: MATERIAL_OP_SCHEMA,
   frame: {
@@ -757,7 +757,7 @@ export const EDGE_OP_SCHEMAS = {
     label: 'Couleur',
     badge: '🎨',
     defaults: () => ({ type: 'color', value: '#f59e0b' }),
-    fields: [{ key: 'value', label: 'Couleur', type: 'color' }, ...COLOR_ADJUST_FIELDS],
+    fields: [{ key: 'value', label: 'Couleur', type: 'color', tip: 'color' }, ...COLOR_ADJUST_FIELDS],
   },
   material: MATERIAL_OP_SCHEMA,
   corners: {
@@ -880,7 +880,7 @@ export const VERTEX_OP_SCHEMAS = {
     label: 'Couleur',
     badge: '🎨',
     defaults: () => ({ type: 'color', value: '#fbbf24' }),
-    fields: [{ key: 'value', label: 'Couleur', type: 'color' }, ...COLOR_ADJUST_FIELDS],
+    fields: [{ key: 'value', label: 'Couleur', type: 'color', tip: 'color' }, ...COLOR_ADJUST_FIELDS],
   },
   material: MATERIAL_OP_SCHEMA,
   engrave: engraveSchema({ radius: 0.02 }, [DIRECTION_FIELD]),

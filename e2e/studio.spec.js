@@ -947,6 +947,38 @@ test('E2E: palettes and materials are made, changed and removed in the designer'
   await left.locator('summary', { hasText: 'Matières' }).click();
   await left.locator('select', { has: page.locator('option', { hasText: 'Nouvelle matière' }) }).selectOption('__custom__');
   await expect(code).toHaveValue(/MATERIAL::ma_mat = metalness: 0.2, roughness: 0.35/);
+
+  // a new material is used by no rule yet; its inspector gives it to one
+  const right = page.locator('#visual-editor-right');
+  const matCard = left.locator('.ve-group-defs .ve-material-card', { hasText: 'ma_mat' });
+  await expect(matCard.locator('.ve-used-by')).toHaveText('Aucune règle ne l’utilise');
+  await right.locator('.ve-apply-material').selectOption('face:4');
+  await expect(code).toHaveValue(/color\(#123456\)\s+material\(ma_mat\)/);
+  await expect(matCard.locator('.ve-used-by')).toContainText('Utilisée par :');
+
+  // from the definition to the rule, and back
+  await matCard.locator('.ve-link-btn', { hasText: 'face(4)' }).click();
+  await left.locator('.ve-group-rules .ve-op-card[data-op="1"] .ve-op-title').click();
+  await expect(right.locator('.ve-inspector-op .ve-field-label').first()).toHaveText('Matière');
+
+  // the settings start from the value of the material; moving one changes it for this use, unticking it gives it back
+  await right.locator('.ve-subpanel-header', { hasText: 'Modifier pour cette utilisation' }).click();
+  const rough = right.locator('.ve-field-row', { hasText: 'Rugosité' }).first();
+  await expect(rough.locator('.ve-inherited-tag')).toHaveText('hérité');
+  await expect(rough.locator('.ve-val-input')).toHaveValue('0.35');
+  await rough.locator('.ve-val-input').focus();
+  await rough.locator('.ve-val-input').blur();
+  await expect(code).toHaveValue(/material\(ma_mat\)/);
+  await rough.locator('.ve-slider-arrow.is-up').click();
+  await expect(code).toHaveValue(/material\(ma_mat, roughness: 0\.36\)/);
+  await expect(rough.locator('.ve-inherited-tag')).toHaveCount(0);
+  await expect(rough.locator('input[type="checkbox"]')).toBeChecked();
+  await rough.locator('input[type="checkbox"]').uncheck();
+  await expect(code).toHaveValue(/material\(ma_mat\)/);
+  await expect(rough.locator('.ve-val-input')).toHaveValue('0.35');
+
+  await right.locator('.ve-edit-material').click();
+  await expect(right.locator('.ve-inspector-title')).toContainText('ma_mat');
 });
 
 test('E2E: random values, hidden and moved operations from the designer', async ({ page }) => {

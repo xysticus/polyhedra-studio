@@ -1664,6 +1664,30 @@ input[type="search"]:focus, select:focus {
   gap: 8px;
 }
 
+/* the outline in two parts: the definitions shared by the rules, on a tinted background, then the rules */
+.ve-group { display: flex; flex-direction: column; gap: 8px; }
+.ve-group-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; padding: 2px 2px 0; font-size: 0.72rem; color: var(--muted); cursor: help; }
+.ve-group-head strong { font-size: 0.78rem; color: var(--text); }
+.ve-group-defs { gap: 6px; padding: 6px; border: 1px dashed rgba(167, 139, 250, 0.5); border-radius: 10px; background: rgba(139, 92, 246, 0.1); }
+.ve-group-defs .ve-section-header { background: rgba(139, 92, 246, 0.16); }
+[data-theme="light"] .ve-group-defs { background: #f5f3ff; border-color: #c4b5fd; }
+[data-theme="light"] .ve-group-defs .ve-section-header { background: #ede9fe; border-bottom-color: #ddd6fe; }
+
+/* a setting of a material not changed by this rule: the value of the material, dimmed */
+.ve-inherited-tag { font-size: 0.7rem; font-style: italic; color: var(--muted); cursor: help; }
+.ve-field-row.is-inherited .ve-slider { opacity: 0.45; }
+.ve-field-row.is-inherited .ve-slider:hover, .ve-field-row.is-inherited .ve-slider:focus-within { opacity: 0.85; }
+.ve-field-row.is-inherited .ve-val-input { opacity: 0.6; }
+
+/* who uses a definition */
+.ve-used-by { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; margin-top: 4px; font-size: 0.7rem; color: var(--muted); }
+.ve-used-by.is-unused-def { font-style: italic; }
+.ve-link-btn { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; }
+.ve-link-btn:hover { text-decoration: underline; }
+.ve-shape-card > .ve-used-by { margin: 0 8px 4px; }
+.ve-material-intro { display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1px solid var(--border); }
+.ve-edit-material { justify-self: start; align-self: flex-start; }
+
 .ve-globals {
   display: flex;
   flex-wrap: wrap;

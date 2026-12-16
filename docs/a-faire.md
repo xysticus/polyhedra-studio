@@ -145,10 +145,13 @@ Notées en fin de séance, sans ordre décidé. On ne continue pas forcément pa
   couleur », avec la couleur avant et après. « TSL », qui veut plutôt dire HSL en français, s'écrit maintenant « HSB ».
 - [x] **Expliquer `chroma`** à l'utilisateur, et sa différence avec `sat` ([colorAdjust.js](../src/colorAdjust.js)). Voir ensuite
   si l'interface doit mieux le dire. Fait le 2026-12-16 : dans l'infobulle et dans le manuel.
-- [ ] **Distinguer les définitions communes** (palettes, matières, formes) des règles de faces, d'arêtes et de sommets placées
-  dessous : un fond différent, ou autre chose.
-- [ ] **Les matières semblent se régler en deux fois.** À regarder ensemble : sans doute la matière nommée, dans les
-  définitions communes, et l'opération matière d'une règle.
+- [x] **Distinguer les définitions communes** (palettes, matières, formes) des règles de faces, d'arêtes et de sommets placées
+  dessous : un fond différent, ou autre chose. Fait le 2026-12-16 : le plan a deux parties titrées, « Définitions » sur fond
+  violet et « Règles » ; chaque définition dit quelles règles l'utilisent ([definitions.js](../src/definitions.js)).
+- [x] **Les matières semblent se régler en deux fois.** À regarder ensemble : sans doute la matière nommée, dans les
+  définitions communes, et l'opération matière d'une règle. Fait le 2026-12-16 : c'était bien cela. Les deux restent, car
+  leur portée diffère, et l'interface le dit : la définition change la matière partout, « Modifier pour cette utilisation » ne
+  change que l'opération, en partant des valeurs héritées de la matière. Un bouton mène de la règle à la définition, et un menu de la définition donne la matière à une règle.
 
 ## De plus gros sujets
 
