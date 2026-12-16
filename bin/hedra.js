@@ -496,12 +496,13 @@ function encodeVideo(framesDir, fps, outPath) {
   const ext = path.extname(outPath).toLowerCase().slice(1);
   const input = ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', path.join(framesDir, 'frame_%04d.png')];
   const even = 'scale=trunc(iw/2)*2:trunc(ih/2)*2';
-  // x264 when ffmpeg has it; some distributions only ship OpenH264, which takes a bit rate instead of a quality
+  // x264 when ffmpeg has it; some distributions only ship OpenH264, which takes a bit rate instead of a quality, and
+  // leaves specks of the previous images behind what moves: each image is then coded whole (-g 1)
   const encoders = spawnSync('ffmpeg', ['-hide_banner', '-encoders'], { encoding: 'utf8' }).stdout || '';
   const h264 = /\blibx264\b/.test(encoders)
     ? ['-c:v', 'libx264', '-crf', '18']
     : /\blibopenh264\b/.test(encoders)
-      ? ['-c:v', 'libopenh264', '-b:v', '12M']
+      ? ['-c:v', 'libopenh264', '-b:v', '12M', '-g', '1']
       : ['-c:v', 'mpeg4', '-q:v', '2'];
   const codec = {
     mp4: ['-vf', even, ...h264, '-pix_fmt', 'yuv420p', '-movflags', '+faststart'],
