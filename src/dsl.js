@@ -1443,7 +1443,8 @@ export function parseDSL(source) {
     photo: {},
     camera: {},
     lights: {},
-    socle: {},
+    socle: null,
+    table: null,
     anim: {},
     shapes: [],
     faceRules: [],
@@ -1623,7 +1624,7 @@ export function parseDSL(source) {
 
     // CFDG3-style namespaced directives: NAMESPACE::key = value
     // Supports POLYHEDRA::base, POLYHEDRA::dual, POLYHEDRA::seed, VIEW::hide_*,
-    // STL::size, BLENDER::smooth/samples, PHOTO::samples, CAMERA::*, LIGHT::*, SOCLE::*
+    // STL::size, BLENDER::smooth/samples, PHOTO::samples, CAMERA::*, LIGHT::*
     const nsMatch = rest.match(/^([a-zA-Z_]+)::([a-zA-Z0-9_]+)\s*=\s*([^\s\n;]+)/);
     if (nsMatch) {
       const ns = nsMatch[1].toUpperCase();
@@ -1698,18 +1699,7 @@ export function parseDSL(source) {
           }
         }
       } else if (ns === 'SOCLE') {
-        if (key === 'color') {
-          program.socle.color = rawVal;
-        } else if (key === 'material') {
-          program.socle.material = rawVal;
-        } else {
-          const num = parseFloat(rawVal);
-          if (!Number.isNaN(num) && num > 0) {
-            if (key === 'diameter') program.socle.diameter = clampVal(num, 0.2, 4.0);
-            else if (key === 'radius') program.socle.diameter = clampVal(num * 2, 0.2, 4.0);
-            else if (key === 'thickness' || key === 'height') program.socle.thickness = clampVal(num, 0.02, 1.0);
-          }
-        }
+        throw new Error('Les directives SOCLE:: n’existent plus : écrire un bloc socle { color(…) material(…) }');
       }
       pos += nsMatch[0].length;
       continue;
@@ -1854,13 +1844,68 @@ export function parseDSL(source) {
       continue;
     }
 
+    // socle, socle(square, size: 1.2, height: 0.1): the top of a plate, with the operations of the faces
+    const socleMatch = rest.match(/^socle\b(?:\s*\(([^)]*)\))?/i);
+    if (socleMatch) {
+      pos += socleMatch[0].length;
+      if (program.socle) throw new Error('Un seul bloc socle par modèle');
+      const rawOps = parseOps(readBlock(), 'face');
+      program.socle = {
+        ...parseSocleSelector(socleMatch[1] || ''),
+        hidden: rawOps.some((o) => o.type === 'hide'),
+        ops: rawOps.filter((o) => o.type !== 'hide'),
+      };
+      continue;
+    }
+
+    // table { color(…) material(…) }
+    const tableMatch = rest.match(/^table\b/i);
+    if (tableMatch) {
+      pos += tableMatch[0].length;
+      if (program.table) throw new Error('Un seul bloc table par modèle');
+      const rawOps = parseOps(readBlock(), 'face');
+      if (rawOps.some((o) => !['color', 'material', 'hide'].includes(o.type))) throw new Error('La table ne prend que color(…) et material(…)');
+      program.table = { hidden: rawOps.some((o) => o.type === 'hide'), ops: rawOps.filter((o) => o.type !== 'hide') };
+      continue;
+    }
+
     // Unknown token
     const bad = readUntil(/[\n;]/);
     throw new Error(`Instruction inconnue : "${bad}"`);
   }
 
   checkShapes(program, checkLengths);
+  if (program.socle) checkSocleLengths(program, program.socle.ops);
   return program;
+}
+
+export const SOCLE_OUTLINES = ['round', 'square', 'hexagon', 'octagon', 'face'];
+
+/** The outline of the socle (a name or a number of sides), its size and the height of its plate. */
+function parseSocleSelector(raw) {
+  const { positional, named } = parseArgs(raw.trim());
+  const text = String(positional[0] ?? 'round').trim().toLowerCase();
+  const sides = /^\d+$/.test(text) ? Number(text) : null;
+  if (positional.length > 1 || (sides === null ? !SOCLE_OUTLINES.includes(text) : sides < 3 || sides > 64)) {
+    throw new Error(`Contour du socle invalide : "${raw}" (attendu : ${SOCLE_OUTLINES.join(', ')} ou un nombre de côtés de 3 à 64)`);
+  }
+  const out = { outline: sides ?? text };
+  for (const [key, value] of Object.entries(named)) {
+    if (key !== 'size' && key !== 'height') throw new Error(`socle(…) : réglage inconnu « ${key} » (attendu : size ou height)`);
+    if (typeof value !== 'number' || !(value > 0)) throw new Error(`socle(…) : ${key} demande un nombre positif`);
+    out[key] = key === 'size' ? clampVal(value, 0.2, 5) : clampVal(value, 0.005, 5);
+  }
+  return out;
+}
+
+/** The unit e, an edge of the polyhedron, has no meaning on the socle, nor in the shapes it uses. */
+function checkSocleLengths(program, ops) {
+  for (const op of ops) {
+    if (op.type === 'shape') program.shapes.filter((s) => s.name === op.name).forEach((s) => checkSocleLengths(program, s.ops));
+    else if (Object.values(op).some((v) => unitsOf(v).includes('e'))) {
+      throw new Error('Dans un socle, les longueurs relatives s’écrivent en a (du centre du socle à ses côtés), pas en e');
+    }
+  }
 }
 
 /** Units of the relative lengths in a value: 0.2e, rand(0.1e, 0.2e), pick(0.1e, 0.2a)… */

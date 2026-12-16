@@ -23,7 +23,7 @@ import { adjustColor, COLOR_ADJUST_KEYS, hasColorAdjust, hsbHex, hsbNode, hsbOf,
 import { PBR_PROP_DEFS, MATERIAL_PRESETS, resolveMaterialProps } from './materials.js';
 import { animateSetting, fixSetting, getPath, settingGroups } from './timeTrack.js';
 import { animateMenu } from './timeTracks.js';
-import { applyMaterial, definitionUsers } from './definitions.js';
+import { applyMaterial, definitionUsers, usesDefinition } from './definitions.js';
 import { formatRuleLabel, programRules } from './inspector.js';
 import { t, tr, tExtra, tFaceLabel, tFieldLabel, tFieldTip, tOpLabel, tOpTip } from './i18n.js';
 import { sliderControl } from './sliderControl.js';
@@ -1225,10 +1225,10 @@ export class VisualEditor {
     const line = document.createElement('div');
     line.className = 've-used-by';
     const users = definitionUsers(this.program, kind, name);
-    const onBase = kind === 'material' && this.program.socle?.material?.toLowerCase?.() === name.toLowerCase();
+    const under = [['socle', 'le socle'], ['table', 'la table']].filter(([key]) => this.program[key] && usesDefinition(this.program[key], kind, name)).map(([, label]) => tr(label));
     const text = document.createElement('span');
-    text.textContent = users.length || onBase ? tr('Utilisée par :') : tr('Aucune règle ne l’utilise');
-    line.classList.toggle('is-unused-def', !users.length && !onBase);
+    text.textContent = users.length || under.length ? tr('Utilisée par :') : tr('Aucune règle ne l’utilise');
+    line.classList.toggle('is-unused-def', !users.length && !under.length);
     line.append(text);
     for (const entry of users) {
       const btn = document.createElement('button');
@@ -1241,7 +1241,7 @@ export class VisualEditor {
       });
       line.append(btn);
     }
-    if (onBase) line.append(tr('le socle'));
+    if (under.length) line.append(under.join(', '));
     return line;
   }
 

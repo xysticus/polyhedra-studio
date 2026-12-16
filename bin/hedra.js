@@ -24,6 +24,7 @@ import { serializeProgramToDSL } from '../src/visualSchema.js';
 import { buildPolyhedronMesh, triangulateFaces } from '../src/polyEngine.js';
 import { analyzePrintability, buildWatertightManifold, resolveCuts } from '../src/manifoldBuilder.js';
 import { computePose, buildPoseAccessory } from '../src/poseSolver.js';
+import { hasSupport, supportHold, supportPose } from '../src/support.js';
 import { parseMcCooey } from '../src/mccooey.js';
 import { buildGLBExportScene } from '../src/exporters.js';
 import { loadProgramMotifs, svgSearchDirs } from './svg-motifs.js';
@@ -214,7 +215,7 @@ function buildExportGroup(meshData, program, { smooth = false, poseData = null, 
   };
 
   // One mesh per material and colour: an object may have several (innerColor, sideColor, stepColor...)
-  const addColored = (vertices, faces, name, { color = '#cbd5e1', split = false } = {}) => {
+  const addColored = (vertices, faces, name, { color = '#cbd5e1', split = false, target = polyGroup } = {}) => {
     const byKey = new Map();
     for (const f of faces || []) {
       const c = f?.color || color;
@@ -226,11 +227,11 @@ function buildExportGroup(meshData, program, { smooth = false, poseData = null, 
     let idx = 0;
     for (const g of byKey.values()) {
       const partName = split || byKey.size > 1 ? `${name}_${idx++}` : name;
-      addPart(polyGroup, vertices, g.faces, g.color, partName, g.material);
+      addPart(target, vertices, g.faces, g.color, partName, g.material);
     }
   };
-  const addSolids = (solids, name, color) => (solids || []).forEach((s, i) => {
-    if (s?.booleanOp !== 'subtract') addColored(s.vertices, s.faces, `${name}_${i}`, { color: s.color || color });
+  const addSolids = (solids, name, color, target = polyGroup) => (solids || []).forEach((s, i) => {
+    if (s?.booleanOp !== 'subtract') addColored(s.vertices, s.faces, `${name}_${i}`, { color: s.color || color, target });
   });
 
   if (!program.hideBody) {
@@ -259,18 +260,24 @@ function buildExportGroup(meshData, program, { smooth = false, poseData = null, 
     const acc = buildPoseAccessory(poseData, poseOptions || {});
     polyGroup.quaternion.copy(poseData.quaternion);
     polyGroup.position.copy(poseData.position);
-    polyGroup.position.y += acc.polyLiftY || 0;
     root.add(polyGroup);
-    if (acc.solid) {
-      const isRing = acc.solid.faces?.[0]?.material === 'pose_ring';
-      addPart(
-        root,
-        acc.solid.vertices,
-        acc.solid.faces,
-        acc.solid.faces?.[0]?.color || '#334155',
-        'pose_accessory',
-        isRing ? 'metal' : (acc.solid.faces?.[0]?.material || 'matte')
-      );
+    if (acc.solid) addPart(root, acc.solid.vertices, acc.solid.faces, acc.solid.faces[0].color, 'pose_accessory', 'metal');
+    if (poseData.socle) {
+      const socle = new THREE.Group();
+      socle.name = 'Socle';
+      root.add(socle);
+      addColored(poseData.socle.vertices, poseData.socle.faces, 'socle', { target: socle });
+      addSolids(poseData.socle.solids, 'socle', '#cbd5e1', socle);
+    }
+    if (poseData.table) {
+      const { color, material, radius, y } = poseData.table;
+      const geom = new THREE.CircleGeometry(radius, 128);
+      geom.rotateX(-Math.PI / 2);
+      geom.translate(0, y, 0);
+      const mat = createThreeMaterial(color, material, { customMaterials: program?.materials || null });
+      const table = new THREE.Mesh(withSurfaceUVs(geom, mat), mat);
+      table.name = 'Table';
+      root.add(table);
     }
     if (poseData.mode === 'hanging') {
       const R = poseData.maxRadius || maxR || 1;
@@ -317,7 +324,7 @@ function groupExtent(group) {
   group.updateMatrixWorld(true);
   const meshes = [];
   group.traverse((c) => {
-    if (c.isMesh && c.name !== 'HangingCord' && c.geometry?.getAttribute('position')) meshes.push(c);
+    if (c.isMesh && c.name !== 'HangingCord' && c.name !== 'Table' && c.geometry?.getAttribute('position')) meshes.push(c);
   });
   const v = new THREE.Vector3();
   return extentOfPoints((visit) => {
@@ -608,8 +615,8 @@ croisent. Code de sortie 1 si ce n'est pas un volume fermé d'une seule pièce s
 
 Options communes (check / build) :
   --size <mm>          Diamètre englobant en mm (défaut : STL::size ou 80)
-  --pose <mode>        Pose physique : free | resting | hanging (défaut : free)
-  --socle              Ajoute un socle en mode --pose resting
+  --pose <mode>        Pose physique : free | resting | hanging (défaut : resting si le code a un bloc socle ou
+                       table, sinon free)
   --ring               Ajoute un anneau en mode --pose hanging
   --smooth             Active les normales lissées pour GLB/OBJ
   --base <fichier>     Utilise un polyèdre McCooey custom (.txt / .html)
@@ -664,7 +671,7 @@ async function main() {
       output: { type: 'string', short: 'o' },
       'out-dir': { type: 'string' },
       size: { type: 'string' },
-      pose: { type: 'string', default: 'free' },
+      pose: { type: 'string' },
       socle: { type: 'boolean', default: false },
       ring: { type: 'boolean', default: false },
       smooth: { type: 'boolean', default: false },
@@ -779,17 +786,20 @@ async function main() {
       throw new Error(`Diamètre --size invalide : "${values.size}"`);
     }
 
-    const poseMode = values.pose || 'free';
+    if (values.socle) throw new Error('--socle n’existe plus : écrire un bloc socle { … } dans le code du modèle');
+    const poseMode = values.pose || (hasSupport(program) ? 'resting' : 'free');
     if (!['free', 'resting', 'hanging'].includes(poseMode)) {
       throw new Error(`Pose invalide : "${poseMode}" (attendu : free, resting ou hanging)`);
     }
 
-    const poseData = poseMode !== 'free' ? computePose(meshData, program, poseMode) : null;
-    const poseOptions = {
-      withSocle: Boolean(values.socle),
-      withRing: Boolean(values.ring),
-      socle: program.socle || null,
+    const hold = poseMode === 'resting' ? await supportHold(poly, program) : null;
+    // the pose of a mesh: that of the model, or of one image of its film
+    const poseOf = async (data, at) => {
+      if (poseMode === 'free') return null;
+      return (poseMode === 'resting' && (await supportPose(data, at, hold))) || computePose(data, at, poseMode);
     };
+    const poseData = await poseOf(meshData, program);
+    const poseOptions = { withRing: Boolean(values.ring) };
     const smooth = Boolean(values.smooth || program.blender?.smooth || program.smooth);
 
     if (cmd === 'check') {
@@ -867,7 +877,7 @@ async function main() {
     let cachedGlbBuf = null;
     const poseTargetY =
       poseData && poseMode === 'resting'
-        ? (poseData.position?.y || 0) + (buildPoseAccessory(poseData, poseOptions).polyLiftY || 0)
+        ? poseData.position.y
         : 0;
     // made with the export group, which CAMERA::target = auto measures
     let cameraState = null;
@@ -921,7 +931,10 @@ async function main() {
         if (!cachedExportGroup) {
           cachedExportGroup = buildExportGroup(meshData, program, { smooth, poseData, poseOptions });
         }
-        const text = encodeGroupToOBJString(cachedExportGroup.group, {
+        // an OBJ is for the model and its socle
+        const solid = cachedExportGroup.group.clone(true);
+        solid.remove(solid.getObjectByName('Table'));
+        const text = encodeGroupToOBJString(solid, {
           diameterMM,
           referenceMaxRadius: cachedExportGroup.referenceMaxRadius,
         });
@@ -996,7 +1009,8 @@ async function main() {
           if (i === 0 || moving) {
             progress(`Modèle : image ${i + 1}/${moving ? frames : 1}`);
             const data = await resolveCuts(buildPolyhedronMesh(poly, { ...program, time: t }));
-            const exportGroup = buildExportGroup(data, { ...program, time: t }, { smooth, poseData, poseOptions });
+            const at = { ...program, time: t };
+            const exportGroup = buildExportGroup(data, at, { smooth, poseData: hold ? await poseOf(data, at) : poseData, poseOptions });
             first ??= {
               referenceMaxRadius: exportGroup.referenceMaxRadius,
               camera: buildCameraStateFromCLI(values, program.camera, poseTargetY, exportGroup.group),

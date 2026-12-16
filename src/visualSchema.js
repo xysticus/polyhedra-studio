@@ -1282,6 +1282,16 @@ export function formatVertexSelector(rule) {
   return parts.length > 0 ? `vertices(${parts.join(', ')})` : 'vertices';
 }
 
+/** socle, socle(square), socle(5, size: 1.2, height: 0.1) */
+export function formatSocle(socle) {
+  if (!socle) return '';
+  const args = [
+    ...(socle.outline === 'round' ? [] : [socle.outline]),
+    ...['size', 'height'].filter((k) => socle[k] !== undefined).map((k) => `${k}: ${fmtNum(socle[k])}`),
+  ];
+  return args.length ? `socle(${args.join(', ')})` : 'socle';
+}
+
 export function serializeProgramToDSL(program) {
   const lines = [];
   lines.push(`POLYHEDRA::base = ${program.base}`);
@@ -1352,12 +1362,6 @@ export function serializeProgramToDSL(program) {
   if (lg.fillAzimuth !== undefined) lines.push(`LIGHT::fill_azimuth = ${fmtTimed(lg.fillAzimuth)}`);
   if (lg.fillElevation !== undefined) lines.push(`LIGHT::fill_elevation = ${fmtTimed(lg.fillElevation)}`);
 
-  const sc = program.socle || {};
-  if (sc.color) lines.push(`SOCLE::color = ${sc.color}`);
-  if (sc.material) lines.push(`SOCLE::material = ${sc.material}`);
-  if (sc.diameter !== undefined) lines.push(`SOCLE::diameter = ${fmtNum(sc.diameter)}`);
-  if (sc.thickness !== undefined) lines.push(`SOCLE::thickness = ${fmtNum(sc.thickness)}`);
-
   for (const shape of program.shapes || []) {
     lines.push('');
     lines.push(`shape ${shape.name}${shape.weight === undefined ? '' : `(${formatWeight(shape)})`} {`);
@@ -1399,6 +1403,14 @@ export function serializeProgramToDSL(program) {
       const s = serializeVertexOp(op);
       if (s) lines.push(`  ${s}`);
     }
+    lines.push('}');
+  }
+
+  for (const [head, block] of [[formatSocle(program.socle), program.socle], ['table', program.table]]) {
+    if (!block) continue;
+    lines.push('', `${head} {`);
+    if (block.hidden) lines.push('  hide()');
+    for (const op of block.ops) lines.push(`  ${serializeFaceOp(op)}`);
     lines.push('}');
   }
 

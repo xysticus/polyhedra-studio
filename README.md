@@ -45,7 +45,8 @@ A JavaScript web studio (`Three.js` + `manifold-3d` WASM) for designing and scul
   - Open **several isolated, movable tuning windows** (`◫`) with **3D handles you drag with the mouse** (gizmos) and extra sliders.
 - **MeshLab-style 3D view and physical poses**:
   - Layers: `Vertices`, `Wireframe`, `Faces` / `Smooth faces` (or neither), `Soft tones (AgX)` (softens vivid colours in the view, the photo and the film, as the Blender render always does), `Night` (lit as the Blender night render: the lamps turned down, emissive materials light the model), orthogonal `XYZ Axes`, `Rotate`, `Free rotation` (turns the model every way, rolling included, to bring a detail where you want it; the `.glb` keeps this framing), `⌖ Recenter` (looks at the middle of the model, from far enough to see it whole).
-  - **`Resting`** (stable support computed from the 3D convex hull and center of gravity, with an optional **`+ Stand`**) and **`Hanging`** (with an optional **`+ Ring`**) modes, included in STL / GLB / OBJ / PNG exports.
+  - **Pedestal and table**, written in the code (`socle { … }`, `table { … }`): the model rests on them, on its most stable side (3D convex hull and center of gravity) or as `POLYHEDRA::stand` says. The pedestal takes every face operation and is fused in the STL; the table is in the images, the GLB and Blender.
+  - **`Hanging`** mode (with an optional **`+ Ring`**), included in STL / GLB / OBJ / PNG exports.
   - **`⬇ STL` export for 3D printing**: a raw mesh, not a file ready to print. Manifold-3D fuses the pieces but does not repair a piece that passes through itself (the body of a star polyhedron, plates on star faces), and the line of facts under the 3D view counts such crossings. Check the file in your slicer, or repair it (MeshLab, Blender), before printing: see the user manual.
   - **`⬇ PNG` image export**: instant high-resolution PNG capture of the current WebGL rendering (keeps the camera angle, theme, active layers and pose).
   - **`◉ Photo`**: the graphics card traces the light ray by ray in the browser (three-gpu-pathtracer): soft shadows, parts reflected in one another, glass seen through glass. The image settles in a few tens of seconds, then Open Image Denoise removes the grain that is left (`PHOTO::samples = 64` in the code sets the samples per pixel), and it saves as PNG at any moment. It needs a graphics card, even an integrated one, and a browser with WebGPU turned on (Chrome on Linux may ask for `chrome://flags/#enable-unsafe-webgpu` and `#enable-vulkan`; in Firefox, if it is off, set `dom.webgpu.enabled` to `true` in `about:config`). Glass does not look exactly as in the Blender render.
@@ -75,12 +76,12 @@ A standalone Node.js compiler ([bin/hedra.js](bin/hedra.js)) validates a `.hedra
 
 ```bash
 # Check a script (syntax + Manifold-3D, exit code 0/1)
-npx hedra check model.hedra --pose resting --socle --json
+npx hedra check model.hedra --json
 
 # Compile to one or more formats (including .blend + Cycles rendering on an AMD (HIP) or Intel Arc (oneAPI) GPU)
 npx hedra build model.hedra -o output.stl
 npx hedra build model.hedra -o scene.blend --render preview.png --samples 32
-npx hedra build model.hedra --out-dir ./build --stl --glb --obj --blend --pose resting --socle --smooth
+npx hedra build model.hedra --out-dir ./build --stl --glb --obj --blend --smooth
 
 # Render the animation (t, ANIM::*) as a video: .mp4, .webm or .gif (Blender and ffmpeg)
 npx hedra build model.hedra --render film.mp4 --frames 96 --fps 24

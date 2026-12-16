@@ -8,7 +8,7 @@ import { drawVariants } from './orientation.js';
 /** More operations than this for a single element would only come from a mistake. */
 const MAX_OPS = 500;
 const RESERVED = new Set(('face edges vertices shape hide color material begin inset extrude twist hollow pyramid stellate dome scatter frame pierce '
-  + 'open delete none tube prism beads rings chain spikes sphere corners nodes engrave motif').split(' '));
+  + 'open delete none tube prism beads rings chain spikes sphere corners nodes engrave motif socle table').split(' '));
 const EDGE_ONLY = new Set(['tube', 'prism', 'beads', 'rings', 'spikes']);
 
 export function isReservedName(name) {
@@ -93,13 +93,13 @@ export function shapeFits(program, name, schemas) {
 export function removeShape(program, shape) {
   program.shapes = program.shapes.filter((s) => s !== shape);
   if (shapesNamed(program, shape.name).length) return;
-  for (const list of [program.faceRules, program.edgeRules, program.vertexRules, program.shapes]) {
+  for (const list of [program.faceRules, program.edgeRules, program.vertexRules, program.shapes, program.socle ? [program.socle] : []]) {
     for (const r of list || []) r.ops = r.ops.filter((op) => op.type !== 'shape' || op.name !== shape.name);
   }
 }
 
 function rulesByKind(program) {
-  return [['face', program.faceRules || []], ['edge', program.edgeRules || []], ['vertex', program.vertexRules || []]];
+  return [['face', program.faceRules || []], ['edge', program.edgeRules || []], ['vertex', program.vertexRules || []], ['face', program.socle ? [program.socle] : []]];
 }
 
 /** After parsing: settles the case of the names, then refuses unknown shapes, recursion and misplaced operations (`checkOp`). */

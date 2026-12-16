@@ -12,6 +12,7 @@ import { findIdleMaterialSettings } from './materialChecks.js';
 import { PolyViewer } from './viewer.js';
 import { DesignSubViewManager } from './designSubView.js';
 import { computeGeometrySignature, computePose } from './poseSolver.js';
+import { supportHold, supportPose } from './support.js';
 import { SUPPORTED_LANGS, applyStaticI18n, getLang, onLangChange, setLang, t, tExtra, tr } from './i18n.js';
 import { analyzePrintabilityAsync, buildWatertightManifoldAsync } from './manifoldClient.js';
 import { downloadBlob, encodeGroupToGLB, exportGroupToGLB, exportGroupToOBJ, exportManifoldToSTL } from './exporters.js';
@@ -69,10 +70,7 @@ const langSelect = document.getElementById('lang-select');
 const btnTheme = document.getElementById('btn-theme');
 const poseGroupEl = document.getElementById('pose-group');
 const poseFreeRadio = document.getElementById('pose-free');
-const poseRestingRadio = document.getElementById('pose-resting');
 const poseHangingRadio = document.getElementById('pose-hanging');
-const poseSocleLabel = document.getElementById('pose-socle-label');
-const poseSocleCheck = document.getElementById('pose-socle');
 const poseRingLabel = document.getElementById('pose-ring-label');
 const poseRingCheck = document.getElementById('pose-ring');
 const btnPoseRecalc = document.getElementById('btn-pose-recalc');
@@ -111,32 +109,29 @@ let timeSteps = 95; // steps of the time slider: the images of the film, less on
 let timePlaying = false;
 let codeDrawerOpen = localStorage.getItem('polyhedra_studio_code_drawer_v1') === '1';
 
-// Temporary calculated pose state ('free' | 'resting' | 'hanging')
+// The pose of the model on the socle or the table of its code, or null; and what holds it still over an animation
+let restPose = null;
+let restHold = null;
+// How the view shows the model: 'free', as its code says, or 'hanging', computed on demand. activePoseData is the pose
+// shown, resting or hanging
 let poseMode = 'free';
 let poseStale = false;
 let activePoseData = null;
 let poseGeoSignature = '';
 
 function getPoseOptions() {
-  return {
-    withSocle: Boolean(poseSocleCheck.checked),
-    withRing: Boolean(poseRingCheck.checked),
-    socle: currentProgram?.socle || null,
-  };
+  return { withRing: Boolean(poseRingCheck.checked) };
 }
 
 function updatePoseUI() {
   poseFreeRadio.checked = poseMode === 'free';
-  poseRestingRadio.checked = poseMode === 'resting';
   poseHangingRadio.checked = poseMode === 'hanging';
 
   poseGroupEl.classList.toggle('is-stale', poseStale && poseMode !== 'free');
-  poseSocleLabel.classList.toggle('hidden', poseMode !== 'resting');
   poseRingLabel.classList.toggle('hidden', poseMode !== 'hanging');
-  poseSocleCheck.disabled = poseStale;
   poseRingCheck.disabled = poseStale;
   btnPoseRecalc.classList.toggle('hidden', !(poseStale && poseMode !== 'free'));
-  // free rotation only in the free pose: a posed or hung model keeps its vertical (viewer.setPose turns it off)
+  // no free rotation round a hung model, which keeps its vertical (viewer.setPose turns it off)
   toggleFreeRotate.disabled = poseMode !== 'free';
   if (poseMode !== 'free') toggleFreeRotate.checked = false;
 }
@@ -157,7 +152,7 @@ function applyCameraFraming(program) {
   const sig = Object.keys(framing).length ? JSON.stringify(framing) : '';
   if (sig === appliedFramingSig) return;
   appliedFramingSig = sig;
-  // a posed or hung model is moved and framed by its pose: the framing waits for the free view
+  // a hung model is framed by its pose: the framing waits for the free view
   if (!sig || poseMode !== 'free') return;
   if (framing.target === 'auto' && !(cameraUsesTime(program) && heldAuto.program === program)) {
     // measured before the turn of ANIM::turn, as the film does: the same framing at any moment
@@ -167,7 +162,9 @@ function applyCameraFraming(program) {
     viewer.poseRoot.rotation.y = turn;
     heldAuto = { program, framing: measured };
   }
-  viewer.setCameraView(cameraFromFraming(heldFraming(framing, heldAuto.framing)));
+  // on a socle or a table, CAMERA::target is measured from the centre of the model, as on the command line
+  const lift = framing.target === 'auto' ? 0 : activePoseData?.position.y ?? 0;
+  viewer.setCameraView(cameraFromFraming(heldFraming(framing, heldAuto.framing), { targetOffset: [0, lift, 0] }));
 }
 
 // Recentrer: the camera keeps its angles and looks at the middle of the model, from a distance that holds it all
@@ -180,36 +177,27 @@ function recenterView() {
 function clearPoseToFree() {
   poseMode = 'free';
   poseStale = false;
-  activePoseData = null;
+  activePoseData = restPose;
   poseGeoSignature = '';
-  viewer.setPose(null);
+  viewer.setPose(activePoseData);
   updatePoseUI();
 }
 
-function runPoseCalculation(targetMode) {
+function hangModel() {
   if (!currentMeshData || !currentProgram) return;
-  poseMode = targetMode;
+  poseMode = 'hanging';
   setStatus(t('statusComputingPose'));
 
   // Defer one frame so the status bar updates before convex hull computation
   requestAnimationFrame(() => {
     try {
-      const pose = computePose(currentMeshData, currentProgram, targetMode);
-      activePoseData = pose;
+      activePoseData = computePose(currentMeshData, currentProgram, 'hanging');
       poseStale = false;
       poseGeoSignature = computeGeometrySignature(currentProgram);
       viewer.setPose(activePoseData, getPoseOptions());
       updatePoseUI();
       schedulePrintabilityCheck({ delayMs: 250 });
-
-      const dt = pose.computeMs.toFixed(1);
-      if (targetMode === 'resting') {
-        setStatus(
-          t('statusPoseResting', { n: pose.supportVerticesCount, ms: dt })
-        );
-      } else {
-        setStatus(t('statusPoseHanging', { ms: dt }));
-      }
+      setStatus(t('statusPoseHanging', { ms: activePoseData.computeMs.toFixed(1) }));
     } catch (err) {
       showError(`Calcul de pose : ${err.message}`);
       clearPoseToFree();
@@ -724,11 +712,11 @@ function schedulePrintabilityCheck({ delayMs = 900, force = false } = {}) {
     return;
   }
   const poseOpts = getPoseOptions();
-  const poseActive = !poseStale && activePoseData ? poseMode : 'free';
+  const poseActive = !poseStale && activePoseData ? activePoseData.mode : 'free';
   const key = [
     computeGeometrySignature(currentProgram),
     poseActive,
-    poseActive === 'resting' && poseOpts.withSocle ? 'socle' : '',
+    poseActive === 'resting' ? computeGeometrySignature({ block: currentProgram.socle }) : '',
     poseActive === 'hanging' && poseOpts.withRing ? 'ring' : '',
   ].join('|');
 
@@ -835,6 +823,8 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
     const animated = isAnimated(program);
     const uncut = buildPolyhedronMesh(basePoly, animated ? { ...program, time: viewTime } : program);
     const meshData = resolveCutsNow(uncut) ?? (await resolveCuts(uncut));
+    const hold = await supportHold(basePoly, program);
+    const rest = await supportPose(meshData, animated ? { ...program, time: viewTime } : program, hold);
     if (seq !== buildSeq) return; // a newer build started while Manifold was loading
     if (viewer.faceMode !== 'none') {
       const isSmooth =
@@ -846,6 +836,15 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
       viewer.faceMode = isSmooth ? 'smooth' : 'flat';
     }
     viewer.setModel(meshData, program);
+    [restPose, restHold] = [rest, hold];
+    if (poseMode === 'free') activePoseData = rest;
+    else if (poseStale || computeGeometrySignature(program) !== poseGeoSignature) {
+      // a hung model keeps its pose while only its colours change; otherwise it waits to be hung again
+      poseStale = true;
+      activePoseData = null;
+    }
+    viewer.setPose(activePoseData, getPoseOptions());
+    updatePoseUI();
     turnModel(program);
     viewer.applyStudioDirectives(program);
     applyCameraFraming(program);
@@ -854,19 +853,6 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
     currentBasePoly = basePoly;
     currentProgram = program;
     if (distributedFor !== polyhedronKey(program)) distributeRules();
-
-    // Preserve calculated pose on color-only edits; mark stale (greyed out) on geometry changes
-    if (poseMode !== 'free') {
-      const newGeoSig = computeGeometrySignature(program);
-      if (!poseStale && activePoseData && newGeoSig === poseGeoSignature) {
-        viewer.setPose(activePoseData, getPoseOptions());
-      } else {
-        poseStale = true;
-        activePoseData = null;
-        viewer.setPose(null);
-      }
-      updatePoseUI();
-    }
 
     if (syncVisual) {
       visualEditor.render(program, summary);
@@ -1083,8 +1069,10 @@ async function playTime() {
       const program = currentProgram;
       const uncut = buildPolyhedronMesh(currentBasePoly, { ...program, time: t });
       const meshData = resolveCutsNow(uncut) ?? (await resolveCuts(uncut));
+      const rest = poseMode === 'free' ? await supportPose(meshData, { ...program, time: t }, restHold) : null;
       if (program !== currentProgram) continue; // the code changed meanwhile
       viewer.setModel(meshData, program);
+      if (rest) viewer.placeModel(rest);
       turnModel(program);
       applyCameraFraming(program);
       if (lightsUseTime(program)) viewer.applyStudioDirectives(program);
@@ -1333,24 +1321,11 @@ poseFreeRadio.addEventListener('change', () => {
     schedulePrintabilityCheck({ delayMs: 250 });
   }
 });
-poseRestingRadio.addEventListener('change', () => {
-  if (poseRestingRadio.checked) runPoseCalculation('resting');
-});
 poseHangingRadio.addEventListener('change', () => {
-  if (poseHangingRadio.checked) runPoseCalculation('hanging');
+  if (poseHangingRadio.checked) hangModel();
 });
 btnPoseRecalc.addEventListener('click', () => {
-  if (poseMode !== 'free') runPoseCalculation(poseMode);
-});
-poseSocleCheck.addEventListener('change', () => {
-  if (poseMode === 'resting') {
-    if (activePoseData && !poseStale) {
-      viewer.setPose(activePoseData, getPoseOptions());
-      schedulePrintabilityCheck({ delayMs: 250 });
-    } else {
-      runPoseCalculation('resting');
-    }
-  }
+  if (poseMode === 'hanging') hangModel();
 });
 poseRingCheck.addEventListener('change', () => {
   if (poseMode === 'hanging') {
@@ -1358,7 +1333,7 @@ poseRingCheck.addEventListener('change', () => {
       viewer.setPose(activePoseData, getPoseOptions());
       schedulePrintabilityCheck({ delayMs: 250 });
     } else {
-      runPoseCalculation('hanging');
+      hangModel();
     }
   }
 });
@@ -1441,7 +1416,7 @@ btnOBJ.addEventListener('click', () => {
   const diameterMM = Math.max(5, Number(currentProgram?.stl?.size) || 80);
   const poseData = !poseStale ? activePoseData : null;
   const suffix = poseData ? (poseData.mode === 'resting' ? '_pose' : '_suspendu') : '';
-  exportGroupToOBJ(viewer.getExportGroup(), `${currentProgram.base}${suffix}.obj`, {
+  exportGroupToOBJ(viewer.getExportGroup({ includeTable: false }), `${currentProgram.base}${suffix}.obj`, {
     diameterMM,
     referenceMaxRadius: viewer.getExportScaleRadius(),
   });
@@ -1532,7 +1507,7 @@ btnFilm.addEventListener('click', async () => {
       viewer,
       basePoly: currentBasePoly,
       program,
-      // as in the view, a posed or hung model is framed by its pose
+      // as in the view, a hung model is framed by its pose
       followCamera: poseMode === 'free',
       signal: abort.signal,
       onProgress: (k, n) => player.setProgress(tr(`Calcul de l'image ${k} sur ${n}…`)),
@@ -1545,7 +1520,10 @@ btnFilm.addEventListener('click', async () => {
     if (err.name !== 'AbortError') showError(tr(`Film : ${err.message}`));
   } finally {
     // the view gets its model back
-    if (currentMeshData) viewer.setModel(currentMeshData, currentProgram);
+    if (currentMeshData) {
+      viewer.setModel(currentMeshData, currentProgram);
+      viewer.placeModel(activePoseData, getPoseOptions());
+    }
     btnFilm.disabled = false;
   }
 });
@@ -1668,13 +1646,9 @@ async function init() {
         toggleRotate.checked = Boolean(opts.autoRotate);
         viewer.setAutoRotate(toggleRotate.checked);
       }
-      if (opts.withSocle !== undefined) poseSocleCheck.checked = Boolean(opts.withSocle);
       if (opts.withRing !== undefined) poseRingCheck.checked = Boolean(opts.withRing);
-      if (opts.pose === 'free') {
-        clearPoseToFree();
-      } else if (opts.pose === 'resting' || opts.pose === 'hanging') {
-        runPoseCalculation(opts.pose);
-      }
+      if (opts.pose === 'free') clearPoseToFree();
+      else if (opts.pose === 'hanging') hangModel();
       return { ok: true, camera: viewer.getCameraState() };
     },
     screenshot: ({ azimuth, elevation, distance }) => {

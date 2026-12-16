@@ -88,6 +88,8 @@ test('9.4 Regression: open shell with engrave solids renders shell faces DoubleS
     smoothOverride: null,
     faceMode: 'flat',
     focusRuleKey: null,
+    _addMeshes: PolyViewer.prototype._addMeshes,
+    _disposeGroupChildren: PolyViewer.prototype._disposeGroupChildren,
     _addMeshOverlays() {},
     _applyFocusVisuals() {},
     _applyEnvironment() {},

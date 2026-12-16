@@ -64,8 +64,8 @@ export async function buildWatertightManifold(
   const wasm = await getManifoldModule();
   const { Manifold } = wasm;
   meshData = applyCuts(meshData, wasm);
-  const parts = [];
-  const subtractParts = [];
+  let parts = [];
+  let subtractParts = [];
   const looseTris = []; // corners of the triangles that could not be fused
   const loose = { body: 0, faces: 0, edges: 0, vertices: 0 };
   const keepLoose = (solid, kind) => {
@@ -82,7 +82,29 @@ export async function buildWatertightManifold(
     crossingTriangles += countCrossingTriangles(rawTriangles(solid));
   };
 
-  try {
+  // Fuses what addParts() gives, then carves it (engrave with mode: carve); null when nothing closes
+  const fuse = () => {
+    if (!parts.length) {
+      for (const sp of subtractParts) sp.delete();
+      subtractParts = [];
+      return null;
+    }
+    // Batch boolean union (super fast in Manifold!)
+    let solid = parts.length === 1 ? parts[0] : Manifold.union(parts);
+    if (parts.length > 1) for (const p of parts) p.delete();
+    parts = [];
+    if (subtractParts.length > 0) {
+      const cutter = subtractParts.length === 1 ? subtractParts[0] : Manifold.union(subtractParts);
+      if (subtractParts.length > 1) for (const sp of subtractParts) sp.delete();
+      subtractParts = [];
+      const carved = Manifold.difference(solid, cutter);
+      solid.delete();
+      cutter.delete();
+      solid = carved;
+    }
+    return solid;
+  };
+  const addParts = (meshData, program) => {
     // 1. Main polyhedron body
     if (!program.hideBody) {
       const body = meshData.packedBody || (meshData.faces?.length ? meshData : null);
@@ -105,29 +127,15 @@ export async function buildWatertightManifold(
 
     // 3. Vertex pieces (sphere, frame / extrude / pyramid on the vertex)
     if (!program.hideVertices) for (const solid of meshData.vertexSolids || []) add(solid, 'vertices');
+  };
 
+  try {
+    addParts(meshData, program);
     if (parts.length === 0 && looseTris.length === 0) {
       throw new Error('Rien à exporter : le modèle est vide.');
     }
 
-    let combined = null;
-    if (parts.length) {
-      // Batch boolean union (super fast in Manifold!)
-      combined = parts.length === 1 ? parts[0] : Manifold.union(parts);
-      if (parts.length > 1) for (const p of parts) p.delete();
-      parts.length = 0;
-
-      // Apply subtractive engraving cutters (mode: carve) via boolean difference
-      if (subtractParts.length > 0) {
-        const cutter = subtractParts.length === 1 ? subtractParts[0] : Manifold.union(subtractParts);
-        if (subtractParts.length > 1) for (const sp of subtractParts) sp.delete();
-        subtractParts.length = 0;
-        const carved = Manifold.difference(combined, cutter);
-        combined.delete();
-        cutter.delete();
-        combined = carved;
-      }
-    }
+    let combined = fuse();
 
     // Measure polyhedron bounding sphere radius BEFORE pose/accessory so Ø mm stays exact
     let maxR = poseData?.maxRadius || 0;
@@ -147,17 +155,25 @@ export async function buildWatertightManifold(
     const place = new THREE.Matrix4();
     let accessory = null;
 
-    // Apply calculated pose (Posé / Suspendu) + optional watertight socle / ring
+    // Apply the pose, on its socle or under its ring; the table is never printed
     if (poseData) {
-      const { solid: accessorySolid, polyLiftY } = buildPoseAccessory(poseData, poseOptions || {});
-      const poseMat = getPoseMatrix4(poseData, polyLiftY);
+      const poseMat = getPoseMatrix4(poseData);
       place.premultiply(poseMat).premultiply(new THREE.Matrix4().makeRotationX(Math.PI / 2));
       if (combined) {
         const posed = combined.transform(Array.from(poseMat.elements));
         combined.delete();
         combined = posed;
       }
-      accessory = accessorySolid ? solidToManifold(wasm, accessorySolid) : null;
+      const { solid: ring } = buildPoseAccessory(poseData, poseOptions || {});
+      if (ring) accessory = solidToManifold(wasm, ring);
+      else if (poseData.socle) {
+        // the socle is already in place: its loose triangles are brought back among those of the model
+        const first = looseTris.length;
+        addParts(poseData.socle, {});
+        const back = poseMat.clone().invert();
+        for (let i = first; i < looseTris.length; i++) looseTris[i] = new THREE.Vector3(...looseTris[i]).applyMatrix4(back).toArray();
+        accessory = fuse();
+      }
       if (accessory) {
         if (combined) {
           const merged = Manifold.union([combined, accessory]);

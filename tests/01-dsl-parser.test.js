@@ -331,27 +331,31 @@ test('1.13 CAMERA::*, LIGHT::*, and BLENDER::samples directives parse & round-tr
   assert.deepEqual(ast2, ast1);
 });
 
-test('1.14 SOCLE::color, diameter (radius alias), and thickness (height alias) parse & round-trip', () => {
-  const src = `
+test('1.14 socle(…) { … } and table { … } parse and round-trip; the SOCLE:: directives say what replaces them', () => {
+  const ast1 = parseDSL(`
     POLYHEDRA::base = Cube
-    SOCLE::color = #0f172a
-    SOCLE::diameter = 1.6
-    SOCLE::thickness = 0.18
     face(4) { color(#38bdf8) }
-  `;
-  const ast1 = parseDSL(src);
-  assert.deepEqual(ast1.socle, { color: '#0f172a', diameter: 1.6, thickness: 0.18 });
-  const ast2 = parseDSL(serializeProgramToDSL(ast1));
-  assert.deepEqual(ast2, ast1);
-
-  // Aliases SOCLE::radius & SOCLE::height + clamping
-  const aliased = parseDSL(`
-    POLYHEDRA::base = Cube
-    SOCLE::radius = 0.75
-    SOCLE::height = 0.22
+    socle(hexagon, size: 1.2, height: 0.05) { color(#0f172a) extrude(height: 0.2a, scale: 0.8) }
+    table { color(#c8995f) material(matte) }
   `);
-  assert.equal(aliased.socle.diameter, 1.5);
-  assert.equal(aliased.socle.thickness, 0.22);
+  assert.equal(ast1.socle.outline, 'hexagon');
+  assert.equal(ast1.socle.size, 1.2);
+  assert.equal(ast1.socle.height, 0.05);
+  assert.deepEqual(ast1.table.ops.map((o) => o.type), ['color', 'material']);
+  assert.deepEqual(parseDSL(serializeProgramToDSL(ast1)), ast1);
+  for (const head of ['socle', 'socle(5)', 'socle(face)']) {
+    const ast = parseDSL(`${head} { hide() color(#111111) }`);
+    assert.equal(ast.socle.hidden, true);
+    assert.deepEqual(parseDSL(serializeProgramToDSL(ast)), ast);
+  }
+  assert.throws(() => parseDSL('SOCLE::color = #0f172a'), /bloc socle/);
+  assert.throws(() => parseDSL('socle(star) {}'), /Contour du socle invalide/);
+  assert.throws(() => parseDSL('socle(round, width: 2) {}'), /réglage inconnu/);
+  assert.throws(() => parseDSL('socle {}\nsocle {}'), /Un seul bloc socle/);
+  assert.throws(() => parseDSL('socle { extrude(height: 0.2e) }'), /en a/);
+  assert.throws(() => parseDSL('shape pied { extrude(height: 0.2e) }\nsocle { pied() }'), /en a/);
+  assert.throws(() => parseDSL('table { extrude(height: 0.1) }'), /La table ne prend que/);
+  assert.throws(() => parseDSL('shape socle { color(#111111) }'), /mot du langage/);
 });
 
 test('1.15 Unified anchor (out|center|in), baseScale/backScale & height aliases on frame/extrude/pyramid', () => {

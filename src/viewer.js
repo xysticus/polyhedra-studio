@@ -111,12 +111,17 @@ export class PolyViewer {
     this.nightLightGroup.name = 'NightLights';
     this.poseRoot.add(this.nightLightGroup);
 
+    // beside poseRoot: the table stays still while the model turns
+    this.tableGroup = new THREE.Group();
+    this.tableGroup.name = 'TableGroup';
+    this.scene.add(this.tableGroup);
+
     this.stageGroup = new THREE.Group();
     this.stageGroup.name = 'PoseStageHelpers';
     this.scene.add(this.stageGroup);
 
     this.activePose = null;
-    this.poseOptions = { withSocle: false, withRing: false };
+    this.poseOptions = { withRing: false };
     this.focusRuleKey = null;
     this.showAxes = false;
     this.inspectMode = false;
@@ -249,6 +254,7 @@ export class PolyViewer {
     this.night = Boolean(enabled);
     this._applyNightLamps();
     this._applyEnvironment(this.poseRoot);
+    this._applyEnvironment(this.tableGroup);
     this._buildNightLights();
   }
 
@@ -359,6 +365,7 @@ export class PolyViewer {
     this.envTexture = createStudioEnvironment(this.renderer, { theme: this.theme, keyPosition });
     this.scene.environment = this.envTexture;
     this._applyEnvironment(this.poseRoot);
+    this._applyEnvironment(this.tableGroup);
     old?.dispose();
   }
 
@@ -677,154 +684,90 @@ export class PolyViewer {
   }
 
   /**
-   * Apply or clear a calculated pose ('resting' / 'hanging') and optional accessory (socle / ring).
+   * Places the model in a pose, with its socle, its table or its hanging ring, without touching the camera; null gives
+   * it back its place at the origin. A pose that rests comes from supportPose() (support.js).
    */
-  setPose(poseData, options = { withSocle: false, withRing: false }) {
-    const prevMode = this.activePose?.mode || null;
+  placeModel(poseData, options = null) {
     this.activePose = poseData || null;
-    this.poseOptions = {
-      withSocle: Boolean(options?.withSocle),
-      withRing: Boolean(options?.withRing),
-      socle: options?.socle || null,
-    };
-
-    this._disposeGroupChildren(this.accessoryGroup);
-    this._disposeGroupChildren(this.stageGroup);
-    if (poseData) this.setFreeRotation(false);
+    this.poseOptions = { withRing: Boolean(options?.withRing) };
+    for (const group of [this.accessoryGroup, this.tableGroup, this.stageGroup]) this._disposeGroupChildren(group);
 
     if (!poseData) {
       this.modelGroup.position.set(0, 0, 0);
       this.modelGroup.quaternion.identity();
-      this.controls.enablePan = true;
-      this.controls.minPolarAngle = 0;
-      this.controls.maxPolarAngle = Math.PI;
-      if (prevMode !== null) {
-        this.controls.target.set(0, 0, 0);
-      }
-      this.controls.update();
-      if (this.night) this._buildNightLights();
-      return;
+    } else {
+      this.modelGroup.quaternion.copy(poseData.quaternion);
+      this.modelGroup.position.copy(poseData.position);
+      if (poseData.socle) this._addMeshes(this.accessoryGroup, poseData.socle, { materials: this._customMaterials });
+      if (poseData.table) this.tableGroup.add(this._tableMesh(poseData.table));
+      if (poseData.mode === 'hanging') this._addHanging(poseData);
+      this._applyEnvironment(this.accessoryGroup);
+      this._applyEnvironment(this.tableGroup);
+      if (this.focusRuleKey) this._syncRenderOverlays();
     }
+    if (this.night) this._buildNightLights();
+  }
 
-    const { solid, polyLiftY, ringTopY } = buildPoseAccessory(poseData, this.poseOptions);
+  _tableMesh({ color, material, radius, y }) {
+    const geom = new THREE.CircleGeometry(radius, 128);
+    geom.rotateX(-Math.PI / 2);
+    geom.translate(0, y, 0);
+    const mat = createThreeMaterial(color, material, { customMaterials: this._customMaterials });
+    const mesh = new THREE.Mesh(withSurfaceUVs(geom, mat), mat);
+    mesh.name = 'Table';
+    return mesh;
+  }
 
-    this.modelGroup.quaternion.copy(poseData.quaternion);
-    this.modelGroup.position.set(
-      poseData.position.x,
-      poseData.position.y + polyLiftY,
-      poseData.position.z
-    );
-
-    // Optional accessory mesh (socle or hanging ring) — included in exports
+  /** The ring, which the exports take, and the cord, which only the view shows. */
+  _addHanging(poseData) {
+    const { solid, ringTopY } = buildPoseAccessory(poseData, this.poseOptions);
+    const R = poseData.maxRadius || 1;
     if (solid) {
-      const tris = triangulateFaces(solid.vertices, solid.faces);
       const geom = new THREE.BufferGeometry();
-      if (solid.smoothHint) {
-        const positions = new Float32Array(solid.vertices.length * 3);
-        for (let i = 0; i < solid.vertices.length; i++) {
-          const v = solid.vertices[i];
-          positions[i * 3] = v[0];
-          positions[i * 3 + 1] = v[1];
-          positions[i * 3 + 2] = v[2];
-        }
-        const indices = new Uint32Array(tris.length * 3);
-        for (let i = 0; i < tris.length; i++) {
-          indices[i * 3] = tris[i].a;
-          indices[i * 3 + 1] = tris[i].b;
-          indices[i * 3 + 2] = tris[i].c;
-        }
-        geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-        geom.setIndex(new THREE.BufferAttribute(indices, 1));
-      } else {
-        const positions = new Float32Array(tris.length * 9);
-        let ptr = 0;
-        for (const t of tris) {
-          const va = solid.vertices[t.a];
-          const vb = solid.vertices[t.b];
-          const vc = solid.vertices[t.c];
-          positions[ptr++] = va[0]; positions[ptr++] = va[1]; positions[ptr++] = va[2];
-          positions[ptr++] = vb[0]; positions[ptr++] = vb[1]; positions[ptr++] = vb[2];
-          positions[ptr++] = vc[0]; positions[ptr++] = vc[1]; positions[ptr++] = vc[2];
-        }
-        geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-      }
+      geom.setAttribute('position', new THREE.Float32BufferAttribute(solid.vertices.flat(), 3));
+      geom.setIndex(triangulateFaces(solid.vertices, solid.faces).flatMap((t) => [t.a, t.b, t.c]));
       geom.computeVertexNormals();
-
-      const firstFace = solid.faces[0];
-      const isRing = firstFace?.material === 'pose_ring';
-      const customMats = this._customMaterials || null;
-      const mat = createThreeMaterial(
-        firstFace?.color || '#64748b',
-        isRing ? 'metal' : (firstFace?.material || 'matte'),
-        {
-          customMaterials: customMats,
-          flatShading: !solid.smoothHint,
-          fallback: isRing
-            ? { roughness: 0.25, metalness: 0.65 }
-            : { roughness: 0.45, metalness: 0.18 },
-        }
-      );
-
+      const mat = createThreeMaterial(solid.faces[0].color, 'metal', {
+        customMaterials: this._customMaterials || null,
+        fallback: { roughness: 0.25, metalness: 0.65 },
+      });
       const mesh = new THREE.Mesh(withSurfaceUVs(geom, mat), mat);
       mesh.name = mat.name;
       mesh.visible = this.faceMode !== 'none';
       this.accessoryGroup.add(mesh);
-
       this._addMeshOverlays(this.accessoryGroup, geom);
     }
-    this._applyEnvironment(this.accessoryGroup);
+    const startY = solid ? ringTopY - 0.015 * R : poseData.attachPointY;
+    const cordLen = R * 6;
+    const cordGeom = new THREE.CylinderGeometry(0.006 * R, 0.006 * R, cordLen, 8);
+    const cord = new THREE.Mesh(cordGeom, new THREE.MeshBasicMaterial({ color: '#94a3b8', transparent: true, opacity: 0.75 }));
+    cord.position.set(0, startY + cordLen / 2, 0);
+    this.stageGroup.add(cord);
+  }
 
-    // Visual-only stage helpers (ground plane for resting, vertical cord for hanging)
-    const R = poseData.maxRadius || 1;
-    if (poseData.mode === 'resting') {
-      const discGeom = new THREE.CircleGeometry(R * 2.4, 64);
-      discGeom.rotateX(-Math.PI / 2);
-      const discMat = new THREE.MeshStandardMaterial({
-        color: '#1e293b',
-        roughness: 0.85,
-        metalness: 0.05,
-        transparent: true,
-        opacity: 0.55,
-      });
-      const disc = new THREE.Mesh(discGeom, discMat);
-      disc.position.y = -0.002 * R;
-      this.stageGroup.add(disc);
-
-      const ringGrid = new THREE.PolarGridHelper(R * 2.35, 12, 4, 64, '#475569', '#334155');
-      ringGrid.position.y = -0.001 * R;
-      this.stageGroup.add(ringGrid);
-
-      const centerY = (poseData.boundsY.max + polyLiftY) * 0.48;
-      this.controls.target.set(0, centerY, 0);
-      this.controls.enablePan = false;
-      this.controls.minPolarAngle = 0.08;
-      this.controls.maxPolarAngle = Math.PI * 0.492;
-
-      // Ensure camera is above the table plane
-      if (this.camera.position.y < centerY + 0.15 * R) {
-        this.camera.position.y = centerY + 0.9 * R;
-      }
-    } else if (poseData.mode === 'hanging') {
-      const startY = solid ? ringTopY - 0.015 * R : poseData.attachPointY;
-      const cordLen = R * 6;
-      const cordGeom = new THREE.CylinderGeometry(0.006 * R, 0.006 * R, cordLen, 8);
-      const cordMat = new THREE.MeshBasicMaterial({
-        color: '#94a3b8',
-        transparent: true,
-        opacity: 0.75,
-      });
-      const cord = new THREE.Mesh(cordGeom, cordMat);
-      cord.position.set(0, startY + cordLen / 2, 0);
-      this.stageGroup.add(cord);
-
-      this.controls.target.set(0, 0, 0);
-      this.controls.enablePan = false;
-      this.controls.minPolarAngle = 0.08;
-      this.controls.maxPolarAngle = Math.PI - 0.08;
+  /**
+   * placeModel(), and what it asks of the camera: it looks at the middle of a model that comes to rest or is hung, and
+   * never goes under a table. It stays where it is when only the pose changes.
+   */
+  setPose(poseData, options = null) {
+    const before = this.activePose;
+    this.placeModel(poseData, options);
+    const mode = poseData?.mode ?? null;
+    const hanging = mode === 'hanging';
+    if (hanging) this.setFreeRotation(false);
+    this.controls.enablePan = !hanging;
+    this.controls.minPolarAngle = hanging ? 0.08 : 0;
+    this.controls.maxPolarAngle = hanging ? Math.PI - 0.08 : poseData?.table ? Math.PI * 0.492 : Math.PI;
+    if (mode !== (before?.mode ?? null)) {
+      const { controls, camera } = this;
+      const middle = (pose) => (pose?.mode === 'resting' ? (pose.boundsY.max + pose.position.y - pose.groundY) / 2 : 0);
+      const target = new THREE.Vector3(0, middle(poseData), 0);
+      // between free and resting, the view follows the model up and down; a hung model is put in the middle
+      if (!hanging && before?.mode !== 'hanging') target.copy(controls.target).add(new THREE.Vector3(0, middle(poseData) - middle(before), 0));
+      camera.position.add(target.clone().sub(controls.target));
+      controls.target.copy(target);
     }
-
     this.controls.update();
-    if (this.night) this._buildNightLights();
   }
 
   getExportScaleRadius() {
@@ -839,19 +782,21 @@ export class PolyViewer {
     // the materials at the time shown (they may change over an animation: MATERIAL::x = wood: ease_in_out(0, 1))
     if (program) program = programAtTime(program, program.time ?? this.time ?? 0);
     this._customMaterials = program?.materials || null;
-    // Dispose old meshes
-    while (this.modelGroup.children.length > 0) {
-      const child = this.modelGroup.children[0];
-      this.modelGroup.remove(child);
-      child.traverse((obj) => {
-        if (obj.geometry) obj.geometry.dispose();
-        if (obj.material) {
-          if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
-          else obj.material.dispose();
-        }
-      });
+    this._disposeGroupChildren(this.modelGroup);
+    this._addMeshes(this.modelGroup, meshData, {
+      materials: this._customMaterials,
+      smooth: this.smoothOverride !== null ? this.smoothOverride : Boolean(program.blender?.smooth ?? program.smooth),
+      program,
+    });
+    this._applyEnvironment(this.modelGroup);
+    if (this.focusRuleKey) {
+      this._syncRenderOverlays();
     }
+    if (this.night) this._buildNightLights();
+  }
 
+  /** The meshes of a model or of its socle, added to a group: one per material, colour and rule. */
+  _addMeshes(target, meshData, { materials = null, smooth: useSmoothGlobal = false, program = {} }) {
     const pushBatchTri = (group, verts, solidKey, t) => {
       if (group.smooth) {
         let baseOff = group.solidOffsets.get(solidKey);
@@ -885,22 +830,17 @@ export class PolyViewer {
       return geom;
     };
 
-    const useSmoothGlobal =
-      this.smoothOverride !== null
-        ? this.smoothOverride
-        : Boolean(program.blender?.smooth ?? program.smooth);
-
     // 1. Main body + independent thick frame solids grouped by material/color/ruleKey
     if (!program.hideBody) {
       // layers of glass: a mesh per solid, so that they are drawn from back to front
-      const stackedGlass = isStackedGlass(meshData, program?.materials || null);
+      const stackedGlass = isStackedGlass(meshData, materials);
       const solidIds = new Map();
       const byMat = new Map();
       // Smooth glass is smoothed by angle only: three.js refracts along the normals, and normals averaged across a
       // plate's sharp edges made it a bumpy lens, which bent what lay behind it into zigzags.
       const glassNames = new Map();
       const isGlass = (name) => {
-        if (!glassNames.has(name)) glassNames.set(name, resolveMaterialProps(name, program?.materials || null).transmission > 0);
+        if (!glassNames.has(name)) glassNames.set(name, resolveMaterialProps(name, materials).transmission > 0);
         return glassNames.get(name);
       };
       const addMeshFaces = (verts, faces, fallbackRuleKey = null, isShell = false, solidKey = verts) => {
@@ -944,7 +884,7 @@ export class PolyViewer {
         let geom = buildBatchGeometry(group);
 
         const mat = createThreeMaterial(group.color, group.material, {
-          customMaterials: program?.materials || null,
+          customMaterials: materials,
           flatShading: !useSmoothGlobal && !group.soft,
           side: group.doubleSided ? THREE.DoubleSide : THREE.FrontSide,
           fallback: {
@@ -960,9 +900,9 @@ export class PolyViewer {
         mesh.userData.baseColor = mesh.material.color.clone();
         mesh.userData.glow = mesh.material.emissive.getHex() ? mesh.material.emissiveIntensity : 0;
         mesh.visible = this.faceMode !== 'none';
-        this.modelGroup.add(mesh);
+        target.add(mesh);
 
-        this._addMeshOverlays(this.modelGroup, geom, group.ruleKey);
+        this._addMeshOverlays(target, geom, group.ruleKey);
       }
     }
 
@@ -1001,7 +941,7 @@ export class PolyViewer {
         let geom = buildBatchGeometry(group);
 
         const edgeMat = createThreeMaterial(group.color, group.material, {
-          customMaterials: program?.materials || null,
+          customMaterials: materials,
           flatShading: !group.smooth,
           fallback: { roughness: group.smooth ? 0.3 : 0.34, metalness: 0.32 },
         });
@@ -1018,7 +958,7 @@ export class PolyViewer {
         this._addMeshOverlays(edgeGroup, geom, group.ruleKey);
       }
 
-      this.modelGroup.add(edgeGroup);
+      target.add(edgeGroup);
     }
 
     // 3. Sculpted vertex solids (sphere, tangent frame/extrude/pyramid) batched by material/color/shading
@@ -1056,7 +996,7 @@ export class PolyViewer {
         let geom = buildBatchGeometry(group);
 
         const vertMat = createThreeMaterial(group.color, group.material, {
-          customMaterials: program?.materials || null,
+          customMaterials: materials,
           flatShading: !group.smooth,
           fallback: { roughness: group.smooth ? 0.28 : 0.34, metalness: 0.38 },
         });
@@ -1073,26 +1013,23 @@ export class PolyViewer {
         this._addMeshOverlays(vertGroup, geom, group.ruleKey);
       }
 
-      this.modelGroup.add(vertGroup);
+      target.add(vertGroup);
     }
-
-    this._applyEnvironment(this.modelGroup);
-    if (this.focusRuleKey) {
-      this._syncRenderOverlays();
-    }
-    if (this.night) this._buildNightLights();
   }
 
-  getExportGroup({ includeHangingCord = false } = {}) {
+  getExportGroup({ includeHangingCord = false, includeTable = true } = {}) {
     // Clone posed model + optional accessory without wireframe overlay helper meshes
     this.poseRoot.updateMatrixWorld(true);
     const exportGroup = new THREE.Group();
     exportGroup.name = 'PolyhedronExport';
-    exportGroup.rotation.y = this.poseRoot.rotation.y; // ANIM::turn at the time shown
+    const turned = new THREE.Group();
+    turned.rotation.y = this.poseRoot.rotation.y; // ANIM::turn at the time shown
+    exportGroup.add(turned);
 
-    const addCleanBranch = (sourceGroup) => {
+    const addCleanBranch = (sourceGroup, parent, name = null) => {
       if (!sourceGroup || sourceGroup.children.length === 0) return;
       const cloned = sourceGroup.clone(true);
+      if (name) cloned.name = name;
       const toRemove = [];
       cloned.traverse((obj) => {
         if (obj.userData?.isWireOverlay || obj.userData?.isVertexOverlay) {
@@ -1111,11 +1048,12 @@ export class PolyViewer {
         }
       });
       for (const obj of toRemove) obj.parent?.remove(obj);
-      exportGroup.add(cloned);
+      parent.add(cloned);
     };
 
-    addCleanBranch(this.modelGroup);
-    addCleanBranch(this.accessoryGroup);
+    addCleanBranch(this.modelGroup, turned);
+    addCleanBranch(this.accessoryGroup, turned, this.activePose?.socle ? 'Socle' : null);
+    if (includeTable) addCleanBranch(this.tableGroup, exportGroup);
 
     if (includeHangingCord && this.activePose?.mode === 'hanging') {
       const R = this.activePose.maxRadius || 1;

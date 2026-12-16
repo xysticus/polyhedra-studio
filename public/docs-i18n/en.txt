@@ -12,7 +12,7 @@ m11 **Magnifier mode (two-way highlighting)**:
 m12 5. Motifs, textures and colors
 m13 6. Up and down: snow, icicles…
 m14 7. View controls (MeshLab style) and physical poses
-m15 **`Free` / `Resting` / `Hanging` modes**:
+m15 **`Free` / `Hanging` modes**:
 m16 8. Exports: 3D printing (STL), Blender (GLB / OBJ) and image (PNG)
 m17 For the full syntax and the complete list of parameters, see the [Hedra language reference](./hedra-reference.html). Polyhedra Studio can also be driven live by an AI agent through its **MCP** server ({1}).
 m18 **Top bar**: local saving in the browser (`Save` / `My models`), the **▦ Examples** button (a window of thumbnails sorted by group, with a search), custom polyhedron import ({2} McCooey files), exports ({3}), **language** menu (10 languages, detected from the browser) and **light / dark theme** switch (follows the OS by default).
@@ -63,10 +63,10 @@ m49 **An oriented rule replaces the general rule** on the elements it targets. R
 m50 **Snow**: an upper-edge rule with a second, white `Round tube`, a positive `Outset` and `Direction` set upwards.
 m51 **Icicles**: a lower-edge rule with `Spikes / Icicles`. `Irregularity` changes their position, length and thickness.
 m52 **Render layers**: `Vertices` (on/off), `Wireframe` (on/off), `Faces` / `Smooth faces` (one or the other, or neither for a pure wireframe or point cloud), `XYZ Axes` (small axes in the lower left corner), automatic `Rotate`, `Free rotation` (the mouse turns the model every way, rolling included, to bring a detail where you want it, at the edge or the bottom of the picture; free view only; the `.glb` and the Blender render keep this framing).
-m53 `Resting` computes the safest statically stable support (center of gravity + 3D convex hull, works even on spiky polyhedra), with an optional **+ Stand**.
+m53 `Free` shows the model as its code describes it: in the void, or resting when it has a pedestal or a table. The blocks `socle { … }` and `table { … }` are written in the code (see “The pedestal and the table” in the reference); without `POLYHEDRA::stand`, the model rests on its most stable side, even when it has spikes.
 m54 `Hanging` aligns the center of gravity vertically below the most prominent vertex, with an optional **+ Ring**.
 m55 When the geometry changes, the pose is grayed out and the `↻ Recalculate` button updates it on demand. Color-only changes keep the active pose.
-m56 **{1}**: watertight boolean union computed in the browser with **Manifold-3D (WASM)**. If a `Resting` or `Hanging` pose is active, the orientation and the stand/ring are merged into the solid, **Z up** (ready to place on the slicer's build plate). What does not form a closed volume (open faces, the body of a star polyhedron) cannot be fused: its triangles are added to the STL as they are, and a message gives their number.
+m56 **{1}**: watertight boolean union computed in the browser with **Manifold-3D (WASM)**. A model resting on a pedestal or a table, or hanging, is turned **Z up** (ready to place on the slicer's build plate); its pedestal or its ring is merged into the solid, the table never is. What does not form a closed volume (open faces, the body of a star polyhedron) cannot be fused: its triangles are added to the STL as they are, and a message gives their number.
 m77 **The badge under the 3D view** gives facts about the STL, with no verdict: *Closed volume* (otherwise, how many triangles are outside a volume), the number of *pieces*, the closed *cavities* inside (a nuisance in resin) and the *crossing triangles* (a piece that passes through itself). These are MeshLab’s measures; wall thickness, overhangs and material are for your slicer. The badge updates after each change; click it to run the check again.
 m84 **Before printing**: the STL is a raw mesh, not a file ready to print. Manifold-3D fuses the pieces, but does not repair a piece that passes through itself (the body of a star polyhedron, plates built on star faces); the union may also leave nearly coincident vertices. First open the file in your slicer: PrusaSlicer, OrcaSlicer or Cura (*Union Overlapping Volumes* option) merge the outlines layer by layer, which is often enough. Otherwise, repair it: in MeshLab, *Merge Close Vertices* and *Remove Zero Area Faces* weld nearly coincident vertices, but no filter resolves a piece that passes through itself; in Blender, a *Boolean* modifier (*Exact* solver, *Self Intersection* option) computes its outer shell. In resin, pierce the closed cavities so the resin can drain.
 m57 **{1}**: keeps materials, per-face colors and smooth normals ({2}) for Blender and MeshLab.
@@ -111,7 +111,6 @@ r21 Frames the camera: the 3D view takes it when the model loads and when these 
 r177 The point looked at (x, y, z; the origin by default) and the tilt of the camera about its line of sight, in degrees (positive: it leans to the right; the view then switches to free rotation). To keep a framing found with the mouse, an MCP agent reads it in {1}.
 r22 Sets the key light in the 3D view, the GLB export and the {1} scene.
 r23 Sets the fill light in the 3D view, the GLB export and the {1} scene.
-r24 Customizes the stand of `Resting` `+ Stand` mode: hexadecimal color, PBR material (e.g. {2}), relative diameter (alias {3}) and relative thickness/height (alias {4}).
 r25 3. Face rules — {1}
 r26 Selects all faces with {1} sides ({2}…) or, with {3}, all faces not covered by a specific rule. Operations chain in block order on the *active face* (note: on {4} and {5}, using {6} or {7} creates a separate closed solid. After such an {8}, the next operations go on on its top, leaving the face alone; after a {9}, each one starts again from the base face). Adding {10} temporarily hides the whole rule, and {11} on a single operation disables it without losing its parameters.
 r174 **Star faces**: {1} targets only the octagrams, {2} the pentagrams, {3} the decagrams. {4} is the Schläfli symbol: {5} points spread on a circle, each joined to the {6}-th one after it, which goes {7} times around the center. {8} still targets every face with 8 corners that has no {9} rule.
@@ -379,3 +378,12 @@ t32 You can also change the first line of the code. Here is step 5 with {1}.
 t33 To go further, in the reference: [relative lengths](./hedra-reference.html#longueurs), [piercing and combining shapes](./hedra-reference.html#begin), [several colors on one operation](./hedra-reference.html#couleurs).
 t34 Copy
 t35 Tutorial
+r234 The pedestal and the table
+r235 The model can rest on a pedestal (`socle`), on a table, on a pedestal standing on a table, or on nothing. Each is written as a block: where the block is, the object is. Without it, or with `hide()`, it is not there.
+r236 **The outline**: `socle` or `socle(round)`, `socle(square)`, `socle(hexagon)`, `socle(octagon)`, a number of sides from 3 to 64 (`socle(5)`), or `socle(face)`, which takes the outline of the face the model rests on.
+r237 **The size**: by itself the pedestal is a little wider than what the model rests on. `size: 1.2` makes it 20 % wider, `size: 0.8` narrower. `height` is the thickness of the plate it starts from, as a share of the distance from its centre to its sides (0.08 by default).
+r238 **The shape**: the pedestal is a plate, and the operations of the faces apply to its top: `extrude`, `inset`, `dome`, `engrave`… Relative lengths are written in `a`, from the centre of the pedestal to its sides: it keeps its proportions whatever the polyhedron. A black plastic cap is written `extrude(height: 0.28a, scale: 0.8)`; a hollow (`inset(0.3) extrude(height: -0.3a)`) takes in a tip, which goes down into it.
+r239 **The table** only takes `color(…)` and `material(…)`.
+r240 **The pose**: as soon as there is a pedestal or a table, the model rests, as `POLYHEDRA::stand` says when that line is written, else on its most stable side. Over an animation, it keeps the side and the width of pedestal that it has at the end.
+r241 **The exports**: the pedestal is merged with the model in the STL, and the table is never in it; `STL::size` stays the diameter of the model alone. The GLB and Blender have both, as objects `Socle` and `Table`; the OBJ does not have the table.
+r242 **The camera**: `CAMERA::target = auto` frames the model and its pedestal, not the table; a point given in numbers is measured from the centre of the model. With `ANIM::turn`, the pedestal turns with the model, and the table stays still.

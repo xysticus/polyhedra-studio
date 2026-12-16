@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { parseDSL } from '../src/dsl.js';
 import { buildPolyhedronMesh, computeDual, summarizePolyhedron } from '../src/polyEngine.js';
-import { computePose, computeGeometrySignature, buildPoseAccessory, getPoseMatrix4 } from '../src/poseSolver.js';
+import { computePose, computeGeometrySignature, getPoseMatrix4 } from '../src/poseSolver.js';
+import { supportPose } from '../src/support.js';
 import { buildWatertightManifold, analyzePrintability } from '../src/manifoldBuilder.js';
 import { parseMcCooey } from '../src/mccooey.js';
 import { registerCustomSvgMotif, listCustomSvgMotifs } from '../src/engraveMotifs.js';
@@ -148,51 +149,19 @@ test('5.6 Engrave transforms (rotate, scale, outset, depth) & custom SVG registr
   assert.ok(mesh.solids.length >= 6, 'Engraving on Cube must produce at least 6 relief solids');
 });
 
-test('5.7 Custom SOCLE::color, diameter, and thickness apply to pedestal, stay watertight, and keep pose signature', async () => {
-  const baseCode = `
-    POLYHEDRA::base = Cube
-    STL::size = 80
-    face(4) { color(#1e3a5f) }
-  `;
-  const customSocleCode = `
-    POLYHEDRA::base = Cube
-    STL::size = 80
-    SOCLE::color = #7c2d12
-    SOCLE::diameter = 1.8
-    SOCLE::thickness = 0.25
-    face(4) { color(#1e3a5f) }
-  `;
+test('5.7 A socle and a table change neither the signature of the model nor its closed volume', async () => {
+  const code = 'POLYHEDRA::base = Cube\nSTL::size = 80\nface(4) { color(#1e3a5f) }';
+  const bare = parseDSL(code);
+  const program = parseDSL(`${code}\nsocle(round, height: 0.25) { color(#7c2d12) }\ntable {}`);
+  assert.equal(computeGeometrySignature(bare), computeGeometrySignature(program));
 
-  const pBase = parseDSL(baseCode);
-  const pSocle = parseDSL(customSocleCode);
-
-  // SOCLE::* changes must not invalidate calculated resting pose
-  assert.equal(computeGeometrySignature(pBase), computeGeometrySignature(pSocle));
-
-  const mesh = buildPolyhedronMesh(loadPoly('Cube'), pSocle);
-  const pose = computePose(mesh, pSocle, 'resting');
-
-  const accDefault = buildPoseAccessory(pose, { withSocle: true });
-  const accCustom = buildPoseAccessory(pose, { withSocle: true, socle: pSocle.socle });
-
-  assert.equal(accCustom.solid.faces[0].color, '#7c2d12');
-  const maxYCustom = Math.max(...accCustom.solid.vertices.map((v) => v[1]));
-  const maxYDefault = Math.max(...accDefault.solid.vertices.map((v) => v[1]));
-  assert.ok(Math.abs(maxYCustom - 0.25 * pose.maxRadius) < 1e-4, 'Custom socle thickness mismatch');
-  assert.ok(maxYCustom > maxYDefault, 'Custom socle should be thicker than default');
-
-  const maxRCustom = Math.max(...accCustom.solid.vertices.map((v) => Math.hypot(v[0], v[2])));
-  assert.ok(
-    Math.abs(maxRCustom - (1.8 / 2) * pose.maxRadius * 1.08) < 1e-3,
-    'Custom socle bottom radius mismatch'
-  );
-
-  const manifold = await buildWatertightManifold(mesh, pSocle, {
-    diameterMM: 80,
-    poseData: pose,
-    poseOptions: { withSocle: true, socle: pSocle.socle },
-  });
-  assert.equal(manifold.isManifold, true, 'Custom socle must fuse watertight in Manifold-3D');
+  const mesh = buildPolyhedronMesh(loadPoly('Cube'), program);
+  assert.equal(await supportPose(mesh, bare), null);
+  const pose = await supportPose(mesh, program);
+  assert.ok(pose.socle.faces.every((f) => f.color === '#7c2d12'));
+  const manifold = await buildWatertightManifold(mesh, program, { diameterMM: 80, poseData: pose });
+  assert.equal(manifold.isManifold, true);
+  assert.equal(manifold.componentCount, 1);
 });
 
 test('5.8 Regression: high-poly spiked RhombicTriacontahedron rests on multiple ground contacts (not 1 tip)', () => {
@@ -221,7 +190,7 @@ vertices(3) {
   const mesh = buildPolyhedronMesh(loadPoly(prog.base), prog);
   const pose = computePose(mesh, prog, 'resting');
 
-  const mat = getPoseMatrix4(pose, 0);
+  const mat = getPoseMatrix4(pose);
   const touching = [];
   const collect = (verts) => {
     for (const v of verts) {

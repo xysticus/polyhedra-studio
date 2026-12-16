@@ -28,9 +28,12 @@ const USES = {
   shape: (op, name) => op.type === 'shape' && op.name === name,
 };
 
+/** Does this rule, or this block of the socle or the table, use the palette, material or shape? */
+export const usesDefinition = (rule, kind, name) => Boolean(rule.ops?.some((op) => USES[kind](op, name)));
+
 /** The rules and shapes (entries of programRules) with an operation using this palette, material or shape. */
 export function definitionUsers(program, kind, name) {
-  return programRules(program).filter((e) => e.rule.ops?.some((op) => USES[kind](op, name)));
+  return programRules(program).filter((e) => usesDefinition(e.rule, kind, name));
 }
 
 /** Gives a rule this material: in place of its first one, or before its first operation that builds something. */

@@ -36,12 +36,20 @@ import { analyzePrintability, buildWatertightManifold, resolveCuts } from '../sr
 import { listProgramMotifs, parseSVGToNormalizedShapes } from '../src/engraveMotifs.js';
 import { loadProgramMotifs, svgSearchDirs } from '../bin/svg-motifs.js';
 import { computePose } from '../src/poseSolver.js';
+import { supportPose } from '../src/support.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 const DATA_DIR = path.join(ROOT_DIR, 'public', 'polyhedra-data');
 const WS_PORT = Number(process.env.POLYHEDRA_MCP_WS_PORT || 5180);
+
+/** The pose asked for; without any, the one of the socle or the table of the code, or null. */
+async function poseOf(meshData, program, mode) {
+  if (mode === 'free') return null;
+  if (mode === 'hanging') return computePose(meshData, program, mode);
+  return (await supportPose(meshData, program)) ?? (mode === 'resting' ? computePose(meshData, program, mode) : null);
+}
 
 // ---------- Catalog & Polyhedron Loading ----------
 
@@ -144,7 +152,6 @@ PALETTE::noel = #1e3a5f, #fbbf24, #f43f5e # Optional: named reusable color palet
 MATERIAL::or = metalness: 0.96, roughness: 0.12 # Optional: custom PBR material (also built-ins: matte|satin|ceramic|metal|brushed|glass|frosted|emissive)
 MATERIAL::paint = roughness: 0.3, chips: 0.1, rust: 0.3 # Optional surface textures, also on material(...): grain 0-1 (polystyrene beads), chips 0-1 (chipped paint over metal), rust 0-1, textureScale 0.2-5. Kept in GLB/Blender, not in STL/OBJ.
 MATERIAL::oak = roughness: 0.5, wood: 0.7, figure: 0.4 # Optional wood, tinted by color(...): wood 0-1 (veins), figure 0-1 (straight to wavy), knots 0-1, aged 0-1 (splits, worm holes), textureAngle 0-180; on wood, grain carves the veins.
-SOCLE::material = matte                  # Optional: socle PBR finish (also SOCLE::color, SOCLE::diameter, SOCLE::thickness)
 VIEW::hide_body = true                   # Optional: hide faces (view & export)
 VIEW::hide_edges = true                  # Optional: hide edges (view & export)
 VIEW::hide_vertices = true               # Optional: hide vertices (view & export)
@@ -285,6 +292,20 @@ LIGHT::key_azimuth = 360 * t                # changes the lights: key_ (main lam
   frame(sides: 5, radius: 0.12, thickness: 0.05, ratio: 0.35, outset: 0, round: 2, bevel: 0.01, color: #f59e0b)
   extrude(sides: 5, radius: 0.1, height: 0.07, scale: 0.85, outset: 0, bevel: 0.01, color: #38bdf8)   # star: 0.15..2 gives a star with <sides> points
   pyramid(sides: 5, radius: 0.09, height: 0.15, twist: 20, outset: 0, direction: out|up|down, color: #fde047)   # direction: also on sphere, frame, extrude, twist
+
+## What the model stands on: socle (a pedestal) and table
+socle(round, size: 1.2) {  # round (default) | square | hexagon | octagon | a number of sides 3-64 | face (outline of the face it rests on)
+  color(#f1efe9)
+  material(default, marble: 0.6, roughness: 0.15)
+  extrude(height: 0.12a, bevel: 0.05a)
+}
+table {
+  color(#c8995f)
+  material(default, wood: 0.7, figure: 0.45)
+}
+  # One block of each at most; the object is there when its block is. The socle is a thin plate (height: its thickness, default 0.08 of the distance from its centre to its sides; size: 1 = a little wider than what it carries) whose top takes every face operation. Relative lengths in a (centre to sides of the socle), never e. Examples: black plastic cap: socle(square, height: 0.02) { color(#111111) material(satin) extrude(height: 0.28a, scale: 0.8) }; steps: inset(0.12) extrude(height: 0.1a) inset(0.15) extrude(height: 0.1a); cradle for a tip: inset(0.3) extrude(height: -0.3a), the tip goes down into it.
+  # The table takes color and material only.
+  # With either, the model rests: as POLYHEDRA::stand says, else on its most stable side. STL: socle fused, STL::size stays the model's diameter, the table never in it. GLB/Blender: both. ANIM::turn turns the socle with the model, not the table. CAMERA::target = auto frames the model and its socle.
 `;
 
 function readSvgMotifs(program, dir) {
@@ -352,7 +373,7 @@ const TOOLS = [
         code: { type: 'string', description: 'Hedra DSL source code.' },
         svgDir: SVG_DIR_ARG,
         diameterMM: { type: 'number', description: 'Target bounding diameter in mm (defaults to STL::size or 80).' },
-        pose: { type: 'string', enum: ['free', 'resting', 'hanging'], description: 'Optional physical pose to evaluate.' },
+        pose: { type: 'string', enum: ['free', 'resting', 'hanging'], description: 'Physical pose to evaluate (default: "resting" when the code has a socle or a table block, else "free").' },
       },
       required: ['code'],
     },
@@ -367,8 +388,7 @@ const TOOLS = [
         svgDir: SVG_DIR_ARG,
         outputPath: { type: 'string', description: 'Absolute or workspace-relative path for the .stl file.' },
         diameterMM: { type: 'number', description: 'Target diameter in mm (defaults to STL::size or 80).' },
-        pose: { type: 'string', enum: ['free', 'resting', 'hanging'], description: 'Physical pose mode (default "free").' },
-        withSocle: { type: 'boolean', description: 'Add a watertight pedestal when pose is "resting".' },
+        pose: { type: 'string', enum: ['free', 'resting', 'hanging'], description: 'Physical pose mode (default: "resting" when the code has a socle or a table block, else "free"). The socle is fused with the model; the table is never in the STL.' },
         withRing: { type: 'boolean', description: 'Add a watertight hanging ring when pose is "hanging".' },
       },
       required: ['code', 'outputPath'],
@@ -412,8 +432,7 @@ const TOOLS = [
         position: { type: 'array', items: { type: 'number' }, minItems: 3, maxItems: 3, description: 'Exact camera position [x, y, z], applied after azimuth/elevation/distance.' },
         target: { type: 'array', items: { type: 'number' }, minItems: 3, maxItems: 3, description: 'Point the camera looks at [x, y, z].' },
         up: { type: 'array', items: { type: 'number' }, minItems: 3, maxItems: 3, description: 'Camera up vector [x, y, z]: [0, 1, 0] is upright, anything else tilts it.' },
-        pose: { type: 'string', enum: ['free', 'resting', 'hanging'], description: 'Switch pose mode.' },
-        withSocle: { type: 'boolean', description: 'Toggle pedestal (resting pose).' },
+        pose: { type: 'string', enum: ['free', 'hanging'], description: 'free: as the code says, resting when it has a socle or a table block; hanging: hung by a vertex.' },
         withRing: { type: 'boolean', description: 'Toggle hanging ring (hanging pose).' },
         wireframe: { type: 'boolean', description: 'Toggle wireframe overlay.' },
         smooth: { type: 'boolean', description: 'Toggle smooth shading in viewport.' },
@@ -523,10 +542,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
       const meshData = await resolveCuts(buildPolyhedronMesh(basePoly, program));
       const diameterMM = Number(args.diameterMM || program.stl?.size || 80);
 
-      let poseData = null;
-      if (args.pose === 'resting' || args.pose === 'hanging') {
-        poseData = computePose(meshData, program, args.pose);
-      }
+      const poseData = await poseOf(meshData, program, args.pose);
 
       const verdict = await analyzePrintability(meshData, program, { diameterMM, poseData });
 
@@ -575,18 +591,12 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
       const meshData = await resolveCuts(buildPolyhedronMesh(basePoly, program));
       const diameterMM = Number(args.diameterMM || program.stl?.size || 80);
 
-      let poseData = null;
-      if (args.pose === 'resting' || args.pose === 'hanging') {
-        poseData = computePose(meshData, program, args.pose);
-      }
+      const poseData = await poseOf(meshData, program, args.pose);
 
       const manifold = await buildWatertightManifold(meshData, program, {
         diameterMM,
         poseData,
-        poseOptions: {
-          withSocle: Boolean(args.withSocle),
-          withRing: Boolean(args.withRing),
-        },
+        poseOptions: { withRing: Boolean(args.withRing) },
       });
 
       const outPath = path.isAbsolute(args.outputPath)

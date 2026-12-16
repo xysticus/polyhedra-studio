@@ -112,14 +112,8 @@
                 <label class="toggle toggle-pose-free" data-tr-title title="Vue libre standard">
                   <input type="radio" name="pose-mode" id="pose-free" value="free" checked /> <span data-i18n="poseFree">Libre</span>
                 </label>
-                <label class="toggle toggle-pose-temp" id="pose-resting-label" data-tr-title title="Vue temporaire calculée : posé à plat sur son appui le plus stable (utilisée pour l'export)">
-                  <input type="radio" name="pose-mode" id="pose-resting" value="resting" /> <span data-i18n="poseResting">Posé</span>
-                </label>
                 <label class="toggle toggle-pose-temp" id="pose-hanging-label" data-tr-title title="Vue temporaire calculée : suspendu par un sommet (utilisée pour l'export)">
                   <input type="radio" name="pose-mode" id="pose-hanging" value="hanging" /> <span data-i18n="poseHanging">Suspendu</span>
-                </label>
-                <label class="toggle toggle-pose-opt hidden" id="pose-socle-label" data-tr-title title="Ajouter un socle sous le polyèdre posé (fusionné dans les exports)">
-                  <input type="checkbox" id="pose-socle" /> <span data-i18n="addSocle">+ Socle</span>
                 </label>
                 <label class="toggle toggle-pose-opt hidden" id="pose-ring-label" data-tr-title title="Ajouter un anneau au point de suspension (fusionné dans les exports)">
                   <input type="checkbox" id="pose-ring" /> <span data-i18n="addRing">+ Anneau</span>
@@ -262,6 +256,16 @@ vertices {        # ou vertices(3), vertices(5), vertices(3, 4, 4, 5)
   frame(radius: 0.14, thickness: 0.06, ratio: 0.35, round: 2, bevel: 0.012, color: #f59e0b)
   extrude(radius: 0.10, sides: 5, star: 0.5, height: 0.07, scale: 0.85, bevel: 0.012, color: #38bdf8)
   pyramid(radius: 0.09, height: 0.16, twist: 36, bevel: 0.02, color: #fde047)
+}
+
+socle(round, size: 1.2) {  # sous le modèle : round|square|hexagon|octagon|face ou un nombre de côtés ; height : épaisseur du plateau
+  material(default, marble: 0.6)
+  extrude(height: 0.12a, bevel: 0.05a)  # les opérations des faces, sur le dessus ; a : du centre aux côtés
+}
+
+table {           # couleur et matière seulement ; jamais dans le STL
+  color(#c8995f)
+  material(default, wood: 0.7)
 }</pre>
           </details>
         </aside>

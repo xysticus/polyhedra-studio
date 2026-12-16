@@ -12,6 +12,7 @@ import { resolveCuts, resolveCutsNow } from './manifoldBuilder.js';
 import { cameraUsesTime, lightsUseTime, parseTimeExpr, programUsesTime, turnAt } from './timeExpr.js';
 import { autoFraming, cameraAtTime, cameraFromFraming, heldFraming } from './cameraFraming.js';
 import { animate, STANDARD_TURN } from './standardFilm.js';
+import { hasSupport, restAtEnd, supportPose } from './support.js';
 import { construitMP4 } from './mp4.js';
 import { tr } from './i18n.js';
 
@@ -35,6 +36,14 @@ function frameTime(i, frames, loop) {
 async function meshOf(basePoly, program) {
   const uncut = buildPolyhedronMesh(basePoly, program);
   return resolveCutsNow(uncut) ?? (await resolveCuts(uncut));
+}
+
+/** The model of one image put in the view, on its socle or its table when it has one, in the pose `hold`. */
+async function showModel(viewer, basePoly, program, hold) {
+  const mesh = await meshOf(basePoly, program);
+  const pose = hold && await supportPose(mesh, program, hold);
+  viewer.setModel(mesh, program);
+  if (pose) viewer.placeModel(pose);
 }
 
 /**
@@ -68,9 +77,13 @@ export async function renderFilm({ viewer, basePoly, program, followCamera = tru
     // framing: the first and the last image (a flat model starts larger than it ends), seen from where the user looks
     viewer.poseRoot.rotation.y = 0;
     const box = new THREE.Box3();
+    // the pose of the finished model, for every image; a hung model keeps its own
+    const end = plan.at(1);
+    const rests = hasSupport(end) && viewer.activePose?.mode !== 'hanging';
+    const hold = rests ? await restAtEnd(basePoly, end) : null;
     for (const t of [0, 1]) {
-      viewer.setModel(await meshOf(basePoly, plan.at(t)), plan.at(t));
-      box.expandByObject(viewer.modelGroup);
+      await showModel(viewer, basePoly, plan.at(t), hold);
+      box.expandByObject(viewer.poseRoot);
     }
     const sphere = box.getBoundingSphere(new THREE.Sphere());
     const dir = camera.position.clone().sub(viewer.controls.target).normalize();
@@ -89,7 +102,8 @@ export async function renderFilm({ viewer, basePoly, program, followCamera = tru
       { fov: cameraAtTime(program.camera, 0).fov ?? camera.fov });
     const moveCamera = (t) => {
       const framing = cameraAtTime(program.camera, t);
-      const { position, target, up } = cameraFromFraming(heldFraming(framing, held));
+      const lift = framing.target === 'auto' ? 0 : hold ? viewer.activePose.position.y : 0;
+      const { position, target, up } = cameraFromFraming(heldFraming(framing, held), { targetOffset: [0, lift, 0] });
       camera.position.fromArray(position);
       camera.up.fromArray(up);
       camera.lookAt(...target);
@@ -102,7 +116,7 @@ export async function renderFilm({ viewer, basePoly, program, followCamera = tru
       onProgress(i + 1, plan.frames);
       const t = frameTime(i, plan.frames, Boolean(program.anim?.loop));
       const p = plan.at(t);
-      viewer.setModel(await meshOf(basePoly, p), p);
+      await showModel(viewer, basePoly, p, hold);
       viewer.poseRoot.rotation.y = THREE.MathUtils.degToRad(turnAt(plan.turn, t));
       if (moving) moveCamera(t);
       if (lightsUseTime(program)) viewer.applyStudioDirectives(program, t);

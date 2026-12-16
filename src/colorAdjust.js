@@ -212,7 +212,7 @@ export function resolveHsbColors(program) {
     return val;
   };
   let out = null;
-  for (const k of ['shapes', 'faceRules', 'edgeRules', 'vertexRules', 'palettes']) {
+  for (const k of ['shapes', 'faceRules', 'edgeRules', 'vertexRules', 'palettes', 'socle', 'table']) {
     const r = walk(program[k]);
     if (r !== program[k]) (out ||= { ...program })[k] = r;
   }

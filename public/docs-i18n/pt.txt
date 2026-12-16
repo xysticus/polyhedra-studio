@@ -12,7 +12,7 @@ m11 **Modo lupa (destaque bidirecional)**:
 m12 5. Motivos, texturas e cores
 m13 6. Em cima e embaixo: neve, estalactites…
 m14 7. Controles de visualização (estilo MeshLab) e poses físicas
-m15 **Modos `Livre` / `Apoiado` / `Suspenso`**:
+m15 **Modos `Livre` / `Suspenso`**:
 m16 8. Exportação: impressão 3D (STL), Blender (GLB / OBJ) e imagem (PNG)
 m17 Para toda a sintaxe e a lista completa de parâmetros, consulte a [Referência da linguagem Hedra](./hedra-reference.html). O Polyhedra Studio também pode ser controlado ao vivo por um agente de IA por meio do seu servidor **MCP** ({1}).
 m18 **Barra superior**: salvamento local no navegador (`Salvar` / `Meus modelos`), botão **▦ Exemplos** (uma janela de miniaturas organizadas por grupo, com busca), importação de poliedros próprios ({2} do McCooey), exportações ({3}), seletor de **idioma** (10 idiomas, detectado pelo navegador) e troca de **tema claro / escuro** (por padrão, o do sistema).
@@ -63,10 +63,10 @@ m49 **Uma regra orientada substitui a regra geral** nos elementos a que se aplic
 m50 **Neve**: regra das arestas de cima, com um segundo `Tubo redondo` branco, `Deslocamento` positivo e `Direção` para cima.
 m51 **Estalactites**: regra das arestas de baixo, com `Pontas / Estalactites`. `Irregularidade` varia o lugar, o comprimento e a espessura.
 m52 **Camadas de exibição**: `Vértices` (sim/não), `Aramado` (sim/não), `Faces` / `Faces suavizadas` (uma ou outra, ou nenhuma para ver só o aramado ou os pontos), `Eixos XYZ` (pequenos eixos no canto inferior esquerdo), `Rotação` automática, `Rotação livre` (o rato gira o modelo em todas as direções, incluindo o rolamento, para levar um detalhe aonde se quiser, à borda ou ao fundo da imagem; só em vista livre; o `.glb` e o render do Blender mantêm este enquadramento).
-m53 `Apoiado` calcula o apoio estático mais estável (centro de gravidade + envoltória convexa 3D, funciona mesmo com pontas), com a opção **+ Base**.
+m53 `Livre` mostra o modelo tal como o seu código o descreve: no vazio, ou apoiado se tiver um pedestal ou uma mesa. Os blocos `socle { … }` e `table { … }` escrevem-se no código (ver “O pedestal e a mesa” na referência); sem `POLYHEDRA::stand`, o modelo apoia-se no seu lado mais estável, mesmo que tenha pontas.
 m54 `Suspenso` alinha o centro de gravidade na vertical do vértice mais saliente, com a opção **+ Argola**.
 m55 Se a geometria mudar, a pose fica cinza e o botão `↻ Recalcular` a atualiza quando você quiser. Mudanças só de cor mantêm a pose.
-m56 **{1}**: união booleana estanque calculada no navegador com **Manifold-3D (WASM)**. Se uma pose `Apoiado` ou `Suspenso` estiver ativa, a orientação e o suporte/anel são unidos ao sólido, com **Z para cima** (pronto para a mesa do fatiador). O que não forma um volume fechado (faces abertas, corpo de um poliedro estrelado) não pode ser fundido: os seus triângulos são adicionados ao STL tal como são, e uma mensagem indica quantos são.
+m56 **{1}**: união booleana estanque calculada no navegador com **Manifold-3D (WASM)**. Um modelo apoiado num pedestal ou numa mesa, ou suspenso, é orientado com **Z para cima** (pronto para a mesa do fatiador); o seu pedestal ou a sua argola é unido ao sólido, a mesa nunca. O que não forma um volume fechado (faces abertas, corpo de um poliedro estrelado) não pode ser fundido: os seus triângulos são adicionados ao STL tal como são, e uma mensagem indica quantos são.
 m77 **O selo sob a vista 3D** dá factos sobre o STL, sem veredicto: *Volume fechado* (senão, quantos triângulos ficam fora de volume), o número de *peças*, as *cavidades* fechadas no interior (incómodas em resina) e os *triângulos que se cruzam* (uma peça que se atravessa a si mesma). São as medidas do MeshLab; a espessura das paredes, as saliências e o material dependem do seu fatiador. O selo atualiza-se após cada alteração; clique nele para repetir a verificação.
 m84 **Antes de imprimir**: o STL é uma malha em bruto, não um ficheiro pronto a imprimir. O Manifold-3D funde as peças, mas não repara uma peça que se atravessa a si mesma (o corpo de um poliedro estrelado, placas construídas sobre faces estreladas); a fusão também pode deixar vértices quase coincidentes. Abra primeiro o ficheiro no seu fatiador: PrusaSlicer, OrcaSlicer ou Cura (opção *Union Overlapping Volumes*) fundem os contornos camada a camada, o que muitas vezes basta. Caso contrário, repare-o: no MeshLab, *Merge Close Vertices* e *Remove Zero Area Faces* soldam os vértices quase coincidentes, mas nenhum filtro resolve uma peça que se atravessa; no Blender, um modificador *Boolean* (solver *Exact*, opção *Self Intersection*) calcula o seu invólucro. Em resina, fure as cavidades fechadas para a resina escoar.
 m57 **{1}**: conserva materiais, cores por face e normais suavizadas ({2}) para Blender e MeshLab.
@@ -111,7 +111,6 @@ r21 Enquadra a câmera: a vista 3D a adota ao carregar o modelo e quando estas l
 r177 O ponto visado (x, y, z; a origem por padrão) e a inclinação da câmera em torno do seu eixo de visão, em graus (positivo: inclina-se para a direita; a vista passa então à rotação livre). Para guardar um enquadramento encontrado com o rato, um agente MCP lê-o em {1}.
 r22 Ajusta a luz principal (Key) na vista 3D, na exportação GLB e na cena {1}.
 r23 Ajusta a luz de preenchimento (Fill) na vista 3D, na exportação GLB e na cena {1}.
-r24 Personaliza o suporte do modo `Apoiado` `+ Base`: cor hexadecimal, material PBR (ex. {2}), diâmetro relativo (apelido {3}) e espessura/altura relativas (apelido {4}).
 r25 3. Regras de faces — {1}
 r26 Seleciona todas as faces de {1} lados ({2}…) ou, com {3}, todas as que não têm regra específica. As operações se encadeiam em ordem sobre a *face ativa* (nota: em {4} e {5}, usar {6} ou {7} gera um sólido fechado independente. Depois de um {8} assim, as operações seguintes continuam sobre o seu topo, sem mexer na face; depois de um {9}, cada uma volta a partir da face de base). Adicionar {10} oculta temporariamente a regra inteira, e {11} em uma operação a desativa sem perder os parâmetros.
 r174 **Faces estreladas**: {1} atinge apenas os octagramas, {2} os pentagramas, {3} os decagramas. {4} é o símbolo de Schläfli: {5} pontos repartidos num círculo, cada um ligado ao {6}.º seguinte, o que dá {7} voltas ao centro. {8} continua a atingir todas as faces de 8 vértices sem regra {9}.
@@ -379,3 +378,12 @@ t32 Você também pode mudar a primeira linha do código. Este é o passo 5 com 
 t33 Para ir mais longe, na referência: [comprimentos relativos](./hedra-reference.html#longueurs), [furar e combinar formas](./hedra-reference.html#begin), [várias cores em uma operação](./hedra-reference.html#couleurs).
 t34 Copiar
 t35 Tutorial
+r234 O pedestal e a mesa
+r235 O modelo pode apoiar-se num pedestal (`socle`), numa mesa (`table`), num pedestal sobre uma mesa, ou em nada. Cada um escreve-se como um bloco: se o bloco está lá, o objeto também. Sem ele, ou com `hide()`, não está.
+r236 **O contorno**: `socle` ou `socle(round)`, `socle(square)`, `socle(hexagon)`, `socle(octagon)`, um número de lados de 3 a 64 (`socle(5)`), ou `socle(face)`, que usa o contorno da face apoiada.
+r237 **O tamanho**: por si só, o pedestal é um pouco mais largo do que o apoio do modelo. `size: 1.2` alarga-o 20 %, `size: 0.8` estreita-o. `height` é a espessura do prato inicial, como parte da distância do seu centro aos seus lados (0.08 por omissão).
+r238 **A forma**: o pedestal é um prato, e as operações das faces aplicam-se ao seu topo: `extrude`, `inset`, `dome`, `engrave`… Os comprimentos relativos escrevem-se em `a`, do centro do pedestal aos seus lados: mantém as proporções seja qual for o poliedro. Uma tampa de plástico preto escreve-se `extrude(height: 0.28a, scale: 0.8)`; uma cavidade (`inset(0.3) extrude(height: -0.3a)`) acolhe uma ponta, que desce nela.
+r239 **A mesa** só aceita `color(…)` e `material(…)`.
+r240 **A pose**: assim que há um pedestal ou uma mesa, o modelo fica apoiado, como diz `POLYHEDRA::stand` se a linha estiver escrita, senão no seu lado mais estável. Numa animação, mantém o lado e a largura de pedestal que tem no fim.
+r241 **As exportações**: o pedestal é unido ao modelo no STL, e a mesa nunca está nele; `STL::size` continua a ser o diâmetro do modelo sozinho. O GLB e o Blender têm ambos, como objetos `Socle` e `Table`; o OBJ não tem a mesa.
+r242 **A câmara**: `CAMERA::target = auto` enquadra o modelo e o seu pedestal, não a mesa; um ponto dado em números mede-se a partir do centro do modelo. Com `ANIM::turn`, o pedestal roda com o modelo e a mesa fica imóvel.

@@ -138,7 +138,7 @@ function packProgramForWorker(program) {
   };
 }
 
-function packOptionsForWorker(options) {
+function packOptionsForWorker(options, socle = null) {
   if (!options) return {};
   const pose = options.poseData;
   return {
@@ -146,6 +146,7 @@ function packOptionsForWorker(options) {
     poseOptions: options.poseOptions || null,
     poseData: pose
       ? {
+          socle,
           mode: pose.mode,
           maxRadius: pose.maxRadius,
           contactRadius: pose.contactRadius,
@@ -163,6 +164,8 @@ async function rpcWorker(type, meshData, program, options, isStale = null) {
   const transfers = [];
   const packedMesh = await packMeshForWorkerAsync(meshData, program, transfers, isStale);
   if (!packedMesh || isStale?.()) return null;
+  const socle = options?.poseData?.socle ? await packMeshForWorkerAsync(options.poseData.socle, {}, transfers, isStale) : null;
+  if (isStale?.()) return null;
   const id = nextReqId++;
   return new Promise((resolve, reject) => {
     pending.set(id, { resolve, reject });
@@ -172,7 +175,7 @@ async function rpcWorker(type, meshData, program, options, isStale = null) {
         type,
         meshData: packedMesh,
         program: packProgramForWorker(program),
-        options: packOptionsForWorker(options),
+        options: packOptionsForWorker(options, socle),
       },
       transfers
     );

@@ -173,7 +173,6 @@
             <tr><td><code>ANIM::loop = true</code></td><td data-t="r185">Pour une vidéo qui tourne en boucle : la dernière image s'arrête un pas avant la première, et <code>t</code> n'atteint pas tout à fait 1. Sans cette ligne, la dernière image est celle de <code>t = 1</code>.</td></tr>
             <tr><td><code>LIGHT::key_color / key_intensity / key_azimuth / key_elevation</code></td><td data-t="r22">Paramètre la lumière principale (Key) dans la vue 3D, l'export GLB et la scène <code>.blend</code>.</td></tr>
             <tr><td><code>LIGHT::fill_color / fill_intensity / fill_azimuth / fill_elevation</code></td><td data-t="r23">Paramètre la lumière de débouchage (Fill) dans la vue 3D, l'export GLB et la scène <code>.blend</code>.</td></tr>
-            <tr><td><code>SOCLE::color / material / diameter / thickness</code></td><td data-t="r24">Personnalise le socle du mode <code>Posé + Socle</code> : couleur hexadécimale, matière PBR (ex. <code>matte</code>, <code>metal</code>, <code>ceramic</code>), diamètre relatif (alias <code>radius</code>) et épaisseur/hauteur relative (alias <code>height</code>).</td></tr>
           </tbody>
         </table>
       </section>
@@ -304,6 +303,32 @@ face(5/2, n: 3) { color(#e11d48) tuile() }</pre>
             <tr><td><code>none()</code></td><td>—</td><td data-t="r81">Désactive toute géométrie sur ce type de sommet (surcharge une règle plus générale).</td></tr>
           </tbody>
         </table>
+      </section>
+
+      <section id="support">
+        <h2 data-t="r234">Le socle et la table</h2>
+        <p data-t="r235">
+          Le modèle peut reposer sur un socle, sur une table, sur un socle posé sur une table, ou sur rien. Chacun s'écrit comme un bloc : le bloc est là, l'objet aussi. Sans lui, ou avec <code>hide()</code>, il n'y est pas.
+        </p>
+        <pre>socle(round, size: 1.2) {
+  color(#f1efe9)
+  material(default, marble: 0.6, roughness: 0.15)
+  extrude(height: 0.12a, bevel: 0.05a)
+}
+
+table {
+  color(#c8995f)
+  material(default, wood: 0.7, figure: 0.45)
+}</pre>
+        <ul>
+          <li data-t="r236"><strong>Le contour</strong> : <code>socle</code> ou <code>socle(round)</code>, <code>socle(square)</code>, <code>socle(hexagon)</code>, <code>socle(octagon)</code>, un nombre de côtés de 3 à 64 (<code>socle(5)</code>), ou <code>socle(face)</code>, qui reprend le contour de la face posée.</li>
+          <li data-t="r237"><strong>La taille</strong> : le socle est de lui-même un peu plus large que l'appui du modèle. <code>size: 1.2</code> l'élargit de 20 %, <code>size: 0.8</code> le rétrécit. <code>height</code> est l'épaisseur du plateau de départ, en part de la distance de son centre à ses côtés (0.08 par défaut).</li>
+          <li data-t="r238"><strong>La forme</strong> : le socle est un plateau, et les opérations des faces s'appliquent à son dessus : <code>extrude</code>, <code>inset</code>, <code>dome</code>, <code>engrave</code>… Les longueurs relatives s'écrivent en <code>a</code>, du centre du socle à ses côtés : il garde ses proportions quel que soit le polyèdre. Un capuchon de plastique noir s'écrit <code>extrude(height: 0.28a, scale: 0.8)</code> ; un creux (<code>inset(0.3) extrude(height: -0.3a)</code>) accueille une pointe, qui y descend.</li>
+          <li data-t="r239"><strong>La table</strong> ne prend que <code>color(…)</code> et <code>material(…)</code>.</li>
+          <li data-t="r240"><strong>La pose</strong> : dès qu'il y a un socle ou une table, le modèle est posé, comme le dit <code>POLYHEDRA::stand</code> si la ligne est écrite, sinon sur son côté le plus stable. Dans une animation, il garde le côté et la largeur de socle qu'il a à la fin.</li>
+          <li data-t="r241"><strong>Les exports</strong> : le socle est fusionné au modèle dans le STL, et la table n'y est jamais ; <code>STL::size</code> reste le diamètre du modèle seul. Le GLB et Blender ont les deux, en objets <code>Socle</code> et <code>Table</code> ; l'OBJ n'a pas la table.</li>
+          <li data-t="r242"><strong>La caméra</strong> : <code>CAMERA::target = auto</code> cadre le modèle et son socle, pas la table ; un point donné en nombres se mesure depuis le centre du modèle. Avec <code>ANIM::turn</code>, le socle tourne avec le modèle, et la table reste immobile.</li>
+        </ul>
       </section>
 
       <section id="orientation">

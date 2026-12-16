@@ -1,8 +1,8 @@
 /**
  * Physical pose solver for Polyhedra Studio:
- * - "resting" (Posé): finds the most statically stable resting orientation using
- *   exact center of mass + 3D convex hull (works even on spiky / stellated polyhedra),
- *   plus optional watertight pedestal ("socle").
+ * - "resting": on what POLYHEDRA::stand asks for, else the most statically stable orientation, found with the
+ *   exact center of mass + 3D convex hull (works even on spiky / stellated polyhedra). support.js adds the socle
+ *   and the table.
  * - "hanging" (Suspendu): aligns the center of mass vertically beneath the most salient
  *   attachment vertex, plus optional watertight hanging ring ("anneau").
  */
@@ -36,6 +36,7 @@ export function computeGeometrySignature(program) {
           k === 'camera' ||
           k === 'lights' ||
           k === 'socle' ||
+          k === 'table' ||
           k === 'palettes' ||
           k === 'materials'
         ) continue;
@@ -51,7 +52,7 @@ export function computeGeometrySignature(program) {
 /**
  * Collect all visible solid meshes from meshData according to program visibility flags.
  */
-function collectVisibleSolids(meshData, program) {
+export function collectVisibleSolids(meshData, program) {
   const solids = [];
   if (!program.hideBody) {
     if (meshData.faces && meshData.faces.length > 0 && meshData.vertices?.length > 0) {
@@ -274,9 +275,9 @@ function prepareHullPoints(points, maxPoints = 4500) {
 }
 
 /**
- * Compute resting ("Posé") pose: most statically stable support plane on the 3D convex hull.
+ * How the model turns to rest on the most statically stable support plane of its 3D convex hull, and how steady it is.
  */
-function solveRestingPose(analysis) {
+function stablestRest(analysis) {
   const { com, maxRadius, points } = analysis;
   const hullPts = prepareHullPoints(points);
 
@@ -422,6 +423,30 @@ function solveRestingPose(analysis) {
     quat.setFromUnitVectors(best.normal, down);
   }
 
+  return { quaternion: quat, stabilityMargin: best.minMargin };
+}
+
+/** The points of a convex polygon [x, z], without those that hardly leave the line of their neighbours. */
+function plainPolygon(points, tolerance) {
+  const out = points.slice();
+  for (let i = 0; i < out.length && out.length > 3;) {
+    const [a, p, b] = [out.at(i - 1), out[i], out[(i + 1) % out.length]];
+    const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
+    if (Math.abs(dx * (p[1] - a[1]) - dz * (p[0] - a[0])) < tolerance * Math.hypot(dx, dz)) out.splice(i, 1);
+    else i++;
+  }
+  return out;
+}
+
+/**
+ * The resting pose: as POLYHEDRA::stand left the model (`stood`), else on its most stable side; `hold`, the pose of
+ * another moment of an animation, whose turn and place are kept. `contact`: what touches the ground, as [x, z] round
+ * the vertical of the centre of mass, anticlockwise seen from above.
+ */
+function solveRestingPose(analysis, stood, hold) {
+  const { com, maxRadius, points } = analysis;
+  const { quaternion: quat, stabilityMargin } = hold ?? (stood ? { quaternion: new THREE.Quaternion() } : stablestRest(analysis));
+
   // Compute exact rotated bounds & CoM
   const tmp = new THREE.Vector3();
   let minY = Infinity;
@@ -433,7 +458,13 @@ function solveRestingPose(analysis) {
   }
 
   const comRot = com.clone().applyQuaternion(quat);
-  const position = new THREE.Vector3(-comRot.x, -minY, -comRot.z);
+  const position = new THREE.Vector3(hold?.position.x ?? -comRot.x, -minY, hold?.position.z ?? -comRot.z);
+  const touching = [];
+  for (const pt of points) {
+    tmp.copy(pt).applyQuaternion(quat).add(position);
+    if (tmp.y < maxRadius * 2e-3) touching.push({ x: tmp.x, y: -tmp.z });
+  }
+  const contact = plainPolygon(convexHull2D(touching).map((p) => [p.x, -p.y]), maxRadius * 2e-3);
   const comPosed = comRot.clone().add(position);
 
   return {
@@ -443,10 +474,12 @@ function solveRestingPose(analysis) {
     maxRadius,
     com: com.clone(),
     comPosed,
-    boundsY: { min: 0, max: maxY - minY },
-    contactRadius: best.contactRadius,
-    supportVerticesCount: best.supportVerticesCount,
-    stabilityMargin: best.minMargin,
+    boundsY: { min: 0, max: maxY - minY }, // above what it rests on
+    groundY: -minY, // position.y when it rests on y = 0
+    contact,
+    contactRadius: Math.max(0, ...contact.map((p) => Math.hypot(...p))),
+    supportVerticesCount: contact.length,
+    stabilityMargin: stabilityMargin ?? Math.max(0, polygonStabilityMetrics(contact.map(([x, z]) => ({ x, y: -z })), 0, 0).minMargin),
     attachPointY: maxY - minY,
   };
 }
@@ -524,89 +557,23 @@ function solveHangingPose(analysis) {
 }
 
 /**
- * Compute either 'resting' or 'hanging' pose.
+ * Compute either 'resting' or 'hanging' pose. `hold`: the resting pose of another moment of the animation, to keep.
  */
-export function computePose(meshData, program, mode) {
+export function computePose(meshData, program, mode, hold = null) {
   const t0 = performance.now();
   const analysis = analyzeVisibleGeometry(meshData, program);
-  const pose = mode === 'hanging' ? solveHangingPose(analysis) : solveRestingPose(analysis);
+  const pose = mode === 'hanging' ? solveHangingPose(analysis) : solveRestingPose(analysis, Boolean(program.stand), hold);
   pose.computeMs = performance.now() - t0;
   return pose;
 }
 
 /**
- * Return the 4x4 transformation matrix (Three.js Y-up space) for a pose + optional vertical lift.
+ * Return the 4x4 transformation matrix (Three.js Y-up space) for a pose.
  */
-export function getPoseMatrix4(poseData, polyLiftY = 0) {
+export function getPoseMatrix4(poseData) {
   const mat = new THREE.Matrix4();
-  const pos = poseData.position.clone();
-  pos.y += polyLiftY;
-  mat.compose(pos, poseData.quaternion, new THREE.Vector3(1, 1, 1));
+  mat.compose(poseData.position, poseData.quaternion, new THREE.Vector3(1, 1, 1));
   return mat;
-}
-
-/**
- * Build a watertight beveled circular pedestal ("socle") centered at X=0, Z=0,
- * resting flush on Y=0 with top at Y=height. Outward CCW winding for Manifold-3D.
- */
-function buildSocleSolid(topRadius, height, segments = 48, color = '#334155', material = 'pose_socle') {
-  const bevel = Math.min(height * 0.25, topRadius * 0.05);
-  const rBottom = topRadius * 1.08;
-  const rMid = topRadius * 1.03;
-  const rTop = topRadius;
-
-  const rings = [
-    { r: rBottom, y: 0 },
-    { r: rMid, y: height - bevel },
-    { r: rTop, y: height },
-  ];
-
-  const vertices = [];
-  const faces = [];
-
-  for (const ring of rings) {
-    for (let i = 0; i < segments; i++) {
-      const theta = (2 * Math.PI * i) / segments;
-      vertices.push([ring.r * Math.cos(theta), ring.y, ring.r * Math.sin(theta)]);
-    }
-  }
-
-  const centerBottomIdx = vertices.length;
-  vertices.push([0, 0, 0]);
-  const centerTopIdx = vertices.length;
-  vertices.push([0, height, 0]);
-
-  const mat = material || 'pose_socle';
-
-  // Side walls between consecutive rings (outward CCW)
-  for (let r = 0; r < rings.length - 1; r++) {
-    const baseA = r * segments;
-    const baseB = (r + 1) * segments;
-    for (let i = 0; i < segments; i++) {
-      const next = (i + 1) % segments;
-      const a0 = baseA + i;
-      const a1 = baseA + next;
-      const b0 = baseB + i;
-      const b1 = baseB + next;
-      faces.push({ indices: [a0, b0, b1], material: mat, color });
-      faces.push({ indices: [a0, b1, a1], material: mat, color });
-    }
-  }
-
-  // Bottom cap (normal -Y)
-  for (let i = 0; i < segments; i++) {
-    const next = (i + 1) % segments;
-    faces.push({ indices: [centerBottomIdx, i, next], material: mat, color });
-  }
-
-  // Top cap (normal +Y)
-  const topBase = (rings.length - 1) * segments;
-  for (let i = 0; i < segments; i++) {
-    const next = (i + 1) % segments;
-    faces.push({ indices: [centerTopIdx, topBase + next, topBase + i], material: mat, color });
-  }
-
-  return { vertices, faces, smoothHint: false };
 }
 
 /**
@@ -650,34 +617,12 @@ function buildRingSolid(centerY, majorR, minorR, majorSegs = 32, minorSegs = 16)
 }
 
 /**
- * Build the optional pose accessory (socle or ring) and compute any vertical lift
- * needed for the polyhedron so the assembly sits flush at Y=0.
+ * Build the optional ring of a hanging model, and the height where its cord starts.
  */
-export function buildPoseAccessory(poseData, { withSocle = false, withRing = false, socle = null } = {}) {
-  if (!poseData) return { solid: null, polyLiftY: 0, ringTopY: 0 };
+export function buildPoseAccessory(poseData, { withRing = false } = {}) {
+  if (!poseData) return { solid: null, ringTopY: 0 };
 
   const R = poseData.maxRadius || 1;
-
-  if (poseData.mode === 'resting' && withSocle) {
-    const topRadius =
-      typeof socle?.diameter === 'number' && socle.diameter > 0
-        ? (socle.diameter / 2) * R
-        : Math.max(poseData.contactRadius + 0.16 * R, 0.45 * R);
-    const height =
-      typeof socle?.thickness === 'number' && socle.thickness > 0
-        ? socle.thickness * R
-        : 0.11 * R;
-    const color = socle?.color || '#334155';
-    const material = socle?.material || 'pose_socle';
-    // Slight embed (~2.5% of radius, capped at 45% of socle thickness) so even sharp tips bond solidly
-    const embed = Math.min(0.025 * R, height * 0.45);
-    const solid = buildSocleSolid(topRadius, height, 48, color, material);
-    return {
-      solid,
-      polyLiftY: height - embed,
-      ringTopY: 0,
-    };
-  }
 
   if (poseData.mode === 'hanging' && withRing) {
     const majorR = 0.105 * R;
@@ -688,14 +633,12 @@ export function buildPoseAccessory(poseData, { withSocle = false, withRing = fal
     const solid = buildRingSolid(centerY, majorR, minorR, 32, 16);
     return {
       solid,
-      polyLiftY: 0,
       ringTopY: centerY + majorR + minorR,
     };
   }
 
   return {
     solid: null,
-    polyLiftY: 0,
     ringTopY: poseData.attachPointY || R,
   };
 }

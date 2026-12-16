@@ -5,6 +5,7 @@ import { serializeProgramToDSL } from '../src/visualSchema.js';
 import { buildPolyhedronMesh } from '../src/polyEngine.js';
 import { analyzePrintability, buildWatertightManifold } from '../src/manifoldBuilder.js';
 import { computePose } from '../src/poseSolver.js';
+import { supportPose } from '../src/support.js';
 import * as THREE from 'three';
 import {
   exportManifoldToSTL,
@@ -113,16 +114,22 @@ test('4.4 STL export (Manifold-3D): Resting (+socle) & Hanging (+ring) poses fus
     POLYHEDRA::base = Dodecahedron
     STL::size = 80
     face(5) { color(#38bdf8) }
+    socle { extrude(height: 0.1a, bevel: 0.04a) }
+    table {}
   `);
   const mesh = buildPolyhedronMesh(loadPoly('Dodecahedron'), prog);
 
-  const restPose = computePose(mesh, prog, 'resting');
+  const restPose = await supportPose(mesh, prog);
   const resRest = await buildWatertightManifold(mesh, prog, {
     diameterMM: 80,
     poseData: restPose,
-    poseOptions: { withSocle: true },
   });
   assert.equal(resRest.isManifold, true, 'Resting pose + socle must be watertight');
+  assert.equal(resRest.componentCount, 1);
+  // Ø 80 mm is the polyhedron's; the table, far wider, is not printed
+  const xs = [];
+  for (let i = 0; i < resRest.vertProperties.length; i += resRest.numProp) xs.push(resRest.vertProperties[i]);
+  assert.ok(Math.max(...xs) < 60);
 
   const hangPose = computePose(mesh, prog, 'hanging');
   const resHang = await buildWatertightManifold(mesh, prog, {
@@ -270,9 +277,6 @@ test('4.9 Regression: GLB StudioCamera frames entire posed model + socle inside 
   const prog = parseDSL(`
     POLYHEDRA::base = Rhombicuboctahedron
     STL::size = 80
-    SOCLE::color = #78350f
-    SOCLE::diameter = 1.65
-    SOCLE::thickness = 0.16
     face(4) {
       color(#1e3a5f)
       engrave(motif: star, mode: relief, depth: 0.085, scale: 0.95, rotate: 45, color: #fbbf24)

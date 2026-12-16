@@ -45,7 +45,8 @@ Studio web en JavaScript (`Three.js` + `manifold-3d` WASM) pour concevoir et scu
   - Ouverture de **plusieurs fenêtres de réglage isolées et déplaçables** (`◫`) avec **poignées 3D manipulables à la souris** (gizmos) + sliders complémentaires.
 - **Vue 3D façon MeshLab & poses physiques** :
   - Couches `Sommets`, `Fil de fer`, `Faces` / `Faces lissées` (ou rien), `Tons doux (AgX)` (adoucit les couleurs vives dans la vue, la photo et le film, comme le rendu Blender le fait toujours), `Nuit` (éclairé comme le rendu Blender de nuit : les lampes baissées, les matières émissives éclairent le modèle), `Repère XYZ` orthogonal, `Rotation`, `Rotation libre` (tourne le modèle dans tous les sens, roulis compris, pour amener un détail où l’on veut ; le `.glb` garde ce cadrage), `⌖ Recentrer` (vise le milieu du modèle, d’assez loin pour le voir en entier).
-  - Modes **`Posé`** (calcul d'appui stable par enveloppe convexe 3D + centre de gravité, avec option **`+ Socle`**) et **`Suspendu`** (avec option **`+ Anneau`**), intégrés aux exports STL / GLB / OBJ / PNG.
+  - **Socle et table**, écrits dans le code (`socle { … }`, `table { … }`) : le modèle y repose, sur son côté le plus stable (enveloppe convexe 3D et centre de gravité) ou comme le dit `POLYHEDRA::stand`. Le socle accepte toutes les opérations des faces et il est fusionné dans le STL ; la table est dans les images, le GLB et Blender.
+  - Mode **`Suspendu`** (avec option **`+ Anneau`**), intégré aux exports STL / GLB / OBJ / PNG.
   - **Export `⬇ STL` pour l'impression 3D** : un maillage brut, pas un fichier prêt à imprimer. Manifold-3D fusionne les pièces mais ne répare pas une pièce qui se traverse elle-même (corps d'un polyèdre étoilé, plaques sur des faces étoilées), et la ligne de faits sous la vue 3D compte ces croisements. Vérifiez le fichier dans votre slicer, ou réparez-le (MeshLab, Blender), avant d'imprimer : voir le manuel.
   - **Export image `⬇ PNG`** : capture instantanée en PNG haute résolution du rendu WebGL courant (respecte l'angle de caméra, le thème, les couches actives et la pose).
   - **`◉ Photo`** : la carte graphique suit la lumière rayon par rayon dans le navigateur (three-gpu-pathtracer) : ombres douces, reflets d'une pièce dans l'autre, verre vu à travers du verre. L'image s'affine en quelques dizaines de secondes, puis Open Image Denoise enlève le grain qui reste (`PHOTO::samples = 64`, dans le code, règle les échantillons par pixel), et elle s'enregistre en PNG à tout moment. Il faut une carte graphique, même intégrée, et un navigateur où WebGPU est actif (Chrome sous Linux peut demander `chrome://flags/#enable-unsafe-webgpu` et `#enable-vulkan` ; dans Firefox, s'il est inactif, mettre `dom.webgpu.enabled` à `true` dans `about:config`). Le verre n'a pas exactement l'aspect du rendu Blender.
@@ -75,12 +76,12 @@ Un compilateur autonome en Node.js ([bin/hedra.js](bin/hedra.js)) permet de vali
 
 ```bash
 # Vérifier un script (syntaxe + Manifold-3D, code retour 0/1)
-npx hedra check modele.hedra --pose resting --socle --json
+npx hedra check modele.hedra --json
 
 # Compiler vers un ou plusieurs formats (dont .blend + rendu Cycles sur GPU AMD (HIP) ou Intel Arc (oneAPI))
 npx hedra build modele.hedra -o sortie.stl
 npx hedra build modele.hedra -o scene.blend --render apercu.png --samples 32
-npx hedra build modele.hedra --out-dir ./build --stl --glb --obj --blend --pose resting --socle --smooth
+npx hedra build modele.hedra --out-dir ./build --stl --glb --obj --blend --smooth
 
 # Rendre l'animation (t, ANIM::*) en vidéo : .mp4, .webm ou .gif (Blender et ffmpeg)
 npx hedra build modele.hedra --render film.mp4 --frames 96 --fps 24

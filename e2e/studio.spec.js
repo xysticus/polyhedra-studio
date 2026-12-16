@@ -116,14 +116,26 @@ test('E2E 4: Isolated 3D design sub-view (◫) & Focus lock (◎)', async ({ pag
   await expect(subWin.locator('canvas')).toBeVisible();
 });
 
-test('E2E 5: Physical pose (Posé + Socle), theme toggle & language switch', async ({ page }) => {
+test('E2E 5: Model on a socle and a table, theme toggle & language switch', async ({ page }) => {
   await waitForStudioReady(page);
 
-  // Switch to resting pose + socle
-  await page.locator('#pose-resting').check({ force: true });
-  await expect(page.locator('#pose-socle-label')).not.toHaveClass(/hidden/);
-  await page.locator('#pose-socle').check({ force: true });
-  await expect(page.locator('#pose-socle')).toBeChecked();
+  // the socle and the table come from the code; hanging the model leaves them, and Libre brings them back
+  await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  color(#2f6bd6)\n}\nsocle(round) {\n  extrude(height: 0.1a)\n}\ntable {\n  color(#c8995f)\n}', 'Cube');
+  const parts = async () => {
+    const [file] = await Promise.all([page.waitForEvent('download'), page.locator('#btn-glb').click()]);
+    const glb = fs.readFileSync(await file.path());
+    const names = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString()).nodes.map((n) => n.name);
+    return ['Socle', 'Table'].map((name) => names.includes(name));
+  };
+  await expect.poll(parts).toEqual([true, true]);
+  await page.locator('#pose-hanging').check({ force: true });
+  await expect(page.locator('#pose-ring-label')).toBeVisible();
+  await expect(page.locator('#printability-badge')).toContainText('1 ', { timeout: 20_000 });
+  await expect.poll(parts).toEqual([false, false]);
+  await page.locator('#pose-free').check({ force: true });
+  await expect.poll(parts).toEqual([true, true]);
+  await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  color(#2f6bd6)\n}', 'Cube');
+  await expect.poll(parts).toEqual([false, false]);
 
   // Theme toggle
   const htmlEl = page.locator('html');
@@ -577,7 +589,7 @@ test('E2E 14: the view toolbar stays inside the 3D view in every language', asyn
   await waitForStudioReady(page);
   const langs = await page.locator('#lang-select option').evaluateAll((o) => o.map((x) => x.value));
   const view = page.locator('.viewport-wrap');
-  await page.locator('#pose-resting').check();
+  await page.locator('#pose-hanging').check();
   for (const width of [1440, 1100]) {
     await page.setViewportSize({ width, height: 900 });
     for (const lang of langs) {
@@ -901,7 +913,6 @@ test('E2E: hanging pose with its ring, a pose made stale by an edit, and the fac
   await setCode(page, 'POLYHEDRA::base = Octahedron\nface(3) {\n  extrude(height: 0.1)\n}', 'Octahedron');
   await page.locator('#pose-hanging').check({ force: true });
   await expect(page.locator('#pose-ring-label')).not.toHaveClass(/hidden/);
-  await expect(page.locator('#pose-socle-label')).toHaveClass(/hidden/);
   await page.locator('#pose-ring').check({ force: true });
   await expect(page.locator('#printability-badge')).toContainText(/Volume fermé|Closed volume/, { timeout: 20_000 });
 

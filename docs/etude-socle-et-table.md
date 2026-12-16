@@ -1,5 +1,9 @@
 # Étude : le socle et la table
 
+**État au 2026-12-16 : l'étape 1 est faite**, avec les trois réponses recommandées au paragraphe 10. La partie « Ce qui existe »
+décrit le studio d'avant. En plus de ce qui est proposé ici, `socle(…)` a un réglage `height`, l'épaisseur du plateau de départ ;
+la table est déjà dans la vue, la photo et Blender, mais la vue n'a pas encore d'ombre.
+
 **Conclusion.**
 
 - **Le socle peut être une règle comme une autre**, avec toutes les opérations des faces. Un plateau mince, dont la face du

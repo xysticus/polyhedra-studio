@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { parseDSL } from '../src/dsl.js';
 import { serializeProgramToDSL } from '../src/visualSchema.js';
 import { buildPolyhedronMesh } from '../src/polyEngine.js';
-import { computeGeometrySignature, computePose, buildPoseAccessory } from '../src/poseSolver.js';
+import { computeGeometrySignature } from '../src/poseSolver.js';
+import { supportPose } from '../src/support.js';
 import {
   resolveMaterialProps,
   createThreeMaterial,
@@ -54,14 +55,12 @@ test('12.1 Built-in PBR presets & aliases resolve cleanly to expected metalness/
   }
 });
 
-test('12.2 MATERIAL::<name>, SOCLE::material & material(pick(...)) parse and round-trip', () => {
+test('12.2 MATERIAL::<name> & material(pick(...)) parse and round-trip', () => {
   const src = `
     POLYHEDRA::base = DualGeodesicIcosahedron3
     POLYHEDRA::seed = 42
     PALETTE::pastel = #fbcfe8, #ddd6fe, #bae6fd
     MATERIAL::or_satine = metalness: 0.94, roughness: 0.22, clearcoat: 0.3
-    SOCLE::color = #78350f
-    SOCLE::material = matte
 
     face(6) {
       material(matte)
@@ -75,7 +74,6 @@ test('12.2 MATERIAL::<name>, SOCLE::material & material(pick(...)) parse and rou
   `;
   const ast1 = parseDSL(src);
   assert.deepEqual(ast1.materials.or_satine, { metalness: 0.94, roughness: 0.22, clearcoat: 0.3 });
-  assert.equal(ast1.socle.material, 'matte');
   assert.equal(ast1.faceRules[0].ops[0].type, 'material');
   assert.equal(ast1.faceRules[0].ops[0].value, 'matte');
   assert.equal(ast1.faceRules[1].ops[0].value, 'or_satine');
@@ -108,6 +106,8 @@ test('12.3 PolyViewer applies distinct matte vs glossy metallic MeshStandard/Phy
     smoothOverride: null,
     faceMode: 'flat',
     focusRuleKey: null,
+    _addMeshes: PolyViewer.prototype._addMeshes,
+    _disposeGroupChildren: PolyViewer.prototype._disposeGroupChildren,
     _addMeshOverlays() {},
     _applyFocusVisuals() {},
     _applyEnvironment() {},
@@ -130,15 +130,15 @@ test('12.3 PolyViewer applies distinct matte vs glossy metallic MeshStandard/Phy
   assert.ok(glassMat.transmission >= 0.9);
 });
 
-test('12.4 Material-only edits preserve pose geometry signature & SOCLE::material applies to pedestal', () => {
+test('12.4 Material-only edits preserve pose geometry signature, and the socle and the table take their material', async () => {
   const p1 = parseDSL('POLYHEDRA::base = Cube\nface(4) { material(matte)\ncolor(#38bdf8) }');
-  const p2 = parseDSL('POLYHEDRA::base = Cube\nSOCLE::material = ceramic\nface(4) { material(metal)\ncolor(#fbbf24) }');
+  const p2 = parseDSL('POLYHEDRA::base = Cube\nsocle { material(ceramic) }\ntable { material(brushed) color(hsb(0, 1, 1)) }\nface(4) { material(metal)\ncolor(#fbbf24) }');
   assert.equal(computeGeometrySignature(p1), computeGeometrySignature(p2));
 
-  const mesh = buildPolyhedronMesh(loadPoly('Cube'), p2);
-  const pose = computePose(mesh, p2, 'resting');
-  const acc = buildPoseAccessory(pose, { withSocle: true, socle: p2.socle });
-  assert.equal(acc.solid.faces[0].material, 'ceramic');
+  const { socle, table } = await supportPose(buildPolyhedronMesh(loadPoly('Cube'), p2), p2);
+  assert.ok(socle.faces.every((f) => f.material.startsWith('ceramic')));
+  assert.ok(table.material.startsWith('brushed'));
+  assert.equal(table.color, '#ff0000');
 });
 
 test('12.5 Inline PBR encoding, structural suffix stripping & stacking over custom MATERIAL::*', () => {
@@ -201,6 +201,8 @@ test('12.6 Inline PBR overrides with rand()/jitter() parse, round-trip & vary co
     smoothOverride: null,
     faceMode: 'flat',
     focusRuleKey: null,
+    _addMeshes: PolyViewer.prototype._addMeshes,
+    _disposeGroupChildren: PolyViewer.prototype._disposeGroupChildren,
     _addMeshOverlays() {},
     _applyFocusVisuals() {},
     _applyEnvironment() {},
@@ -218,7 +220,9 @@ test('12.7 A neon still shines after another element was highlighted, and in the
   const program = parseDSL('POLYHEDRA::base = Cuboctahedron\nface(3) { material(emissive) color(#ff3366) }\nface(4) { material(matte) color(#336699) }');
   const viewer = Object.assign(Object.create(PolyViewer.prototype), {
     modelGroup: new THREE.Group(), accessoryGroup: new THREE.Group(), poseRoot: new THREE.Group(),
-    smoothOverride: null, faceMode: 'flat', focusRuleKey: null, wireframeOverlay: false, verticesOverlay: false, _addMeshOverlays() {},
+    smoothOverride: null, faceMode: 'flat', focusRuleKey: null, wireframeOverlay: false, verticesOverlay: false, _addMeshes: PolyViewer.prototype._addMeshes,
+ _disposeGroupChildren: PolyViewer.prototype._disposeGroupChildren,
+ _addMeshOverlays() {},
   });
   viewer.poseRoot.add(viewer.modelGroup);
   viewer.setModel(buildPolyhedronMesh(loadPoly('Cuboctahedron'), program), program);
@@ -249,7 +253,9 @@ test('12.8 Metals reflect the whole studio, plastics only part of it, even when 
   const envTexture = new THREE.Texture();
   const viewer = Object.assign(Object.create(PolyViewer.prototype), {
     modelGroup: new THREE.Group(), accessoryGroup: new THREE.Group(), poseRoot: new THREE.Group(), envTexture,
-    smoothOverride: null, faceMode: 'flat', focusRuleKey: null, wireframeOverlay: false, verticesOverlay: false, _addMeshOverlays() {},
+    smoothOverride: null, faceMode: 'flat', focusRuleKey: null, wireframeOverlay: false, verticesOverlay: false, _addMeshes: PolyViewer.prototype._addMeshes,
+ _disposeGroupChildren: PolyViewer.prototype._disposeGroupChildren,
+ _addMeshOverlays() {},
   });
   viewer.setModel(buildPolyhedronMesh(loadPoly('Cuboctahedron'), program), program);
   const byName = (n) => viewer.modelGroup.children.find((m) => m.material.name.startsWith(n)).material;
@@ -288,7 +294,9 @@ face(3) { material(glass) color(#f59e0b) extrude(height: 0.12, scale: 1) }
 face(4) { material(matte) color(#336699) extrude(height: 0.12, scale: 1) }`);
   const viewer = Object.assign(Object.create(PolyViewer.prototype), {
     modelGroup: new THREE.Group(), accessoryGroup: new THREE.Group(), poseRoot: new THREE.Group(),
-    smoothOverride: null, faceMode: 'flat', focusRuleKey: null, wireframeOverlay: false, verticesOverlay: false, _addMeshOverlays() {},
+    smoothOverride: null, faceMode: 'flat', focusRuleKey: null, wireframeOverlay: false, verticesOverlay: false, _addMeshes: PolyViewer.prototype._addMeshes,
+ _disposeGroupChildren: PolyViewer.prototype._disposeGroupChildren,
+ _addMeshOverlays() {},
   });
   viewer.setModel(buildPolyhedronMesh(loadPoly('Cuboctahedron'), program), program);
   const mesh = (n) => viewer.modelGroup.children.find((m) => m.isMesh && m.material.name.startsWith(n));

@@ -55,8 +55,8 @@ test('10.2 hedra list searches the 792-polyhedra catalog (--json & text)', () =>
 });
 
 test('10.3 hedra check validates valid script (file & stdin, pose resting, --json) and rejects invalid script', () => {
-  // Stdin valid check with resting pose + socle
-  const ok = runHedra(['check', '-', '--pose', 'resting', '--socle', '--json'], { input: SAMPLE_HEDRA });
+  // Stdin valid check; a socle in the code makes the model rest on it
+  const ok = runHedra(['check', '-', '--json'], { input: `${SAMPLE_HEDRA}\nsocle {}` });
   assert.equal(ok.status, 0, ok.stderr);
   const report = JSON.parse(ok.stdout);
   assert.equal(report.ok, true);
@@ -66,6 +66,10 @@ test('10.3 hedra check validates valid script (file & stdin, pose resting, --jso
   assert.equal(report.pose.mode, 'resting');
   assert.ok(report.pose.supportVerticesCount >= 3);
   assert.ok(report.numTriangles > 100);
+
+  const old = runHedra(['check', '-', '--socle'], { input: SAMPLE_HEDRA });
+  assert.notEqual(old.status, 0);
+  assert.match(old.stderr, /bloc socle/);
 
   // Syntax error -> non-zero exit code
   const bad = runHedra(['check', '-'], { input: 'face(4) { unknownOp(1) }' });
@@ -91,7 +95,7 @@ test('10.5 hedra build compiles multi-format (.stl, .glb, .obj, .hedra) with --o
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hedra-build-'));
   try {
     const inFile = path.join(tmp, 'star_cube.hedra');
-    fs.writeFileSync(inFile, SAMPLE_HEDRA, 'utf8');
+    fs.writeFileSync(inFile, `${SAMPLE_HEDRA}\nsocle(square) {}\ntable {}`, 'utf8');
 
     const r = runHedra([
       'build',
@@ -102,9 +106,6 @@ test('10.5 hedra build compiles multi-format (.stl, .glb, .obj, .hedra) with --o
       '--glb',
       '--obj',
       '--hedra',
-      '--pose',
-      'resting',
-      '--socle',
       '--smooth',
       '--json',
     ]);
@@ -126,7 +127,8 @@ test('10.5 hedra build compiles multi-format (.stl, .glb, .obj, .hedra) with --o
     const objTxt = fs.readFileSync(path.join(tmp, 'star_cube_pose.obj'), 'utf8');
     assert.match(objTxt, /^# Polyhedra Studio CLI/m);
     assert.match(objTxt, /^v /m);
-    assert.match(objTxt, /^o pose_accessory$/m);
+    assert.match(objTxt, /^o socle$/m);
+    assert.doesNotMatch(objTxt, /Table/);
 
     // Verify .hedra text
     const dslTxt = fs.readFileSync(path.join(tmp, 'star_cube_pose.hedra'), 'utf8');

@@ -140,6 +140,11 @@ def move_camera(cam_obj, cam, scale_factor):
     cam_obj.data.angle_y = math.radians(float(cam["fov"]))
 
 
+def is_table(obj):
+    """The table of the model (its `table` block): it neither turns with the model nor counts in its size."""
+    return obj.name.split(".")[0] == "Table"
+
+
 def render_animation(scene, args, model_names, theme, scale_factor, set_lights):
     """Render the images of an animation in this one Blender: the studio (world, and the camera and the lights unless
     they change) stays, the model of each image replaces the one before when it changes, and a turntable turns it on
@@ -154,7 +159,14 @@ def render_animation(scene, args, model_names, theme, scale_factor, set_lights):
     def adopt(names):
         for name in names:
             obj = bpy.data.objects.get(name)
-            if obj is not None and obj.parent is None and obj.type not in ("CAMERA", "LIGHT"):
+            if obj is None or obj.type in ("CAMERA", "LIGHT"):
+                continue
+            if is_table(obj):
+                # out of the node of the model, which turns
+                placed = obj.matrix_world.copy()
+                obj.parent = None
+                obj.matrix_world = placed
+            elif obj.parent is None:
                 obj.parent = turntable
 
     def import_model(path):
@@ -296,6 +308,8 @@ def main():
             continue
         if "hangingcord" in obj.name.lower():
             dress_cord(obj)
+            continue
+        if is_table(obj):
             continue
         has_mesh = True
         for corner in obj.bound_box:
