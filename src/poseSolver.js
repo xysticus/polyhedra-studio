@@ -412,8 +412,15 @@ function stablestRest(analysis) {
 
   const stableOnes = candidates.filter((c) => c.stable);
   const pool = stableOnes.length > 0 ? stableOnes : candidates;
-  pool.sort((a, b) => b.score - a.score);
-  const best = pool[0];
+  // of several sides as good as one another, always the same one: rounding must not choose, or the view and the render
+  // would show the model on two different sides
+  const top = Math.max(...pool.map((c) => c.score));
+  const place = ({ normal: { x, y, z } }) => [z, x, y].map((v) => Math.round(v * 1000));
+  const best = pool.filter((c) => c.score > top - 1e-5).reduce((a, b) => {
+    const [p, q] = [place(a), place(b)];
+    const k = p.findIndex((v, i) => v !== q[i]);
+    return k >= 0 && q[k] < p[k] ? b : a;
+  });
 
   // Align outward normal N -> (0, -1, 0)
   const down = new THREE.Vector3(0, -1, 0);

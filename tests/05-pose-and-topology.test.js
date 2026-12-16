@@ -272,3 +272,15 @@ test('5.10 Chained extrude -> hollow on open shell auto-closes base into waterti
   assert.equal(check.connected, true, `Expected 1 connected component, got ${check.componentCount}`);
   assert.equal(check.printable, true, `Expected printable, got: ${check.reason}`);
 });
+
+test('5.9 Of several sides as steady as one another, the model always rests on the same one, whatever the rounding', async () => {
+  const program = parseDSL('POLYHEDRA::base = TruncatedIcosahedron\nface(6) { extrude(height: 0.15, bevel: 0.04) }\ntable { }');
+  const mesh = buildPolyhedronMesh(loadPoly('TruncatedIcosahedron'), program);
+  const turned = [];
+  for (const noise of [0, 1e-9, -1e-9]) {
+    const shift = (v, i) => v.map((x, k) => x + noise * Math.sin(37 * i + k));
+    const shaken = { ...mesh, vertices: mesh.vertices.map(shift), solids: mesh.solids.map((s) => ({ ...s, vertices: s.vertices.map(shift) })) };
+    turned.push((await supportPose(shaken, program)).quaternion.toArray().map((x) => Math.round(x * 1e4)).join());
+  }
+  assert.equal(new Set(turned).size, 1, turned.join(' / '));
+});
