@@ -54,7 +54,7 @@ const btnTurn = el('button', {
   id: 'btn-turn',
   className: 'jeu-btn',
   textContent: `↻ ${tr('Tourner')}`,
-  title: tr('Tourner la pièce choisie d’un cran (R)'),
+  title: tr('Tourner la pièce choisie d’un cran (R ou clic droit)'),
   disabled: true,
 });
 const btnShuffle = el('button', {
@@ -196,8 +196,8 @@ function syncUI() {
   if (mode === 'pieces') {
     hintEl.textContent =
       selectedSeat === null
-        ? tr('Clique sur une pièce pour voir ses places compatibles.')
-        : tr('Clique sur une place allumée pour échanger, ou sur Tourner.');
+        ? tr('Clique sur une pièce pour l’échanger ; clic droit pour la tourner sur place.')
+        : tr('Clique sur une place allumée pour échanger, ou clic droit pour tourner.');
   } else {
     hintEl.textContent =
       selectedEyePiece === null
@@ -270,6 +270,13 @@ function handlePieceClick(piece) {
   const from = selectedEyePiece;
   selectedEyePiece = null;
   commit(moveEye(arr, from, piece), { animate: false });
+}
+
+function handlePieceRightClick(piece, shiftKey = false) {
+  if (!history || piece === null || mode !== 'pieces') return;
+  const seat = history.present.places[piece].seat;
+  if (seats.ways(seat, seat) <= 1) return;
+  commit(turnSeat(seats, history.present, seat, shiftKey ? -1 : 1));
 }
 
 function setMode(nextMode) {
@@ -353,7 +360,13 @@ loadLocalPolyhedron(POLY_ID)
     checkShell(poly, shell);
     seats = makeSeats(poly);
     history = createHistory(firstArrangement(seats));
-    scene = new GameScene(viewport, { poly, shell, seats, onPieceClick: handlePieceClick });
+    scene = new GameScene(viewport, {
+      poly,
+      shell,
+      seats,
+      onPieceClick: handlePieceClick,
+      onPieceRightClick: handlePieceRightClick,
+    });
     scene.setArrangement(history.present, { animate: false });
     // Expose lightweight debug handle for automated checks (no studio globals)
     window.__jeu = {

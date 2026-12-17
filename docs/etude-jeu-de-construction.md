@@ -329,10 +329,19 @@ suivis par Git. Il ne voit ni les images, ni l'historique, ni un nom écrit en t
 2. **Voir si c'est amusant** : une page simple, un `Rhombicuboctahedron` dans un œuf, cliquer pour échanger et tourner, mélanger,
    annuler, enficher des yeux et les changer de trou. *Fini quand* : on obtient un personnage qui plaît en quelques minutes. Sinon, revoir les formes
    avant d'aller plus loin.
-3. **Le langage** et la sauvegarde.
-4. **Le théâtre** : assouplir la vue et le support, puis table, lieux, lumière, caméra, photo.
-5. **Le film** de la construction.
-6. **Le partage** par un lien, les traductions, la documentation et une galerie de personnages.
+   **Fait le 2026-12-17** : [jeu.html](../jeu.html), [main.js](../src/jeu/main.js), [scene.js](../src/jeu/scene.js), [motion.js](../src/jeu/motion.js),
+   [history.js](../src/jeu/history.js) (avec clic droit pour tourner sur place) et serveur MCP dédié [jeu-server.js](../mcp/jeu-server.js) (port `5181`),
+   avec leurs tests ([69-game-play.test.js](../tests/69-game-play.test.js), [70-game-mcp.test.js](../tests/70-game-mcp.test.js)).
+3. **Suite à faire (idées notées le 2026-12-17)** :
+   - **Sauver un modèle** (sauvegarde/chargement dans le navigateur avec préfixe dédié, puis langage texte).
+   - **Peindre les pièces** de couleurs variées (et pas seulement une couleur par type de face).
+   - **Accessoires à enficher** (même principe que les yeux, dans le trou de chaque pièce) : nageoire, bras, pieds, pieds palmés, houpette…
+   - **Changer le polyèdre cœur (noyau)** : choisir parmi les polyèdres convexes du catalogue.
+   - **Changer le volume où l'on projette (coque)** : choisir la forme (`egg`, `ellipsoid`, autres…), les proportions et l'inclinaison (`tilt`).
+4. **Le langage** et la sauvegarde.
+5. **Le théâtre** : assouplir la vue et le support, puis table, lieux, lumière, caméra, photo.
+6. **Le film** de la construction.
+7. **Le partage** par un lien, les traductions, la documentation et une galerie de personnages.
 
 L'étape 2 est la plus importante : elle dit si le jeu vaut la suite, pour peu de travail.
 

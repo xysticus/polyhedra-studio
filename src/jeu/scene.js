@@ -196,11 +196,12 @@ function createEyeRig(radius) {
 }
 
 export class GameScene {
-  constructor(container, { poly, shell, seats, onPieceClick }) {
+  constructor(container, { poly, shell, seats, onPieceClick, onPieceRightClick = null }) {
     this.container = container;
     this.poly = poly;
     this.seats = seats;
     this.onPieceClick = onPieceClick;
+    this.onPieceRightClick = onPieceRightClick;
 
     const isDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
     this.theme = isDark ? 'dark' : 'light';
@@ -349,19 +350,26 @@ export class GameScene {
 
   _bindEvents() {
     const dom = this.renderer.domElement;
+    dom.addEventListener('contextmenu', (e) => e.preventDefault());
     dom.addEventListener('pointerdown', (e) => {
-      if (e.button === 0) this._downPos = { x: e.clientX, y: e.clientY };
+      if (e.button === 0 || e.button === 2) {
+        this._downPos = { x: e.clientX, y: e.clientY, button: e.button };
+      }
     });
     dom.addEventListener('pointerup', (e) => {
       const start = this._downPos;
       this._downPos = null;
-      if (!start || e.button !== 0) return;
+      if (!start || e.button !== start.button) return;
       if (Math.hypot(e.clientX - start.x, e.clientY - start.y) >= 5) return;
       this._updatePointer(e);
       this.raycaster.setFromCamera(this.pointer, this.camera);
       const hits = this.raycaster.intersectObjects(this.pickTargets, false);
       const hitPiece = hits.length > 0 ? hits[0].object.userData.pieceIndex : null;
-      this.onPieceClick?.(hitPiece);
+      if (e.button === 2) {
+        this.onPieceRightClick?.(hitPiece, e.shiftKey);
+      } else {
+        this.onPieceClick?.(hitPiece);
+      }
     });
     dom.addEventListener('pointermove', (e) => {
       this.pointerInside = true;
