@@ -120,11 +120,23 @@ function buildPieceGeometry(piece) {
 
 const WHITE_COLOR = new THREE.Color(0xffffff);
 
+const STEEL_BALL_MAT = new THREE.MeshPhysicalMaterial({
+  color: 0xffffff,
+  metalness: 0.85,
+  roughness: 0.06,
+  envMapIntensity: 2.6,
+  emissive: 0x1e293b,
+  emissiveIntensity: 0.2,
+  clearcoat: 1.0,
+  clearcoatRoughness: 0.02,
+});
+
 function applyPieceColor(mats, hex) {
   const base = new THREE.Color(hex);
   mats[0].color.copy(base);
   mats[1].color.copy(base).lerp(WHITE_COLOR, 0.12);
   mats[2].color.copy(base).multiplyScalar(0.88);
+  mats[3].color.copy(base).multiplyScalar(0.82);
   mats[4].color.copy(base).multiplyScalar(0.76);
   if (mats[5]) mats[5].color.copy(base).multiplyScalar(0.28);
 }
@@ -134,7 +146,7 @@ function makePieceMaterials(hex) {
     new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.16, metalness: 0.02, clearcoat: 0.9, clearcoatRoughness: 0.06 }),
     new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.22, metalness: 0.02, clearcoat: 0.65 }),
     new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.34, metalness: 0.02, clearcoat: 0.35 }),
-    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.72, metalness: 0.15 }),
+    new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.38, metalness: 0.02, clearcoat: 0.3 }),
     new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.52, metalness: 0.02 }),
     new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0.0 }),
   ];
@@ -287,7 +299,11 @@ export class GameScene {
     fill.position.set(-5, 3, -4);
     this.scene.add(fill);
     this.fillLight = fill;
-    this.rimLight = null;
+    // Soft upward bounce light so steel magnetic balls on piece undersides catch crisp highlights when lifted
+    const bounce = new THREE.DirectionalLight(0xffffff, 0.65);
+    bounce.position.set(2, -6, 3);
+    this.scene.add(bounce);
+    this.rimLight = bounce;
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
@@ -305,12 +321,22 @@ export class GameScene {
     this.root = new THREE.Group();
     this.scene.add(this.root);
 
-    // Magnetic inner core (visible while pieces lift out during swaps/turns)
-    const coreMesh = new THREE.Mesh(
-      buildCoreGeometry(poly),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.42, metalness: 0.65 })
-    );
-    coreMesh.name = 'Core';
+    // Pieces extend all the way down from the outer shell to one central shiny steel sphere (no dark polyhedron frame)
+    const CORE_SCALE = 0.42;
+    const innerPoly = {
+      ...poly,
+      vertices: poly.vertices.map((v) => [v[0] * CORE_SCALE, v[1] * CORE_SCALE, v[2] * CORE_SCALE]),
+    };
+    let coreInradius = Infinity;
+    for (const face of innerPoly.faces) {
+      const nArr = computePolygonNormal(innerPoly.vertices, face);
+      const v0 = innerPoly.vertices[face[0]];
+      const d = Math.abs(nArr[0] * v0[0] + nArr[1] * v0[1] + nArr[2] * v0[2]);
+      if (d < coreInradius) coreInradius = d;
+    }
+    const coreBallR = Math.max(0.18, coreInradius * 1.008);
+    const coreMesh = new THREE.Mesh(new THREE.SphereGeometry(coreBallR, 44, 32), STEEL_BALL_MAT);
+    coreMesh.name = 'CoreSteelBall';
     this.root.add(coreMesh);
 
     // Build ONE mesh + group + eye rig + hole indicator per piece (never rebuilt during play)
@@ -327,11 +353,11 @@ export class GameScene {
     let globalMaxR = 0;
     let globalMinH = Infinity;
 
-    for (let i = 0; i < poly.faces.length; i++) {
-      const data = buildPiece(poly, shell, i);
+    for (let i = 0; i < innerPoly.faces.length; i++) {
+      const data = buildPiece(innerPoly, shell, i, { gap: 0.0045, bevel: 0.005 });
       this.piecesData.push(data);
 
-      const nArr = computePolygonNormal(poly.vertices, poly.faces[i]);
+      const nArr = computePolygonNormal(innerPoly.vertices, innerPoly.faces[i]);
       const homeN = new THREE.Vector3(nArr[0], nArr[1], nArr[2]).normalize();
       this.homeNormals.push(homeN);
 

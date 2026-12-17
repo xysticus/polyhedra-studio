@@ -117,9 +117,9 @@ export function buildPiece(poly, shell, face, look = {}) {
   let below = bottom;
   if (bevel > 0) {
     below = put(outline.map((p) => { const q = onShell(shell, p); return scale(q, 1 - bevel / length(q)); }));
-    // Build each side wall with a recessed hollow pocket while preserving the outer curved shell lip and internal corner edge lines
-    const recess = Math.min(0.032, 0.28 * thickness);
-    const lip = Math.min(0.022, 0.22 * thickness);
+    // Build each side wall with a deep recessed hollow pocket while preserving the outer curved shell lip and internal corner edge lines
+    const recess = Math.min(0.11, 0.62 * thickness);
+    const lip = Math.min(0.02, 0.18 * thickness);
     const segs = look.segments;
     const m = corners.length;
     if (recess > 0.004 && segs >= 3) {
@@ -148,7 +148,7 @@ export function buildPiece(poly, shell, face, look = {}) {
           const h = dot(pt, normal);
           const target = scale(cDir, h / cDotN);
           const dist = length(sub(target, pt));
-          return dist > 1e-6 ? mix(pt, target, Math.min(0.38, recess / dist)) : pt;
+          return dist > 1e-6 ? mix(pt, target, Math.min(0.62, recess / dist)) : pt;
         };
         const tFrac = Math.min(0.28, lip / wallLen);
         const vFrac = Math.min(0.28, lip / wallH);
