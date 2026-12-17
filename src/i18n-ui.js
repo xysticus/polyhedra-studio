@@ -800,6 +800,16 @@ La pièce {x} a déjà un œil | Piece {x} already has an eye | La pieza {x} ya 
 Instruction inconnue : {x} | Unknown statement: {x} | Instrucción desconocida: {x} | Instrucció desconeguda: {x} | Instrução desconhecida: {x} | Istruzione sconosciuta: {x} | Неизвестная инструкция: {x} | Невідома інструкція: {x} | 未知语句：{x} | 不明な命令：{x}
 Ligne non reconnue : {x} | Unrecognized line: {x} | Línea no reconocida: {x} | Línia no reconeguda: {x} | Linha não reconhecida: {x} | Riga non riconosciuta: {x} | Нераспознанная строка: {x} | Нерозпізнаний рядок: {x} | 无法识别的行：{x} | 解釈できない行：{x}
 La pièce {x} n’existe pas | Piece {x} does not exist | La pieza {x} no existe | La peça {x} no existeix | A peça {x} não existe | Il pezzo {x} non esiste | Деталь {x} не существует | Деталь {x} не існує | 零件 {x} 不存在 | ピース {x} は存在しません
+Peindre | Paint | Pintar | Pintar | Pintar | Dipingi | Раскрасить | Розфарбувати | 上色 | ペイント
+Peindre les pièces | Paint the pieces | Pintar las piezas | Pintar les peces | Pintar as peças | Dipingi i pezzi | Раскрасить детали | Розфарбувати деталі | 给零件上色 | ピースを塗る
+Couleur | Color | Color | Color | Cor | Colore | Цвет | Колір | 颜色 | 色
+Couleur de peinture | Paint color | Color de pintura | Color de pintura | Cor da tinta | Colore pittura | Цвет краски | Колір фарби | 涂色颜色 | 塗りつぶしの色
+Choisir une autre couleur | Pick another color | Elegir otro color | Triar un altre color | Escolher outra cor | Scegli un altro colore | Выбрать другой цвет | Вибрати інший колір | 选择其他颜色 | 別の色を選ぶ
+Tout peindre | Paint all | Pintar todo | Pintar tot | Pintar tudo | Dipingi tutto | Раскрасить всё | Розфарбувати все | 全部上色 | すべて塗る
+Peindre toutes les pièces avec cette couleur | Paint all pieces with this color | Pintar todas las piezas con este color | Pintar totes les peces amb aquest color | Pintar todas as peças com esta cor | Dipingi tutti i pezzi con questo colore | Раскрасить все детали этим цветом | Розфарбувати всі деталі цим кольором | 用此颜色涂满所有零件 | すべてのピースをこの色で塗る
+Réinitialiser | Reset | Restablecer | Restablir | Redefinir | Ripristina | Сбросить | Скинути | 重置 | リセット
+Rétablir les couleurs d’origine | Restore original colors | Restablecer los colores originales | Restablir els colors originals | Restaurar as cores originais | Ripristina i colori originali | Вернуть исходные цвета | Повернути початкові кольори | 恢复原始颜色 | 元の色に戻す
+Clique sur une pièce pour la peindre ; clic droit pour rétablir sa couleur d’origine. | Click a piece to paint it; right-click to restore its original color. | Haz clic en una pieza para pintarla; clic derecho para restaurar su color original. | Fes clic en una peça per pintar-la; clic dret per restablir-ne el color original. | Clique em uma peça para pintá-la; clique direito para restaurar a cor original. | Clicca su un pezzo per dipingerlo; clic destro per ripristinare il colore originale. | Нажмите на деталь, чтобы раскрасить её; ПКМ — вернуть исходный цвет. | Натисніть на деталь, щоб розфарбувати її; ПКМ — повернути початковий колір. | 点击零件为其上色；右键恢复原始颜色。 | ピースをクリックして塗り、右クリックで元の色に戻します。
 `;
 
 const escapeRe = (s) => s.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&');

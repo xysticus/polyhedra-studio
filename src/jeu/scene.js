@@ -115,20 +115,25 @@ function buildPieceGeometry(piece) {
   return geom;
 }
 
-function makePieceMaterials(hex) {
-  const base = new THREE.Color(hex);
-  const sideCol = base.clone().multiplyScalar(0.84);
-  const bottomCol = new THREE.Color(0x1e293b);
-  const holeCol = new THREE.Color(0x0f172a);
-  const bevelCol = base.clone().lerp(new THREE.Color(0xffffff), 0.14);
+const WHITE_COLOR = new THREE.Color(0xffffff);
 
-  return [
-    new THREE.MeshPhysicalMaterial({ color: base, roughness: 0.24, metalness: 0.04, clearcoat: 0.65, clearcoatRoughness: 0.14 }),
-    new THREE.MeshPhysicalMaterial({ color: bevelCol, roughness: 0.3, metalness: 0.04, clearcoat: 0.45 }),
-    new THREE.MeshStandardMaterial({ color: sideCol, roughness: 0.55, metalness: 0.05 }),
-    new THREE.MeshStandardMaterial({ color: bottomCol, roughness: 0.72, metalness: 0.15 }),
-    new THREE.MeshStandardMaterial({ color: holeCol, roughness: 0.85, metalness: 0.1 }),
+function applyPieceColor(mats, hex) {
+  const base = new THREE.Color(hex);
+  mats[0].color.copy(base);
+  mats[1].color.copy(base).lerp(WHITE_COLOR, 0.14);
+  mats[2].color.copy(base).multiplyScalar(0.84);
+}
+
+function makePieceMaterials(hex) {
+  const mats = [
+    new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.24, metalness: 0.04, clearcoat: 0.65, clearcoatRoughness: 0.14 }),
+    new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.04, clearcoat: 0.45 }),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0.05 }),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.72, metalness: 0.15 }),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.85, metalness: 0.1 }),
   ];
+  applyPieceColor(mats, hex);
+  return mats;
 }
 
 function createEyeRig(radius) {
@@ -261,6 +266,7 @@ export class GameScene {
     this.piecesData = [];
     this.pieceGroups = [];
     this.pieceMaterials = [];
+    this.defaultPieceColors = [];
     this.homeNormals = [];
     this.eyeRigs = [];
     this.holeHints = [];
@@ -284,7 +290,9 @@ export class GameScene {
       group.name = `Piece_${i + 1}`;
 
       const typeIdx = seats.typeOf[i];
-      const mats = makePieceMaterials(TYPE_COLORS[typeIdx % TYPE_COLORS.length]);
+      const defaultHex = TYPE_COLORS[typeIdx % TYPE_COLORS.length];
+      this.defaultPieceColors.push(defaultHex);
+      const mats = makePieceMaterials(defaultHex);
       this.pieceMaterials.push(mats);
 
       const mesh = new THREE.Mesh(buildPieceGeometry(data), mats);
@@ -411,6 +419,12 @@ export class GameScene {
       const eye = nextArr.eyes[i];
       rig.socket.visible = Boolean(eye);
       if (eye?.color) rig.irisMat.color.set(eye.color);
+    }
+
+    // Update piece colors (reuse existing materials — never rebuild geometry)
+    const colors = nextArr.colors || {};
+    for (let i = 0; i < this.pieceMaterials.length; i++) {
+      applyPieceColor(this.pieceMaterials[i], colors[i] ?? this.defaultPieceColors[i]);
     }
 
     if (!animate || !prevArr) {

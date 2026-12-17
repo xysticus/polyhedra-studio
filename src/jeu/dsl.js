@@ -90,6 +90,8 @@ export function parseGameDSL(source) {
   };
   const places = new Map();
   const eyes = new Map();
+  const colors = new Map();
+  let allColor = null;
 
   const lines = source.split(/\r?\n/);
   for (const rawLine of lines) {
@@ -146,17 +148,30 @@ export function parseGameDSL(source) {
         eyes.set(piece, { color: color.toLowerCase() });
         continue;
       }
+      if (op === 'color') {
+        const target = (named.piece ?? positional[0] ?? '').trim();
+        const color = (named.color ?? positional[1] ?? '').trim();
+        if (!HEX_COLOR_RE.test(color)) throw new Error(`Couleur invalide : ${color}`);
+        const hex = color.toLowerCase();
+        if (target === '*') {
+          allColor = hex;
+        } else {
+          const pieceNum = parsePositiveInt(target, 'Numéro de pièce invalide');
+          colors.set(pieceNum - 1, hex);
+        }
+        continue;
+      }
       throw new Error(`Instruction inconnue : ${callMatch[1]}`);
     }
 
     throw new Error(`Ligne non reconnue : ${line}`);
   }
 
-  return { base, shell, places, eyes };
+  return { base, shell, places, eyes, colors, allColor };
 }
 
 /**
- * Convert a parsed program's `places` and `eyes` into a validated arrangement for `seats`.
+ * Convert a parsed program's `places`, `eyes`, and `colors` into a validated arrangement for `seats`.
  * Pieces not mentioned in `place(...)` stay on their own seat with turn 0.
  */
 export function applyGameProgram(seats, program) {
@@ -172,7 +187,17 @@ export function applyGameProgram(seats, program) {
     if (piece < 0 || piece >= count) throw new Error(`Aucune pièce ${piece + 1} pour cet œil`);
     eyes[piece] = { color: eye.color };
   }
-  const arrangement = { places, eyes };
+  const colors = {};
+  if (program.allColor) {
+    for (let i = 0; i < count; i++) colors[i] = program.allColor;
+  }
+  if (program.colors) {
+    for (const [piece, hex] of program.colors.entries()) {
+      if (piece < 0 || piece >= count) throw new Error(`La pièce ${piece + 1} n’existe pas`);
+      colors[piece] = hex;
+    }
+  }
+  const arrangement = { places, eyes, colors };
   checkArrangement(seats, arrangement);
   return arrangement;
 }
@@ -212,6 +237,22 @@ export function serializeGameProgram({ base = DEFAULT_BASE, shell = DEFAULT_SHEL
     }
   }
   if (eyeLines.length > 0) lines.push('', ...eyeLines);
+
+  const colorLines = [];
+  if (arrangement?.colors) {
+    const count = arrangement.places?.length || 0;
+    const entries = Object.entries(arrangement.colors)
+      .map(([k, v]) => [Number(k), v])
+      .sort((a, b) => a[0] - b[0]);
+    if (count > 0 && entries.length === count && entries.every(([, v]) => v === entries[0][1])) {
+      colorLines.push(`color(*, ${entries[0][1]})`);
+    } else {
+      for (const [piece, hex] of entries) {
+        colorLines.push(`color(${piece + 1}, ${hex})`);
+      }
+    }
+  }
+  if (colorLines.length > 0) lines.push('', ...colorLines);
 
   return `${lines.join('\n')}\n`;
 }

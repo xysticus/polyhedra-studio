@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeSeats } from '../src/jeu/seats.js';
-import { firstArrangement, setEye, swapSeats, turnSeat } from '../src/jeu/arrangement.js';
+import { firstArrangement, setAllPieceColors, setEye, setPieceColor, swapSeats, turnSeat } from '../src/jeu/arrangement.js';
 import { applyGameProgram, DEFAULT_BASE, DEFAULT_SHELL, parseGameDSL, serializeGameProgram } from '../src/jeu/dsl.js';
 import { deleteSavedGame, listSavedGames, loadGameDraft, saveGame, saveGameDraft } from '../src/jeu/storage.js';
 
@@ -113,4 +113,30 @@ test('71.5 storage.js saves, updates, lists, deletes and handles drafts', () => 
 
   store.setItem('jeu_construction_saves_v1', '{bad json');
   assert.deepEqual(listSavedGames(store), []);
+});
+
+test('71.6 color(piece, #hex) and color(*, #hex) parse, apply, and round-trip', () => {
+  const poly = rhombicuboctahedron();
+  const seats = makeSeats(poly);
+  let arr = firstArrangement(seats);
+  arr = setPieceColor(arr, 0, '#EF4444');
+  arr = setPieceColor(arr, 5, '#10b981');
+  assert.equal(arr.colors[0], '#ef4444');
+
+  const text = serializeGameProgram({ base: 'Rhombicuboctahedron', shell: DEFAULT_SHELL, arrangement: arr });
+  assert.match(text, /color\(1, #ef4444\)/);
+  assert.match(text, /color\(6, #10b981\)/);
+  const arrBack = applyGameProgram(seats, parseGameDSL(text));
+  assert.deepEqual(arrBack, arr);
+
+  const all = setAllPieceColors(arr, '#8b5cf6');
+  const allText = serializeGameProgram({ base: 'Rhombicuboctahedron', shell: DEFAULT_SHELL, arrangement: all });
+  assert.match(allText, /color\(\*, #8b5cf6\)/);
+  const allBack = applyGameProgram(seats, parseGameDSL(allText));
+  assert.deepEqual(allBack, all);
+
+  const override = applyGameProgram(seats, parseGameDSL('color(*, #111111)\ncolor(2, #ffffff)\n'));
+  assert.equal(override.colors[0], '#111111');
+  assert.equal(override.colors[1], '#ffffff');
+  assert.equal(override.colors[25], '#111111');
 });

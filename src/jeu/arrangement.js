@@ -4,8 +4,8 @@
  * was, so that undoing is only going back to it. One piece per seat, always.
  */
 
-/** Every piece at home, without eyes. */
-export const firstArrangement = (seats) => ({ places: seats.typeOf.map((_, seat) => ({ seat, turn: 0 })), eyes: {} });
+/** Every piece at home, without eyes or custom colors. */
+export const firstArrangement = (seats) => ({ places: seats.typeOf.map((_, seat) => ({ seat, turn: 0 })), eyes: {}, colors: {} });
 
 /** The piece that is on a seat. */
 export const pieceOn = ({ places }, seat) => places.findIndex((p) => p.seat === seat);
@@ -57,8 +57,25 @@ export function moveEye(arrangement, from, to) {
   return setEye(setEye(arrangement, from, other), to, eye);
 }
 
+/** Paints a piece with a hex color; pass null to restore its default type color. */
+export function setPieceColor(arrangement, piece, color = null) {
+  const colors = { ...(arrangement.colors || {}) };
+  if (color) colors[piece] = color.toLowerCase();
+  else delete colors[piece];
+  return { ...arrangement, colors };
+}
+
+/** Paints every piece with a hex color, or clears all custom colors when null. */
+export function setAllPieceColors(arrangement, color = null) {
+  if (!color) return { ...arrangement, colors: {} };
+  const hex = color.toLowerCase();
+  const colors = {};
+  for (let i = 0; i < arrangement.places.length; i++) colors[i] = hex;
+  return { ...arrangement, colors };
+}
+
 /** Refuses an arrangement, read from a code or a link, in which a piece does not fit or two pieces are on one seat. */
-export function checkArrangement(seats, { places, eyes }) {
+export function checkArrangement(seats, { places, eyes, colors = {} }) {
   const count = seats.typeOf.length;
   if (places.length !== count) throw new Error(`Il faut ${count} pièces`);
   const taken = [];
@@ -71,5 +88,8 @@ export function checkArrangement(seats, { places, eyes }) {
   });
   for (const piece of Object.keys(eyes)) {
     if (!(piece in places)) throw new Error(`Aucune pièce ${Number(piece) + 1} pour cet œil`);
+  }
+  for (const piece of Object.keys(colors)) {
+    if (!(piece in places)) throw new Error(`La pièce ${Number(piece) + 1} n’existe pas`);
   }
 }

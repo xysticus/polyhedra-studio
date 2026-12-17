@@ -14,13 +14,14 @@ import { loadLocalPolyhedron } from '../mccooey.js';
 import { initMcpBridge } from '../mcpBridge.js';
 import { checkShell, makeShell } from './shell.js';
 import { makeSeats } from './seats.js';
-import { checkArrangement, firstArrangement, moveEye, pieceOn, setEye, shuffle, swapSeats, turnSeat } from './arrangement.js';
+import { checkArrangement, firstArrangement, moveEye, pieceOn, setAllPieceColors, setEye, setPieceColor, shuffle, swapSeats, turnSeat } from './arrangement.js';
 import { canRedo, canUndo, createHistory, pushHistory, redoHistory, undoHistory } from './history.js';
 import { applyGameProgram, DEFAULT_BASE, DEFAULT_SHELL, parseGameDSL, serializeGameProgram } from './dsl.js';
 import { deleteSavedGame, listSavedGames, loadGameDraft, saveGame, saveGameDraft } from './storage.js';
 import { GameScene } from './scene.js';
 
 const IRIS_COLORS = ['#0284c7', '#16a34a', '#d97706', '#db2777', '#1e293b'];
+const PAINT_COLORS = ['#1e9bd7', '#f59e0b', '#ef4444', '#10b981', '#8b5cf6', '#ec4899', '#f97316', '#f8fafc', '#1e293b', '#14b8a6'];
 
 const el = (tag, props = {}, ...children) => {
   const node = Object.assign(document.createElement(tag), props);
@@ -48,6 +49,13 @@ const btnModeEyes = el('button', {
   className: 'jeu-btn',
   textContent: tr('Yeux'),
   title: tr('Enficher, déplacer ou retirer des yeux'),
+});
+const btnModePaint = el('button', {
+  type: 'button',
+  id: 'btn-mode-paint',
+  className: 'jeu-btn',
+  textContent: tr('Peindre'),
+  title: tr('Peindre les pièces'),
 });
 const btnTurn = el('button', {
   type: 'button',
@@ -134,6 +142,7 @@ const topBar = el(
     { className: 'jeu-group' },
     btnModePieces,
     btnModeEyes,
+    btnModePaint,
     el('span', { className: 'jeu-sep' }),
     btnTurn,
     btnShuffle,
@@ -182,6 +191,60 @@ const eyePanel = el(
   eyeCountEl
 );
 
+// Paint palette pill (visible only in Peindre mode)
+let activePaintColor = PAINT_COLORS[0];
+const paintColorPicker = el('input', {
+  type: 'color',
+  id: 'jeu-paint-picker',
+  className: 'jeu-color-picker',
+  value: activePaintColor,
+  title: tr('Choisir une autre couleur'),
+});
+const paintSwatchButtons = PAINT_COLORS.map((hex, idx) => {
+  const b = el('button', {
+    type: 'button',
+    className: `jeu-swatch${idx === 0 ? ' is-active' : ''}`,
+    title: tr('Couleur de peinture'),
+    ariaLabel: hex,
+  });
+  b.style.background = hex;
+  b.addEventListener('click', () => {
+    activePaintColor = hex;
+    paintColorPicker.value = hex;
+    paintSwatchButtons.forEach((btn) => btn.classList.toggle('is-active', btn === b));
+  });
+  return b;
+});
+paintColorPicker.addEventListener('input', () => {
+  activePaintColor = paintColorPicker.value.toLowerCase();
+  paintSwatchButtons.forEach((btn) => btn.classList.remove('is-active'));
+});
+const btnPaintAll = el('button', {
+  type: 'button',
+  id: 'btn-paint-all',
+  className: 'jeu-btn',
+  textContent: tr('Tout peindre'),
+  title: tr('Peindre toutes les pièces avec cette couleur'),
+});
+const btnPaintReset = el('button', {
+  type: 'button',
+  id: 'btn-paint-reset',
+  className: 'jeu-btn is-danger',
+  textContent: tr('Réinitialiser'),
+  title: tr('Rétablir les couleurs d’origine'),
+  disabled: true,
+});
+const paintPanel = el(
+  'div',
+  { className: 'jeu-eye-panel hidden', id: 'jeu-paint-panel' },
+  el('span', { className: 'jeu-swatch-label', textContent: tr('Couleur') }),
+  ...paintSwatchButtons,
+  paintColorPicker,
+  el('span', { className: 'jeu-sep' }),
+  btnPaintAll,
+  btnPaintReset
+);
+
 // Footer hint & McCooey credit
 const hintEl = el('p', { className: 'jeu-hint', id: 'jeu-hint', textContent: tr('Chargement…') });
 const creditEl = el(
@@ -227,7 +290,7 @@ const codePanel = el(
   codeErrorEl
 );
 
-app.append(topBar, eyePanel, codePanel, footer);
+app.append(topBar, eyePanel, paintPanel, codePanel, footer);
 
 // Game state
 let currentBase = DEFAULT_BASE;
@@ -274,10 +337,13 @@ function syncUI() {
   if (!history || !scene) return;
   const arr = history.present;
   const eyeCount = Object.keys(arr.eyes).length;
+  const colorCount = Object.keys(arr.colors || {}).length;
 
   btnModePieces.classList.toggle('is-active', mode === 'pieces');
   btnModeEyes.classList.toggle('is-active', mode === 'eyes');
+  btnModePaint.classList.toggle('is-active', mode === 'paint');
   eyePanel.classList.toggle('hidden', mode !== 'eyes');
+  paintPanel.classList.toggle('hidden', mode !== 'paint');
 
   const canTurn = mode === 'pieces' && selectedSeat !== null && seats.ways(selectedSeat, selectedSeat) > 1;
   btnTurn.disabled = !canTurn;
@@ -285,8 +351,9 @@ function syncUI() {
   btnRedo.disabled = !canRedo(history);
 
   const isFresh =
-    eyeCount === 0 && arr.places.every((p, i) => p.seat === i && p.turn === 0);
+    eyeCount === 0 && colorCount === 0 && arr.places.every((p, i) => p.seat === i && p.turn === 0);
   btnReset.disabled = isFresh;
+  btnPaintReset.disabled = colorCount === 0;
 
   if (selectedEyePiece !== null && !arr.eyes[selectedEyePiece]) {
     selectedEyePiece = null;
@@ -299,6 +366,8 @@ function syncUI() {
       selectedSeat === null
         ? tr('Clique sur une pièce pour l’échanger ; clic droit pour la tourner sur place.')
         : tr('Clique sur une place allumée pour échanger, ou clic droit pour tourner.');
+  } else if (mode === 'paint') {
+    hintEl.textContent = tr('Clique sur une pièce pour la peindre ; clic droit pour rétablir sa couleur d’origine.');
   } else {
     hintEl.textContent =
       selectedEyePiece === null
@@ -358,6 +427,11 @@ function handlePieceClick(piece) {
     return;
   }
 
+  if (mode === 'paint') {
+    commit(setPieceColor(arr, piece, activePaintColor), { animate: false });
+    return;
+  }
+
   // Yeux mode: plug into empty hole, select existing eye, or move/swap selected eye
   const hasEye = Boolean(arr.eyes[piece]);
   if (selectedEyePiece === null) {
@@ -382,7 +456,14 @@ function handlePieceClick(piece) {
 }
 
 function handlePieceRightClick(piece, shiftKey = false) {
-  if (!history || piece === null || mode !== 'pieces') return;
+  if (!history || piece === null) return;
+  if (mode === 'paint') {
+    if (history.present.colors?.[piece]) {
+      commit(setPieceColor(history.present, piece, null), { animate: false });
+    }
+    return;
+  }
+  if (mode !== 'pieces') return;
   const seat = history.present.places[piece].seat;
   if (seats.ways(seat, seat) <= 1) return;
   commit(turnSeat(seats, history.present, seat, shiftKey ? -1 : 1));
@@ -410,6 +491,15 @@ function removeSelectedEye() {
 
 btnModePieces.addEventListener('click', () => setMode('pieces'));
 btnModeEyes.addEventListener('click', () => setMode('eyes'));
+btnModePaint.addEventListener('click', () => setMode('paint'));
+btnPaintAll.addEventListener('click', () => {
+  if (!history) return;
+  commit(setAllPieceColors(history.present, activePaintColor), { animate: false });
+});
+btnPaintReset.addEventListener('click', () => {
+  if (!history) return;
+  commit(setAllPieceColors(history.present, null), { animate: false });
+});
 btnTurn.addEventListener('click', () => turnSelected(1));
 btnShuffle.addEventListener('click', () => {
   if (!history) return;
