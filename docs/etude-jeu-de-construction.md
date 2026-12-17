@@ -1,6 +1,7 @@
 # Étude : un jeu de construction à partir des polyèdres convexes
 
-Guide du 2026-12-17, pour l'assistant qui codera le jeu. Rien n'est commencé. Il dit ce qu'est le jeu, la géométrie à utiliser,
+Guide du 2026-12-17, pour l'assistant qui codera le jeu. Son espace est prêt ([jeu.html](../jeu.html), [src/jeu/](../src/jeu/)), mais
+le jeu lui-même n'est pas commencé. Ce guide dit ce qu'est le jeu, la géométrie à utiliser,
 ce qui se reprend de Polyhedra Studio et dans quel ordre avancer. Ce qui est marqué *mesuré* a été calculé sur les données du
 catalogue par un script jetable ; le reste est une proposition.
 
@@ -173,11 +174,7 @@ jour vivre seul, un dossier bien séparé se détache facilement ; réunir deux 
 
 Règle à tenir : `src/jeu/` peut importer les modules communs, **jamais l'inverse**.
 
-Vite ne construit que `index.html` par défaut. Déclarer les deux pages dans `vite.config.js` :
-
-```js
-build: { rollupOptions: { input: { studio: 'index.html', jeu: 'jeu.html' } } },
-```
+Fait le 2026-12-17 : les deux pages sont déclarées dans [vite.config.js](../vite.config.js), et un test vérifie cette règle.
 
 ## Ce qui se reprend
 
@@ -320,7 +317,8 @@ Le dépôt et son historique sont publics, et un envoi ne se rattrape pas vraime
 - **Liens partagés** : ils ne contiennent que le modèle.
 - **Requêtes vers l'extérieur** : un nom de client neutre, sans adresse.
 
-Un test qui cherche les chemins absolus et les adresses dans les fichiers suivis par Git serait utile aux deux pages.
+[tests/67-game-space.test.js](../tests/67-game-space.test.js) cherche les chemins personnels et les adresses dans les fichiers texte
+suivis par Git. Il ne voit ni les images, ni l'historique, ni un nom écrit en toutes lettres.
 
 ## Par où commencer
 
@@ -339,5 +337,4 @@ L'étape 2 est la plus importante : elle dit si le jeu vaut la suite, pour peu d
 ## À décider
 
 - **Le nom** du jeu, de sa page et de son langage.
-- **Une page ou un dépôt** : ce guide conseille la page.
 - **L'impression 3D** : les pièces sont prêtes en principe, mais il faudrait prévoir l'emplacement des aimants et le jeu entre pièces.
