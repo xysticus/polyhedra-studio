@@ -130,6 +130,122 @@ function buildTuft(group, r, mat) {
   }
 }
 
+function buildBeak(group, r, mat) {
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(r * 0.85, r * 2.1, 14), mat);
+  cone.rotation.x = Math.PI / 2;
+  cone.scale.set(1.18, 1, 0.72);
+  cone.position.z = r * 1.0;
+  group.add(cone);
+}
+
+function buildCarrot(group, r, mat) {
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(r * 0.62, r * 3.2, 14), mat);
+  cone.rotation.x = Math.PI / 2;
+  cone.position.z = r * 1.55;
+  group.add(cone);
+  const grooveMat = makeToyMaterial('#c2410c');
+  for (const frac of [0.3, 0.55, 0.78]) {
+    const gr = r * 0.62 * (1 - frac) + r * 0.04;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(gr, r * 0.045, 8, 16), grooveMat);
+    ring.position.z = r * 3.1 * frac;
+    group.add(ring);
+  }
+}
+
+function buildHat(group, r, mat) {
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(r * 2.35, r * 2.45, r * 0.28, 28), mat);
+  brim.rotation.x = Math.PI / 2;
+  brim.position.z = r * 0.14;
+  group.add(brim);
+
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.48, r * 1.38, r * 2.15, 28), mat);
+  crown.rotation.x = Math.PI / 2;
+  crown.position.z = r * 1.3;
+  group.add(crown);
+
+  const ribbonMat = makeToyMaterial('#dc2626');
+  const ribbon = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.44, r * 1.41, r * 0.38, 28), ribbonMat);
+  ribbon.rotation.x = Math.PI / 2;
+  ribbon.position.z = r * 0.48;
+  group.add(ribbon);
+}
+
+function buildPetal(group, r, mat) {
+  const s = new THREE.Shape();
+  s.moveTo(0, -r * 0.15);
+  s.bezierCurveTo(-r * 1.55, r * 0.9, -r * 1.75, r * 2.9, 0, r * 3.85);
+  s.bezierCurveTo(r * 1.75, r * 2.9, r * 1.55, r * 0.9, 0, -r * 0.15);
+  const geom = new THREE.ExtrudeGeometry(s, {
+    depth: r * 0.28,
+    bevelEnabled: true,
+    bevelThickness: r * 0.14,
+    bevelSize: r * 0.12,
+    bevelSegments: 3,
+    curveSegments: 16,
+  });
+  geom.translate(0, 0, -r * 0.14);
+  const mesh = new THREE.Mesh(geom, mat);
+  mesh.position.z = r * 0.22;
+  mesh.rotation.x = -0.32;
+  group.add(mesh);
+}
+
+function buildLeaf(group, r, mat) {
+  const s = new THREE.Shape();
+  s.moveTo(0, -r * 0.1);
+  s.quadraticCurveTo(-r * 1.25, r * 1.35, 0, r * 3.5);
+  s.quadraticCurveTo(r * 1.25, r * 1.35, 0, -r * 0.1);
+  const geom = new THREE.ExtrudeGeometry(s, {
+    depth: r * 0.2,
+    bevelEnabled: true,
+    bevelThickness: r * 0.1,
+    bevelSize: r * 0.08,
+    bevelSegments: 2,
+    curveSegments: 14,
+  });
+  geom.translate(0, 0, -r * 0.1);
+  const mesh = new THREE.Mesh(geom, mat);
+  mesh.position.z = r * 0.2;
+  mesh.rotation.x = -0.45;
+  group.add(mesh);
+}
+
+function buildTwig(group, r, mat) {
+  const len = r * 3.8;
+  const main = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.22, r * 0.34, len, 10), mat);
+  main.rotation.x = Math.PI / 2;
+  main.position.z = len * 0.5;
+  group.add(main);
+  for (const [ax, ay, zFrac, fLen] of [
+    [0.55, 0.2, 0.68, r * 1.5],
+    [-0.5, -0.15, 0.8, r * 1.25],
+    [0.1, 0.55, 0.9, r * 1.05],
+  ]) {
+    const pivot = new THREE.Group();
+    pivot.position.z = len * zFrac;
+    pivot.rotation.set(ax, ay, 0);
+    const branch = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.1, r * 0.18, fLen, 8), mat);
+    branch.rotation.x = Math.PI / 2;
+    branch.position.z = fLen * 0.5;
+    pivot.add(branch);
+    group.add(pivot);
+  }
+}
+
+function buildBowtie(group, r, mat) {
+  for (const sign of [-1, 1]) {
+    const wing = new THREE.Mesh(new THREE.ConeGeometry(r * 0.88, r * 1.55, 12), mat);
+    wing.rotation.z = sign * (Math.PI / 2);
+    wing.scale.set(0.95, 1, 0.45);
+    wing.position.set(sign * r * 0.82, 0, r * 0.42);
+    group.add(wing);
+  }
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(r * 0.42, 14, 12), mat);
+  knot.scale.set(0.9, 1.05, 0.75);
+  knot.position.z = r * 0.45;
+  group.add(knot);
+}
+
 /**
  * Create a Three.js Group for an accessory of `type` scaled to `holeRadius` with `color`.
  * Tags every mesh with `userData.pieceIndex = pieceIndex` for raycast picking.
@@ -145,6 +261,13 @@ export function createAccessoryGroup(type, holeRadius, color, pieceIndex) {
   else if (type === 'foot') buildFoot(group, r, mat);
   else if (type === 'webbed') buildWebbed(group, r, mat);
   else if (type === 'tuft') buildTuft(group, r, mat);
+  else if (type === 'beak') buildBeak(group, r, mat);
+  else if (type === 'carrot') buildCarrot(group, r, mat);
+  else if (type === 'hat') buildHat(group, r, mat);
+  else if (type === 'petal') buildPetal(group, r, mat);
+  else if (type === 'leaf') buildLeaf(group, r, mat);
+  else if (type === 'twig') buildTwig(group, r, mat);
+  else if (type === 'bowtie') buildBowtie(group, r, mat);
 
   group.traverse((obj) => {
     if (obj.isMesh) obj.userData.pieceIndex = pieceIndex;

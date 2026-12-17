@@ -277,6 +277,41 @@ const TOOLS = [
       },
     },
   },
+  {
+    name: 'jeu_get_code',
+    description: 'Return the current model serialized in the construction-game text DSL (base, shell, places, eyes, colors, accessories).',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'jeu_set_code',
+    description: 'Load a full construction-game model from DSL text (POLYHEDRA::base, SHELL::*, place, eye, color, accessory).',
+    inputSchema: {
+      type: 'object',
+      required: ['code'],
+      properties: {
+        code: { type: 'string', description: 'Full DSL source text' },
+        preserveCamera: { type: 'boolean', description: 'Keep current camera view (default true)' },
+      },
+    },
+  },
+  {
+    name: 'jeu_set_decor',
+    description: 'Set the floor playmat, background panorama, resting pose mode, and free-pose tilt angles.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        floor: { type: 'string', enum: ['none', 'puzzle', 'road'] },
+        background: { type: 'string', enum: ['studio', 'playroom'] },
+        rest: { type: 'boolean', description: 'true = automatic balanced pose, false = manual freeTilt' },
+        freeTilt: { type: 'array', items: { type: 'number' }, minItems: 3, maxItems: 3 },
+      },
+    },
+  },
+  {
+    name: 'jeu_get_share_link',
+    description: 'Return the full shareable URL hash link containing the model, decor, camera, and square frame state.',
+    inputSchema: { type: 'object', properties: {} },
+  },
 ];
 
 const server = new Server(
@@ -304,6 +339,10 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
     if (name === 'jeu_move_eye') return jsonResult(await bridge.call('move_eye', args));
     if (name === 'jeu_set_look') return jsonResult(await bridge.call('set_look', args));
     if (name === 'jeu_set_view') return jsonResult(await bridge.call('set_view', args));
+    if (name === 'jeu_get_code') return jsonResult(await bridge.call('get_code', {}));
+    if (name === 'jeu_set_code') return jsonResult(await bridge.call('set_code', args, 15000));
+    if (name === 'jeu_set_decor') return jsonResult(await bridge.call('set_decor', args));
+    if (name === 'jeu_get_share_link') return jsonResult(await bridge.call('get_share_link', {}));
     if (name === 'jeu_screenshot') {
       const { dataUrl, camera } = await bridge.call('screenshot', {}, 15000);
       const base64 = String(dataUrl || '').replace(/^data:image\/png;base64,/, '');

@@ -5,6 +5,7 @@ import { makeSeats } from '../src/jeu/seats.js';
 import { clearance, fitShellToPoly, makeShell, SHAPES } from '../src/jeu/shell.js';
 import { buildAssemblyPlan, decomposeCycles, evaluateAssembly } from '../src/jeu/assembly.js';
 import { decodeShareState, encodeShareState, SHARE_HASH_PREFIX } from '../src/jeu/share.js';
+import { GAME_PRESETS } from '../src/jeu/presets.js';
 import { buildPiece } from '../src/jeu/pieces.js';
 import { computePose } from '../src/poseSolver.js';
 import { clearAccessories, firstArrangement, rotateAccessory, scaleAccessory, setAccessory, setAllPieceColors, setEye, setPieceColor, swapSeats, turnSeat } from '../src/jeu/arrangement.js';
@@ -177,7 +178,7 @@ test('71.7 accessories plug in, rotate, exclude eyes on same hole, and round-tri
   const back = applyGameProgram(seats, parseGameDSL(text));
   assert.deepEqual(back, arr);
 
-  assert.throws(() => parseGameDSL('accessory(1, type: hat)'), /Accessoire inconnu/);
+  assert.throws(() => parseGameDSL('accessory(1, type: rocket)'), /Accessoire inconnu/);
   assert.throws(() => applyGameProgram(seats, parseGameDSL('eye(1)\naccessory(1, type: fin)')), /déjà un œil/);
 
   const cleared = clearAccessories(arr);
@@ -297,4 +298,19 @@ test('71.13 share link encodes and decodes full scene (dsl, decor, camera, frame
   assert.equal(out.name, 'Canard spatial');
 
   await assert.rejects(() => decodeShareState('#m=x'), /Lien partagé invalide/);
+});
+
+test('71.14 all GAME_PRESETS parse, validate, clear their shell, and round-trip in DSL', () => {
+  for (const preset of GAME_PRESETS) {
+    const prog = parseGameDSL(preset.code);
+    const data = JSON.parse(fs.readFileSync(`public/polyhedra-data/geom/${prog.base}.json`, 'utf8'));
+    const poly = { vertices: data.vertices, faces: data.faces };
+    const seats = makeSeats(poly);
+    const arr = applyGameProgram(seats, prog);
+    const moved = arr.places.filter((p, i) => p.seat !== i || p.turn !== 0).length;
+    assert.ok(moved >= 4 && moved < arr.places.length, `${preset.id}: move a balanced subset of pieces (${moved})`);
+    assert.ok(clearance(poly, makeShell(prog.shell)) >= 0.03, `${preset.id}: shell clears core`);
+    const back = serializeGameProgram({ base: prog.base, shell: prog.shell, arrangement: arr });
+    assert.deepEqual(applyGameProgram(seats, parseGameDSL(back)), arr, preset.id);
+  }
 });

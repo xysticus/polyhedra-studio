@@ -21,6 +21,7 @@ import { applyGameProgram, DEFAULT_BASE, DEFAULT_SHELL, parseGameDSL, serializeG
 import { deleteSavedGame, listSavedGames, loadCustomPalette, loadGameDraft, saveCustomPalette, saveGame, saveGameDraft } from './storage.js';
 import { buildAssemblyPlan, evaluateAssembly } from './assembly.js';
 import { decodeShareState, encodeShareState, SHARE_HASH_PREFIX } from './share.js';
+import { GAME_PRESETS } from './presets.js';
 import { GameScene } from './scene.js';
 
 const IRIS_COLORS = ['#0284c7', '#16a34a', '#d97706', '#db2777', '#1e293b'];
@@ -112,6 +113,15 @@ const savedSelect = el('select', {
   className: 'jeu-select',
   title: tr('Charger un modèle sauvegardé'),
 });
+const presetSelect = el('select', {
+  id: 'jeu-preset-select',
+  className: 'jeu-select',
+  title: tr('Charger un exemple prédéfini'),
+});
+presetSelect.append(el('option', { value: '', textContent: tr('— Exemples —') }));
+for (const p of GAME_PRESETS) {
+  presetSelect.append(el('option', { value: p.id, textContent: tr(p.name) }));
+}
 const btnSave = el('button', {
   type: 'button',
   id: 'btn-save',
@@ -193,6 +203,7 @@ const topBar = el(
     el('span', { className: 'jeu-title', textContent: tr('Jeu de construction') }),
     el('span', { className: 'jeu-sep' }),
     savedSelect,
+    presetSelect,
     btnSave,
     btnDeleteSave,
     btnShare,
@@ -366,6 +377,13 @@ const ACC_OPTIONS = [
   { id: 'foot', label: tr('Pied') },
   { id: 'webbed', label: tr('Pied palmé') },
   { id: 'tuft', label: tr('Houpette') },
+  { id: 'beak', label: tr('Bec') },
+  { id: 'carrot', label: tr('Carotte') },
+  { id: 'hat', label: tr('Chapeau') },
+  { id: 'petal', label: tr('Pétale') },
+  { id: 'leaf', label: tr('Feuille') },
+  { id: 'twig', label: tr('Branche') },
+  { id: 'bowtie', label: tr('Nœud papillon') },
 ];
 let activeAccType = 'fin';
 let activeAccColor = '#f59e0b';
@@ -1414,6 +1432,35 @@ btnSave.addEventListener('click', () => {
   syncUI();
 });
 
+presetSelect.addEventListener('change', async () => {
+  const id = presetSelect.value;
+  if (!id) return;
+  const preset = GAME_PRESETS.find((p) => p.id === id);
+  presetSelect.value = '';
+  if (!preset) return;
+  try {
+    if (preset.decor) {
+      currentDecor = {
+        floor: preset.decor.floor || 'none',
+        background: preset.decor.background || 'studio',
+        rest: preset.decor.rest !== false,
+        freeTilt: [...(preset.decor.freeTilt || [0, 0, 0])],
+      };
+      syncDecorPanel();
+    }
+    activeSaveId = null;
+    activeSaveName = preset.name;
+    refreshSavedSelect(null);
+    await loadFromDSL(preset.code);
+    if (preset.camera && scene) {
+      scene.setCameraView({ position: preset.camera.position, target: preset.camera.target });
+    }
+    syncUI();
+  } catch (err) {
+    showCodeError(err.message);
+  }
+});
+
 savedSelect.addEventListener('change', async () => {
   const id = savedSelect.value;
   if (!id) {
@@ -1744,6 +1791,27 @@ bootInitialModel()
         set_view: (params = {}) => {
           scene.setCameraView(params);
           return publicState();
+        },
+        get_code: () => ({ code: currentDSL(), decor: currentDecor, frame: squareFrameUserOn }),
+        set_code: async ({ code, preserveCamera = true } = {}) => {
+          await loadFromDSL(String(code || ''), { preserveCamera });
+          return publicState();
+        },
+        set_decor: (params = {}) => {
+          applyDecor({ ...currentDecor, ...params });
+          return { decor: currentDecor };
+        },
+        get_share_link: async () => {
+          const token = await encodeShareState({
+            dsl: currentDSL(),
+            decor: currentDecor,
+            camera: scene.getCameraState(),
+            frame: squareFrameUserOn,
+            name: activeSaveName,
+          });
+          return {
+            url: `${window.location.origin}${window.location.pathname}${window.location.search}${SHARE_HASH_PREFIX}${token}`,
+          };
         },
         screenshot: () => ({ dataUrl: scene.capturePNG(), camera: scene.getCameraState() }),
       },

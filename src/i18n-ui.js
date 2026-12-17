@@ -876,6 +876,19 @@ Copier un lien contenant le modèle, le décor, la caméra et le cadre | Copy a 
 Lien copié | Link copied | Enlace copiado | Enllaç copiat | Link copiado | Link copiato | Ссылка скопирована | Посилання скопійовано | 链接已复制 | リンクをコピーしました
 Lien à copier : | Link to copy: | Enlace para copiar: | Enllaç per copiar: | Link para copiar: | Link da copiare: | Ссылка для копирования: | Посилання для копіювання: | 请复制链接： | コピーするリンク：
 Enregistrer la vidéo MP4 (format carré) | Save MP4 video (square) | Guardar vídeo MP4 (cuadrado) | Desar vídeo MP4 (quadrat) | Salvar vídeo MP4 (quadrado) | Salva video MP4 (quadrato) | Сохранить видео MP4 (квадрат) | Зберегти відео MP4 (квадрат) | 保存 MP4 视频（方形） | MP4 動画を保存（正方形）
+Charger un exemple prédéfini | Load a preset example | Cargar un ejemplo predefinido | Carregar un exemple predefinit | Carregar um exemplo predefinido | Carica un esempio predefinito | Загрузить готовый пример | Завантажити готовий приклад | 加载预设示例 | プリセット例を読み込む
+— Exemples — | — Examples — | — Ejemplos — | — Exemples — | — Exemplos — | — Esempi — | — Примеры — | — Приклади — | — 示例 — | — サンプル —
+Bec | Beak | Pico | Bec | Bico | Becco | Клюв | Дзьоб | 喙 | くちばし
+Carotte | Carrot | Zanahoria | Pastanaga | Cenoura | Carota | Морковь | Морква | 胡萝卜 | にんじん
+Chapeau | Hat | Sombrero | Barret | Chapéu | Cappello | Шляпа | Капелюх | 帽子 | ぼうし
+Pétale | Petal | Pétalo | Pètal | Pétala | Petalo | Лепесток | Пелюстка | 花瓣 | はなびら
+Feuille | Leaf | Hoja | Fulla | Folha | Foglia | Лист | Листок | 叶子 | はっぱ
+Branche | Twig | Rama | Branca | Galho | Rametto | Ветка | Гілка | 树枝 | えだ
+Nœud papillon | Bowtie | Pajarita | Corbata de llacet | Gravata borboleta | Papillon | Бабочка | Метелик | 领结 | ちょうネクタイ
+Pingouin | Penguin | Pingüino | Pingüí | Pinguim | Pinguino | Пингвин | Пінгвін | 企鹅 | ペンギン
+Bonhomme de neige | Snowman | Muñeco de nieve | Ninot de neu | Boneco de neve | Pupazzo di neve | Снеговик | Сніговик | 雪人 | 雪だるま
+Fleur rose | Pink flower | Flor rosa | Flor rosa | Flor rosa | Fiore rosa | Розовый цветок | Рожева квітка | 粉红花 | ピンクの花
+Tournesol | Sunflower | Girasol | Gira-sol | Girassol | Girasole | Подсолнух | Соняшник | 向日葵 | ひまわり
 `;
 
 const escapeRe = (s) => s.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&');

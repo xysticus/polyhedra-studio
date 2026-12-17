@@ -130,9 +130,12 @@ body {
   transform: translateX(-50%);
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: calc(100vw - 28px);
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: 16px;
   background: var(--panel);
   border: 1px solid var(--border);
   backdrop-filter: blur(10px);

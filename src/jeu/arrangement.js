@@ -4,7 +4,7 @@
  * was, so that undoing is only going back to it. One piece per seat, always.
  */
 
-export const ACCESSORY_TYPES = ['fin', 'arm', 'foot', 'webbed', 'tuft'];
+export const ACCESSORY_TYPES = ['fin', 'arm', 'foot', 'webbed', 'tuft', 'beak', 'carrot', 'hat', 'petal', 'leaf', 'twig', 'bowtie'];
 
 /** Every piece at home, without eyes, custom colors, or accessories. */
 export const firstArrangement = (seats) => ({
