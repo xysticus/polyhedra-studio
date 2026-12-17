@@ -15,6 +15,7 @@ import { createThreeMaterial, createVeilMaterial, isStackedGlass, realGlass, res
 import { paintColor, withSurfaceUVs } from './surfaceTextures.js';
 import { softNormals } from './softNormals.js';
 import { clusterEmitters } from './nightLights.js';
+import { fovForAspect } from './filmFormat.js';
 import { buildTableMesh, dressTableForView } from './tableMesh.js';
 import { panoramaUrl, polyhavenAsset } from './backgrounds.js';
 import { castShadows, fitShadow } from './keyShadow.js';
@@ -552,6 +553,7 @@ export class PolyViewer {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
+    this._placeFilmFrame();
     if (this.trackballControls) this.trackballControls.handleResize();
   }
 
@@ -922,7 +924,7 @@ export class PolyViewer {
    * placeModel(), and what it asks of the camera: it looks at the middle of a model that comes to rest or is hung, and
    * never goes under a table. It stays where it is when only the pose changes.
    */
-  setPose(poseData, options = null) {
+  setPose(poseData, options = null, { follows = true } = {}) {
     const before = this.activePose;
     this.placeModel(poseData, options);
     const mode = poseData?.mode ?? null;
@@ -931,7 +933,7 @@ export class PolyViewer {
     this.controls.enablePan = !hanging;
     this.controls.minPolarAngle = hanging ? 0.08 : 0;
     this.controls.maxPolarAngle = hanging ? Math.PI - 0.08 : poseData?.table ? Math.PI * 0.492 : Math.PI;
-    if (mode !== (before?.mode ?? null)) {
+    if (mode !== (before?.mode ?? null) && (follows || hanging || before?.mode === 'hanging')) {
       const { controls, camera } = this;
       const middle = (pose) => (pose?.mode === 'resting' ? (pose.boundsY.max + pose.position.y - pose.groundY) / 2 : 0);
       const target = new THREE.Vector3(0, middle(poseData), 0);
@@ -1279,6 +1281,11 @@ export class PolyViewer {
       this.setFreeRotation(true);
       if (this.onFreeRotationChange) this.onFreeRotationChange(true);
     }
+    // what is left of the last gesture must not carry the camera away from there
+    const { enableDamping } = this.controls;
+    this.controls.enableDamping = false;
+    this.controls.update();
+    this.controls.enableDamping = enableDamping;
     if (ok(target)) this.controls.target.set(Number(target[0]), Number(target[1]), Number(target[2]));
     if (ok(position)) this.camera.position.set(Number(position[0]), Number(position[1]), Number(position[2]));
     if (ok(up)) this.camera.up.set(Number(up[0]), Number(up[1]), Number(up[2])).normalize();
@@ -1379,6 +1386,34 @@ export class PolyViewer {
     if (fov === undefined || this.camera.fov === fov) return;
     this.camera.fov = fov;
     this.camera.updateProjectionMatrix();
+    this._placeFilmFrame();
+  }
+
+  /** Shows what a film of this aspect (width over height) takes, the view standing back to hold it; null: no frame. */
+  setFilmFrame(aspect) {
+    if (aspect === this._filmAspect) return;
+    this._filmAspect = aspect;
+    this._filmFrame ??= Object.assign(document.createElement('div'), { className: 'film-frame' });
+    this._filmFrame.remove();
+    if (aspect) this.container.append(this._filmFrame);
+    this._placeFilmFrame();
+  }
+
+  _placeFilmFrame() {
+    const { camera, container } = this;
+    const [w, h] = [container.clientWidth, container.clientHeight];
+    const half = (deg) => Math.tan(THREE.MathUtils.degToRad(deg / 2));
+    let zoom = 1;
+    if (this._filmAspect && w && h) {
+      // the picture of the film, in half heights of the view
+      const high = half(fovForAspect(camera.fov, this._filmAspect)) / half(camera.fov);
+      const wide = high * this._filmAspect;
+      zoom = Math.min(1, 0.94 / high, (0.94 * (w / h)) / wide);
+      Object.assign(this._filmFrame.style, { width: `${wide * zoom * h}px`, height: `${high * zoom * h}px` });
+    }
+    if (camera.zoom === zoom) return;
+    camera.zoom = zoom;
+    camera.updateProjectionMatrix();
   }
 
   /** Where the model lies, as it is shown (pose and socle included): { centre, radius }, or null when empty. */

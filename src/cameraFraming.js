@@ -18,7 +18,7 @@ const DEG = Math.PI / 180;
 export const USUAL_AZIMUTH = 40.6;
 
 export const DEFAULT_FRAMING = { azimuth: 35, elevation: 28, distance: 4.1 };
-const DEFAULT_FOV = 42;
+export const DEFAULT_FOV = 42;
 const FIT_MARGIN = 1.1;
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -34,6 +34,22 @@ const round = (x, digits) => {
   const k = 10 ** digits;
   return Math.round(x * k) / k;
 };
+
+/** Whether the code says where the camera is: the film then follows it, and the view comes back to it. */
+export const isFramed = (camera = {}) => ['azimuth', 'elevation', 'distance', 'target', 'roll'].some((k) => camera[k] !== undefined);
+
+/** The CAMERA::* settings that keep a framing (framingFromCamera), those of `camera` it does not say staying: fov. */
+export function keptCamera(camera, { azimuth, elevation, distance, target, roll }) {
+  const { fov } = camera ?? {};
+  return {
+    azimuth: round(azimuth, 1),
+    elevation: round(elevation, 1),
+    distance: round(distance, 2),
+    ...(target.some((x) => Math.abs(x) >= 0.005) ? { target: target.map((x) => round(x, 2)) } : {}),
+    ...(Math.abs(roll) >= 0.05 ? { roll: round(roll, 1) } : {}),
+    ...(fov === undefined ? {} : { fov }),
+  };
+}
 
 /** The upright up vector for a camera looking along `forward`, and its right vector. */
 function uprightBasis(forward) {

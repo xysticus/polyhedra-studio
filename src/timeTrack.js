@@ -389,8 +389,9 @@ export function settingGroups(program, selection = null) {
     })),
   });
   if (entry.kind === 'material') return [materialGroup(entry.name)];
-  if (entry.kind === 'place') {
-    return [group({ key: 'place', kind: 'place', label: entry.target.label, rows: modelGroups(program)[0].rows.filter((r) => r.path[0] === 'background') })];
+  if (entry.kind === 'place' || entry.kind === 'camera') {
+    const root = entry.kind === 'place' ? 'background' : 'camera';
+    return [group({ key: entry.key, kind: entry.kind, label: entry.target.label, rows: modelGroups(program)[0].rows.filter((r) => r.path[0] === root) })];
   }
 
   const ops = entry.rule.ops || [];

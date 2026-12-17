@@ -43,7 +43,7 @@ test('Support presets: every socle is one closed volume with its model, on a fac
 
 test('Support: the socle and the table are selected, share definitions and are animated like rules', () => {
   const program = parseDSL('POLYHEDRA::base = Cube\nMATERIAL::oak = wood: 0.7\nface(*) { color(#ffffff) }\nsocle { material(oak) extrude(height: 0.2a) }\ntable { material(oak) color(#aa8855) }');
-  assert.deepEqual(programRules(program).map((e) => e.key), ['face:*', 'socle', 'table', 'material:oak']);
+  assert.deepEqual(programRules(program).map((e) => e.key), ['face:*', 'socle', 'table', 'camera', 'material:oak']);
   assert.deepEqual(Object.keys(programRules(program)[2].schemas), ['color', 'material']);
   assert.deepEqual(definitionUsers(program, 'material', 'oak').map((e) => e.key), ['socle', 'table']);
   const height = settingGroups(program, { key: 'socle' })[0].rows.find((r) => r.path.at(-1) === 'height');

@@ -1,4 +1,4 @@
-/** What can be selected in the outline and set in the inspector: rules, shapes, materials, the socle, the table and the place. */
+/** What can be selected in the outline and set in the inspector: rules, shapes, materials, the socle, the table, the place and the camera. */
 
 import { EDGE_OP_SCHEMAS, FACE_OP_SCHEMAS, VERTEX_OP_SCHEMAS, formatEdgeSelector, formatVertexSelector } from './visualSchema.js';
 import { faceRuleKeys, formatFaceSelector } from './orientation.js';
@@ -32,6 +32,7 @@ export function programRules(program) {
       key: kind, kind, rule: program[kind], rules: [program[kind]], schemas, target: { kind: 'face', ruleKey: kind, sides: '*', label: tr(label), support: true },
     })),
     ...(hasPlace(program) ? [{ key: 'place', kind: 'place', rule: program.background, rules: [program.background], schemas: {}, target: { label: tr('Lieu') } }] : []),
+    ...(program.camera ? [{ key: 'camera', kind: 'camera', rule: program.camera, rules: [program.camera], schemas: {}, target: { label: tr('Caméra') } }] : []),
     ...Object.entries(program.materials || {}).map(([name, rule]) => ({ key: `material:${name}`, kind: 'material', name, rule })),
   ];
 }

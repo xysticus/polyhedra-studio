@@ -147,8 +147,8 @@ test('64.10 Places in the designer: a picture and a translated name each, select
     assert.ok(UI_TEXTS.has(name), name);
   }
   const program = parseDSL('POLYHEDRA::base = Cube\nBACKGROUND::place = cave\nface(*) { color(#ffffff) }');
-  assert.deepEqual(programRules(program).map((e) => e.key), ['face:*', 'place']);
-  assert.deepEqual(programRules(parseDSL('POLYHEDRA::base = Cube\nBACKGROUND::turn = 40')).map((e) => e.key), []);
+  assert.deepEqual(programRules(program).map((e) => e.key), ['face:*', 'place', 'camera']);
+  assert.deepEqual(programRules(parseDSL('POLYHEDRA::base = Cube\nBACKGROUND::turn = 40')).map((e) => e.key), ['camera']);
   const [group, ...others] = settingGroups(program, { key: 'place' });
   assert.equal(others.length, 0);
   assert.deepEqual(group.rows.map((r) => r.id), ['background.turn', 'background.light', 'background.blur']);

@@ -26,11 +26,12 @@ import { animateSetting, fixSetting, getPath, settingGroups } from './timeTrack.
 import { animateMenu } from './timeTracks.js';
 import { applyMaterial, definitionUsers } from './definitions.js';
 import { formatRuleLabel, programRules } from './inspector.js';
+import { DEFAULT_FOV, DEFAULT_FRAMING, isFramed, keptCamera } from './cameraFraming.js';
 import { hasPlace, PLACE_TABLES, PLACES, placeName, placeOf, placePage, polyhavenAsset, TABLE_EDGE } from './backgrounds.js';
 import { SOCLES, TABLES, presetBlock, supportCode } from './supportPresets.js';
 import { t, tr, tExtra, tFaceLabel, tFieldLabel, tFieldTip, tOpLabel, tOpTip } from './i18n.js';
 import { numberControl, sliderControl } from './sliderControl.js';
-import { parseTimeExpr } from './timeExpr.js';
+import { cameraUsesTime, parseTimeExpr } from './timeExpr.js';
 
 const FACE_NAMES = {
   3: 'Triangles',
@@ -229,11 +230,20 @@ const PLACE_FIELDS = [
   { key: 'blur', label: 'Flou', tip: 'Rend le lieu flou derrière le modèle, de 0 (net) à 1 ; l’éclairage ne change pas', min: 0, max: 1, dslMax: 1, step: 0.01, usual: 0 },
 ];
 
+const CAMERA_FIELDS = [
+  { key: 'azimuth', label: 'Autour du modèle', tip: 'Fait tourner la caméra autour du modèle, en degrés', min: -180, max: 180, dslMin: -360, dslMax: 360, step: 1, usual: DEFAULT_FRAMING.azimuth, always: true },
+  { key: 'elevation', label: 'Hauteur de la caméra', tip: 'L’angle d’où elle regarde, en degrés : 0 à la hauteur du modèle, 85 presque au-dessus, négatif par-dessous', min: -85, max: 85, dslMax: 85, step: 1, usual: DEFAULT_FRAMING.elevation, always: true },
+  { key: 'distance', label: 'Éloignement', tip: 'La distance de la caméra au point qu’elle vise', min: 1, max: 20, dslMin: 0.3, dslMax: 100, step: 0.1, usual: DEFAULT_FRAMING.distance, always: true },
+  { key: 'fov', label: 'Champ', tip: 'L’ouverture de l’objectif, en degrés : petite, elle rapproche et aplatit comme un téléobjectif ; grande, elle élargit', min: 10, max: 100, dslMax: 120, step: 1, usual: DEFAULT_FOV },
+  { key: 'roll', label: 'Inclinaison', tip: 'Penche la caméra, en degrés ; la vue passe alors en rotation libre', min: -45, max: 45, dslMin: -180, dslMax: 180, step: 1, usual: 0 },
+];
+const CAMERA_AIM = { key: 1, label: 'Hauteur du point visé', tip: 'Monte ou descend le point que vise la caméra : le modèle descend ou monte dans l’image', min: -2, max: 2, dslMin: -50, dslMax: 50, step: 0.05 };
+
 export class VisualEditor {
   constructor(
     leftContainer,
     rightContainer,
-    { onProgramChange, onRuleHover = null, onRuleFocus = null, onOpInteract = null, onBeforeLook = null, onLook = null, onLookHintClose = null, onSelect = null, onAnimate = null, onShowTrack = null, onPickPolyhedron = null }
+    { onProgramChange, onRuleHover = null, onRuleFocus = null, onOpInteract = null, onBeforeLook = null, onLook = null, onLookHintClose = null, onSelect = null, onAnimate = null, onShowTrack = null, onPickPolyhedron = null, camera = null }
   ) {
     this.leftContainer = leftContainer;
     this.rightContainer = rightContainer;
@@ -251,6 +261,11 @@ export class VisualEditor {
     this.onShowTrack = onShowTrack;
     /** Choose a convex polyhedron in the catalogue: { id, title, onPick }. */
     this.onPickPolyhedron = onPickPolyhedron;
+    /**
+     * The view: framing() → where its camera is (framingFromCamera), null when it cannot be kept; moved(), whether it
+     * left the camera of the code; goBack() to it; frameShown() and showFrame(on), the frame of the film.
+     */
+    this.camera = camera;
     /** The polyhedron has no rule for its faces: the Faces section points at its looks. */
     this.lookHint = false;
     this.program = null;
@@ -433,6 +448,9 @@ export class VisualEditor {
       box.append(page);
       panel.append(box);
       return;
+    } else if (kind === 'camera') {
+      panel.append(this._cameraFields());
+      return;
     } else if (kind === 'socle') {
       panel.append(this._socleFields(rule));
     } else if (kind === 'table') {
@@ -574,6 +592,9 @@ export class VisualEditor {
       this._makeGroup('scenery', tr('Décor'), tr('ce qui entoure le modèle'),
         tr('Un vrai lieu, photographié tout autour : il éclaire le modèle et s’y reflète. Sans lieu, le modèle est dans le studio.'),
         [this._buildPlaceSection()]),
+      this._makeGroup('camera', tr('Caméra'), tr('d’où l’on regarde'),
+        tr('Garder une vue l’écrit dans le code : le film, la photo, Blender et la réouverture du modèle la reprennent. Sans vue gardée, le film cadre tout seul.'),
+        [this._buildCameraCard()]),
     );
 
     // Right panel: the settings of what is selected
@@ -1371,7 +1392,7 @@ export class VisualEditor {
     hint.textContent = tr('Régler cette matière la change partout où elle est utilisée.');
     box.append(hint, this._usedBy('material', name));
     const users = new Set(definitionUsers(this.program, 'material', name).map((e) => e.key));
-    const others = this._entries().filter((e) => e.kind !== 'shape' && e.kind !== 'material' && e.kind !== 'place' && !users.has(e.key) && !this.inactiveKeys?.has(e.key));
+    const others = this._entries().filter((e) => e.kind !== 'shape' && e.kind !== 'material' && e.kind !== 'place' && e.kind !== 'camera' && !users.has(e.key) && !this.inactiveKeys?.has(e.key));
     if (others.length) {
       const sel = document.createElement('select');
       sel.className = 've-add-select ve-apply-material';
@@ -1841,6 +1862,120 @@ export class VisualEditor {
     return card;
   }
 
+  /** The camera of the code: keep the view, come back to it, see the frame of the film; its settings are in the inspector. */
+  _buildCameraCard() {
+    const { program } = this;
+    const kept = isFramed(program.camera);
+    const animated = cameraUsesTime(program);
+    const { card, header } = this._makeRuleCard('camera', kept ? '' : 'is-off', false);
+    card.classList.add('ve-support-card', 've-camera-card');
+    const title = document.createElement('span');
+    title.className = 've-rule-title';
+    title.textContent = animated ? tr('Caméra animée') : kept ? tr('Vue gardée') : tr('Pas de vue gardée');
+    const actions = document.createElement('span');
+    actions.className = 've-op-actions';
+    header.append(title, actions);
+    this._selectsOnClick(header, title, 'camera');
+    if (kept) {
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 've-icon-btn danger';
+      del.title = tr('Oublier cette vue : le film cadre de nouveau tout seul');
+      del.textContent = '✕';
+      del.addEventListener('click', (e) => {
+        e.stopPropagation();
+        program.camera = {};
+        this._emit(true);
+      });
+      actions.append(del);
+    }
+    const row = document.createElement('div');
+    row.className = 've-camera-row';
+    const button = (cls, text, tip, onClick) => {
+      const btn = Object.assign(document.createElement('button'), { type: 'button', className: `btn small ${cls}`, textContent: text, title: tip });
+      btn.addEventListener('click', onClick);
+      row.append(btn);
+      return btn;
+    };
+    const moved = !kept || Boolean(this.camera?.moved());
+    const keep = button('ve-camera-keep', tr('Garder cette vue'),
+      animated ? tr('La caméra est animée : elle se règle sur ses pistes, sous la vue') : tr('Écrit dans le code la vue telle que tu la vois : angle, hauteur, éloignement et point visé'), () => {
+        const framing = this.camera?.framing();
+        if (!framing) return;
+        program.camera = keptCamera(program.camera, framing);
+        this._emit(true);
+      });
+    keep.disabled = animated || !moved;
+    if (kept) button('ve-camera-back', tr('Y revenir'), tr('Remet la vue là où le code met la caméra'), () => this.camera?.goBack()).disabled = !moved;
+    const frame = document.createElement('label');
+    frame.className = 'toggle ve-camera-frame';
+    frame.title = tr('Montre dans la vue ce que le film prendra, à sa forme : carré, large ou vertical. Sans vue gardée, il cadre tout seul.');
+    const box = Object.assign(document.createElement('input'), { type: 'checkbox', checked: Boolean(this.camera?.frameShown()) });
+    box.addEventListener('change', () => this.camera?.showFrame(box.checked));
+    frame.append(box, ` ${tr('Cadre du film')}`);
+    card.append(header, row, frame);
+    return card;
+  }
+
+  /** The view moved, or the camera of the code was put on it: the card says whether they agree. */
+  viewMoved() {
+    if (!this.program) return;
+    const old = this.leftContainer.querySelector('.ve-camera-card');
+    const focus = old?.contains(document.activeElement) && document.activeElement.className;
+    old?.replaceWith(this._buildCameraCard());
+    this._markSelection();
+    if (focus) this.leftContainer.querySelector(`.ve-camera-card [class="${focus}"]`)?.focus();
+    // not kept, the sliders show the view
+    if (this.selection?.key === 'camera' && !isFramed(this.program.camera)) this._renderInspector();
+  }
+
+  /** In the inspector of the camera. The first slider that moves keeps the view as it is, then changes it. */
+  _cameraFields() {
+    const { program } = this;
+    const camera = program.camera;
+    const view = isFramed(camera) ? null : this.camera?.framing();
+    const box = document.createElement('div');
+    box.className = 've-fields ve-camera-fields';
+    const keep = () => {
+      if (isFramed(camera)) return;
+      const framing = this.camera?.framing();
+      if (framing) Object.assign(camera, keptCamera(camera, framing));
+    };
+    for (const field of CAMERA_FIELDS) {
+      box.append(this._usualSlider(camera, { ...field, usual: view?.[field.key] ?? field.usual, before: field.key === 'fov' ? null : keep, always: field.always }));
+      if (field.key !== 'distance') continue;
+      // the height of the point looked at, inside CAMERA::target
+      const target = Array.isArray(camera.target) ? camera.target : [0, 0, 0];
+      const looked = this.camera?.framing()?.target ?? target;
+      box.append(this._usualSlider(target, {
+        ...CAMERA_AIM, usual: camera.target === 'auto' || !isFramed(camera) ? looked[1] : 0, always: true,
+        before: () => {
+          keep();
+          if (camera.target === target) return;
+          // the whole point comes from the view, or from the line that the first slider has just kept
+          target.splice(0, 3, ...(Array.isArray(camera.target) ? camera.target : camera.target === 'auto' ? looked : [0, 0, 0]));
+          camera.target = target;
+        },
+      }));
+    }
+    const row = document.createElement('div');
+    row.className = 've-field-row';
+    const label = Object.assign(document.createElement('label'), { className: 've-field-label', textContent: tr('Forme du film') });
+    const select = Object.assign(document.createElement('select'), { className: 've-socle-outline ve-film-format', title: tr('Carré, large ou vertical : la forme du film, de la photo d’une vue gardée, et du cadre dans la vue') });
+    for (const [value, text] of [['square', tr('Carré')], ['wide', `${tr('Large')} 16:9`], ['tall', `${tr('Vertical')} 9:16`]]) select.add(new Option(text, value));
+    select.value = program.film?.format ?? 'square';
+    select.addEventListener('change', () => {
+      program.film = { ...program.film, format: select.value };
+      if (select.value === 'square') delete program.film.format;
+      this._emit(false);
+    });
+    const ctrl = Object.assign(document.createElement('div'), { className: 've-field-ctrl' });
+    ctrl.append(select);
+    row.append(label, ctrl);
+    box.append(row);
+    return box;
+  }
+
   _goToPlace(place) {
     // the settings stay: one compares places
     this.program.background = { ...this.program.background, place };
@@ -2003,8 +2138,11 @@ export class VisualEditor {
     return box;
   }
 
-  /** A slider for a number of the socle or of the place, which is not written in the code at its usual value. */
-  _usualSlider(holder, { key, label, tip, min, max, dslMin = min, dslMax, step, usual }) {
+  /**
+   * A slider for a number of the socle, of the place or of the camera, which is not written in the code at its usual
+   * value, unless `always`. before(): called before each change.
+   */
+  _usualSlider(holder, { key, label, tip, min, max, dslMin = min, dslMax, step, usual, before = null, always = false }) {
     const row = document.createElement('div');
     row.className = 've-field-row has-slider';
     const name = document.createElement('label');
@@ -2037,7 +2175,8 @@ export class VisualEditor {
     show();
     const slider = sliderControl(range);
     const set = (n) => {
-      if (n === usual) delete holder[key];
+      before?.();
+      if (n === usual && !always) delete holder[key];
       else holder[key] = n;
       show();
       slider.sync();

@@ -1560,6 +1560,81 @@ test('E2E: ▶ Film computes the images in the browser, plays them, stops on the
   await expect(overlay).toHaveCount(0);
 });
 
+test('E2E: the Camera part keeps the view, comes back to it, and the film takes it', async ({ page }) => {
+  test.setTimeout(120_000);
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nANIM::frames = 3\nANIM::turn = 90\nface(4) {\n  color(#e63946)\n}', 'Cube');
+  const code = page.locator('#code-editor');
+  const card = page.locator('.ve-camera-card');
+  const [keep, back] = [card.locator('.ve-camera-keep'), card.locator('.ve-camera-back')];
+  await expect(card).toContainText('No kept view');
+  const orbit = async (dx) => {
+    const box = await page.locator('#viewport canvas').boundingBox();
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx, y - 20, { steps: 5 });
+    await page.mouse.up();
+  };
+  await orbit(120);
+  await page.waitForTimeout(1500);
+  await keep.click();
+  await expect(code).toHaveValue(/^CAMERA::azimuth = -?[\d.]+\nCAMERA::elevation = [\d.]+\nCAMERA::distance = [\d.]+$/m);
+  await expect(card).toContainText('Kept view');
+  await expect(keep).toBeDisabled();
+  await expect(back).toBeDisabled();
+  // the view leaves it, then comes back
+  await orbit(-150);
+  await expect(back).toBeEnabled({ timeout: 5000 });
+  await back.click();
+  await expect(back).toBeDisabled();
+  // a slider moves the camera of the code, the frame takes the shape of the film
+  await card.locator('.ve-rule-title').click();
+  const inspector = page.locator('.ve-inspector');
+  await inspector.locator('[data-setting="distance"]').fill('12');
+  await expect(code).toHaveValue(/^CAMERA::distance = 12$/m);
+  await inspector.locator('[data-setting="1"]').fill('0.5');
+  await expect(code).toHaveValue(/^CAMERA::target = 0, 0\.5, 0$/m);
+  await card.locator('.ve-camera-frame input').check();
+  await inspector.locator('.ve-film-format').selectOption('wide');
+  await expect(code).toHaveValue(/^FILM::format = wide$/m);
+  const frame = page.locator('.film-frame');
+  await expect.poll(async () => { const b = await frame.boundingBox(); return b.width / b.height; }).toBeCloseTo(16 / 9, 1);
+  // the film takes the kept view: from that far, the model is small
+  await page.locator('#btn-film').click();
+  const overlay = page.locator('.film-overlay');
+  await expect(overlay.locator('.film-controls')).toBeVisible({ timeout: 60_000 });
+  const red = await overlay.locator('.film-canvas').evaluate((canvas) => {
+    const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+    let n = 0;
+    for (let i = 0; i < data.length; i += 4) if (data[i] > data[i + 1] + 60) n++;
+    return n / (data.length / 4);
+  });
+  expect(red).toBeGreaterThan(0.001);
+  expect(red).toBeLessThan(0.06);
+  await page.keyboard.press('Escape');
+  // forgotten
+  await card.locator('.ve-icon-btn.danger').click();
+  await expect(code).not.toHaveValue(/CAMERA::/);
+});
+
+test('E2E: the camera stays still in the film of a polyhedron that unfolds on a table', async ({ page }) => {
+  test.setTimeout(120_000);
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nPOLYHEDRA::unfold = linear(0, 1)\nBACKGROUND::place = chapel\nCAMERA::azimuth = 30\nCAMERA::elevation = 20\nCAMERA::distance = 9\nANIM::frames = 3\nface(4) {\n  color(#e63946)\n}\ntable(straight) {\n  color(#c8995f)\n}', 'Cube');
+  await page.waitForTimeout(3000);
+  await page.locator('#btn-film').click();
+  const overlay = page.locator('.film-overlay');
+  await expect(overlay.locator('.film-controls')).toBeVisible({ timeout: 60_000 });
+  // the upper band of the picture, far from the model: the place and nothing else
+  const band = async (image) => {
+    await overlay.locator('.film-slider').fill(String(image));
+    return overlay.locator('.film-canvas').evaluate((c) => [...c.getContext('2d').getImageData(0, 0, c.width, 120).data]);
+  };
+  const [first, last] = [await band(0), await band(2)];
+  expect(first.reduce((n, x, i) => n + (Math.abs(x - last[i]) > 8 ? 1 : 0), 0) / first.length).toBeLessThan(0.002);
+});
+
 test('E2E: the film takes another shape and size, written in the code once the player is closed', async ({ page }) => {
   test.setTimeout(180_000);
   await waitForStudioReady(page);

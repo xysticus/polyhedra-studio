@@ -26,12 +26,12 @@ import { initPanelResize } from './panelResize.js';
 import { LOOKS } from './newLooks.js';
 import { ExamplePicker } from './examplePicker.js';
 import { filmPlan, openFilmPlayer, renderFilm } from './film.js';
-import { DEFAULT_FILM_SIZE, filmSize, writeFilmLine } from './filmFormat.js';
+import { DEFAULT_FILM_SIZE, FILM_FORMATS, filmSize, fovForAspect, writeFilmLine } from './filmFormat.js';
 import { filmCode } from './standardFilm.js';
 import { TimeTracks } from './timeTracks.js';
 import { stageFor } from './backgrounds.js';
 import { cameraUsesTime, lightsAtTime, programUsesTime, stageAtTime, stageUsesTime, turnAt } from './timeExpr.js';
-import { autoFraming, cameraAtTime, cameraFromFraming, framingFromCamera, heldFraming } from './cameraFraming.js';
+import { autoFraming, cameraAtTime, cameraFromFraming, DEFAULT_FOV, framingFromCamera, heldFraming, isFramed } from './cameraFraming.js';
 
 const workspaceEl = document.querySelector('.workspace');
 initPanelResize(workspaceEl);
@@ -148,13 +148,24 @@ let heldAuto = { program: null, framing: null };
 
 function applyCameraFraming(program) {
   const cam = cameraAtTime(program?.camera, viewTime);
-  viewer.setFov(cam.fov);
+  viewer.setFov(cam.fov ?? DEFAULT_FOV);
   const framing = {};
   for (const key of ['azimuth', 'elevation', 'distance', 'target', 'roll']) {
     if (cam[key] !== undefined) framing[key] = cam[key];
   }
   const sig = Object.keys(framing).length ? JSON.stringify(framing) : '';
-  if (sig === appliedFramingSig) return;
+  if (sig === appliedFramingSig) {
+    // the model was raised or lowered (a socle, a table): the camera of the code goes with it, and the view too
+    const up = sig && poseMode === 'free' && framing.target !== 'auto' ? steadyHeight() - appliedLift : 0;
+    if (Math.abs(up) > 1e-6 && appliedView) {
+      const raise = ([x, y, z]) => [x, y + up, z];
+      const { position, target } = viewer.getCameraState();
+      viewer.setCameraView({ position: raise(position), target: raise(target) });
+      appliedView = { ...appliedView, position: raise(appliedView.position), target: raise(appliedView.target) };
+      appliedLift += up;
+    }
+    return;
+  }
   appliedFramingSig = sig;
   // a hung model is framed by its pose: the framing waits for the free view
   if (!sig || poseMode !== 'free') return;
@@ -167,8 +178,65 @@ function applyCameraFraming(program) {
     heldAuto = { program, framing: measured };
   }
   // on a socle or a table, CAMERA::target is measured from the centre of the model, as on the command line
-  const lift = framing.target === 'auto' ? 0 : activePoseData?.position.y ?? 0;
-  viewer.setCameraView(cameraFromFraming(heldFraming(framing, heldAuto.framing), { targetOffset: [0, lift, 0] }));
+  appliedLift = steadyHeight();
+  viewer.setCameraView(cameraOfCode(framing));
+  appliedView = viewer.getCameraState();
+}
+
+/** How high the centre of the model is, for the camera: the same at every moment of an animation (steadyY, support.js). */
+const steadyHeight = () => activePoseData?.steadyY ?? activePoseData?.position.y ?? 0;
+let appliedLift = 0;
+
+/** { position, target, up } of CAMERA::* settings; those of target = auto were measured by applyCameraFraming(). */
+const cameraOfCode = (framing) => cameraFromFraming(heldFraming(framing, heldAuto.framing), { targetOffset: [0, framing.target === 'auto' ? 0 : steadyHeight(), 0] });
+
+/** The kept view, for the photo: the picture that the film takes at this moment. null when no view is kept. */
+function keptPicture(program) {
+  if (poseMode !== 'free' || !isFramed(program.camera)) return null;
+  const framing = cameraAtTime(program.camera, viewTime);
+  const aspect = FILM_FORMATS[program.film?.format ?? 'square'];
+  return { ...cameraOfCode(framing), aspect, fov: fovForAspect(framing.fov ?? DEFAULT_FOV, aspect) };
+}
+
+// ---------------------------------------------------------------- the Camera part of the designer
+let appliedView = null; // the view as the code last put it
+let showFilmFrame = false;
+
+const placeFilmFrame = (program) => viewer.setFilmFrame(showFilmFrame ? FILM_FORMATS[program?.film?.format ?? 'square'] : null);
+
+const cameraOfView = {
+  framing() {
+    if (poseMode !== 'free') return null;
+    const { position, target, up } = viewer.getCameraState();
+    const lift = steadyHeight();
+    const lower = ([x, y, z]) => [x, y - lift, z];
+    return framingFromCamera({ position: lower(position), target: lower(target), up });
+  },
+  moved() {
+    if (!appliedView) return false;
+    const { position, target, up } = viewer.getCameraState();
+    const gap = (a, b) => Math.hypot(...a.map((x, i) => x - b[i]));
+    return Math.max(gap(position, appliedView.position), gap(target, appliedView.target)) > 0.01 * appliedView.distance || gap(up, appliedView.up) > 0.01;
+  },
+  goBack() {
+    appliedFramingSig = '';
+    applyCameraFraming(currentProgram);
+    visualEditor.viewMoved();
+  },
+  frameShown: () => showFilmFrame,
+  showFrame(on) {
+    showFilmFrame = on;
+    placeFilmFrame(currentProgram);
+  },
+};
+
+// once the view has come to rest after a gesture
+let viewRest = 0;
+for (const type of ['pointerup', 'wheel', 'keyup']) {
+  document.getElementById('viewport').addEventListener(type, () => {
+    clearTimeout(viewRest);
+    viewRest = setTimeout(() => visualEditor.viewMoved(), 400);
+  }, { passive: true });
 }
 
 // Recentrer: the camera keeps its angles and looks at the middle of the model, from a distance that holds it all
@@ -480,6 +548,7 @@ const visualEditor = new VisualEditor(visualEditorLeftEl, visualEditorRightEl, {
   onShowTrack(id) {
     timeTracks.reveal(id);
   },
+  camera: cameraOfView,
   onPickPolyhedron(request) {
     polyPicker.pick(request);
   },
@@ -873,11 +942,13 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
       poseStale = true;
       activePoseData = null;
     }
-    viewer.setPose(activePoseData, getPoseOptions());
+    // the camera of the code goes with the model by itself (applyCameraFraming)
+    viewer.setPose(activePoseData, getPoseOptions(), { follows: !isFramed(program.camera) || program.camera.target === 'auto' });
     updatePoseUI();
     turnModel(program);
     viewer.applyStudioDirectives(program);
     applyCameraFraming(program);
+    placeFilmFrame(program);
     if (program.unfold && !currentProgram?.unfold) holdTheNet(basePoly, program);
 
     currentMeshData = meshData;
@@ -887,7 +958,7 @@ async function applyProgramToScene(program, { syncVisual = true } = {}) {
 
     if (syncVisual) {
       visualEditor.render(program, summary);
-    }
+    } else visualEditor.viewMoved();
     // a rule now applies to faces of the polyhedron: the screen is no longer empty
     if (!newLookVeil.classList.contains('hidden') && !hasNoFaceRule()) showNewLookHint(false);
     designSubViews.updateAll(basePoly, program);
@@ -1340,7 +1411,10 @@ toggleRenderColors.addEventListener('change', () => viewer.setRenderColors(toggl
 toggleNight.addEventListener('change', () => viewer.setNight(toggleNight.checked));
 toggleRotate.addEventListener('change', () => viewer.setAutoRotate(toggleRotate.checked));
 toggleFreeRotate.addEventListener('change', () => viewer.setFreeRotation(toggleFreeRotate.checked));
-document.getElementById('btn-recenter').addEventListener('click', recenterView);
+document.getElementById('btn-recenter').addEventListener('click', () => {
+  recenterView();
+  visualEditor.viewMoved();
+});
 viewer.onPlaceError = (place) => showError(`Image du lieu « ${place} » introuvable : le studio reste`);
 viewer.onFreeRotationChange = (on) => {
   toggleFreeRotate.checked = on;
@@ -1483,6 +1557,7 @@ btnPhoto.addEventListener('click', async () => {
     const name = currentProgram.base;
     await openPhoto({
       viewer,
+      picture: keptPicture(currentProgram),
       samples: currentProgram.photo?.samples,
       title: name,
       onDownload: (blob) => {

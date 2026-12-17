@@ -190,15 +190,23 @@ export async function createFilmTracer(viewer, { width, height, samples = FILM_S
 
 /**
  * Opens the photo of the model over the page and refines it until it is closed (✕, Escape) or done.
+ * `picture`, the kept view: { position, target, up, fov, aspect }; without it, the photo is of the view as it is.
  * onDownload(blob) is given the PNG of the moment. Resolves to { el, close }; rejects without a graphics card.
  */
-export async function openPhoto({ viewer, samples = DEFAULT_SAMPLES, title = '', onDownload = () => {}, onError = () => {}, onClose = () => {} }) {
+export async function openPhoto({ viewer, picture = null, samples = DEFAULT_SAMPLES, title = '', onDownload = () => {}, onError = () => {}, onClose = () => {} }) {
   await requireGraphicsCard();
-  const [width, height] = photoSize(viewer.camera.aspect);
+  const [width, height] = photoSize(picture?.aspect ?? viewer.camera.aspect);
   const renderer = createRenderer(viewer, width, height);
   const camera = viewer.camera.clone();
   camera.clearViewOffset();
   camera.aspect = width / height;
+  if (picture) {
+    camera.zoom = 1;
+    camera.fov = picture.fov;
+    camera.position.fromArray(picture.position);
+    camera.up.fromArray(picture.up);
+    camera.lookAt(...picture.target);
+  }
   camera.updateProjectionMatrix();
   await viewer.placeReady;
   const background = `#${viewer.backgroundColor.getHexString()}`;

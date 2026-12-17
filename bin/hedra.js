@@ -881,7 +881,7 @@ async function main() {
     let cachedGlbBuf = null;
     const poseTargetY =
       poseData && poseMode === 'resting'
-        ? poseData.position.y
+        ? (poseData.steadyY ?? poseData.position.y)
         : 0;
     // made with the export group, which CAMERA::target = auto measures
     let cameraState = null;

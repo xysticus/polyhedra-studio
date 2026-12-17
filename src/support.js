@@ -191,10 +191,17 @@ function liftOnto(socle, meshData, program, pose) {
 
 // ---------------------------------------------------------------- the pose
 
-/** The resting pose of a program at its last moment; null when nothing of it is visible. */
+/**
+ * The resting pose of a program at its last moment; null when nothing of it is visible. `steadyY`: how high its centre
+ * then is, the socle included. The camera is measured from there at every moment, so that it stays still while the
+ * model grows or unfolds.
+ */
 export async function restAtEnd(basePoly, end) {
   const mesh = await meshOf(basePoly, end);
-  return collectVisibleSolids(mesh, end).length ? computePose(mesh, end, 'resting') : null;
+  if (!collectVisibleSolids(mesh, end).length) return null;
+  const pose = computePose(mesh, end, 'resting');
+  pose.steadyY = (await supportPose(mesh, end))?.position.y ?? pose.position.y;
+  return pose;
 }
 
 /**
@@ -219,8 +226,9 @@ export async function supportPose(meshData, program, hold = null) {
   const socle = hasSocle(program) ? await buildSocle(program, hold ?? pose) : null;
   if (socle) {
     const lift = liftOnto(socle, meshData, program, pose);
-    // slightly sunk in, so that even a tip holds to it once printed
-    pose.position.y += Math.max(0, lift - Math.min(0.025 * pose.maxRadius, 0.45 * lift));
+    // slightly sunk in, so that even a tip holds to it once printed; less for a thin model, such as a flat net
+    const tall = pose.boundsY.max - pose.boundsY.min;
+    pose.position.y += Math.max(0, lift - Math.min(0.025 * pose.maxRadius, 0.45 * lift, 0.25 * tall));
   }
-  return { ...pose, socle, table: hasTable(program) ? await buildTable(program, hold ?? pose) : null };
+  return { ...pose, steadyY: hold?.steadyY ?? pose.position.y, socle, table: hasTable(program) ? await buildTable(program, hold ?? pose) : null };
 }

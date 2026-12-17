@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { buildPolyhedronMesh } from './polyEngine.js';
 import { resolveCuts, resolveCutsNow } from './manifoldBuilder.js';
 import { cameraUsesTime, parseTimeExpr, programUsesTime, stageUsesTime, turnAt } from './timeExpr.js';
-import { autoFraming, cameraAtTime, cameraFromFraming, heldFraming } from './cameraFraming.js';
+import { autoFraming, cameraAtTime, cameraFromFraming, heldFraming, isFramed } from './cameraFraming.js';
 import { animate, STANDARD_TURN } from './standardFilm.js';
 import { hasSupport, restAtEnd, supportPose } from './support.js';
 import { DEFAULT_FILM_SIZE, filmSize, fovForAspect } from './filmFormat.js';
@@ -52,7 +52,7 @@ async function showModel(viewer, basePoly, program, hold) {
 
 /**
  * Renders every image of the film with the studio's view, `width` × `height` pixels, the camera turned the way
- * the user looks but framed on the first and the last image; a camera that moves (t in CAMERA::*) is followed instead,
+ * the user looks but framed on the first and the last image; the camera of the code (CAMERA::*) is followed instead,
  * unless followCamera is false. Returns { images: ImageBitmap[], fps, mp4({ holdMs, title }) → Blob }: each image is
  * encoded as it comes, and kept for the player at PLAYER_SIZE at most, whole films in 1080p being too big to keep.
  * onProgress(k, n) before each image, onImage(image) after; signal (AbortSignal) stops it. The images are drawn on
@@ -71,6 +71,7 @@ export async function renderFilm({ viewer, basePoly, program, followCamera = tru
     quaternion: camera.quaternion.clone(),
     up: camera.up.clone(),
     fov: camera.fov,
+    zoom: camera.zoom,
     turn: viewer.poseRoot.rotation.y,
   };
   const out = new OffscreenCanvas(width, height);
@@ -105,18 +106,19 @@ export async function renderFilm({ viewer, basePoly, program, followCamera = tru
     camera.position.copy(sphere.center).addScaledVector(dir, dist);
     camera.lookAt(sphere.center);
     camera.aspect = aspect;
+    camera.zoom = 1;
     camera.fov = fovForAspect(saved.fov, aspect);
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(1);
     renderer.setSize(width, height, false);
 
-    // the moving camera at time t; CAMERA::target = auto looks at the middle of the first and the last image
-    const moving = followCamera && cameraUsesTime(program);
+    // the camera of the code at time t; CAMERA::target = auto looks at the middle of the first and the last image
+    const moving = followCamera && (isFramed(program.camera) || cameraUsesTime(program));
     const held = autoFraming({ target: 'auto' }, { centre: sphere.center.toArray(), radius: sphere.radius },
       { fov: cameraAtTime(program.camera, 0).fov ?? saved.fov });
     const moveCamera = (t) => {
       const framing = cameraAtTime(program.camera, t);
-      const lift = framing.target === 'auto' ? 0 : hold ? viewer.activePose.position.y : 0;
+      const lift = framing.target === 'auto' ? 0 : hold?.steadyY ?? 0;
       const { position, target, up } = cameraFromFraming(heldFraming(framing, held), { targetOffset: [0, lift, 0] });
       camera.position.fromArray(position);
       camera.up.fromArray(up);
@@ -165,6 +167,7 @@ export async function renderFilm({ viewer, basePoly, program, followCamera = tru
     camera.quaternion.copy(saved.quaternion);
     camera.up.copy(saved.up);
     camera.fov = saved.fov;
+    camera.zoom = saved.zoom;
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(saved.ratio);
     renderer.setSize(saved.size.x, saved.size.y, false);

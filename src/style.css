@@ -3062,3 +3062,18 @@ body:has(#time-bar:not(.hidden)) .undo-toast { bottom: calc(60px + var(--time-ba
 .ve-place-page { font-size: 0.74rem; }
 .ve-place-wrong { margin: 0; color: var(--danger); }
 .ve-socle-outline { flex: 1; min-width: 0; }
+
+/* The Camera part of the designer, and the frame of the film over the view */
+.ve-camera-row { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 0; }
+.ve-camera-frame { font-size: 0.76rem; }
+.film-frame {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5), 0 0 0 4000px rgba(2, 6, 23, 0.42);
+  pointer-events: none;
+}
