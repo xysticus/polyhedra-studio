@@ -1,7 +1,7 @@
 # Étude : un jeu de construction à partir des polyèdres convexes
 
-Guide du 2026-12-17, pour l'assistant qui codera le jeu. Son espace est prêt ([jeu.html](../jeu.html), [src/jeu/](../src/jeu/)), mais
-le jeu lui-même n'est pas commencé. Ce guide dit ce qu'est le jeu, la géométrie à utiliser,
+Guide du 2026-12-17, pour l'assistant qui codera le jeu. Son espace est prêt ([jeu.html](../jeu.html), [src/jeu/](../src/jeu/)), et
+la géométrie des pièces est faite ; il n'y a encore rien à voir ni à jouer. Ce guide dit ce qu'est le jeu, la géométrie à utiliser,
 ce qui se reprend de Polyhedra Studio et dans quel ordre avancer. Ce qui est marqué *mesuré* a été calculé sur les données du
 catalogue par un script jetable ; le reste est une proposition.
 
@@ -324,6 +324,8 @@ suivis par Git. Il ne voit ni les images, ni l'historique, ni un nom écrit en t
 
 1. **La géométrie seule, avec ses tests** : `src/jeu/` avec la coque, les pièces, la compatibilité, la disposition. Sans affichage.
    *Fini quand* : les pièces sont fermées et gardent leur cône, et les types de pièces du tableau ci-dessus sont retrouvés.
+   **Fait le 2026-12-17** : [shell.js](../src/jeu/shell.js), [seats.js](../src/jeu/seats.js), [pieces.js](../src/jeu/pieces.js) et
+   [arrangement.js](../src/jeu/arrangement.js), avec leurs [tests](../tests/68-game-geometry.test.js).
 2. **Voir si c'est amusant** : une page simple, un `Rhombicuboctahedron` dans un œuf, cliquer pour échanger et tourner, mélanger,
    annuler, enficher des yeux et les changer de trou. *Fini quand* : on obtient un personnage qui plaît en quelques minutes. Sinon, revoir les formes
    avant d'aller plus loin.

@@ -23,7 +23,7 @@ test('67.1 The game may use the common modules, never the other way round', () =
 test('67.2 Every text of the game is translated, and it keeps its own storage', () => {
   for (const f of game) {
     const code = read(f);
-    for (const [, , raw] of code.matchAll(/\btr\((['"`])((?:\\.|(?!\1).)+)\1\)/g)) {
+    for (const [, , raw] of code.matchAll(/\b(?:tr|new Error)\((['"`])((?:\\.|(?!\1).)+)\1\)/g)) {
       const sample = raw.replace(/\$\{[^}]*\}/g, '7').replaceAll("\\'", "'");
       assert.notEqual(translateUI(sample, 'zh'), sample, `${f}: ${sample}`);
     }
