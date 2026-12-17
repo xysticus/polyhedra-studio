@@ -10,7 +10,7 @@ import { onShell } from './shell.js';
 import { add, cross, dot, length, middle, mix, planeOf, scale, sub, unit } from './vectors.js';
 
 /** In radii of the polyhedron. `gap`: between two pieces, on the polyhedron; `hole`: its radius. */
-export const PIECE_LOOK = { gap: 0.012, bevel: 0.012, hole: 0.07, holeDepth: 0.09, segments: 8, rings: 8 };
+export const PIECE_LOOK = { gap: 0.007, bevel: 0.006, hole: 0.072, holeDepth: 0.032, segments: 8, rings: 8 };
 
 /** A convex polygon whose sides are brought `by` nearer to its inside, less when a short side would vanish. */
 function inset(points, normal, by) {
@@ -117,7 +117,73 @@ export function buildPiece(poly, shell, face, look = {}) {
   let below = bottom;
   if (bevel > 0) {
     below = put(outline.map((p) => { const q = onShell(shell, p); return scale(q, 1 - bevel / length(q)); }));
-    band(bottom, below, 'side');
+    // Build each side wall with a recessed hollow pocket while preserving the outer curved shell lip and internal corner edge lines
+    const recess = Math.min(0.032, 0.28 * thickness);
+    const lip = Math.min(0.022, 0.22 * thickness);
+    const segs = look.segments;
+    const m = corners.length;
+    if (recess > 0.004 && segs >= 3) {
+      for (let s = 0; s < m; s++) {
+        const botSide = [];
+        const topSide = [];
+        for (let k = 0; k <= segs; k++) {
+          const idx = (s * segs + k) % n;
+          botSide.push(bottom[idx]);
+          topSide.push(below[idx]);
+        }
+        // Check if this side is wide enough and tall enough to recess cleanly
+        const wallLen = length(sub(vertices[botSide[segs]], vertices[botSide[0]]));
+        const wallH = Math.min(...botSide.map((bi, k) => length(sub(vertices[topSide[k]], vertices[bi]))));
+        if (wallLen < 0.09 || wallH < 0.07) {
+          for (let k = 0; k < segs; k++) {
+            faces.push({ indices: [botSide[k], botSide[k + 1], topSide[k + 1]], part: 'side' });
+            faces.push({ indices: [botSide[k], topSide[k + 1], topSide[k]], part: 'side' });
+          }
+          continue;
+        }
+        // Pull inner vertices strictly towards the cone centerline `centre` at the same height above the face
+        const cDir = unit(centre);
+        const cDotN = dot(cDir, normal);
+        const pushIn = (pt) => {
+          const h = dot(pt, normal);
+          const target = scale(cDir, h / cDotN);
+          const dist = length(sub(target, pt));
+          return dist > 1e-6 ? mix(pt, target, Math.min(0.38, recess / dist)) : pt;
+        };
+        const tFrac = Math.min(0.28, lip / wallLen);
+        const vFrac = Math.min(0.28, lip / wallH);
+        const innerBot = [];
+        const innerTop = [];
+        for (let k = 0; k <= segs; k++) {
+          const u = tFrac + (1 - 2 * tFrac) * (k / segs);
+          const fk = u * segs;
+          const i0 = Math.min(segs - 1, Math.floor(fk));
+          const frac = fk - i0;
+          const pb = mix(vertices[botSide[i0]], vertices[botSide[i0 + 1]], frac);
+          const pt = mix(vertices[topSide[i0]], vertices[topSide[i0 + 1]], frac);
+          const qb = mix(pb, pt, vFrac);
+          const qt = mix(pb, pt, 1 - vFrac);
+          innerBot.push(vertices.push(pushIn(qb)) - 1);
+          innerTop.push(vertices.push(pushIn(qt)) - 1);
+        }
+        // Bottom lip, top curved lip, recessed back wall
+        for (let k = 0; k < segs; k++) {
+          faces.push({ indices: [botSide[k], botSide[k + 1], innerBot[k + 1]], part: 'side' });
+          faces.push({ indices: [botSide[k], innerBot[k + 1], innerBot[k]], part: 'side' });
+          faces.push({ indices: [innerBot[k], innerBot[k + 1], innerTop[k + 1]], part: 'side' });
+          faces.push({ indices: [innerBot[k], innerTop[k + 1], innerTop[k]], part: 'side' });
+          faces.push({ indices: [innerTop[k], innerTop[k + 1], topSide[k + 1]], part: 'side' });
+          faces.push({ indices: [innerTop[k], topSide[k + 1], topSide[k]], part: 'side' });
+        }
+        // Left and right corner ribs (preserving internal edge lines)
+        faces.push({ indices: [botSide[0], innerBot[0], innerTop[0]], part: 'side' });
+        faces.push({ indices: [botSide[0], innerTop[0], topSide[0]], part: 'side' });
+        faces.push({ indices: [innerBot[segs], botSide[segs], topSide[segs]], part: 'side' });
+        faces.push({ indices: [innerBot[segs], topSide[segs], innerTop[segs]], part: 'side' });
+      }
+    } else {
+      band(bottom, below, 'side');
+    }
   }
   let ring = putOnTop(edge);
   band(below, ring, bevel > 0 ? 'bevel' : 'side');

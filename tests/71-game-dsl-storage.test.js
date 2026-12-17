@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { makeSeats } from '../src/jeu/seats.js';
 import { clearance, fitShellToPoly, makeShell, SHAPES } from '../src/jeu/shell.js';
 import { buildAssemblyPlan, decomposeCycles, evaluateAssembly } from '../src/jeu/assembly.js';
+import { buildPiece } from '../src/jeu/pieces.js';
+import { computePose } from '../src/poseSolver.js';
 import { clearAccessories, firstArrangement, rotateAccessory, scaleAccessory, setAccessory, setAllPieceColors, setEye, setPieceColor, swapSeats, turnSeat } from '../src/jeu/arrangement.js';
 import { applyGameProgram, DEFAULT_BASE, DEFAULT_SHELL, parseGameDSL, serializeGameProgram } from '../src/jeu/dsl.js';
 import { deleteSavedGame, listSavedGames, loadCustomPalette, loadGameDraft, saveCustomPalette, saveGame, saveGameDraft } from '../src/jeu/storage.js';
@@ -248,4 +250,16 @@ test('71.11 assembly plan decomposes cycles and goes from neutral (t=0) to targe
   assert.equal(end.accessories[sqA].offsetZ, 0);
   assert.equal(end.eyes[sqC].visible, true);
   assert.equal(end.eyes[sqC].offsetZ, 0);
+});
+
+test('71.12 computePose rests built egg pieces cleanly on y = 0 without throwing', () => {
+  const poly = rhombicuboctahedron();
+  const shell = makeShell({ shape: 'egg', size: [1.3, 1.8, 1.2], tilt: [0, 0, 0] });
+  const solids = poly.faces.map((_, i) => {
+    const p = buildPiece(poly, shell, i);
+    return { vertices: p.vertices, faces: p.faces };
+  });
+  const pose = computePose({ solids }, { hideBody: false }, 'resting');
+  assert.ok(pose.position.y > 1.0, 'model lifted onto y = 0, not sunk at origin');
+  assert.equal(pose.boundsY.min, 0);
 });

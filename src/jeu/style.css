@@ -547,6 +547,10 @@ body {
   border-top: 1px solid var(--border);
 }
 
+.jeu-shell-section.hidden {
+  display: none;
+}
+
 .jeu-shell-section-title {
   font-size: 0.74rem;
   font-weight: 600;

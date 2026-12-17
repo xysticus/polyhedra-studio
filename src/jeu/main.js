@@ -831,7 +831,7 @@ async function recordFilmVideo() {
 }
 
 // Decor panel (floor playmat & background HDRI)
-let currentDecor = { floor: 'none', background: 'studio', rest: true };
+let currentDecor = { floor: 'none', background: 'studio', rest: true, freeTilt: [0, 0, 0] };
 const FLOOR_OPTIONS = [
   { id: 'none', label: tr('Aucun') },
   { id: 'puzzle', label: tr('Tapis puzzle') },
@@ -842,8 +842,8 @@ const BG_OPTIONS = [
   { id: 'playroom', label: tr('Chambre d’enfant') },
 ];
 const POSE_OPTIONS = [
-  { id: true, label: tr('Équilibre') },
-  { id: false, label: tr('Libre') },
+  { id: true, label: tr('Équilibre'), title: tr('Pose le modèle automatiquement sur sa face la plus stable') },
+  { id: false, label: tr('Libre'), title: tr('Orienter le modèle soi-même tout en le posant sur le tapis') },
 ];
 const floorButtons = FLOOR_OPTIONS.map((opt) => {
   const b = el('button', { type: 'button', className: 'jeu-btn', textContent: opt.label });
@@ -852,11 +852,17 @@ const floorButtons = FLOOR_OPTIONS.map((opt) => {
   return b;
 });
 const poseButtons = POSE_OPTIONS.map((opt) => {
-  const b = el('button', { type: 'button', className: 'jeu-btn', textContent: opt.label });
+  const b = el('button', { type: 'button', className: 'jeu-btn', textContent: opt.label, title: opt.title });
   b.dataset.val = String(opt.id);
   b.addEventListener('click', () => applyDecor({ ...currentDecor, rest: opt.id }));
   return b;
 });
+const freeTiltSliders = ['X', 'Y', 'Z'].map((axis) =>
+  makeSliderRow(axis, -180, 180, 5, '°', () => {
+    applyDecor({ ...currentDecor, freeTilt: freeTiltSliders.map((s) => Number(s.input.value)) });
+  })
+);
+const freeTiltBox = el('div', { className: 'jeu-shell-section hidden' }, ...freeTiltSliders.map((s) => s.row));
 const bgButtons = BG_OPTIONS.map((opt) => {
   const b = el('button', { type: 'button', className: 'jeu-btn', textContent: opt.label });
   b.dataset.val = opt.id;
@@ -884,7 +890,8 @@ const decorPanel = el(
     'div',
     { className: 'jeu-shell-section' },
     el('span', { className: 'jeu-shell-section-title', textContent: tr('Pose') }),
-    el('div', { className: 'jeu-shell-grid' }, ...poseButtons)
+    el('div', { className: 'jeu-shell-grid' }, ...poseButtons),
+    freeTiltBox
   ),
   el(
     'div',
@@ -899,6 +906,8 @@ function syncDecorPanel() {
     b.classList.toggle('is-active', b.dataset.val === String(currentDecor.rest));
     b.disabled = currentDecor.floor === 'none';
   });
+  freeTiltBox.classList.toggle('hidden', currentDecor.floor === 'none' || currentDecor.rest);
+  (currentDecor.freeTilt || [0, 0, 0]).forEach((v, i) => freeTiltSliders[i].set(v));
   bgButtons.forEach((b) => b.classList.toggle('is-active', b.dataset.val === currentDecor.background));
 }
 function applyDecor(next) {

@@ -867,6 +867,8 @@ Photo (lancer de rayon, format carré) | Photo (ray-traced, square) | Foto (traz
 Pose | Pose | Pose | Posició | Pose | Posa | Поза | Поза | 姿态 | ポーズ
 Équilibre | Balanced | Equilibrio | Equilibri | Equilíbrio | Equilibrio | Равновесие | Рівновага | 平衡 | 安定
 Libre | Free | Libre | Lliure | Livre | Libera | Свободно | Вільно | 自由 | 自由
+Pose le modèle automatiquement sur sa face la plus stable | Automatically rests the model on its most stable side | Apoya el modelo automáticamente sobre su lado más estable | Posa el model automàticament sobre la cara més estable | Apoia o modelo automaticamente no lado mais estável | Appoggia automaticamente il modello sul lato più stabile | Автоматически ставит модель на самую устойчивую сторону | Автоматично ставить модель на найстійкіший бік | 自动将模型平稳放置在最稳固的一面 | モデルを最も安定した面で自動的に置きます
+Orienter le modèle soi-même tout en le posant sur le tapis | Orient the model yourself while keeping it resting on the mat | Orientar el modelo tú mismo manteniéndolo apoyado en la alfombra | Orientar el model tu mateix mantenint-lo recolzat a la catifa | Orientar o modelo por conta própria mantendo-o apoiado no tapete | Orienta tu stesso il modello mantenendolo appoggiato sul tappeto | Повернуть модель вручную, оставив её на коврике | Повернути модель вручну, залишивши її на килимку | 手动调整模型朝向，同时保持贴合地垫 | マットに接地したまま手動でモデルの向きを変えます
 `;
 
 const escapeRe = (s) => s.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&');

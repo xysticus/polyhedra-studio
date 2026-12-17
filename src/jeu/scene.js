@@ -123,17 +123,20 @@ const WHITE_COLOR = new THREE.Color(0xffffff);
 function applyPieceColor(mats, hex) {
   const base = new THREE.Color(hex);
   mats[0].color.copy(base);
-  mats[1].color.copy(base).lerp(WHITE_COLOR, 0.14);
-  mats[2].color.copy(base).multiplyScalar(0.84);
+  mats[1].color.copy(base).lerp(WHITE_COLOR, 0.12);
+  mats[2].color.copy(base).multiplyScalar(0.88);
+  mats[4].color.copy(base).multiplyScalar(0.76);
+  if (mats[5]) mats[5].color.copy(base).multiplyScalar(0.28);
 }
 
 function makePieceMaterials(hex) {
   const mats = [
-    new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.24, metalness: 0.04, clearcoat: 0.65, clearcoatRoughness: 0.14 }),
-    new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.04, clearcoat: 0.45 }),
-    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0.05 }),
+    new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.16, metalness: 0.02, clearcoat: 0.9, clearcoatRoughness: 0.06 }),
+    new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.22, metalness: 0.02, clearcoat: 0.65 }),
+    new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.34, metalness: 0.02, clearcoat: 0.35 }),
     new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.72, metalness: 0.15 }),
-    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.85, metalness: 0.1 }),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.52, metalness: 0.02 }),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0.0 }),
   ];
   applyPieceColor(mats, hex);
   return mats;
@@ -143,64 +146,96 @@ function createEyeRig(radius) {
   const socket = new THREE.Group();
   socket.name = 'EyeRig';
 
-  // Small dark peg recessed into the hole
-  const peg = new THREE.Mesh(
-    new THREE.CylinderGeometry(radius * 0.42, radius * 0.42, radius * 0.9, 14),
-    new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.2 })
-  );
+  const blackMat = new THREE.MeshPhysicalMaterial({
+    color: 0x111827,
+    roughness: 0.22,
+    metalness: 0.04,
+    clearcoat: 0.85,
+    clearcoatRoughness: 0.08,
+  });
+
+  // Short cross peg recessed into the hole
+  const peg = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.32, radius * 0.32, radius * 0.5, 12), blackMat);
   peg.rotation.x = Math.PI / 2;
-  peg.position.z = -radius * 0.35;
+  peg.position.z = -radius * 0.2;
   socket.add(peg);
 
-  const sclera = new THREE.Mesh(
-    new THREE.SphereGeometry(radius, 24, 18),
-    new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.12, metalness: 0.0, clearcoat: 1.0, clearcoatRoughness: 0.04 })
-  );
-  sclera.position.z = radius * 0.48;
-  socket.add(sclera);
+  // Flat black backing disc + raised black bezel rim
+  const backDisc = new THREE.Mesh(new THREE.CylinderGeometry(radius * 1.04, radius * 1.06, radius * 0.16, 32), blackMat);
+  backDisc.rotation.x = Math.PI / 2;
+  backDisc.position.z = radius * 0.06;
+  socket.add(backDisc);
 
-  // Pivot centered at sclera center so iris + pupil slide smoothly over the globe
+  const bezel = new THREE.Mesh(new THREE.TorusGeometry(radius * 1.0, radius * 0.085, 12, 32), blackMat);
+  bezel.position.z = radius * 0.14;
+  socket.add(bezel);
+
+  // Flat warm-white painted floor visible through the clear dome
+  const floor = new THREE.Mesh(
+    new THREE.CircleGeometry(radius * 0.94, 32),
+    new THREE.MeshStandardMaterial({ color: 0xf4f3ed, roughness: 0.45, metalness: 0.0 })
+  );
+  floor.position.z = radius * 0.148;
+  socket.add(floor);
+
+  // Painted iris ring + pupil sliding on the flat floor (clamped inside the bezel)
+  const gazeZ = radius * 0.162;
   const gazePivot = new THREE.Group();
-  gazePivot.position.z = radius * 0.48;
+  gazePivot.position.set(0, 0, gazeZ);
   socket.add(gazePivot);
 
-  const irisMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.25, metalness: 0.05 });
-  const iris = new THREE.Mesh(
-    new THREE.SphereGeometry(radius * 1.012, 22, 14, 0, Math.PI * 2, 0, 0.54),
-    irisMat
-  );
-  iris.rotation.x = Math.PI / 2;
+  const irisMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4, metalness: 0.0 });
+  const iris = new THREE.Mesh(new THREE.CircleGeometry(radius * 0.56, 28), irisMat);
   gazePivot.add(iris);
 
   const pupil = new THREE.Mesh(
-    new THREE.SphereGeometry(radius * 1.022, 18, 12, 0, Math.PI * 2, 0, 0.3),
-    new THREE.MeshBasicMaterial({ color: 0x090d16 })
+    new THREE.CircleGeometry(radius * 0.39, 28),
+    new THREE.MeshBasicMaterial({ color: 0x0b0f19 })
   );
-  pupil.rotation.x = Math.PI / 2;
+  pupil.position.z = 0.003;
   gazePivot.add(pupil);
 
-  // Fixed white catchlight tucked right on the sclera surface (does NOT rotate with the pupil)
-  const glintDir = new THREE.Vector3(0.22, 0.24, 0.94).normalize();
+  // Crisp painted white catchlight dot
   const glint = new THREE.Mesh(
-    new THREE.SphereGeometry(radius * 0.11, 10, 10),
+    new THREE.CircleGeometry(radius * 0.095, 12),
     new THREE.MeshBasicMaterial({ color: 0xffffff })
   );
-  glint.position.set(
-    glintDir.x * radius * 0.96,
-    glintDir.y * radius * 0.96,
-    radius * 0.48 + glintDir.z * radius * 0.96
-  );
-  socket.add(glint);
+  glint.position.set(radius * 0.22, radius * 0.17, 0.006);
+  gazePivot.add(glint);
+
+  // True low spherical cap (unscaled) whose rim meets the black bezel flush at zBase
+  const zBase = radius * 0.14;
+  const capBaseR = radius * 0.96;
+  const capH = radius * 0.34;
+  const sphereR = (capBaseR * capBaseR + capH * capH) / (2 * capH);
+  const thetaMax = Math.asin(capBaseR / sphereR);
+  const domeMat = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.2,
+    roughness: 0.03,
+    metalness: 0.0,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.02,
+    ior: 1.5,
+    reflectivity: 1.0,
+    depthWrite: false,
+  });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(sphereR, 36, 20, 0, Math.PI * 2, 0, thetaMax), domeMat);
+  dome.rotation.x = Math.PI / 2;
+  dome.position.z = zBase - (sphereR - capH);
+  dome.userData.isEyeDome = true;
+  socket.add(dome);
 
   // Selection ring (shown only when this eye is selected to be moved or removed)
   const ringMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide });
-  const selectRing = new THREE.Mesh(new THREE.RingGeometry(radius * 1.12, radius * 1.38, 28), ringMat);
+  const selectRing = new THREE.Mesh(new THREE.RingGeometry(radius * 1.14, radius * 1.38, 32), ringMat);
   selectRing.position.z = radius * 0.08;
   selectRing.visible = false;
   socket.add(selectRing);
 
   socket.visible = false;
-  return { socket, sclera, gazePivot, irisMat, selectRing };
+  return { socket, sclera: dome, gazePivot, gazeZ, maxSlide: radius * 0.34, irisMat, selectRing };
 }
 
 export class GameScene {
@@ -312,15 +347,33 @@ export class GameScene {
       const mats = makePieceMaterials(defaultHex);
       this.pieceMaterials.push(mats);
 
-      const mesh = new THREE.Mesh(buildPieceGeometry(data), mats);
+      const mesh = new THREE.Mesh(buildPieceGeometry(data), mats.slice(0, 5));
       mesh.userData.pieceIndex = i;
       group.add(mesh);
       this.pickTargets.push(mesh);
 
       if (data.hole) {
-        const { position, axis, radius } = data.hole;
+        const { position, axis, radius, depth } = data.hole;
         const axisVec = new THREE.Vector3(axis[0], axis[1], axis[2]).normalize();
-        const socketQuat = new THREE.Quaternion().setFromUnitVectors(Z_AXIS, axisVec);
+        // Align socket frame with world axes (Y upright, or Z when near poles) so cross sockets and plugs match neutral axes
+        const refAxis = Math.abs(axisVec.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(0, 0, 1);
+        const tangentY = refAxis.clone().addScaledVector(axisVec, -refAxis.dot(axisVec)).normalize();
+        const tangentX = new THREE.Vector3().crossVectors(tangentY, axisVec).normalize();
+        const socketQuat = new THREE.Quaternion().setFromRotationMatrix(
+          new THREE.Matrix4().makeBasis(tangentX, tangentY, axisVec)
+        );
+
+        // Recessed '+' cross socket (croisillon) at the bottom of the shallow circular disc recess
+        const crossGroup = new THREE.Group();
+        crossGroup.position.set(position[0], position[1], position[2]).addScaledVector(axisVec, -depth + 0.0025);
+        crossGroup.quaternion.copy(socketQuat);
+        const barLen = radius * 1.08;
+        const barW = radius * 0.3;
+        const barH = 0.005;
+        const bar1 = new THREE.Mesh(new THREE.BoxGeometry(barLen, barW, barH), mats[5]);
+        const bar2 = new THREE.Mesh(new THREE.BoxGeometry(barW, barLen, barH), mats[5]);
+        crossGroup.add(bar1, bar2);
+        group.add(crossGroup);
 
         // Eye rig mounted on the piece's own hole so it moves/rotates automatically with the piece
         const eyeRadius = Math.max(0.11, Math.min(radius * 2.15, 0.165));
@@ -460,10 +513,11 @@ export class GameScene {
     this.renderer.domElement.addEventListener('wheel', this._onWheel, { capture: true, passive: false });
   }
 
-  setDecor({ floor = 'none', background = 'studio', rest = true } = {}) {
+  setDecor({ floor = 'none', background = 'studio', rest = true, freeTilt = [0, 0, 0] } = {}) {
     const hadFloor = this._floorMode && this._floorMode !== 'none';
     this._floorMode = floor;
     this._restOnFloor = Boolean(rest);
+    this._freeTilt = Array.isArray(freeTilt) && freeTilt.length === 3 ? [...freeTilt] : [0, 0, 0];
     if (this._playmat) {
       this.scene.remove(this._playmat.group);
       this._playmat.dispose();
@@ -494,6 +548,8 @@ export class GameScene {
 
   /** Collect visible pieces (and accessories) in `this.root` local space for poseSolver.computePose. */
   _collectPoseSolids() {
+    this.root.updateMatrixWorld(true);
+    const invRoot = this.root.matrixWorld.clone().invert();
     const solids = [];
     const arr = this.arrangement;
     const q = new THREE.Quaternion();
@@ -506,8 +562,8 @@ export class GameScene {
         v.set(x, y, z).applyQuaternion(q);
         return [v.x, v.y, v.z];
       });
-      const faces = data.faces.map((f) => f.indices);
-      solids.push({ vertices, faces });
+      // poseSolver/triangulateFaces expects { indices } objects (data.faces already has them)
+      solids.push({ vertices, faces: data.faces });
 
       // Include plugged accessory mesh so the character can stand on its feet
       const slot = this.accSlots[i];
@@ -518,7 +574,6 @@ export class GameScene {
         pieceGroup.position.set(0, 0, 0);
         pieceGroup.quaternion.copy(q);
         pieceGroup.updateMatrixWorld(true);
-        const invRoot = this.root.matrixWorld.clone().invert();
         slot.group.traverse((obj) => {
           if (!obj.isMesh || !obj.geometry) return;
           const pos = obj.geometry.getAttribute('position');
@@ -532,9 +587,9 @@ export class GameScene {
           const accFaces = [];
           const idx = obj.geometry.index;
           if (idx) {
-            for (let k = 0; k < idx.count; k += 3) accFaces.push([idx.getX(k), idx.getX(k + 1), idx.getX(k + 2)]);
+            for (let k = 0; k < idx.count; k += 3) accFaces.push({ indices: [idx.getX(k), idx.getX(k + 1), idx.getX(k + 2)] });
           } else {
-            for (let k = 0; k < pos.count; k += 3) accFaces.push([k, k + 1, k + 2]);
+            for (let k = 0; k < pos.count; k += 3) accFaces.push({ indices: [k, k + 1, k + 2] });
           }
           if (accFaces.length > 0) solids.push({ vertices: accVerts, faces: accFaces });
         });
@@ -564,13 +619,22 @@ export class GameScene {
         this.controls.target.set(0, midY, 0);
       }
     } else {
-      this.root.quaternion.identity();
+      const [rx, ry, rz] = this._freeTilt || [0, 0, 0];
+      const euler = new THREE.Euler(
+        THREE.MathUtils.degToRad(rx),
+        THREE.MathUtils.degToRad(ry),
+        THREE.MathUtils.degToRad(rz),
+        'YXZ'
+      );
+      this.root.quaternion.setFromEuler(euler);
+      const tmp = new THREE.Vector3();
       let minY = Infinity;
       let maxY = -Infinity;
       for (const s of solids) {
         for (const pt of s.vertices) {
-          if (pt[1] < minY) minY = pt[1];
-          if (pt[1] > maxY) maxY = pt[1];
+          tmp.set(pt[0], pt[1], pt[2]).applyQuaternion(this.root.quaternion);
+          if (tmp.y < minY) minY = tmp.y;
+          if (tmp.y > maxY) maxY = tmp.y;
         }
       }
       this.root.position.set(0, Number.isFinite(minY) ? -minY : 0, 0);
@@ -653,8 +717,8 @@ export class GameScene {
         // Skip any ancestor that is hidden
         for (let p = obj.parent; p; p = p.parent) if (!p.visible) return;
         if (self.holeHints.includes(obj)) return;
-        // Skip contact shadow plane (path tracer casts real soft shadows!)
-        if (!Array.isArray(obj.material) && obj.material.transparent && obj.material.depthWrite === false) return;
+        // Skip contact shadow plane (path tracer casts real soft shadows!), but keep the eye cabochon dome
+        if (!obj.userData.isEyeDome && !Array.isArray(obj.material) && obj.material.transparent && obj.material.depthWrite === false) return;
 
         const g = obj.geometry;
         if (Array.isArray(obj.material) && g.groups.length > 0 && !g.index) {
@@ -670,7 +734,21 @@ export class GameScene {
             targetGroup.add(m);
           }
         } else if (!Array.isArray(obj.material)) {
-          const m = new THREE.Mesh(g.clone(), cloneSingleMaterial(obj.material));
+          const clonedMat = obj.userData.isEyeDome
+            ? new THREE.MeshPhysicalMaterial({
+                color: 0xffffff,
+                transmission: 0.94,
+                opacity: 1,
+                transparent: false,
+                roughness: 0.03,
+                metalness: 0.0,
+                ior: 1.5,
+                thickness: 0.08,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.02,
+              })
+            : cloneSingleMaterial(obj.material);
+          const m = new THREE.Mesh(g.clone(), clonedMat);
           m.applyMatrix4(obj.matrixWorld);
           targetGroup.add(m);
         }
@@ -1010,10 +1088,10 @@ export class GameScene {
       rig.socket.updateWorldMatrix(true, false);
       this._tmpVec.copy(this.lookTarget);
       rig.socket.worldToLocal(this._tmpVec);
-      const [gx, gy, gz] = clampedLocalGaze([this._tmpVec.x, this._tmpVec.y, this._tmpVec.z]);
-      this._tmpVec.set(gx, gy, gz);
-      this._tmpQuat.setFromUnitVectors(Z_AXIS, this._tmpVec);
-      rig.gazePivot.quaternion.copy(this._tmpQuat);
+      const [gx, gy] = clampedLocalGaze([this._tmpVec.x, this._tmpVec.y, this._tmpVec.z]);
+      const len = Math.hypot(gx, gy);
+      const slide = len > 1e-6 ? Math.min(1, len / 0.67) * rig.maxSlide : 0;
+      rig.gazePivot.position.set(len > 1e-6 ? (gx / len) * slide : 0, len > 1e-6 ? (gy / len) * slide : 0, rig.gazeZ);
     }
   }
 
