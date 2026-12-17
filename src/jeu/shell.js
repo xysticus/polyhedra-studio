@@ -8,17 +8,67 @@ const ellipsoid = (d, [a, b, c]) => 1 / Math.hypot(d[0] / a, d[1] / b, d[2] / c)
 
 /** Each shape: (unit direction, half sizes along x, y and z) → distance from the centre to the surface. */
 export const SHAPES = {
+  sphere: (d, [a, b, c]) => (a + b + c) / 3,
   ellipsoid,
   // two halves of ellipsoids that meet at the widest place: the top longer, the bottom flatter
   egg: (d, [a, b, c]) => ellipsoid(d, [a, b * (d[1] > 0 ? 1.15 : 0.85), c]),
+  // wider rounded belly below, narrower tapered top
+  pear: (d, [a, b, c]) => {
+    const w = d[1] > 0 ? 1 - 0.34 * d[1] : 1 + 0.16 * -d[1];
+    return ellipsoid(d, [a * w, b * (d[1] > 0 ? 1.18 : 0.88), c * w]);
+  },
+  // soft chunky superellipsoid
+  cushion: (d, [a, b, c]) =>
+    (Math.abs(d[0] / a) ** 3.2 + Math.abs(d[1] / b) ** 3.2 + Math.abs(d[2] / c) ** 3.2) ** (-1 / 3.2),
+  // pinched waist with two rounded lobes (snowman / peanut)
+  peanut: (d, [a, b, c]) => {
+    const waist = 0.68 + 0.42 * d[1] * d[1];
+    return ellipsoid(d, [a * waist, b, c * waist]);
+  },
+  // plump bottom, smooth teardrop top
+  drop: (d, [a, b, c]) => {
+    const t = Math.max(0, d[1]);
+    const w = 1 - 0.48 * t * t;
+    return ellipsoid(d, [a * w, b * (d[1] > 0 ? 1.32 : 0.82), c * w]);
+  },
 };
 
-/** { radius(d), normal(d) } for a unit direction d. `size`: the half sizes; `tilt`: turns about x, y and z, in degrees. */
-export function makeShell({ shape = 'egg', size = [1.3, 1.8, 1.2], tilt = [0, 0, 0] } = {}) {
+/**
+ * { radius(d), normal(d) } for a unit direction d from the core centre.
+ * `size`: half sizes; `tilt`: turns about x, y and z (degrees); `offset`: shell centre relative to the core.
+ */
+export function makeShell({ shape = 'egg', size = [1.3, 1.8, 1.2], tilt = [0, 0, 0], offset = [0, 0, 0] } = {}) {
   if (!Object.hasOwn(SHAPES, shape)) throw new Error(`Forme de coque inconnue : "${shape}"`);
   if (size.length !== 3 || !size.every((x) => x > 0 && x < Infinity)) throw new Error('La coque demande trois tailles positives');
   const back = transpose(rotationOf(tilt));
-  const radius = (d) => SHAPES[shape](rotate(back, d), size);
+  const off = Array.isArray(offset) && offset.length === 3 ? offset : [0, 0, 0];
+  const hasOffset = off[0] !== 0 || off[1] !== 0 || off[2] !== 0;
+  const offsetRot = hasOffset ? rotate(back, off) : [0, 0, 0];
+  const maxSize = Math.max(size[0], size[1], size[2]);
+  const offLen = hasOffset ? length(off) : 0;
+
+  const radius = (d) => {
+    const dirRot = rotate(back, d);
+    if (!hasOffset) return SHAPES[shape](dirRot, size);
+    const evalF = (t) => {
+      const qx = dirRot[0] * t - offsetRot[0];
+      const qy = dirRot[1] * t - offsetRot[1];
+      const qz = dirRot[2] * t - offsetRot[2];
+      const ql = Math.hypot(qx, qy, qz);
+      if (ql < 1e-12) return -maxSize;
+      return ql - SHAPES[shape]([qx / ql, qy / ql, qz / ql], size);
+    };
+    if (evalF(0) >= 0) return 0;
+    let lo = 0;
+    let hi = offLen + maxSize * 1.5;
+    while (evalF(hi) < 0 && hi < 1e4) hi *= 2;
+    for (let i = 0; i < 32; i++) {
+      const mid = (lo + hi) * 0.5;
+      if (evalF(mid) < 0) lo = mid;
+      else hi = mid;
+    }
+    return (lo + hi) * 0.5;
+  };
   /** The outward normal of the surface, from its slope along two directions. */
   const normal = (d) => {
     const at = (u, k) => { const e = unit(add(d, u, k)); return scale(e, radius(e)); };
@@ -63,13 +113,17 @@ export function checkShell(poly, shell, least = 0.03) {
 
 /** Scales `shellOpts.size` up minimally if needed so it clears `poly` by at least `margin`. */
 export function fitShellToPoly(poly, shellOpts, margin = 0.06) {
-  const shell = makeShell(shellOpts);
-  const c = clearance(poly, shell);
-  if (c >= margin) return { ...shellOpts, size: [...shellOpts.size], tilt: [...shellOpts.tilt] };
-  const factor = (1 + margin) / Math.max(0.05, 1 + c);
-  return {
+  let opts = {
     ...shellOpts,
-    size: shellOpts.size.map((s) => Number((s * factor).toFixed(3))),
-    tilt: [...shellOpts.tilt],
+    size: [...shellOpts.size],
+    tilt: [...(shellOpts.tilt || [0, 0, 0])],
+    offset: [...(shellOpts.offset || [0, 0, 0])],
   };
+  for (let iter = 0; iter < 8; iter++) {
+    const c = clearance(poly, makeShell(opts));
+    if (c >= margin) return opts;
+    const factor = c <= -0.95 ? 1.5 : (1 + margin) / (1 + c);
+    opts = { ...opts, size: opts.size.map((s) => Number((s * factor).toFixed(3))) };
+  }
+  return opts;
 }

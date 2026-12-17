@@ -5,6 +5,7 @@
 
 const SAVES_KEY = 'jeu_construction_saves_v1';
 const DRAFT_KEY = 'jeu_construction_draft_v1';
+const PALETTE_KEY = 'jeu_construction_palette_v1';
 
 const getStore = (storage) => storage ?? globalThis.localStorage;
 
@@ -68,5 +69,24 @@ export function loadGameDraft(storage) {
     return getStore(storage).getItem(DRAFT_KEY);
   } catch {
     return null;
+  }
+}
+
+export function loadCustomPalette(storage) {
+  try {
+    const raw = getStore(storage).getItem(PALETTE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((c) => typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c)) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveCustomPalette(colors, storage) {
+  try {
+    getStore(storage).setItem(PALETTE_KEY, JSON.stringify(colors));
+  } catch {
+    /* ignore quota errors */
   }
 }

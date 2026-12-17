@@ -824,6 +824,49 @@ Retirer tous les accessoires | Remove all accessories | Quitar todos los accesor
 Clique sur un trou pour enficher ou retirer l’accessoire ; clic droit pour le tourner. | Click a hole to plug or remove the accessory; right-click to turn it. | Haz clic en un agujero para poner o quitar el accesorio; clic derecho para girarlo. | Fes clic en un forat per posar o treure l’accessori; clic dret per girar-lo. | Clique em um furo para colocar ou remover o acessório; clique direito para girar. | Clicca su un foro per inserire o rimuovere l’accessorio; clic destro per ruotarlo. | Нажмите на отверстие, чтобы вставить или убрать аксессуар; ПКМ — повернуть его. | Натисніть на отвір, щоб вставити або прибрати аксесуар; ПКМ — повернути його. | 点击孔洞插上或移除配件；右键旋转它。 | 穴をクリックしてアクセサリーを付け外し、右クリックで回します。
 Cœur | Core | Núcleo | Nucli | Núcleo | Nucleo | Ядро | Ядро | 核心 | コア
 Choisir le polyèdre cœur | Choose the core polyhedron | Elegir el poliedro núcleo | Triar el políedre nucli | Escolher o poliedro núcleo | Scegli il poliedro nucleo | Выбрать многогранник-ядро | Вибрати багатогранник-ядро | 选择核心多面体 | コア多面体を選ぶ
+Forme | Shape | Forma | Forma | Forma | Forma | Форма | Форма | 形状 | 形
+Choisir la forme, les proportions et l’inclinaison de la coque | Choose the shape, proportions and tilt of the shell | Elegir la forma, las proporciones y la inclinación de la cáscara | Triar la forma, les proporcions i la inclinació de la closca | Escolher a forma, as proporções e a inclinação da casca | Scegli forma, proporzioni e inclinazione del guscio | Выбрать форму, пропорции и наклон оболочки | Вибрати форму, пропорції та нахил оболонки | 选择外壳的形状、比例和倾斜度 | 殻の形・比率・傾きを選ぶ
+Œuf | Egg | Huevo | Ou | Ovo | Uovo | Яйцо | Яйце | 蛋形 | たまご
+Ellipsoïde | Ellipsoid | Elipsoide | El·lipsoide | Elipsoide | Ellissoide | Эллипсоид | Еліпсоїд | 椭球体 | 楕円体
+Poire | Pear | Pera | Pera | Pera | Pera | Груша | Груша | 梨形 | なし
+Coussin | Cushion | Cojín | Coixí | Almofada | Cuscino | Подушка | Подушка | 靠垫 | クッション
+Cacahuète | Peanut | Cacahuete | Cacauet | Amendoim | Arachide | Арахис | Арахіс | 花生 | ピーナッツ
+Goutte | Drop | Gota | Gota | Gota | Goccia | Капля | Крапля | 水滴 | しずく
+Proportions | Proportions | Proporciones | Proporcions | Proporções | Proporzioni | Пропорции | Пропорції | 比例 | 比率
+Inclinaison | Tilt | Inclinación | Inclinació | Inclinação | Inclinazione | Наклон | Нахил | 倾斜 | 傾き
+Réinitialiser la forme | Reset shape | Restablecer la forma | Restablir la forma | Redefinir a forma | Ripristina forma | Сбросить форму | Скинути форму | 重置形状 | 形をリセット
+Sphère | Sphere | Esfera | Esfera | Esfera | Sfera | Сфера | Сфера | 球体 | 球
+Décentrage | Offset | Desplazamiento | Descentrament | Deslocamento | Scostamento | Смещение | Зміщення | 偏移 | オフセット
+Renverser | Flip | Invertir | Invertir | Inverter | Capovolgi | Перевернуть | Перевернути | 翻转 | 反転
+Renverser la forme haut / bas | Flip the shape upside down | Invertir la forma de arriba abajo | Invertir la forma cap per avall | Inverter a forma de cabeça para baixo | Capovolgi la forma sottosopra | Перевернуть форму вверх дном | Перевернути форму догори дриґом | 上下翻转形状 | 形を上下反転する
+Photo | Photo | Foto | Foto | Foto | Foto | Фото | Фото | 照片 | 写真
+Télécharger une photo PNG | Download a PNG photo | Descargar una foto PNG | Baixar una foto PNG | Baixar uma foto PNG | Scarica una foto PNG | Скачать фото PNG | Завантажити фото PNG | 下载 PNG 照片 | PNG 写真をダウンロード
+Film | Film | Película | Pel·lícula | Filme | Film | Фильм | Фільм | 影片 | ムービー
+Lire ou enregistrer le film de l’assemblage | Play or record the assembly film | Reproducir o grabar la película del montaje | Reproduir o gravar la pel·lícula del muntatge | Reproduzir ou gravar o filme da montagem | Riproduci o registra il film del montaggio | Воспроизвести или записать фильм сборки | Відтворити або записати фільм складання | 播放或录制拼装影片 | 組み立てムービーを再生／録画
+Lecture / Pause | Play / Pause | Reproducir / Pausa | Reproduir / Pausa | Reproduzir / Pausar | Riproduci / Pausa | Воспроизведение / Пауза | Відтворення / Пауза | 播放／暂停 | 再生／一時停止
+Vidéo | Video | Vídeo | Vídeo | Vídeo | Video | Видео | Відео | 视频 | 動画
+Enregistrer la vidéo WebM | Record WebM video | Grabar vídeo WebM | Gravar vídeo WebM | Gravar vídeo WebM | Registra video WebM | Записать видео WebM | Записати відео WebM | 录制 WebM 视频 | WebM 動画を録画
+Enregistrement… | Recording… | Grabando… | S’està gravant… | Gravando… | Registrazione… | Запись… | Запис… | 录制中… | 録画中…
+Ce navigateur ne peut pas enregistrer de vidéo. | This browser cannot record video. | Este navegador no puede grabar vídeo. | Aquest navegador no pot gravar vídeo. | Este navegador não pode gravar vídeo. | Questo browser non può registrare video. | Этот браузер не может записывать видео. | Цей браузер не може записувати відео. | 此浏览器无法录制视频。 | このブラウザーでは動画を録画できません。
+Taille invalide | Invalid size | Tamaño no válido | Mida no vàlida | Tamanho inválido | Dimensione non valida | Неверный размер | Недійсний розмір | 无效的大小 | 無効なサイズです
+Décor | Decor | Decorado | Decorat | Cenário | Scena | Декор | Декор | 场景 | 背景・床
+Choisir le tapis de sol et le fond | Choose the floor mat and background | Elegir la alfombra y el fondo | Triar la catifa i el fons | Escolher o tapete e o fundo | Scegli il tappeto e lo sfondo | Выбрать коврик и фон | Вибрати килимок і фон | 选择地垫和背景 | マットと背景を選ぶ
+Sol | Floor | Suelo | Terra | Chão | Pavimento | Пол | Підлога | 地面 | 床
+Aucun | None | Ninguno | Cap | Nenhum | Nessuno | Нет | Немає | 无 | なし
+Tapis puzzle | Puzzle mat | Alfombra puzle | Catifa puzle | Tapete puzzle | Tappeto puzzle | Коврик-пазл | Килимок-пазл | 拼图地垫 | パズルマット
+Tapis circuit | Road mat | Alfombra circuito | Catifa circuit | Tapete pista | Tappeto strada | Коврик с дорогой | Килимок із дорогою | 公路地垫 | 道路マット
+Fond | Background | Fondo | Fons | Fundo | Sfondo | Фон | Фон | 背景 | 背景
+Studio | Studio | Estudio | Estudi | Estúdio | Studio | Студия | Студія | 摄影棚 | スタジオ
+Chambre d’enfant | Kids’ room | Habitación infantil | Habitació infantil | Quarto infantil | Cameretta | Детская | Дитяча | 儿童房 | 子ども部屋
+Ajouter cette couleur à ma palette | Add this color to my palette | Añadir este color a mi paleta | Afegir aquest color a la meva paleta | Adicionar esta cor à minha paleta | Aggiungi questo colore alla tavolozza | Добавить этот цвет в палитру | Додати цей колір до палітри | 将此颜色添加到我的调色板 | この色をパレットに追加
+Clic : choisir ; clic droit : retirer | Click: pick; right-click: remove | Clic: elegir; clic derecho: quitar | Clic: triar; clic dret: treure | Clique: escolher; clique direito: remover | Clic: scegli; clic destro: rimuovi | ЛКМ: выбрать; ПКМ: убрать | ЛКМ: вибрати; ПКМ: прибрати | 左键：选择；右键：移除 | クリック：選択、右クリック：削除
+Clique sur un trou pour enficher ou retirer ; clic droit : tourner ; molette : taille. | Click a hole to plug or remove; right-click: turn; wheel: size. | Haz clic en un agujero para poner o quitar; clic derecho: girar; rueda: tamaño. | Fes clic en un forat per posar o treure; clic dret: girar; roda: mida. | Clique em um furo para colocar ou remover; clique direito: girar; roda: tamanho. | Clicca su un foro per inserire o rimuovere; clic destro: ruota; rotella: dimensione. | ЛКМ: вставить/убрать; ПКМ: повернуть; колесо: размер. | ЛКМ: вставити/прибрати; ПКМ: повернути; колесо: розмір. | 点击插上/移除；右键：旋转；滚轮：缩放。 | クリックで着脱、右クリックで回転、ホイールでサイズ変更。
+Cadre | Frame | Encuadre | Enquadrament | Enquadramento | Inquadratura | Кадр | Кадр | 取景框 | フレーム
+Afficher le cadre carré photo / film | Show the square photo / film frame | Mostrar el marco cuadrado de foto / vídeo | Mostrar el marc quadrat de foto / vídeo | Mostrar a moldura quadrada de foto / vídeo | Mostra la cornice quadrata foto / video | Показать квадратную рамку фото / видео | Показати квадратну рамку фото / відео | 显示方形照片／影片取景框 | 正方形の写真・動画フレームを表示
+Photo (lancer de rayon, format carré) | Photo (ray-traced, square) | Foto (trazado de rayos, cuadrada) | Foto (traçat de raigs, quadrada) | Foto (traçado de raios, quadrada) | Foto (ray tracing, quadrata) | Фото (трассировка лучей, квадрат) | Фото (трасування променів, квадрат) | 照片（光线追踪，方形） | 写真（レイトレーシング・正方形）
+Pose | Pose | Pose | Posició | Pose | Posa | Поза | Поза | 姿态 | ポーズ
+Équilibre | Balanced | Equilibrio | Equilibri | Equilíbrio | Equilibrio | Равновесие | Рівновага | 平衡 | 安定
+Libre | Free | Libre | Lliure | Livre | Libera | Свободно | Вільно | 自由 | 自由
 `;
 
 const escapeRe = (s) => s.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&');

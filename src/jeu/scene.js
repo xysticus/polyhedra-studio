@@ -10,9 +10,11 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { createStudioEnvironment } from '../studioEnvironment.js';
 import { computePolygonNormal } from '../mccooey.js';
+import { computePose } from '../poseSolver.js';
 import { buildPiece } from './pieces.js';
 import { pieceOn } from './arrangement.js';
 import { createAccessoryGroup, disposeAccessoryGroup } from './accessories.js';
+import { createPlaymat, createPlayroomPanorama } from './decor.js';
 import {
   buildMovePlan,
   clampedLocalGaze,
@@ -202,18 +204,22 @@ function createEyeRig(radius) {
 }
 
 export class GameScene {
-  constructor(container, { poly, shell, seats, onPieceClick, onPieceRightClick = null }) {
+  constructor(container, { poly, shell, seats, onPieceClick, onPieceRightClick = null, onPieceWheel = null }) {
     this.container = container;
     this.poly = poly;
     this.seats = seats;
     this.onPieceClick = onPieceClick;
     this.onPieceRightClick = onPieceRightClick;
+    this.onPieceWheel = onPieceWheel;
 
     const isDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
     this.theme = isDark ? 'dark' : 'light';
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(isDark ? 0x0f172a : 0xeef2f7);
+    this._studioBackground = new THREE.Color(isDark ? 0x0f172a : 0xeef2f7);
+    this.scene.background = this._studioBackground;
+    this._playmat = null;
+    this._playroom = null;
 
     const w = container.clientWidth || window.innerWidth;
     const h = container.clientHeight || window.innerHeight;
@@ -237,12 +243,16 @@ export class GameScene {
 
     const hemi = new THREE.HemisphereLight(0xf8fafc, 0x334155, isDark ? 0.55 : 0.85);
     this.scene.add(hemi);
+    this.hemiLight = hemi;
     const key = new THREE.DirectionalLight(0xfff7ed, 2.1);
     key.position.set(5, 7, 6);
     this.scene.add(key);
+    this.keyLight = key;
     const fill = new THREE.DirectionalLight(0xbae6fd, 0.85);
     fill.position.set(-5, 3, -4);
     this.scene.add(fill);
+    this.fillLight = fill;
+    this.rimLight = null;
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
@@ -251,6 +261,11 @@ export class GameScene {
     this.controls.maxDistance = 14;
     this.controls.target.set(0, 0.15, 0);
     this.controls.update();
+
+    this.showAxes = true;
+    this._axesDir = new THREE.Vector3();
+    this._axesViewport = new THREE.Vector2();
+    this._initAxesGizmo();
 
     this.root = new THREE.Group();
     this.scene.add(this.root);
@@ -312,6 +327,8 @@ export class GameScene {
         const rig = createEyeRig(eyeRadius);
         rig.socket.position.set(position[0], position[1], position[2]);
         rig.socket.quaternion.copy(socketQuat);
+        rig.basePos = new THREE.Vector3(position[0], position[1], position[2]);
+        rig.axisVec = axisVec.clone();
         rig.sclera.userData.pieceIndex = i;
         this.pickTargets.push(rig.sclera);
         group.add(rig.socket);
@@ -323,7 +340,15 @@ export class GameScene {
         accSocket.quaternion.copy(socketQuat);
         accSocket.visible = false;
         group.add(accSocket);
-        this.accSlots.push({ socket: accSocket, radius, type: null, group: null, mat: null });
+        this.accSlots.push({
+          socket: accSocket,
+          basePos: new THREE.Vector3(position[0], position[1], position[2]),
+          axisVec: axisVec.clone(),
+          radius,
+          type: null,
+          group: null,
+          mat: null,
+        });
 
         // Subtle glowing ring to highlight empty holes in "Yeux" and "Accessoires" modes
         const hint = new THREE.Mesh(
@@ -345,6 +370,7 @@ export class GameScene {
       this.root.add(group);
     }
 
+    this.globalMaxR = globalMaxR || 1.5;
     // Clearance lift guaranteeing a piece completely clears its neighbors before rotating
     this.clearLift = Math.max(0.95, globalMaxR - globalMinH + 0.18);
 
@@ -407,8 +433,302 @@ export class GameScene {
       this.camera.aspect = w / h;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(w, h);
+      this._placeSquareFrame();
     };
     window.addEventListener('resize', this._onResize);
+
+    // Capture-phase wheel listener so scrolling over an accessory resizes it instead of zooming OrbitControls
+    this._onWheel = (e) => {
+      if (!this.onPieceWheel || !this.arrangement || this.renderPaused) return;
+      this._updatePointer(e);
+      this.raycaster.setFromCamera(this.pointer, this.camera);
+      const targets = [];
+      for (const slot of this.accSlots) {
+        if (slot && slot.socket.visible) targets.push(slot.socket);
+      }
+      if (targets.length === 0) return;
+      const hits = this.raycaster.intersectObjects(targets, true);
+      if (hits.length === 0) return;
+      const hitPiece = hits[0].object.userData.pieceIndex;
+      if (hitPiece !== undefined && this.arrangement.accessories?.[hitPiece]) {
+        if (this.onPieceWheel(hitPiece, e.deltaY)) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }
+    };
+    this.renderer.domElement.addEventListener('wheel', this._onWheel, { capture: true, passive: false });
+  }
+
+  setDecor({ floor = 'none', background = 'studio', rest = true } = {}) {
+    const hadFloor = this._floorMode && this._floorMode !== 'none';
+    this._floorMode = floor;
+    this._restOnFloor = Boolean(rest);
+    if (this._playmat) {
+      this.scene.remove(this._playmat.group);
+      this._playmat.dispose();
+      this._playmat = null;
+    }
+    if (floor === 'puzzle' || floor === 'road') {
+      // Playmat top sits exactly at y = 0; updateFloorPose() rests the model onto y = 0
+      this._playmat = createPlaymat(floor, 0);
+      this.scene.add(this._playmat.group);
+    }
+    this.updateFloorPose(hadFloor !== (floor !== 'none'));
+
+    if (background === 'playroom') {
+      if (!this._playroom) this._playroom = createPlayroomPanorama(this.renderer);
+      this.scene.background = this._playroom.texture;
+      this.scene.backgroundBlurriness = 0.04;
+      this.scene.backgroundIntensity = 0.85;
+      if (this._playroom.envMap) this.scene.environment = this._playroom.envMap;
+      this._bgMode = 'playroom';
+    } else {
+      this.scene.background = this._studioBackground;
+      this.scene.backgroundBlurriness = 0;
+      this.scene.backgroundIntensity = 1;
+      if (this._env?.texture) this.scene.environment = this._env.texture;
+      this._bgMode = 'studio';
+    }
+  }
+
+  /** Collect visible pieces (and accessories) in `this.root` local space for poseSolver.computePose. */
+  _collectPoseSolids() {
+    const solids = [];
+    const arr = this.arrangement;
+    const q = new THREE.Quaternion();
+    const v = new THREE.Vector3();
+    for (let i = 0; i < this.piecesData.length; i++) {
+      const data = this.piecesData[i];
+      const place = arr?.places?.[i] ?? { seat: i, turn: 0 };
+      q.copy(this._quatFor(i, place.seat, place.turn));
+      const vertices = data.vertices.map(([x, y, z]) => {
+        v.set(x, y, z).applyQuaternion(q);
+        return [v.x, v.y, v.z];
+      });
+      const faces = data.faces.map((f) => f.indices);
+      solids.push({ vertices, faces });
+
+      // Include plugged accessory mesh so the character can stand on its feet
+      const slot = this.accSlots[i];
+      if (slot?.socket.visible && slot.group) {
+        const pieceGroup = this.pieceGroups[i];
+        const prevPos = pieceGroup.position.clone();
+        const prevQuat = pieceGroup.quaternion.clone();
+        pieceGroup.position.set(0, 0, 0);
+        pieceGroup.quaternion.copy(q);
+        pieceGroup.updateMatrixWorld(true);
+        const invRoot = this.root.matrixWorld.clone().invert();
+        slot.group.traverse((obj) => {
+          if (!obj.isMesh || !obj.geometry) return;
+          const pos = obj.geometry.getAttribute('position');
+          if (!pos) return;
+          const m = invRoot.clone().multiply(obj.matrixWorld);
+          const accVerts = [];
+          for (let k = 0; k < pos.count; k++) {
+            v.fromBufferAttribute(pos, k).applyMatrix4(m);
+            accVerts.push([v.x, v.y, v.z]);
+          }
+          const accFaces = [];
+          const idx = obj.geometry.index;
+          if (idx) {
+            for (let k = 0; k < idx.count; k += 3) accFaces.push([idx.getX(k), idx.getX(k + 1), idx.getX(k + 2)]);
+          } else {
+            for (let k = 0; k < pos.count; k += 3) accFaces.push([k, k + 1, k + 2]);
+          }
+          if (accFaces.length > 0) solids.push({ vertices: accVerts, faces: accFaces });
+        });
+        pieceGroup.position.copy(prevPos);
+        pieceGroup.quaternion.copy(prevQuat);
+        pieceGroup.updateMatrixWorld(true);
+      }
+    }
+    return solids;
+  }
+
+  /** Rest the model onto the playmat at y = 0 using the parent project's exact pose solver. */
+  updateFloorPose(recenterCamera = false) {
+    if (!this._floorMode || this._floorMode === 'none') {
+      this.root.quaternion.identity();
+      this.root.position.set(0, 0, 0);
+      if (recenterCamera) this.controls.target.set(0, 0.15, 0);
+      return;
+    }
+    const solids = this._collectPoseSolids();
+    if (this._restOnFloor) {
+      const pose = computePose({ solids }, { hideBody: false }, 'resting');
+      this.root.quaternion.copy(pose.quaternion);
+      this.root.position.copy(pose.position);
+      if (recenterCamera) {
+        const midY = (pose.boundsY?.max || this.globalMaxR * 2) * 0.45;
+        this.controls.target.set(0, midY, 0);
+      }
+    } else {
+      this.root.quaternion.identity();
+      let minY = Infinity;
+      let maxY = -Infinity;
+      for (const s of solids) {
+        for (const pt of s.vertices) {
+          if (pt[1] < minY) minY = pt[1];
+          if (pt[1] > maxY) maxY = pt[1];
+        }
+      }
+      this.root.position.set(0, Number.isFinite(minY) ? -minY : 0, 0);
+      if (recenterCamera && Number.isFinite(minY) && Number.isFinite(maxY)) {
+        this.controls.target.set(0, (maxY - minY) * 0.45, 0);
+      }
+    }
+  }
+
+  /** Show or hide the centered 1:1 square photo/film frame guide (matching viewer.js). */
+  setSquareFrame(enabled) {
+    const next = Boolean(enabled);
+    if (next === Boolean(this._squareFrameOn)) return;
+    this._squareFrameOn = next;
+    this._squareFrame ??= Object.assign(document.createElement('div'), { className: 'film-frame' });
+    this._squareFrame.remove();
+    if (next) this.container.append(this._squareFrame);
+    this._placeSquareFrame();
+  }
+
+  _placeSquareFrame() {
+    const w = this.container.clientWidth || window.innerWidth;
+    const h = this.container.clientHeight || window.innerHeight;
+    let zoom = 1;
+    if (this._squareFrameOn && this._squareFrame && w && h) {
+      const side = Math.min(w, h) * 0.94;
+      this._squareFrame.style.width = `${side}px`;
+      this._squareFrame.style.height = `${side}px`;
+      zoom = w >= h ? 0.94 : 0.94 * (w / h);
+    }
+    if (this.camera.zoom !== zoom) {
+      this.camera.zoom = zoom;
+      this.camera.updateProjectionMatrix();
+    }
+  }
+
+  /** Return { aspect: 1, fov, position, up, target } matching the centered square frame. */
+  getSquarePicture() {
+    return {
+      aspect: 1,
+      fov: this.camera.fov,
+      position: this.camera.position.toArray(),
+      up: this.camera.up.toArray(),
+      target: this.controls.target.toArray(),
+    };
+  }
+
+  /** Draw the centered square crop of the current WebGL canvas onto `targetCanvas` (or return a new data URL). */
+  blitSquareTo(ctx, outSize) {
+    const src = this.renderer.domElement;
+    const cw = src.width;
+    const ch = src.height;
+    const crop = Math.round(Math.min(cw, ch) * (this._squareFrameOn ? 0.94 : 1));
+    const sx = Math.round((cw - crop) * 0.5);
+    const sy = Math.round((ch - crop) * 0.5);
+    ctx.drawImage(src, sx, sy, crop, crop, 0, 0, outSize, outSize);
+  }
+
+  captureSquarePNG(outSize = 1024) {
+    this.capturePNG();
+    const out = document.createElement('canvas');
+    out.width = outSize;
+    out.height = outSize;
+    this.blitSquareTo(out.getContext('2d'), outSize);
+    return out.toDataURL('image/png');
+  }
+
+  /** Adapter exposing the minimal interface required by src/photoRender.js `openPhoto`. */
+  toPhotoViewer() {
+    const self = this;
+    const cloneSingleMaterial = (mat) => {
+      const m = mat.clone();
+      // Clone only material; textures are left untouched (photoRender disposes material only)
+      return m;
+    };
+    const appendExportable = (source, targetGroup) => {
+      source.updateWorldMatrix(true, true);
+      source.traverse((obj) => {
+        if (!obj.isMesh || !obj.visible) return;
+        // Skip any ancestor that is hidden
+        for (let p = obj.parent; p; p = p.parent) if (!p.visible) return;
+        if (self.holeHints.includes(obj)) return;
+        // Skip contact shadow plane (path tracer casts real soft shadows!)
+        if (!Array.isArray(obj.material) && obj.material.transparent && obj.material.depthWrite === false) return;
+
+        const g = obj.geometry;
+        if (Array.isArray(obj.material) && g.groups.length > 0 && !g.index) {
+          const pos = g.getAttribute('position');
+          const nrm = g.getAttribute('normal');
+          for (const grp of g.groups) {
+            if (grp.count <= 0) continue;
+            const sub = new THREE.BufferGeometry();
+            sub.setAttribute('position', new THREE.Float32BufferAttribute(pos.array.slice(grp.start * 3, (grp.start + grp.count) * 3), 3));
+            if (nrm) sub.setAttribute('normal', new THREE.Float32BufferAttribute(nrm.array.slice(grp.start * 3, (grp.start + grp.count) * 3), 3));
+            const m = new THREE.Mesh(sub, cloneSingleMaterial(obj.material[grp.materialIndex]));
+            m.applyMatrix4(obj.matrixWorld);
+            targetGroup.add(m);
+          }
+        } else if (!Array.isArray(obj.material)) {
+          const m = new THREE.Mesh(g.clone(), cloneSingleMaterial(obj.material));
+          m.applyMatrix4(obj.matrixWorld);
+          targetGroup.add(m);
+        }
+      });
+    };
+
+    return {
+      camera: this.camera,
+      renderer: this.renderer,
+      scene: this.scene,
+      theme: this.theme,
+      backgroundColor: this._studioBackground,
+      hemiLight: this.hemiLight,
+      keyLight: this.keyLight,
+      fillLight: this.fillLight,
+      rimLight: null,
+      activePose: null,
+      placeReady: Promise.resolve(),
+      place: this._bgMode === 'playroom' ? {} : null,
+      placeLight: () => this._playroom.texture,
+      modelExtent: () => ({ centre: [0, this.root.position.y, 0], radius: this.globalMaxR }),
+      get renderPaused() {
+        return self.renderPaused;
+      },
+      set renderPaused(v) {
+        self.renderPaused = Boolean(v);
+      },
+      getExportGroup() {
+        const out = new THREE.Group();
+        appendExportable(self.root, out);
+        if (self._playmat) appendExportable(self._playmat.group, out);
+        return out;
+      },
+      drawBackdrop(cam, width, height) {
+        if (self._bgMode !== 'playroom' || !self._playroom) return null;
+        const bgScene = new THREE.Scene();
+        bgScene.background = self._playroom.texture;
+        bgScene.backgroundBlurriness = self.scene.backgroundBlurriness;
+        bgScene.backgroundIntensity = self.scene.backgroundIntensity;
+        const prevSize = new THREE.Vector2();
+        self.renderer.getSize(prevSize);
+        const prevPR = self.renderer.getPixelRatio();
+        const prevAuto = self.renderer.autoClear;
+        self.renderer.autoClear = true;
+        self.renderer.setScissorTest(false);
+        self.renderer.setPixelRatio(1);
+        self.renderer.setSize(width, height, false);
+        self.renderer.render(bgScene, cam);
+        const out = document.createElement('canvas');
+        out.width = width;
+        out.height = height;
+        out.getContext('2d').drawImage(self.renderer.domElement, 0, 0, width, height);
+        self.renderer.setPixelRatio(prevPR);
+        self.renderer.setSize(prevSize.x, prevSize.y, false);
+        self.renderer.autoClear = prevAuto;
+        return out;
+      },
+    };
   }
 
   _updatePointer(e) {
@@ -466,6 +786,7 @@ export class GameScene {
         slot.mat.color.set(acc.color);
       }
       slot.group.rotation.z = THREE.MathUtils.degToRad(acc.angle || 0);
+      slot.group.scale.setScalar(acc.scale || 1);
       slot.socket.visible = true;
     }
 
@@ -476,8 +797,11 @@ export class GameScene {
         this.pieceGroups[i].position.set(0, 0, 0);
         this.pieceGroups[i].quaternion.copy(this._quatFor(i, seat, turn));
       }
+      if (this._floorMode && this._floorMode !== 'none') this.updateFloorPose();
       return;
     }
+
+    if (this._floorMode && this._floorMode !== 'none') this.updateFloorPose();
 
     // Snap any previously animating pieces to their logical prevArr poses first
     for (let i = 0; i < prevArr.places.length; i++) {
@@ -594,6 +918,68 @@ export class GameScene {
     return this.renderer.domElement.toDataURL('image/png');
   }
 
+  /** Apply a stateless assembly-film frame (from evaluateAssembly) and render without the XYZ gizmo. */
+  applyAssemblyFrame(frame) {
+    this.activeMoves = [];
+    for (let i = 0; i < this.pieceGroups.length; i++) {
+      const p = frame.pieces[i];
+      const group = this.pieceGroups[i];
+      const fromQ = this._quatFor(i, p.fromSeat, p.fromTurn);
+      if (p.blend > 0 && (p.fromSeat !== p.toSeat || p.fromTurn !== p.toTurn)) {
+        const toQ = this._quatFor(i, p.toSeat, p.toTurn);
+        group.quaternion.copy(fromQ).slerp(toQ, p.blend);
+      } else {
+        group.quaternion.copy(fromQ);
+      }
+      group.position.copy(this.homeNormals[i]).applyQuaternion(group.quaternion).multiplyScalar(p.lift);
+    }
+
+    for (let i = 0; i < this.eyeRigs.length; i++) {
+      const rig = this.eyeRigs[i];
+      if (!rig) continue;
+      const st = frame.eyes[i];
+      if (!st) {
+        rig.socket.visible = false;
+      } else {
+        rig.socket.visible = st.visible;
+        rig.socket.position.copy(rig.basePos).addScaledVector(rig.axisVec, st.offsetZ);
+      }
+    }
+
+    for (let i = 0; i < this.accSlots.length; i++) {
+      const slot = this.accSlots[i];
+      if (!slot) continue;
+      const st = frame.accessories[i];
+      if (!st) {
+        slot.socket.visible = false;
+      } else {
+        slot.socket.visible = st.visible;
+        slot.socket.position.copy(slot.basePos).addScaledVector(slot.axisVec, st.offsetZ);
+      }
+    }
+
+    if (frame.gazeYaw !== null && frame.gazeYaw !== undefined) {
+      const toCam = this._tmpVec.subVectors(this.camera.position, this.controls.target);
+      toCam.applyAxisAngle(this.camera.up, frame.gazeYaw);
+      this.lookTarget.copy(this.controls.target).add(toCam);
+    } else {
+      this.lookTarget.copy(this.camera.position);
+    }
+    this._updateEyesGaze();
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  clearAssemblyFrame() {
+    for (const rig of this.eyeRigs) {
+      if (rig) rig.socket.position.copy(rig.basePos);
+    }
+    for (const slot of this.accSlots) {
+      if (slot) slot.socket.position.copy(slot.basePos);
+    }
+    this.renderPaused = false;
+    if (this.arrangement) this.setArrangement(this.arrangement, { animate: false });
+  }
+
   _updateLookTarget(instant = false) {
     if (this.manualLookTarget) {
       if (instant) this.lookTarget.copy(this.manualLookTarget);
@@ -633,6 +1019,11 @@ export class GameScene {
 
   _tick(now) {
     this._raf = requestAnimationFrame((t) => this._tick(t));
+    if (this.renderPaused) {
+      this.controls.update();
+      this.renderer.render(this.scene, this.camera);
+      return;
+    }
     const dt = Math.min(0.05, (now - this._lastTime) / 1000);
     this._lastTime = now;
 
@@ -658,7 +1049,59 @@ export class GameScene {
     this.controls.update();
     this._updateLookTarget();
     this._updateEyesGaze();
+    this.renderer.getSize(this._axesViewport);
+    const vw = this._axesViewport.x;
+    const vh = this._axesViewport.y;
+    this.renderer.setScissorTest(false);
+    this.renderer.setViewport(0, 0, vw, vh);
     this.renderer.render(this.scene, this.camera);
+
+    if (this.showAxes && this._axesScene && this._axesCamera && vw > 160 && vh > 160) {
+      const size = 112;
+      const padX = vw - size - 12;
+      const padY = 40;
+      this._axesDir.subVectors(this.camera.position, this.controls.target).normalize();
+      this._axesCamera.position.copy(this._axesDir).multiplyScalar(4.2);
+      this._axesCamera.up.copy(this.camera.up);
+      this._axesCamera.lookAt(0, 0, 0);
+
+      this.renderer.autoClear = false;
+      this.renderer.clearDepth();
+      this.renderer.setScissorTest(true);
+      this.renderer.setViewport(padX, padY, size, size);
+      this.renderer.setScissor(padX, padY, size, size);
+      this.renderer.render(this._axesScene, this._axesCamera);
+      this.renderer.setScissorTest(false);
+      this.renderer.setViewport(0, 0, vw, vh);
+      this.renderer.autoClear = true;
+    }
+  }
+
+  _initAxesGizmo() {
+    this._axesScene = new THREE.Scene();
+    this._axesCamera = new THREE.PerspectiveCamera(42, 1, 0.1, 20);
+    const makeAxis = (dir, color, label) => {
+      const len = 1.05;
+      this._axesScene.add(new THREE.ArrowHelper(dir.clone().normalize(), new THREE.Vector3(), len, color, 0.26, 0.14));
+      const canvas = document.createElement('canvas');
+      canvas.width = 64;
+      canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+      ctx.font = 'bold 42px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = color;
+      ctx.fillText(label, 32, 34);
+      const tex = new THREE.CanvasTexture(canvas);
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
+      sprite.position.copy(dir).normalize().multiplyScalar(len + 0.3);
+      sprite.scale.set(0.48, 0.48, 1);
+      this._axesScene.add(sprite);
+    };
+    makeAxis(new THREE.Vector3(1, 0, 0), '#ef4444', 'X');
+    makeAxis(new THREE.Vector3(0, 1, 0), '#22c55e', 'Y');
+    makeAxis(new THREE.Vector3(0, 0, 1), '#3b82f6', 'Z');
+    this._axesScene.add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 12), new THREE.MeshBasicMaterial({ color: '#94a3b8' })));
   }
 
   dispose() {
@@ -667,6 +1110,9 @@ export class GameScene {
     for (const slot of this.accSlots || []) {
       if (slot?.group) disposeAccessoryGroup(slot.group);
     }
+    if (this._squareFrame) this._squareFrame.remove();
+    if (this._playmat) this._playmat.dispose();
+    if (this._playroom) this._playroom.dispose();
     this.controls.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();

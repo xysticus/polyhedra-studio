@@ -15,14 +15,15 @@ import { initMcpBridge } from '../mcpBridge.js';
 import { PolyPicker } from '../polyPicker.js';
 import { checkShell, fitShellToPoly, makeShell } from './shell.js';
 import { makeSeats } from './seats.js';
-import { checkArrangement, clearAccessories, firstArrangement, moveEye, pieceOn, rotateAccessory, setAccessory, setAllPieceColors, setEye, setPieceColor, shuffle, swapSeats, turnSeat } from './arrangement.js';
+import { checkArrangement, clearAccessories, firstArrangement, moveEye, pieceOn, rotateAccessory, scaleAccessory, setAccessory, setAllPieceColors, setEye, setPieceColor, shuffle, swapSeats, turnSeat } from './arrangement.js';
 import { canRedo, canUndo, createHistory, pushHistory, redoHistory, undoHistory } from './history.js';
 import { applyGameProgram, DEFAULT_BASE, DEFAULT_SHELL, parseGameDSL, serializeGameProgram } from './dsl.js';
-import { deleteSavedGame, listSavedGames, loadGameDraft, saveGame, saveGameDraft } from './storage.js';
+import { deleteSavedGame, listSavedGames, loadCustomPalette, loadGameDraft, saveCustomPalette, saveGame, saveGameDraft } from './storage.js';
+import { buildAssemblyPlan, evaluateAssembly } from './assembly.js';
 import { GameScene } from './scene.js';
 
 const IRIS_COLORS = ['#0284c7', '#16a34a', '#d97706', '#db2777', '#1e293b'];
-const PAINT_COLORS = ['#1e9bd7', '#f59e0b', '#ef4444', '#10b981', '#8b5cf6', '#ec4899', '#f97316', '#f8fafc', '#1e293b', '#14b8a6'];
+const PAINT_COLORS = ['#facc15', '#1e9bd7', '#f59e0b', '#ef4444', '#10b981', '#84cc16', '#8b5cf6', '#ec4899', '#f97316', '#f8fafc', '#1e293b', '#14b8a6'];
 
 const el = (tag, props = {}, ...children) => {
   const node = Object.assign(document.createElement(tag), props);
@@ -132,12 +133,47 @@ const btnCode = el('button', {
   textContent: tr('Code'),
   title: tr('Afficher ou masquer le code du modèle'),
 });
+const btnFrame = el('button', {
+  type: 'button',
+  id: 'btn-frame',
+  className: 'jeu-btn',
+  textContent: `⬚ ${tr('Cadre')}`,
+  title: tr('Afficher le cadre carré photo / film'),
+});
+const btnPhoto = el('button', {
+  type: 'button',
+  id: 'btn-photo',
+  className: 'jeu-btn',
+  textContent: `📷 ${tr('Photo')}`,
+  title: tr('Photo (lancer de rayon, format carré)'),
+});
+const btnFilm = el('button', {
+  type: 'button',
+  id: 'btn-film',
+  className: 'jeu-btn',
+  textContent: `🎬 ${tr('Film')}`,
+  title: tr('Lire ou enregistrer le film de l’assemblage'),
+});
 const btnCore = el('button', {
   type: 'button',
   id: 'btn-core',
   className: 'jeu-btn',
   textContent: tr('Cœur'),
   title: tr('Choisir le polyèdre cœur'),
+});
+const btnShell = el('button', {
+  type: 'button',
+  id: 'btn-shell',
+  className: 'jeu-btn',
+  textContent: tr('Forme'),
+  title: tr('Choisir la forme, les proportions et l’inclinaison de la coque'),
+});
+const btnDecor = el('button', {
+  type: 'button',
+  id: 'btn-decor',
+  className: 'jeu-btn',
+  textContent: `🏠 ${tr('Décor')}`,
+  title: tr('Choisir le tapis de sol et le fond'),
 });
 
 const topBar = el(
@@ -152,7 +188,9 @@ const topBar = el(
     btnSave,
     btnDeleteSave,
     el('span', { className: 'jeu-sep' }),
-    btnCore
+    btnCore,
+    btnShell,
+    btnDecor
   ),
   el(
     'div',
@@ -169,6 +207,9 @@ const topBar = el(
     btnRedo,
     btnReset,
     el('span', { className: 'jeu-sep' }),
+    btnFrame,
+    btnPhoto,
+    btnFilm,
     btnCode
   )
 );
@@ -199,11 +240,23 @@ const btnRemoveEye = el('button', {
 });
 const eyeCountEl = el('span', { className: 'jeu-eye-count', id: 'jeu-eye-count', textContent: '0' });
 
+const irisColorPicker = el('input', {
+  type: 'color',
+  id: 'jeu-iris-picker',
+  className: 'jeu-color-picker',
+  value: activeIrisColor,
+  title: tr('Choisir une autre couleur'),
+});
+irisColorPicker.addEventListener('input', () => {
+  activeIrisColor = irisColorPicker.value.toLowerCase();
+  swatchButtons.forEach((btn) => btn.classList.remove('is-active'));
+});
 const eyePanel = el(
   'div',
   { className: 'jeu-eye-panel hidden', id: 'jeu-eye-panel' },
   el('span', { className: 'jeu-swatch-label', textContent: tr('Couleur de l’iris') }),
   ...swatchButtons,
+  irisColorPicker,
   el('span', { className: 'jeu-sep' }),
   btnRemoveEye,
   eyeCountEl
@@ -211,6 +264,8 @@ const eyePanel = el(
 
 // Paint palette pill (visible only in Peindre mode)
 let activePaintColor = PAINT_COLORS[0];
+let customPalette = loadCustomPalette();
+const paintSwatchesHost = el('div', { className: 'jeu-swatch-row' });
 const paintColorPicker = el('input', {
   type: 'color',
   id: 'jeu-paint-picker',
@@ -218,24 +273,55 @@ const paintColorPicker = el('input', {
   value: activePaintColor,
   title: tr('Choisir une autre couleur'),
 });
-const paintSwatchButtons = PAINT_COLORS.map((hex, idx) => {
-  const b = el('button', {
-    type: 'button',
-    className: `jeu-swatch${idx === 0 ? ' is-active' : ''}`,
-    title: tr('Couleur de peinture'),
-    ariaLabel: hex,
-  });
-  b.style.background = hex;
-  b.addEventListener('click', () => {
-    activePaintColor = hex;
-    paintColorPicker.value = hex;
-    paintSwatchButtons.forEach((btn) => btn.classList.toggle('is-active', btn === b));
-  });
-  return b;
+const btnAddCustomColor = el('button', {
+  type: 'button',
+  id: 'btn-add-color',
+  className: 'jeu-btn',
+  textContent: '+',
+  title: tr('Ajouter cette couleur à ma palette'),
 });
+function renderPaintSwatches() {
+  const frag = document.createDocumentFragment();
+  const makeSwatch = (hex, isCustom) => {
+    const b = el('button', {
+      type: 'button',
+      className: `jeu-swatch${hex.toLowerCase() === activePaintColor ? ' is-active' : ''}`,
+      title: isCustom ? tr('Clic : choisir ; clic droit : retirer') : tr('Couleur de peinture'),
+      ariaLabel: hex,
+    });
+    b.style.background = hex;
+    b.addEventListener('click', () => {
+      activePaintColor = hex.toLowerCase();
+      paintColorPicker.value = activePaintColor;
+      renderPaintSwatches();
+    });
+    if (isCustom) {
+      b.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        customPalette = customPalette.filter((c) => c.toLowerCase() !== hex.toLowerCase());
+        saveCustomPalette(customPalette);
+        renderPaintSwatches();
+      });
+    }
+    return b;
+  };
+  for (const hex of PAINT_COLORS) frag.append(makeSwatch(hex, false));
+  for (const hex of customPalette) frag.append(makeSwatch(hex, true));
+  paintSwatchesHost.replaceChildren(frag);
+}
+renderPaintSwatches();
 paintColorPicker.addEventListener('input', () => {
   activePaintColor = paintColorPicker.value.toLowerCase();
-  paintSwatchButtons.forEach((btn) => btn.classList.remove('is-active'));
+  renderPaintSwatches();
+});
+btnAddCustomColor.addEventListener('click', () => {
+  const hex = paintColorPicker.value.toLowerCase();
+  if (!PAINT_COLORS.includes(hex) && !customPalette.includes(hex)) {
+    customPalette = [...customPalette, hex];
+    saveCustomPalette(customPalette);
+  }
+  activePaintColor = hex;
+  renderPaintSwatches();
 });
 const btnPaintAll = el('button', {
   type: 'button',
@@ -256,8 +342,9 @@ const paintPanel = el(
   'div',
   { className: 'jeu-eye-panel hidden', id: 'jeu-paint-panel' },
   el('span', { className: 'jeu-swatch-label', textContent: tr('Couleur') }),
-  ...paintSwatchButtons,
+  paintSwatchesHost,
   paintColorPicker,
+  btnAddCustomColor,
   el('span', { className: 'jeu-sep' }),
   btnPaintAll,
   btnPaintReset
@@ -380,11 +467,468 @@ async function selectCorePolyhedron(polyId) {
   }
 }
 
-app.append(topBar, eyePanel, accPanel, paintPanel, codePanel, footer);
+// Shell shape & proportions panel (hidden by default)
+const SHAPE_OPTIONS = [
+  { id: 'egg', label: tr('Œuf') },
+  { id: 'sphere', label: tr('Sphère') },
+  { id: 'ellipsoid', label: tr('Ellipsoïde') },
+  { id: 'pear', label: tr('Poire') },
+  { id: 'cushion', label: tr('Coussin') },
+  { id: 'peanut', label: tr('Cacahuète') },
+  { id: 'drop', label: tr('Goutte') },
+];
+const shellShapeButtons = SHAPE_OPTIONS.map((opt) => {
+  const b = el('button', {
+    type: 'button',
+    className: 'jeu-btn',
+    textContent: opt.label,
+  });
+  b.dataset.shape = opt.id;
+  b.addEventListener('click', () => {
+    const avg = Number(((currentShellOpts.size[0] + currentShellOpts.size[1] + currentShellOpts.size[2]) / 3).toFixed(2));
+    scheduleShellUpdate({
+      shape: opt.id,
+      size: opt.id === 'sphere' ? [avg, avg, avg] : [...currentShellOpts.size],
+      tilt: [...currentShellOpts.tilt],
+      offset: [...(currentShellOpts.offset || [0, 0, 0])],
+    }, 0);
+  });
+  return b;
+});
+
+function makeSliderRow(axisLabel, min, max, step, unit, onInput) {
+  const input = el('input', { type: 'range', min: String(min), max: String(max), step: String(step) });
+  const valEl = el('span', { className: 'jeu-slider-val' });
+  const set = (v) => {
+    input.value = String(v);
+    valEl.textContent = unit === '°' ? `${Math.round(v)}°` : Number(v).toFixed(2);
+  };
+  input.addEventListener('input', () => {
+    const v = Number(input.value);
+    valEl.textContent = unit === '°' ? `${Math.round(v)}°` : v.toFixed(2);
+    onInput(v);
+  });
+  const row = el('label', { className: 'jeu-slider-row' }, el('span', { textContent: axisLabel }), input, valEl);
+  return { row, input, set };
+}
+
+const sizeSliders = ['X', 'Y', 'Z'].map((axis) =>
+  makeSliderRow(axis, 1.05, 3.2, 0.05, '', () => {
+    scheduleShellUpdate({
+      shape: currentShellOpts.shape,
+      size: sizeSliders.map((s) => Number(s.input.value)),
+      tilt: [...currentShellOpts.tilt],
+      offset: [...(currentShellOpts.offset || [0, 0, 0])],
+    });
+  })
+);
+const offsetSliders = ['X', 'Y', 'Z'].map((axis) =>
+  makeSliderRow(axis, -1.2, 1.2, 0.05, '', () => {
+    scheduleShellUpdate({
+      shape: currentShellOpts.shape,
+      size: [...currentShellOpts.size],
+      tilt: [...currentShellOpts.tilt],
+      offset: offsetSliders.map((s) => Number(s.input.value)),
+    });
+  })
+);
+const tiltSliders = ['X', 'Y', 'Z'].map((axis) =>
+  makeSliderRow(axis, -180, 180, 5, '°', () => {
+    scheduleShellUpdate({
+      shape: currentShellOpts.shape,
+      size: [...currentShellOpts.size],
+      tilt: tiltSliders.map((s) => Number(s.input.value)),
+      offset: [...(currentShellOpts.offset || [0, 0, 0])],
+    });
+  })
+);
+const wrapDeg = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
+const btnShellFlip = el('button', {
+  type: 'button',
+  id: 'btn-shell-flip',
+  className: 'jeu-btn',
+  textContent: `⇅ ${tr('Renverser')}`,
+  title: tr('Renverser la forme haut / bas'),
+});
+btnShellFlip.addEventListener('click', () => {
+  const [tx, ty, tz] = currentShellOpts.tilt;
+  const [ox, oy, oz] = currentShellOpts.offset || [0, 0, 0];
+  scheduleShellUpdate(
+    {
+      shape: currentShellOpts.shape,
+      size: [...currentShellOpts.size],
+      tilt: [wrapDeg(tx + 180), ty, tz],
+      offset: [ox, -oy, oz],
+    },
+    0
+  );
+});
+const btnShellReset = el('button', {
+  type: 'button',
+  id: 'btn-shell-reset',
+  className: 'jeu-btn',
+  textContent: tr('Réinitialiser la forme'),
+});
+btnShellReset.addEventListener('click', () => {
+  scheduleShellUpdate(
+    { shape: DEFAULT_SHELL.shape, size: [...DEFAULT_SHELL.size], tilt: [...DEFAULT_SHELL.tilt], offset: [0, 0, 0] },
+    0
+  );
+});
+const btnCloseShell = el('button', {
+  type: 'button',
+  id: 'btn-close-shell',
+  className: 'jeu-btn',
+  textContent: '✕',
+  title: tr('Fermer'),
+});
+const shellPanel = el(
+  'aside',
+  { id: 'jeu-shell-panel', className: 'jeu-code-panel jeu-shell-panel hidden' },
+  el(
+    'div',
+    { className: 'jeu-code-header' },
+    el('span', { textContent: tr('Forme') }),
+    btnCloseShell
+  ),
+  el('div', { className: 'jeu-shell-grid' }, ...shellShapeButtons),
+  el(
+    'div',
+    { className: 'jeu-shell-section' },
+    el('span', { className: 'jeu-shell-section-title', textContent: tr('Proportions') }),
+    ...sizeSliders.map((s) => s.row)
+  ),
+  el(
+    'div',
+    { className: 'jeu-shell-section' },
+    el('span', { className: 'jeu-shell-section-title', textContent: tr('Décentrage') }),
+    ...offsetSliders.map((s) => s.row)
+  ),
+  el(
+    'div',
+    { className: 'jeu-shell-section' },
+    el('span', { className: 'jeu-shell-section-title', textContent: tr('Inclinaison') }),
+    ...tiltSliders.map((s) => s.row)
+  ),
+  btnShellFlip,
+  btnShellReset
+);
+
+function syncShellPanel() {
+  shellShapeButtons.forEach((b) => b.classList.toggle('is-active', b.dataset.shape === currentShellOpts.shape));
+  currentShellOpts.size.forEach((v, i) => sizeSliders[i].set(v));
+  (currentShellOpts.offset || [0, 0, 0]).forEach((v, i) => offsetSliders[i].set(v));
+  currentShellOpts.tilt.forEach((v, i) => tiltSliders[i].set(v));
+}
+
+let shellTimer = null;
+function scheduleShellUpdate(nextOpts, delay = 110) {
+  if (shellTimer !== null) clearTimeout(shellTimer);
+  shellTimer = setTimeout(async () => {
+    shellTimer = null;
+    if (!history) return;
+    try {
+      const poly = await loadLocalPolyhedron(currentBase);
+      const fitted = fitShellToPoly(poly, nextOpts);
+      const nextDSL = serializeGameProgram({
+        base: currentBase,
+        shell: fitted,
+        arrangement: history.present,
+      });
+      await loadFromDSL(nextDSL, { preserveCamera: true });
+    } catch (err) {
+      showCodeError(err.message);
+    }
+  }, delay);
+}
+
+// Assembly film player bar (hidden by default)
+const btnFilmPlay = el('button', {
+  type: 'button',
+  id: 'btn-film-play',
+  className: 'jeu-btn is-active',
+  textContent: '▶',
+  title: tr('Lecture / Pause'),
+});
+const filmSlider = el('input', {
+  type: 'range',
+  id: 'jeu-film-slider',
+  className: 'jeu-film-slider',
+  min: '0',
+  max: '1',
+  step: '0.001',
+  value: '0',
+});
+const filmTimeEl = el('span', { id: 'jeu-film-time', className: 'jeu-film-time', textContent: '0.0s / 0.0s' });
+const btnFilmRecord = el('button', {
+  type: 'button',
+  id: 'btn-film-record',
+  className: 'jeu-btn',
+  textContent: `⬇ ${tr('Vidéo')}`,
+  title: tr('Enregistrer la vidéo WebM'),
+});
+const btnFilmClose = el('button', {
+  type: 'button',
+  id: 'btn-film-close',
+  className: 'jeu-btn',
+  textContent: '✕',
+  title: tr('Fermer'),
+});
+const filmBar = el(
+  'div',
+  { id: 'jeu-film-bar', className: 'jeu-film-bar hidden' },
+  btnFilmPlay,
+  filmSlider,
+  filmTimeEl,
+  btnFilmRecord,
+  btnFilmClose
+);
+
+let squareFrameUserOn = false;
+let filmPlan = null;
+let filmT = 0;
+let filmPlaying = false;
+let filmRecording = false;
+let filmRaf = null;
+let filmLastNow = 0;
+let filmRecordCtx = null;
+let filmRecordSize = 720;
+
+const fileSlug = () =>
+  (activeSaveName || currentBase || 'polyhedra')
+    .trim()
+    .replace(/[^\w-]+/g, '_')
+    .replace(/^_+|_+$/g, '') || 'polyhedra';
+
+function downloadUrl(url, filename) {
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.append(a);
+  a.click();
+  a.remove();
+}
+
+function renderFilmAt(t) {
+  if (!filmPlan || !scene) return;
+  filmT = Math.max(0, Math.min(1, t));
+  filmSlider.value = String(filmT);
+  const frame = evaluateAssembly(filmPlan, filmT);
+  filmTimeEl.textContent = `${frame.sec.toFixed(1)}s / ${filmPlan.duration.toFixed(1)}s`;
+  scene.applyAssemblyFrame(frame);
+  if (filmRecording && filmRecordCtx) {
+    scene.blitSquareTo(filmRecordCtx, filmRecordSize);
+  }
+}
+
+function stopFilmLoop() {
+  filmPlaying = false;
+  btnFilmPlay.textContent = '▶';
+  if (filmRaf !== null) {
+    cancelAnimationFrame(filmRaf);
+    filmRaf = null;
+  }
+}
+
+function startFilmLoop(onDone = null) {
+  if (!filmPlan) return;
+  if (filmT >= 1) filmT = 0;
+  filmPlaying = true;
+  btnFilmPlay.textContent = '⏸';
+  filmLastNow = performance.now();
+  const step = (now) => {
+    if (!filmPlaying || !filmPlan) return;
+    const dt = Math.min(0.1, (now - filmLastNow) / 1000);
+    filmLastNow = now;
+    const nextT = filmT + dt / filmPlan.duration;
+    if (nextT >= 1) {
+      renderFilmAt(1);
+      stopFilmLoop();
+      onDone?.();
+      return;
+    }
+    renderFilmAt(nextT);
+    filmRaf = requestAnimationFrame(step);
+  };
+  filmRaf = requestAnimationFrame(step);
+}
+
+function openFilm() {
+  if (!history || !scene) return;
+  stopFilmLoop();
+  selectedSeat = null;
+  selectedEyePiece = null;
+  scene.setHighlights({ mode: 'pieces', selectedSeat: null, selectedEyePiece: null });
+  scene.setSquareFrame(true);
+  scene.renderPaused = true;
+  filmPlan = buildAssemblyPlan(history.present, scene.clearLift);
+  filmBar.classList.remove('hidden');
+  btnFilm.classList.add('is-active');
+  renderFilmAt(0);
+  startFilmLoop();
+}
+
+function closeFilm() {
+  stopFilmLoop();
+  filmPlan = null;
+  filmRecording = false;
+  filmRecordCtx = null;
+  btnFilmRecord.disabled = false;
+  btnFilmRecord.textContent = `⬇ ${tr('Vidéo')}`;
+  filmBar.classList.add('hidden');
+  btnFilm.classList.remove('is-active');
+  if (scene) {
+    scene.setSquareFrame(squareFrameUserOn);
+    scene.clearAssemblyFrame();
+  }
+  syncUI();
+}
+
+async function recordFilmVideo() {
+  if (!filmPlan || !scene || filmRecording) return;
+  const offscreen = document.createElement('canvas');
+  offscreen.width = filmRecordSize;
+  offscreen.height = filmRecordSize;
+  if (typeof MediaRecorder === 'undefined' || !offscreen.captureStream) {
+    window.alert(tr('Ce navigateur ne peut pas enregistrer de vidéo.'));
+    return;
+  }
+  stopFilmLoop();
+  filmRecordCtx = offscreen.getContext('2d');
+  filmRecording = true;
+  btnFilmRecord.disabled = true;
+  btnFilmRecord.textContent = tr('Enregistrement…');
+
+  const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((m) =>
+    MediaRecorder.isTypeSupported(m)
+  );
+  const stream = offscreen.captureStream(30);
+  const recorder = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 6_000_000 } : undefined);
+  const chunks = [];
+  recorder.ondataavailable = (e) => {
+    if (e.data && e.data.size > 0) chunks.push(e.data);
+  };
+  const stopped = new Promise((resolve) => {
+    recorder.onstop = resolve;
+  });
+
+  renderFilmAt(0);
+  recorder.start();
+  await new Promise((resolve) => startFilmLoop(resolve));
+  await new Promise((resolve) => setTimeout(resolve, 180));
+  recorder.stop();
+  await stopped;
+
+  const blob = new Blob(chunks, { type: mime || 'video/webm' });
+  const url = URL.createObjectURL(blob);
+  downloadUrl(url, `${fileSlug()}.webm`);
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+  filmRecording = false;
+  filmRecordCtx = null;
+  btnFilmRecord.disabled = false;
+  btnFilmRecord.textContent = `⬇ ${tr('Vidéo')}`;
+}
+
+// Decor panel (floor playmat & background HDRI)
+let currentDecor = { floor: 'none', background: 'studio', rest: true };
+const FLOOR_OPTIONS = [
+  { id: 'none', label: tr('Aucun') },
+  { id: 'puzzle', label: tr('Tapis puzzle') },
+  { id: 'road', label: tr('Tapis circuit') },
+];
+const BG_OPTIONS = [
+  { id: 'studio', label: tr('Studio') },
+  { id: 'playroom', label: tr('Chambre d’enfant') },
+];
+const POSE_OPTIONS = [
+  { id: true, label: tr('Équilibre') },
+  { id: false, label: tr('Libre') },
+];
+const floorButtons = FLOOR_OPTIONS.map((opt) => {
+  const b = el('button', { type: 'button', className: 'jeu-btn', textContent: opt.label });
+  b.dataset.val = opt.id;
+  b.addEventListener('click', () => applyDecor({ ...currentDecor, floor: opt.id }));
+  return b;
+});
+const poseButtons = POSE_OPTIONS.map((opt) => {
+  const b = el('button', { type: 'button', className: 'jeu-btn', textContent: opt.label });
+  b.dataset.val = String(opt.id);
+  b.addEventListener('click', () => applyDecor({ ...currentDecor, rest: opt.id }));
+  return b;
+});
+const bgButtons = BG_OPTIONS.map((opt) => {
+  const b = el('button', { type: 'button', className: 'jeu-btn', textContent: opt.label });
+  b.dataset.val = opt.id;
+  b.addEventListener('click', () => applyDecor({ ...currentDecor, background: opt.id }));
+  return b;
+});
+const btnCloseDecor = el('button', {
+  type: 'button',
+  id: 'btn-close-decor',
+  className: 'jeu-btn',
+  textContent: '✕',
+  title: tr('Fermer'),
+});
+const decorPanel = el(
+  'aside',
+  { id: 'jeu-decor-panel', className: 'jeu-code-panel jeu-shell-panel hidden' },
+  el('div', { className: 'jeu-code-header' }, el('span', { textContent: tr('Décor') }), btnCloseDecor),
+  el(
+    'div',
+    { className: 'jeu-shell-section' },
+    el('span', { className: 'jeu-shell-section-title', textContent: tr('Sol') }),
+    el('div', { className: 'jeu-shell-grid' }, ...floorButtons)
+  ),
+  el(
+    'div',
+    { className: 'jeu-shell-section' },
+    el('span', { className: 'jeu-shell-section-title', textContent: tr('Pose') }),
+    el('div', { className: 'jeu-shell-grid' }, ...poseButtons)
+  ),
+  el(
+    'div',
+    { className: 'jeu-shell-section' },
+    el('span', { className: 'jeu-shell-section-title', textContent: tr('Fond') }),
+    el('div', { className: 'jeu-shell-grid' }, ...bgButtons)
+  )
+);
+function syncDecorPanel() {
+  floorButtons.forEach((b) => b.classList.toggle('is-active', b.dataset.val === currentDecor.floor));
+  poseButtons.forEach((b) => {
+    b.classList.toggle('is-active', b.dataset.val === String(currentDecor.rest));
+    b.disabled = currentDecor.floor === 'none';
+  });
+  bgButtons.forEach((b) => b.classList.toggle('is-active', b.dataset.val === currentDecor.background));
+}
+function applyDecor(next) {
+  currentDecor = next;
+  syncDecorPanel();
+  if (scene) scene.setDecor(currentDecor);
+}
+syncDecorPanel();
+
+app.append(topBar, eyePanel, accPanel, paintPanel, shellPanel, decorPanel, codePanel, filmBar, footer);
+
+// Keep floating panels positioned cleanly below the top bar even when it wraps onto 2 rows
+const updateTopbarOffset = () => {
+  const h = Math.ceil(topBar.getBoundingClientRect().height);
+  if (h > 0) app.style.setProperty('--topbar-h', `${h + 22}px`);
+};
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(updateTopbarOffset).observe(topBar);
+}
+window.addEventListener('resize', updateTopbarOffset);
+requestAnimationFrame(updateTopbarOffset);
 
 // Game state
 let currentBase = DEFAULT_BASE;
-let currentShellOpts = { shape: DEFAULT_SHELL.shape, size: [...DEFAULT_SHELL.size], tilt: [...DEFAULT_SHELL.tilt] };
+let currentShellOpts = {
+  shape: DEFAULT_SHELL.shape,
+  size: [...DEFAULT_SHELL.size],
+  tilt: [...DEFAULT_SHELL.tilt],
+  offset: [...DEFAULT_SHELL.offset],
+};
 let activeSaveId = null;
 let activeSaveName = null;
 let seats = null;
@@ -463,7 +1007,7 @@ function syncUI() {
   } else if (mode === 'paint') {
     hintEl.textContent = tr('Clique sur une pièce pour la peindre ; clic droit pour rétablir sa couleur d’origine.');
   } else if (mode === 'accessories') {
-    hintEl.textContent = tr('Clique sur un trou pour enficher ou retirer l’accessoire ; clic droit pour le tourner.');
+    hintEl.textContent = tr('Clique sur un trou pour enficher ou retirer ; clic droit : tourner ; molette : taille.');
   } else {
     hintEl.textContent =
       selectedEyePiece === null
@@ -490,7 +1034,7 @@ function commit(nextArr, { animate = true } = {}) {
 }
 
 function handlePieceClick(piece) {
-  if (!history) return;
+  if (!history || filmPlan) return;
   const arr = history.present;
 
   if (piece === null) {
@@ -533,7 +1077,15 @@ function handlePieceClick(piece) {
     if (existing && existing.type === activeAccType && existing.color === activeAccColor) {
       commit(setAccessory(arr, piece, null), { animate: false });
     } else {
-      commit(setAccessory(arr, piece, { type: activeAccType, color: activeAccColor, angle: existing?.angle || 0 }), { animate: false });
+      commit(
+        setAccessory(arr, piece, {
+          type: activeAccType,
+          color: activeAccColor,
+          angle: existing?.angle || 0,
+          scale: existing?.scale || 1,
+        }),
+        { animate: false }
+      );
     }
     return;
   }
@@ -562,7 +1114,7 @@ function handlePieceClick(piece) {
 }
 
 function handlePieceRightClick(piece, shiftKey = false) {
-  if (!history || piece === null) return;
+  if (!history || filmPlan || piece === null) return;
   if (mode === 'paint') {
     if (history.present.colors?.[piece]) {
       commit(setPieceColor(history.present, piece, null), { animate: false });
@@ -657,6 +1209,87 @@ btnCore.addEventListener('click', () => {
   });
 });
 
+btnShell.addEventListener('click', () => {
+  decorPanel.classList.add('hidden');
+  btnDecor.classList.remove('is-active');
+  const closed = shellPanel.classList.toggle('hidden');
+  btnShell.classList.toggle('is-active', !closed);
+  if (!closed) syncShellPanel();
+});
+
+btnCloseShell.addEventListener('click', () => {
+  shellPanel.classList.add('hidden');
+  btnShell.classList.remove('is-active');
+});
+
+btnDecor.addEventListener('click', () => {
+  shellPanel.classList.add('hidden');
+  btnShell.classList.remove('is-active');
+  const closed = decorPanel.classList.toggle('hidden');
+  btnDecor.classList.toggle('is-active', !closed);
+});
+
+btnCloseDecor.addEventListener('click', () => {
+  decorPanel.classList.add('hidden');
+  btnDecor.classList.remove('is-active');
+});
+
+btnFrame.addEventListener('click', () => {
+  squareFrameUserOn = !squareFrameUserOn;
+  btnFrame.classList.toggle('is-active', squareFrameUserOn);
+  if (scene && !filmPlan) scene.setSquareFrame(squareFrameUserOn);
+});
+
+btnPhoto.addEventListener('click', async () => {
+  if (!scene) return;
+  const prevSeat = selectedSeat;
+  const prevEye = selectedEyePiece;
+  scene.setHighlights({ mode: 'pieces', selectedSeat: null, selectedEyePiece: null });
+  scene.setSquareFrame(true);
+  const restore = () => {
+    if (!scene) return;
+    scene.setSquareFrame(Boolean(filmPlan) || squareFrameUserOn);
+    scene.setHighlights({ mode, selectedSeat: prevSeat, selectedEyePiece: prevEye });
+  };
+  try {
+    const { openPhoto } = await import('../photoRender.js');
+    await openPhoto({
+      viewer: scene.toPhotoViewer(),
+      picture: scene.getSquarePicture(),
+      title: fileSlug(),
+      onDownload: (blob) => {
+        const url = URL.createObjectURL(blob);
+        downloadUrl(url, `${fileSlug()}.png`);
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      },
+      onError: () => {
+        downloadUrl(scene.captureSquarePNG(1024), `${fileSlug()}.png`);
+        restore();
+      },
+      onClose: restore,
+    });
+  } catch {
+    downloadUrl(scene.captureSquarePNG(1024), `${fileSlug()}.png`);
+    restore();
+  }
+});
+
+btnFilm.addEventListener('click', () => {
+  if (filmPlan) closeFilm();
+  else openFilm();
+});
+btnFilmPlay.addEventListener('click', () => {
+  if (!filmPlan) return;
+  if (filmPlaying) stopFilmLoop();
+  else startFilmLoop();
+});
+filmSlider.addEventListener('input', () => {
+  stopFilmLoop();
+  renderFilmAt(Number(filmSlider.value));
+});
+btnFilmRecord.addEventListener('click', recordFilmVideo);
+btnFilmClose.addEventListener('click', closeFilm);
+
 btnCode.addEventListener('click', () => {
   const open = codePanel.classList.toggle('hidden');
   btnCode.classList.toggle('is-active', !open);
@@ -748,6 +1381,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 async function loadFromDSL(source, { preserveCamera = false } = {}) {
+  if (filmPlan) closeFilm();
   const program = parseGameDSL(source);
   const poly = await loadLocalPolyhedron(program.base);
   const shell = makeShell(program.shell);
@@ -764,7 +1398,9 @@ async function loadFromDSL(source, { preserveCamera = false } = {}) {
     shape: program.shell.shape,
     size: [...program.shell.size],
     tilt: [...program.shell.tilt],
+    offset: [...(program.shell.offset || [0, 0, 0])],
   };
+  syncShellPanel();
   seats = nextSeats;
   selectedSeat = null;
   selectedEyePiece = null;
@@ -775,7 +1411,16 @@ async function loadFromDSL(source, { preserveCamera = false } = {}) {
     seats,
     onPieceClick: handlePieceClick,
     onPieceRightClick: handlePieceRightClick,
+    onPieceWheel: (piece, deltaY) => {
+      if (!history || filmPlan || mode !== 'accessories') return false;
+      if (!history.present.accessories?.[piece]) return false;
+      const factor = deltaY < 0 ? 1.1 : 1 / 1.1;
+      commit(scaleAccessory(history.present, piece, factor), { animate: false });
+      return true;
+    },
   });
+  scene.setDecor(currentDecor);
+  scene.setSquareFrame(squareFrameUserOn);
   if (camState) scene.setCameraView(camState);
   scene.setArrangement(history.present, { animate: false });
   syncUI();

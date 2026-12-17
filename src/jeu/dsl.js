@@ -15,7 +15,7 @@ import { SHAPES } from './shell.js';
 import { ACCESSORY_TYPES, checkArrangement, firstArrangement } from './arrangement.js';
 
 export const DEFAULT_BASE = 'Rhombicuboctahedron';
-export const DEFAULT_SHELL = { shape: 'egg', size: [1.3, 1.8, 1.2], tilt: [0, 0, 0] };
+export const DEFAULT_SHELL = { shape: 'egg', size: [1.3, 1.8, 1.2], tilt: [0, 0, 0], offset: [0, 0, 0] };
 const DEFAULT_EYE_COLOR = '#0284c7';
 const DEFAULT_ACC_COLOR = '#f59e0b';
 
@@ -88,6 +88,7 @@ export function parseGameDSL(source) {
     shape: DEFAULT_SHELL.shape,
     size: [...DEFAULT_SHELL.size],
     tilt: [...DEFAULT_SHELL.tilt],
+    offset: [...DEFAULT_SHELL.offset],
   };
   const places = new Map();
   const eyes = new Map();
@@ -123,6 +124,10 @@ export function parseGameDSL(source) {
       }
       if (ns === 'SHELL' && key === 'tilt') {
         shell.tilt = parseVector3(val, 'SHELL::tilt');
+        continue;
+      }
+      if (ns === 'SHELL' && key === 'offset') {
+        shell.offset = parseVector3(val, 'SHELL::offset');
         continue;
       }
       throw new Error(`Directive inconnue : ${ns}::${dirMatch[2]}`);
@@ -176,9 +181,16 @@ export function parseGameDSL(source) {
           if (!Number.isFinite(n)) throw new Error('Angle invalide');
           angle = ((n % 360) + 360) % 360;
         }
+        const rawScale = named.scale ?? positional[4];
+        let scale = 1;
+        if (rawScale !== undefined && rawScale !== '') {
+          const s = Number(rawScale);
+          if (!Number.isFinite(s) || s <= 0) throw new Error('Taille invalide');
+          scale = Math.max(0.4, Math.min(2.5, Number(s.toFixed(3))));
+        }
         const piece = pieceNum - 1;
         if (accessories.has(piece)) throw new Error(`La pièce ${pieceNum} a déjà un accessoire`);
-        accessories.set(piece, { type, color: color.toLowerCase(), angle });
+        accessories.set(piece, { type, color: color.toLowerCase(), angle, scale });
         continue;
       }
       throw new Error(`Instruction inconnue : ${callMatch[1]}`);
@@ -242,6 +254,10 @@ export function serializeGameProgram({ base = DEFAULT_BASE, shell = DEFAULT_SHEL
     `SHELL::size = ${shell.size.map(fmtNum).join(', ')}`,
     `SHELL::tilt = ${shell.tilt.map(fmtNum).join(', ')}`,
   ];
+  const off = shell.offset || [0, 0, 0];
+  if (off[0] !== 0 || off[1] !== 0 || off[2] !== 0) {
+    lines.push(`SHELL::offset = ${off.map(fmtNum).join(', ')}`);
+  }
 
   const placeLines = [];
   if (arrangement?.places) {
@@ -289,7 +305,8 @@ export function serializeGameProgram({ base = DEFAULT_BASE, shell = DEFAULT_SHEL
     for (const piece of pieces) {
       const acc = arrangement.accessories[piece];
       const anglePart = acc.angle ? `, angle: ${fmtNum(acc.angle)}` : '';
-      accLines.push(`accessory(${piece + 1}, type: ${acc.type}, color: ${acc.color}${anglePart})`);
+      const scalePart = acc.scale && acc.scale !== 1 ? `, scale: ${fmtNum(acc.scale)}` : '';
+      accLines.push(`accessory(${piece + 1}, type: ${acc.type}, color: ${acc.color}${anglePart}${scalePart})`);
     }
   }
   if (accLines.length > 0) lines.push('', ...accLines);

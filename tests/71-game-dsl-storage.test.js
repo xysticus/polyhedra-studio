@@ -2,10 +2,11 @@ import fs from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeSeats } from '../src/jeu/seats.js';
-import { clearance, fitShellToPoly, makeShell } from '../src/jeu/shell.js';
-import { clearAccessories, firstArrangement, rotateAccessory, setAccessory, setAllPieceColors, setEye, setPieceColor, swapSeats, turnSeat } from '../src/jeu/arrangement.js';
+import { clearance, fitShellToPoly, makeShell, SHAPES } from '../src/jeu/shell.js';
+import { buildAssemblyPlan, decomposeCycles, evaluateAssembly } from '../src/jeu/assembly.js';
+import { clearAccessories, firstArrangement, rotateAccessory, scaleAccessory, setAccessory, setAllPieceColors, setEye, setPieceColor, swapSeats, turnSeat } from '../src/jeu/arrangement.js';
 import { applyGameProgram, DEFAULT_BASE, DEFAULT_SHELL, parseGameDSL, serializeGameProgram } from '../src/jeu/dsl.js';
-import { deleteSavedGame, listSavedGames, loadGameDraft, saveGame, saveGameDraft } from '../src/jeu/storage.js';
+import { deleteSavedGame, listSavedGames, loadCustomPalette, loadGameDraft, saveCustomPalette, saveGame, saveGameDraft } from '../src/jeu/storage.js';
 
 const rhombicuboctahedron = () => {
   const data = JSON.parse(fs.readFileSync('public/polyhedra-data/geom/Rhombicuboctahedron.json', 'utf8'));
@@ -164,15 +165,87 @@ test('71.7 accessories plug in, rotate, exclude eyes on same hole, and round-tri
 
   const cleared = clearAccessories(arr);
   assert.deepEqual(cleared.accessories, {});
+
+  const scaled = scaleAccessory(arr, 2, 1.5);
+  assert.equal(scaled.accessories[2].scale, 1.5);
+  const scaledText = serializeGameProgram({ base: 'Rhombicuboctahedron', shell: DEFAULT_SHELL, arrangement: scaled });
+  assert.match(scaledText, /scale: 1\.5/);
+  assert.equal(applyGameProgram(seats, parseGameDSL(scaledText)).accessories[2].scale, 1.5);
+
+  const store = makeMemoryStorage();
+  saveCustomPalette(['#facc15', '#123456'], store);
+  assert.deepEqual(loadCustomPalette(store), ['#facc15', '#123456']);
 });
 
 test('71.8 fitShellToPoly leaves spacious shell unchanged and scales up a too-small shell', () => {
   const poly = rhombicuboctahedron();
-  const spacious = { shape: 'egg', size: [1.3, 1.8, 1.2], tilt: [0, 0, 0] };
+  const spacious = { shape: 'egg', size: [1.3, 1.8, 1.2], tilt: [0, 0, 0], offset: [0, 0, 0] };
   assert.deepEqual(fitShellToPoly(poly, spacious), spacious);
 
   const tiny = { shape: 'ellipsoid', size: [0.5, 0.7, 0.5], tilt: [10, 0, 0] };
   const fitted = fitShellToPoly(poly, tiny, 0.06);
   assert.ok(clearance(poly, makeShell(fitted)) >= 0.055);
   assert.deepEqual(fitted.tilt, [10, 0, 0]);
+});
+
+test('71.9 all shell shapes fit Rhombicuboctahedron and round-trip in DSL', () => {
+  const poly = rhombicuboctahedron();
+  for (const shape of Object.keys(SHAPES)) {
+    const fitted = fitShellToPoly(poly, { shape, size: [1.3, 1.8, 1.2], tilt: [10, -20, 5] });
+    assert.ok(clearance(poly, makeShell(fitted)) >= 0.055, shape);
+    const text = serializeGameProgram({ base: 'Rhombicuboctahedron', shell: fitted, arrangement: null });
+    const parsed = parseGameDSL(text);
+    assert.equal(parsed.shell.shape, shape);
+    assert.deepEqual(parsed.shell.tilt, [10, -20, 5]);
+  }
+});
+
+test('71.10 off-center sphere shifts shell radius along offset and round-trips SHELL::offset', () => {
+  const poly = rhombicuboctahedron();
+  const s = makeShell({ shape: 'sphere', size: [2, 2, 2], tilt: [0, 0, 0], offset: [0, 0.5, 0] });
+  assert.ok(Math.abs(s.radius([0, 1, 0]) - 2.5) < 1e-6);
+  assert.ok(Math.abs(s.radius([0, -1, 0]) - 1.5) < 1e-6);
+
+  const fitted = fitShellToPoly(poly, { shape: 'sphere', size: [0.8, 0.8, 0.8], tilt: [0, 0, 0], offset: [0, 0.9, 0] }, 0.06);
+  assert.ok(clearance(poly, makeShell(fitted)) >= 0.055);
+
+  const text = serializeGameProgram({ base: 'Rhombicuboctahedron', shell: fitted, arrangement: null });
+  assert.match(text, /SHELL::offset = 0, 0\.9, 0/);
+  const parsed = parseGameDSL(text);
+  assert.deepEqual(parsed.shell.offset, [0, 0.9, 0]);
+});
+
+test('71.11 assembly plan decomposes cycles and goes from neutral (t=0) to target (t=1)', () => {
+  const poly = rhombicuboctahedron();
+  const seats = makeSeats(poly);
+  const [sqA, sqB, sqC] = seats.types.find((t) => t.sides === 4).seats;
+
+  let arr = firstArrangement(seats);
+  arr = swapSeats(seats, arr, sqA, sqB);
+  arr = turnSeat(seats, arr, sqC, 1);
+  arr = setAccessory(arr, sqA, { type: 'fin', color: '#f59e0b', angle: 45 });
+  arr = setEye(arr, sqC, { color: '#0284c7' });
+
+  const { cycles, turns } = decomposeCycles(arr.places);
+  assert.equal(cycles.length, 1);
+  assert.equal(cycles[0].length, 2);
+  assert.deepEqual(turns, [sqC]);
+
+  const plan = buildAssemblyPlan(arr, 1.0);
+  assert.ok(plan.duration > 2);
+
+  const start = evaluateAssembly(plan, 0);
+  assert.equal(start.pieces[sqA].fromSeat, sqA);
+  assert.equal(start.pieces[sqA].lift, 0);
+  assert.equal(start.accessories[sqA].visible, false);
+  assert.equal(start.eyes[sqC].visible, false);
+
+  const end = evaluateAssembly(plan, 1);
+  assert.equal(end.pieces[sqA].toSeat, sqB);
+  assert.equal(end.pieces[sqC].toTurn, 1);
+  assert.equal(end.pieces[sqA].lift, 0);
+  assert.equal(end.accessories[sqA].visible, true);
+  assert.equal(end.accessories[sqA].offsetZ, 0);
+  assert.equal(end.eyes[sqC].visible, true);
+  assert.equal(end.eyes[sqC].offsetZ, 0);
 });

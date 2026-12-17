@@ -52,15 +52,17 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
   pointer-events: none;
+  z-index: 20;
 }
 
 .jeu-group {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  flex-wrap: wrap;
   padding: 6px 8px;
   border-radius: 10px;
   background: var(--panel);
@@ -123,7 +125,7 @@ body {
 
 .jeu-eye-panel {
   position: absolute;
-  top: 68px;
+  top: var(--topbar-h, 68px);
   left: 50%;
   transform: translateX(-50%);
   display: inline-flex;
@@ -139,6 +141,14 @@ body {
 
 .jeu-eye-panel.hidden {
   display: none;
+}
+
+.jeu-swatch-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  max-width: 46vw;
 }
 
 .jeu-color-picker {
@@ -240,7 +250,7 @@ body {
 
 .jeu-code-panel {
   position: absolute;
-  top: 68px;
+  top: var(--topbar-h, 68px);
   right: 14px;
   bottom: 56px;
   width: min(360px, calc(100vw - 28px));
@@ -508,4 +518,198 @@ body {
   font-size: 0.65rem;
   color: var(--muted);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.jeu-shell-panel {
+  left: 14px;
+  right: auto;
+  bottom: auto;
+  width: min(300px, calc(100vw - 28px));
+  max-height: calc(100vh - var(--topbar-h, 68px) - 56px);
+  overflow-y: auto;
+}
+
+.jeu-shell-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.jeu-shell-grid .jeu-btn {
+  justify-content: center;
+}
+
+.jeu-shell-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.jeu-shell-section-title {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.jeu-slider-row {
+  display: grid;
+  grid-template-columns: 28px 1fr 44px;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+}
+
+.jeu-slider-row input[type='range'] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.jeu-slider-val {
+  text-align: right;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.jeu-film-bar {
+  position: absolute;
+  bottom: 54px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.16);
+  z-index: 12;
+  max-width: calc(100vw - 28px);
+}
+
+.jeu-film-bar.hidden {
+  display: none;
+}
+
+.jeu-film-slider {
+  width: min(260px, 38vw);
+  accent-color: var(--accent);
+}
+
+.jeu-film-time {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.74rem;
+  color: var(--muted);
+  min-width: 78px;
+  text-align: center;
+}
+
+/* Square photo/film frame guide & shared ray-traced photo overlay */
+.jeu-viewport {
+  position: relative;
+}
+
+.film-frame {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5), 0 0 0 4000px rgba(2, 6, 23, 0.42);
+  pointer-events: none;
+}
+
+.film-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(2, 6, 23, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+.film-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  color: var(--text);
+}
+
+.film-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.film-title {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.film-close {
+  background: none;
+  border: none;
+  color: var(--text);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.photo-canvas {
+  max-height: 78vh;
+  border-radius: 6px;
+}
+
+.photo-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.82rem;
+}
+
+.photo-progress {
+  flex: 1;
+  min-width: 60px;
+}
+
+.photo-denoise {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.photo-status {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.film-overlay .btn.small {
+  padding: 5px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--btn-bg);
+  color: var(--text);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.film-overlay .btn.small:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }

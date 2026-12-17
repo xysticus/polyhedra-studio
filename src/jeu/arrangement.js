@@ -96,10 +96,13 @@ export function setAccessory(arrangement, piece, accessory = null) {
     }
     const rawAngle = Number(accessory.angle) || 0;
     const angle = ((rawAngle % 360) + 360) % 360;
+    const rawScale = Number(accessory.scale);
+    const scale = Number.isFinite(rawScale) ? Math.max(0.4, Math.min(2.5, Number(rawScale.toFixed(3)))) : 1;
     accessories[piece] = {
       type: accessory.type,
       color: (accessory.color || '#f59e0b').toLowerCase(),
       angle,
+      scale,
     };
     delete eyes[piece];
   } else {
@@ -113,6 +116,13 @@ export function rotateAccessory(arrangement, piece, byDeg = 45) {
   const current = arrangement.accessories?.[piece];
   if (!current) return arrangement;
   return setAccessory(arrangement, piece, { ...current, angle: current.angle + byDeg });
+}
+
+/** Scales an existing accessory by `factor` (clamped to [0.4, 2.5]). */
+export function scaleAccessory(arrangement, piece, factor = 1.1) {
+  const current = arrangement.accessories?.[piece];
+  if (!current) return arrangement;
+  return setAccessory(arrangement, piece, { ...current, scale: (current.scale || 1) * factor });
 }
 
 /** Removes all accessories from the arrangement. */
