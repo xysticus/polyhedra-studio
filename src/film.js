@@ -212,7 +212,7 @@ async function videoConfig(w, h, fps) {
  * image held `holdMs` (a player going back to the first image at the end leaves the finished model on screen a moment).
  * A browser that cannot encode says so in finish(): its film can still be watched.
  */
-async function filmEncoder(w, h, fps) {
+export async function filmEncoder(w, h, fps) {
   const chunks = [];
   const frameMs = 1000 / fps;
   const start = (i) => Math.round(i * frameMs);

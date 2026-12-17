@@ -673,8 +673,8 @@ const btnFilmRecord = el('button', {
   type: 'button',
   id: 'btn-film-record',
   className: 'jeu-btn',
-  textContent: `⬇ ${tr('Vidéo')}`,
-  title: tr('Enregistrer la vidéo WebM'),
+  textContent: '⬇ MP4',
+  title: tr('Enregistrer la vidéo MP4 (format carré)'),
 });
 const btnFilmClose = el('button', {
   type: 'button',
@@ -783,7 +783,7 @@ function closeFilm() {
   filmRecording = false;
   filmRecordCtx = null;
   btnFilmRecord.disabled = false;
-  btnFilmRecord.textContent = `⬇ ${tr('Vidéo')}`;
+  btnFilmRecord.textContent = '⬇ MP4';
   filmBar.classList.add('hidden');
   btnFilm.classList.remove('is-active');
   if (scene) {
@@ -795,48 +795,54 @@ function closeFilm() {
 
 async function recordFilmVideo() {
   if (!filmPlan || !scene || filmRecording) return;
-  const offscreen = document.createElement('canvas');
-  offscreen.width = filmRecordSize;
-  offscreen.height = filmRecordSize;
-  if (typeof MediaRecorder === 'undefined' || !offscreen.captureStream) {
-    window.alert(tr('Ce navigateur ne peut pas enregistrer de vidéo.'));
-    return;
-  }
   stopFilmLoop();
-  filmRecordCtx = offscreen.getContext('2d');
   filmRecording = true;
   btnFilmRecord.disabled = true;
   btnFilmRecord.textContent = tr('Enregistrement…');
 
-  const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((m) =>
-    MediaRecorder.isTypeSupported(m)
-  );
-  const stream = offscreen.captureStream(30);
-  const recorder = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 6_000_000 } : undefined);
-  const chunks = [];
-  recorder.ondataavailable = (e) => {
-    if (e.data && e.data.size > 0) chunks.push(e.data);
-  };
-  const stopped = new Promise((resolve) => {
-    recorder.onstop = resolve;
-  });
+  const size = 1080; // crisp Instagram-ready square MP4
+  const fps = 30;
+  const offscreen = document.createElement('canvas');
+  offscreen.width = size;
+  offscreen.height = size;
+  const ctx = offscreen.getContext('2d');
 
-  renderFilmAt(0);
-  recorder.start();
-  await new Promise((resolve) => startFilmLoop(resolve));
-  await new Promise((resolve) => setTimeout(resolve, 180));
-  recorder.stop();
-  await stopped;
-
-  const blob = new Blob(chunks, { type: mime || 'video/webm' });
-  const url = URL.createObjectURL(blob);
-  downloadUrl(url, `${fileSlug()}.webm`);
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
-
-  filmRecording = false;
-  filmRecordCtx = null;
-  btnFilmRecord.disabled = false;
-  btnFilmRecord.textContent = `⬇ ${tr('Vidéo')}`;
+  try {
+    const { filmEncoder } = await import('../film.js');
+    const encoder = await filmEncoder(size, size, fps);
+    const totalFrames = Math.max(2, Math.round(filmPlan.duration * fps));
+    try {
+      for (let i = 0; i < totalFrames; i++) {
+        if (!filmRecording || !filmPlan) break;
+        const t = i / (totalFrames - 1);
+        renderFilmAt(t);
+        scene.blitSquareTo(ctx, size);
+        await encoder.add(offscreen);
+        if (i % 4 === 0) {
+          btnFilmRecord.textContent = `${Math.round(((i + 1) / totalFrames) * 100)}%`;
+          await new Promise((ok) => setTimeout(ok, 0));
+        }
+      }
+      if (filmRecording && filmPlan) {
+        await encoder.end();
+        const blob = encoder.finish({ holdMs: 1000, title: fileSlug() });
+        const url = URL.createObjectURL(blob);
+        downloadUrl(url, `${fileSlug()}.mp4`);
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      } else {
+        encoder.close();
+      }
+    } catch (err) {
+      encoder.close();
+      throw err;
+    }
+  } catch (err) {
+    window.alert(err?.message || tr('Ce navigateur ne peut pas enregistrer de vidéo.'));
+  } finally {
+    filmRecording = false;
+    btnFilmRecord.disabled = false;
+    btnFilmRecord.textContent = '⬇ MP4';
+  }
 }
 
 // Decor panel (floor playmat & background HDRI)

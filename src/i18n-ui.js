@@ -875,6 +875,7 @@ Partager | Share | Compartir | Comparteix | Compartilhar | Condividi | Поде�
 Copier un lien contenant le modèle, le décor, la caméra et le cadre | Copy a link with the model, decor, camera and frame | Copiar un enlace con el modelo, el decorado, la cámara y el marco | Copiar un enllaç amb el model, el decorat, la càmera i el marc | Copiar um link com o modelo, o cenário, a câmera e a moldura | Copia un link con modello, scena, camera e cornice | Скопировать ссылку с моделью, декором, камерой и кадром | Скопіювати посилання з моделлю, декором, камерою та кадром | 复制包含模型、场景、相机和取景框的链接 | モデル・背景・カメラ・フレームを含むリンクをコピー
 Lien copié | Link copied | Enlace copiado | Enllaç copiat | Link copiado | Link copiato | Ссылка скопирована | Посилання скопійовано | 链接已复制 | リンクをコピーしました
 Lien à copier : | Link to copy: | Enlace para copiar: | Enllaç per copiar: | Link para copiar: | Link da copiare: | Ссылка для копирования: | Посилання для копіювання: | 请复制链接： | コピーするリンク：
+Enregistrer la vidéo MP4 (format carré) | Save MP4 video (square) | Guardar vídeo MP4 (cuadrado) | Desar vídeo MP4 (quadrat) | Salvar vídeo MP4 (quadrado) | Salva video MP4 (quadrato) | Сохранить видео MP4 (квадрат) | Зберегти відео MP4 (квадрат) | 保存 MP4 视频（方形） | MP4 動画を保存（正方形）
 `;
 
 const escapeRe = (s) => s.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&');
