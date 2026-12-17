@@ -6,7 +6,7 @@
 
 const DEFAULT_WS_URL = 'ws://127.0.0.1:5180';
 
-export function initMcpBridge(handlers) {
+export function initMcpBridge(handlers, { url = DEFAULT_WS_URL } = {}) {
   if (typeof window === 'undefined') return;
   const host = window.location.hostname;
   if (host !== 'localhost' && host !== '127.0.0.1') return;
@@ -24,7 +24,7 @@ export function initMcpBridge(handlers) {
 
   const connect = () => {
     try {
-      ws = new WebSocket(DEFAULT_WS_URL);
+      ws = new WebSocket(url);
     } catch {
       scheduleReconnect();
       return;

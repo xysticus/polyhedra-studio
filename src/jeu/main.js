@@ -1,28 +1,507 @@
 /**
- * The construction game (docs/etude-jeu-de-construction.md): a page of its own, jeu.html, beside the studio.
- * For now it only shows that the space is ready: its texts, the language of the user and the catalogue.
+ * Construction game prototype (Step 2 of docs/etude-jeu-de-construction.md):
+ * - A Rhombicuboctahedron carved out of an egg, orbitable in 3D with three.js.
+ * - Click a piece to highlight compatible seats; click a compatible seat to swap both pieces.
+ * - Turn the selected piece by one notch (lifts out, rotates, lowers back in).
+ * - Shuffle, undo, redo, reset.
+ * - Plug eyes into holes, move/swap them between holes, remove them (no 2-eye limit).
+ * - Every eye tracks the same 3D point (cursor or camera).
  */
+
 import './style.css';
 import { getLang, tr } from '../i18n.js';
-import { loadCatalog } from '../mccooey.js';
+import { loadLocalPolyhedron } from '../mccooey.js';
+import { initMcpBridge } from '../mcpBridge.js';
+import { checkShell, makeShell } from './shell.js';
+import { makeSeats } from './seats.js';
+import { checkArrangement, firstArrangement, moveEye, pieceOn, setEye, shuffle, swapSeats, turnSeat } from './arrangement.js';
+import { canRedo, canUndo, createHistory, pushHistory, redoHistory, undoHistory } from './history.js';
+import { GameScene } from './scene.js';
 
-const element = (tag, text, props = {}) => Object.assign(document.createElement(tag), { textContent: text, ...props });
+const POLY_ID = 'Rhombicuboctahedron';
+const SHELL_OPTS = { shape: 'egg', size: [1.3, 1.8, 1.2], tilt: [0, 0, 0] };
+const IRIS_COLORS = ['#0284c7', '#16a34a', '#d97706', '#db2777', '#1e293b'];
+
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
 
 document.documentElement.lang = getLang();
 document.title = tr('Jeu de construction');
 
-const status = element('p', tr('Chargement…'), { id: 'jeu-status' });
-const credit = element('p', tr('Coordonnées des polyèdres : David I. McCooey, avec son aimable autorisation.'), { className: 'credit' });
-credit.append(' ', element('a', 'Visual Polyhedra', { href: 'https://dmccooey.com/polyhedra/' }));
-document.getElementById('jeu').append(
-  element('h1', tr('Jeu de construction')),
-  element('p', tr('Cette page est en préparation.')),
-  status,
-  element('a', '← Polyhedra Studio', { href: './' }),
-  credit,
+const app = document.getElementById('jeu');
+const viewport = document.getElementById('jeu-viewport');
+
+// Top bar
+const btnModePieces = el('button', {
+  type: 'button',
+  id: 'btn-mode-pieces',
+  className: 'jeu-btn is-active',
+  textContent: tr('Pièces'),
+  title: tr('Déplacer et tourner les pièces'),
+});
+const btnModeEyes = el('button', {
+  type: 'button',
+  id: 'btn-mode-eyes',
+  className: 'jeu-btn',
+  textContent: tr('Yeux'),
+  title: tr('Enficher, déplacer ou retirer des yeux'),
+});
+const btnTurn = el('button', {
+  type: 'button',
+  id: 'btn-turn',
+  className: 'jeu-btn',
+  textContent: `↻ ${tr('Tourner')}`,
+  title: tr('Tourner la pièce choisie d’un cran (R)'),
+  disabled: true,
+});
+const btnShuffle = el('button', {
+  type: 'button',
+  id: 'btn-shuffle',
+  className: 'jeu-btn',
+  textContent: tr('Mélanger'),
+  title: tr('Mélanger les pièces au hasard'),
+});
+const btnUndo = el('button', {
+  type: 'button',
+  id: 'btn-undo',
+  className: 'jeu-btn',
+  textContent: `↶ ${tr('Annuler')}`,
+  title: tr('Annuler le dernier geste (Ctrl+Z)'),
+  disabled: true,
+});
+const btnRedo = el('button', {
+  type: 'button',
+  id: 'btn-redo',
+  className: 'jeu-btn',
+  textContent: `↷ ${tr('Rétablir')}`,
+  title: tr('Rétablir le geste annulé (Ctrl+Y)'),
+  disabled: true,
+});
+const btnReset = el('button', {
+  type: 'button',
+  id: 'btn-reset',
+  className: 'jeu-btn',
+  textContent: tr('Œuf neuf'),
+  title: tr('Remettre toutes les pièces en place'),
+  disabled: true,
+});
+
+const topBar = el(
+  'header',
+  { className: 'jeu-bar' },
+  el(
+    'div',
+    { className: 'jeu-group' },
+    el('span', { className: 'jeu-title', textContent: tr('Jeu de construction') })
+  ),
+  el(
+    'div',
+    { className: 'jeu-group' },
+    btnModePieces,
+    btnModeEyes,
+    el('span', { className: 'jeu-sep' }),
+    btnTurn,
+    btnShuffle,
+    el('span', { className: 'jeu-sep' }),
+    btnUndo,
+    btnRedo,
+    btnReset
+  )
 );
 
-loadCatalog().then(({ entries, isLocalMirror }) => {
-  const count = Object.values(entries).filter((e) => e.convex).length;
-  status.textContent = isLocalMirror ? tr(`${count} polyèdres convexes disponibles`) : tr('Le catalogue des polyèdres n’a pas pu être chargé.');
+// Eye palette pill (visible only in Yeux mode)
+let activeIrisColor = IRIS_COLORS[0];
+const swatchButtons = IRIS_COLORS.map((hex, idx) => {
+  const b = el('button', {
+    type: 'button',
+    className: `jeu-swatch${idx === 0 ? ' is-active' : ''}`,
+    title: tr('Couleur de l’iris'),
+    ariaLabel: hex,
+  });
+  b.style.background = hex;
+  b.addEventListener('click', () => {
+    activeIrisColor = hex;
+    swatchButtons.forEach((btn) => btn.classList.toggle('is-active', btn === b));
+  });
+  return b;
 });
+const btnRemoveEye = el('button', {
+  type: 'button',
+  id: 'btn-remove-eye',
+  className: 'jeu-btn is-danger',
+  textContent: tr('Retirer l’œil'),
+  title: tr('Retirer l’œil sélectionné (Suppr)'),
+  disabled: true,
+});
+const eyeCountEl = el('span', { className: 'jeu-eye-count', id: 'jeu-eye-count', textContent: '0' });
+
+const eyePanel = el(
+  'div',
+  { className: 'jeu-eye-panel hidden', id: 'jeu-eye-panel' },
+  el('span', { className: 'jeu-swatch-label', textContent: tr('Couleur de l’iris') }),
+  ...swatchButtons,
+  el('span', { className: 'jeu-sep' }),
+  btnRemoveEye,
+  eyeCountEl
+);
+
+// Footer hint & McCooey credit
+const hintEl = el('p', { className: 'jeu-hint', id: 'jeu-hint', textContent: tr('Chargement…') });
+const creditEl = el(
+  'p',
+  { className: 'jeu-credit' },
+  tr('Coordonnées des polyèdres : David I. McCooey, avec son aimable autorisation.'),
+  ' ',
+  el('a', { href: 'https://dmccooey.com/polyhedra/', target: '_blank', rel: 'noreferrer', textContent: 'Visual Polyhedra' })
+);
+const footer = el('footer', { className: 'jeu-footer' }, hintEl, creditEl);
+
+app.append(topBar, eyePanel, footer);
+
+// Game state
+let seats = null;
+let scene = null;
+let history = null;
+let mode = 'pieces'; // 'pieces' | 'eyes'
+let selectedSeat = null;
+let selectedEyePiece = null;
+
+function syncUI() {
+  if (!history || !scene) return;
+  const arr = history.present;
+  const eyeCount = Object.keys(arr.eyes).length;
+
+  btnModePieces.classList.toggle('is-active', mode === 'pieces');
+  btnModeEyes.classList.toggle('is-active', mode === 'eyes');
+  eyePanel.classList.toggle('hidden', mode !== 'eyes');
+
+  const canTurn = mode === 'pieces' && selectedSeat !== null && seats.ways(selectedSeat, selectedSeat) > 1;
+  btnTurn.disabled = !canTurn;
+  btnUndo.disabled = !canUndo(history);
+  btnRedo.disabled = !canRedo(history);
+
+  const isFresh =
+    eyeCount === 0 && arr.places.every((p, i) => p.seat === i && p.turn === 0);
+  btnReset.disabled = isFresh;
+
+  if (selectedEyePiece !== null && !arr.eyes[selectedEyePiece]) {
+    selectedEyePiece = null;
+  }
+  btnRemoveEye.disabled = !(mode === 'eyes' && selectedEyePiece !== null);
+  eyeCountEl.textContent = `👁 ${eyeCount}`;
+
+  if (mode === 'pieces') {
+    hintEl.textContent =
+      selectedSeat === null
+        ? tr('Clique sur une pièce pour voir ses places compatibles.')
+        : tr('Clique sur une place allumée pour échanger, ou sur Tourner.');
+  } else {
+    hintEl.textContent =
+      selectedEyePiece === null
+        ? tr('Clique sur un trou allumé pour enficher un œil, ou sur un œil pour le déplacer.')
+        : tr('Clique sur un autre trou pour déplacer cet œil, ou sur Retirer l’œil.');
+  }
+
+  scene.setHighlights({ mode, selectedSeat, selectedEyePiece });
+}
+
+function commit(nextArr, { animate = true } = {}) {
+  if (nextArr === history.present) return;
+  history = pushHistory(history, nextArr);
+  scene.setArrangement(history.present, { animate });
+  syncUI();
+}
+
+function handlePieceClick(piece) {
+  if (!history) return;
+  const arr = history.present;
+
+  if (piece === null) {
+    selectedSeat = null;
+    selectedEyePiece = null;
+    syncUI();
+    return;
+  }
+
+  if (mode === 'pieces') {
+    const clickedSeat = arr.places[piece].seat;
+    if (selectedSeat === null) {
+      selectedSeat = clickedSeat;
+      syncUI();
+      return;
+    }
+    if (clickedSeat === selectedSeat) {
+      selectedSeat = null;
+      syncUI();
+      return;
+    }
+    if (seats.ways(selectedSeat, clickedSeat) > 0) {
+      const from = selectedSeat;
+      selectedSeat = null;
+      commit(swapSeats(seats, arr, from, clickedSeat));
+      return;
+    }
+    selectedSeat = clickedSeat;
+    syncUI();
+    return;
+  }
+
+  // Yeux mode: plug into empty hole, select existing eye, or move/swap selected eye
+  const hasEye = Boolean(arr.eyes[piece]);
+  if (selectedEyePiece === null) {
+    if (hasEye) {
+      selectedEyePiece = piece;
+      syncUI();
+    } else {
+      commit(setEye(arr, piece, { color: activeIrisColor }), { animate: false });
+    }
+    return;
+  }
+
+  if (selectedEyePiece === piece) {
+    selectedEyePiece = null;
+    syncUI();
+    return;
+  }
+
+  const from = selectedEyePiece;
+  selectedEyePiece = null;
+  commit(moveEye(arr, from, piece), { animate: false });
+}
+
+function setMode(nextMode) {
+  mode = nextMode;
+  selectedSeat = null;
+  selectedEyePiece = null;
+  syncUI();
+}
+
+function turnSelected(by = 1) {
+  if (!history || mode !== 'pieces' || selectedSeat === null) return;
+  if (seats.ways(selectedSeat, selectedSeat) <= 1) return;
+  commit(turnSeat(seats, history.present, selectedSeat, by));
+}
+
+function removeSelectedEye() {
+  if (!history || mode !== 'eyes' || selectedEyePiece === null) return;
+  const target = selectedEyePiece;
+  selectedEyePiece = null;
+  commit(setEye(history.present, target, null), { animate: false });
+}
+
+btnModePieces.addEventListener('click', () => setMode('pieces'));
+btnModeEyes.addEventListener('click', () => setMode('eyes'));
+btnTurn.addEventListener('click', () => turnSelected(1));
+btnShuffle.addEventListener('click', () => {
+  if (!history) return;
+  selectedSeat = null;
+  selectedEyePiece = null;
+  commit(shuffle(seats, history.present));
+});
+btnUndo.addEventListener('click', () => {
+  if (!history || !canUndo(history)) return;
+  selectedSeat = null;
+  selectedEyePiece = null;
+  history = undoHistory(history);
+  scene.setArrangement(history.present, { animate: true });
+  syncUI();
+});
+btnRedo.addEventListener('click', () => {
+  if (!history || !canRedo(history)) return;
+  selectedSeat = null;
+  selectedEyePiece = null;
+  history = redoHistory(history);
+  scene.setArrangement(history.present, { animate: true });
+  syncUI();
+});
+btnReset.addEventListener('click', () => {
+  if (!history) return;
+  selectedSeat = null;
+  selectedEyePiece = null;
+  commit(firstArrangement(seats));
+});
+btnRemoveEye.addEventListener('click', removeSelectedEye);
+
+window.addEventListener('keydown', (e) => {
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+  const key = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && key === 'z' && !e.shiftKey) {
+    e.preventDefault();
+    btnUndo.click();
+  } else if ((e.ctrlKey || e.metaKey) && (key === 'y' || (key === 'z' && e.shiftKey))) {
+    e.preventDefault();
+    btnRedo.click();
+  } else if (key === 'r' && !e.ctrlKey && !e.metaKey) {
+    turnSelected(e.shiftKey ? -1 : 1);
+  } else if (key === 'escape') {
+    selectedSeat = null;
+    selectedEyePiece = null;
+    syncUI();
+  } else if ((key === 'delete' || key === 'backspace') && mode === 'eyes' && selectedEyePiece !== null) {
+    e.preventDefault();
+    removeSelectedEye();
+  }
+});
+
+// Boot: load Rhombicuboctahedron and build the egg scene once
+loadLocalPolyhedron(POLY_ID)
+  .then((poly) => {
+    const shell = makeShell(SHELL_OPTS);
+    checkShell(poly, shell);
+    seats = makeSeats(poly);
+    history = createHistory(firstArrangement(seats));
+    scene = new GameScene(viewport, { poly, shell, seats, onPieceClick: handlePieceClick });
+    scene.setArrangement(history.present, { animate: false });
+    // Expose lightweight debug handle for automated checks (no studio globals)
+    window.__jeu = {
+      getState: () => ({
+        mode,
+        selectedSeat,
+        selectedEyePiece,
+        arrangement: history.present,
+        pieceCount: scene.pieceGroups.length,
+        canUndo: canUndo(history),
+        canRedo: canRedo(history),
+      }),
+      clickPiece: (i) => handlePieceClick(i),
+      selectedPiece: () => (selectedSeat !== null ? pieceOn(history.present, selectedSeat) : null),
+    };
+
+    // Connect local WebSocket bridge for mcp/jeu-server.js (localhost only, port 5181)
+    const seededRng = (seed) => {
+      let s = Math.abs(Math.trunc(Number(seed) || 1)) % 2147483647 || 1;
+      return () => {
+        s = (s * 16807) % 2147483647;
+        return s / 2147483647;
+      };
+    };
+    const publicState = () => {
+      const arr = history.present;
+      return {
+        polyId: POLY_ID,
+        shell: SHELL_OPTS,
+        mode,
+        selectedSeat: selectedSeat !== null ? selectedSeat + 1 : null,
+        selectedEyePiece: selectedEyePiece !== null ? selectedEyePiece + 1 : null,
+        pieceCount: arr.places.length,
+        places: arr.places.map((p, idx) => ({ piece: idx + 1, seat: p.seat + 1, turn: p.turn })),
+        eyes: Object.entries(arr.eyes).map(([pieceIdx, eye]) => ({ piece: Number(pieceIdx) + 1, color: eye.color })),
+        eyeCount: Object.keys(arr.eyes).length,
+        canUndo: canUndo(history),
+        canRedo: canRedo(history),
+        camera: scene.getCameraState(),
+        lookTarget: scene.manualLookTarget
+          ? [scene.manualLookTarget.x, scene.manualLookTarget.y, scene.manualLookTarget.z]
+          : 'auto',
+      };
+    };
+
+    initMcpBridge(
+      {
+        get_state: () => publicState(),
+        swap: ({ a, b, animate = true }) => {
+          selectedSeat = null;
+          commit(swapSeats(seats, history.present, Number(a) - 1, Number(b) - 1), { animate });
+          return publicState();
+        },
+        turn: ({ seat, by = 1, animate = true }) => {
+          commit(turnSeat(seats, history.present, Number(seat) - 1, Number(by)), { animate });
+          return publicState();
+        },
+        shuffle: ({ seed, animate = true } = {}) => {
+          selectedSeat = null;
+          selectedEyePiece = null;
+          const rng = seed !== undefined ? seededRng(seed) : Math.random;
+          commit(shuffle(seats, history.present, rng), { animate });
+          return publicState();
+        },
+        reset: ({ animate = true } = {}) => {
+          selectedSeat = null;
+          selectedEyePiece = null;
+          commit(firstArrangement(seats), { animate });
+          return publicState();
+        },
+        undo: ({ animate = true } = {}) => {
+          if (canUndo(history)) {
+            selectedSeat = null;
+            selectedEyePiece = null;
+            history = undoHistory(history);
+            scene.setArrangement(history.present, { animate });
+            syncUI();
+          }
+          return publicState();
+        },
+        redo: ({ animate = true } = {}) => {
+          if (canRedo(history)) {
+            selectedSeat = null;
+            selectedEyePiece = null;
+            history = redoHistory(history);
+            scene.setArrangement(history.present, { animate });
+            syncUI();
+          }
+          return publicState();
+        },
+        set_eye: ({ piece, color = null }) => {
+          const p = Number(piece) - 1;
+          const eye = color ? { color: String(color) } : null;
+          const next = setEye(history.present, p, eye);
+          checkArrangement(seats, next);
+          commit(next, { animate: false });
+          return publicState();
+        },
+        move_eye: ({ from, to }) => {
+          const next = moveEye(history.present, Number(from) - 1, Number(to) - 1);
+          commit(next, { animate: false });
+          return publicState();
+        },
+        set_arrangement: ({ reset = false, swaps = [], turns = [], places = null, eyes = null, animate = true } = {}) => {
+          let next = reset ? firstArrangement(seats) : history.present;
+          if (Array.isArray(places)) {
+            const mapped = new Array(seats.typeOf.length);
+            for (const entry of places) {
+              mapped[Number(entry.piece) - 1] = { seat: Number(entry.seat) - 1, turn: Number(entry.turn || 0) };
+            }
+            next = { ...next, places: mapped };
+          } else {
+            for (const pair of swaps) {
+              next = swapSeats(seats, next, Number(pair[0]) - 1, Number(pair[1]) - 1);
+            }
+            for (const item of turns) {
+              next = turnSeat(seats, next, Number(item[0]) - 1, Number(item[1] ?? 1));
+            }
+          }
+          if (Array.isArray(eyes)) {
+            const eyeMap = {};
+            for (const item of eyes) {
+              if (item && item.piece !== undefined) {
+                eyeMap[Number(item.piece) - 1] = { color: String(item.color || activeIrisColor) };
+              }
+            }
+            next = { ...next, eyes: eyeMap };
+          }
+          checkArrangement(seats, next);
+          selectedSeat = null;
+          selectedEyePiece = null;
+          commit(next, { animate });
+          return publicState();
+        },
+        set_look: ({ target = null } = {}) => {
+          scene.setLookTarget(target === 'auto' || target === 'camera' ? null : target);
+          return publicState();
+        },
+        set_view: (params = {}) => {
+          scene.setCameraView(params);
+          return publicState();
+        },
+        screenshot: () => ({ dataUrl: scene.capturePNG(), camera: scene.getCameraState() }),
+      },
+      { url: 'ws://127.0.0.1:5181' }
+    );
+    syncUI();
+  })
+  .catch(() => {
+    hintEl.textContent = tr('Impossible de charger le polyèdre.');
+  });

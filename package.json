@@ -11,6 +11,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "mcp": "node mcp/server.js",
+    "mcp:jeu": "node mcp/jeu-server.js",
     "hedra": "node bin/hedra.js",
     "test": "node --test tests/*.test.js",
     "test:coverage": "node --test --experimental-test-coverage --test-coverage-exclude=\"tests/**\" tests/*.test.js",
