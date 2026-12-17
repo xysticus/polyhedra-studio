@@ -182,5 +182,17 @@ Notées en fin de séance, sans ordre décidé. On ne continue pas forcément pa
   - [x] Des tables qui ne flottent plus : ronde sur un pied, dont l'ombre est au sol, ou `table(wide)`, sur toute la largeur, ou `table(straight)`, à bord droit ; `edge` éloigne le bord.
   - [ ] Les fonds calculés : nuit étoilée, mer. Poly Haven a des ciels de nuit : voir d'abord s'ils suffisent.
   - [x] Le concepteur, le 2026-12-16 : la partie « Décor », avec les lieux en vignettes, et leurs réglages à droite.
-- [ ] **Les animations** : les images clés (`keys(moment: valeur, …)`, proposées le 2026-12-16, pas encore décidées), la vue de
+- [ ] **Les animations** (la suite choisie le 2026-12-17, à faire en premier) : les images clés (`keys(moment: valeur, …)`, proposées le 2026-12-16, pas encore décidées), la vue de
   toutes les pistes, un début et une fin pour `wave` et `pingpong`.
+- [ ] **Partager un polyèdre et son film par un lien** (idée du 2026-12-17) : tout le programme est dans l'adresse, sans compte ni
+  serveur ; celui qui ouvre le lien voit le modèle dans le studio et peut lancer son film, recalculé chez lui.
+  À étudier :
+  - le programme compressé (`CompressionStream`, puis base64 pour adresses), placé après le `#` : le navigateur n'envoie pas cette
+    partie au serveur ;
+  - la longueur du lien : mesurée sur les 72 exemples `.hedra` du dépôt, le programme compressé fait de 175 à 846 caractères, la
+    moitié sous 420 ; un lien court, donc. À essayer dans les messageries ;
+  - ce que le programme ne contient pas (réglages de la vue, thème) : le mettre dans le lien ou l'écrire dans le code ;
+  - à l'ouverture, ne pas écraser le travail en cours de celui qui reçoit le lien ; un lien abîmé ou d'une version plus récente
+    donne un message clair ; un numéro de version au début du lien ;
+  - un bouton « Copier le lien », et peut-être une ouverture directe sur le film ;
+  - le lien mène au studio publié sur GitHub Pages, même quand on le copie depuis un studio local.
