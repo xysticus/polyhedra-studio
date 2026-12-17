@@ -20,6 +20,7 @@ import { canRedo, canUndo, createHistory, pushHistory, redoHistory, undoHistory 
 import { applyGameProgram, DEFAULT_BASE, DEFAULT_SHELL, parseGameDSL, serializeGameProgram } from './dsl.js';
 import { deleteSavedGame, listSavedGames, loadCustomPalette, loadGameDraft, saveCustomPalette, saveGame, saveGameDraft } from './storage.js';
 import { buildAssemblyPlan, evaluateAssembly } from './assembly.js';
+import { decodeShareState, encodeShareState, SHARE_HASH_PREFIX } from './share.js';
 import { GameScene } from './scene.js';
 
 const IRIS_COLORS = ['#0284c7', '#16a34a', '#d97706', '#db2777', '#1e293b'];
@@ -126,6 +127,13 @@ const btnDeleteSave = el('button', {
   title: tr('Supprimer la sauvegarde sélectionnée'),
   disabled: true,
 });
+const btnShare = el('button', {
+  type: 'button',
+  id: 'btn-share',
+  className: 'jeu-btn',
+  textContent: `🔗 ${tr('Partager')}`,
+  title: tr('Copier un lien contenant le modèle, le décor, la caméra et le cadre'),
+});
 const btnCode = el('button', {
   type: 'button',
   id: 'btn-code',
@@ -187,6 +195,7 @@ const topBar = el(
     savedSelect,
     btnSave,
     btnDeleteSave,
+    btnShare,
     el('span', { className: 'jeu-sep' }),
     btnCore,
     btnShell,
@@ -914,6 +923,7 @@ function applyDecor(next) {
   currentDecor = next;
   syncDecorPanel();
   if (scene) scene.setDecor(currentDecor);
+  persistDraft();
 }
 syncDecorPanel();
 
@@ -954,6 +964,24 @@ function currentDSL() {
     shell: currentShellOpts,
     arrangement: history.present,
   });
+}
+
+function captureSceneMeta() {
+  return {
+    decor: {
+      floor: currentDecor.floor || 'none',
+      background: currentDecor.background || 'studio',
+      rest: currentDecor.rest !== false,
+      freeTilt: Array.isArray(currentDecor.freeTilt) ? [...currentDecor.freeTilt] : [0, 0, 0],
+    },
+    camera: scene ? scene.getCameraState() : null,
+    frame: Boolean(squareFrameUserOn),
+  };
+}
+
+function persistDraft() {
+  if (!history) return;
+  saveGameDraft(JSON.stringify({ code: currentDSL(), ...captureSceneMeta() }));
 }
 
 function refreshSavedSelect(selectedId = activeSaveId) {
@@ -1031,7 +1059,7 @@ function syncUI() {
     codeEditor.value = code;
     showCodeError(null);
   }
-  saveGameDraft(code);
+  persistDraft();
   btnDeleteSave.disabled = !activeSaveId;
 }
 
@@ -1247,6 +1275,7 @@ btnFrame.addEventListener('click', () => {
   squareFrameUserOn = !squareFrameUserOn;
   btnFrame.classList.toggle('is-active', squareFrameUserOn);
   if (scene && !filmPlan) scene.setSquareFrame(squareFrameUserOn);
+  persistDraft();
 });
 
 btnPhoto.addEventListener('click', async () => {
@@ -1324,13 +1353,55 @@ btnApplyCode.addEventListener('click', async () => {
   }
 });
 
+let shareResetTimer = null;
+btnShare.addEventListener('click', async () => {
+  if (!history || !scene) return;
+  try {
+    const token = await encodeShareState({
+      dsl: currentDSL(),
+      decor: currentDecor,
+      camera: scene.getCameraState(),
+      frame: squareFrameUserOn,
+      name: activeSaveName,
+    });
+    const hash = `${SHARE_HASH_PREFIX}${token}`;
+    const url = `${window.location.origin}${window.location.pathname}${window.location.search}${hash}`;
+    window.history.replaceState(null, '', hash);
+    let copied = false;
+    if (navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(url);
+        copied = true;
+      } catch {
+        copied = false;
+      }
+    }
+    if (copied) {
+      btnShare.textContent = `✓ ${tr('Lien copié')}`;
+      if (shareResetTimer) clearTimeout(shareResetTimer);
+      shareResetTimer = setTimeout(() => {
+        btnShare.textContent = `🔗 ${tr('Partager')}`;
+      }, 2200);
+    } else {
+      window.prompt(tr('Lien à copier :'), url);
+    }
+  } catch (err) {
+    showCodeError(err.message);
+  }
+});
+
 btnSave.addEventListener('click', () => {
   if (!history) return;
   const name = window.prompt(tr('Nom du modèle :'), activeSaveName || tr('Mon personnage'));
   if (!name || !name.trim()) return;
   const cleanName = name.trim();
   const updateSame = activeSaveId && activeSaveName && cleanName.toLowerCase() === activeSaveName.toLowerCase();
-  const saved = saveGame({ id: updateSame ? activeSaveId : null, name: cleanName, code: currentDSL() });
+  const saved = saveGame({
+    id: updateSame ? activeSaveId : null,
+    name: cleanName,
+    code: currentDSL(),
+    ...captureSceneMeta(),
+  });
   activeSaveId = saved.id;
   activeSaveName = saved.name;
   refreshSavedSelect(saved.id);
@@ -1348,7 +1419,23 @@ savedSelect.addEventListener('change', async () => {
   const item = listSavedGames().find((s) => s.id === id);
   if (!item) return;
   try {
+    if (item.decor) {
+      currentDecor = {
+        floor: item.decor.floor === 'puzzle' || item.decor.floor === 'road' ? item.decor.floor : 'none',
+        background: item.decor.background === 'playroom' ? 'playroom' : 'studio',
+        rest: item.decor.rest !== false,
+        freeTilt: Array.isArray(item.decor.freeTilt) && item.decor.freeTilt.length === 3 ? [...item.decor.freeTilt] : [0, 0, 0],
+      };
+      syncDecorPanel();
+    }
+    if (typeof item.frame === 'boolean') {
+      squareFrameUserOn = item.frame;
+      btnFrame.classList.toggle('is-active', squareFrameUserOn);
+    }
     await loadFromDSL(item.code);
+    if (item.camera?.position && item.camera?.target && scene) {
+      scene.setCameraView({ position: item.camera.position, target: item.camera.target });
+    }
     activeSaveId = item.id;
     activeSaveName = item.name;
     refreshSavedSelect(item.id);
@@ -1430,6 +1517,7 @@ async function loadFromDSL(source, { preserveCamera = false } = {}) {
   });
   scene.setDecor(currentDecor);
   scene.setSquareFrame(squareFrameUserOn);
+  scene.controls.addEventListener('end', persistDraft);
   if (camState) scene.setCameraView(camState);
   scene.setArrangement(history.present, { animate: false });
   syncUI();
@@ -1446,6 +1534,7 @@ loadCatalog()
   .catch(() => {
     /* keep default core playable if catalog fails to load */
   });
+const initialHash = window.location.hash;
 const initialDraft = loadGameDraft();
 const defaultDSL = serializeGameProgram({
   base: DEFAULT_BASE,
@@ -1453,7 +1542,59 @@ const defaultDSL = serializeGameProgram({
   arrangement: null,
 });
 
-(initialDraft ? loadFromDSL(initialDraft).catch(() => loadFromDSL(defaultDSL)) : loadFromDSL(defaultDSL))
+async function bootInitialModel() {
+  if (initialHash && initialHash.startsWith(SHARE_HASH_PREFIX)) {
+    try {
+      const shared = await decodeShareState(initialHash);
+      currentDecor = shared.decor;
+      syncDecorPanel();
+      squareFrameUserOn = shared.frame;
+      btnFrame.classList.toggle('is-active', squareFrameUserOn);
+      activeSaveId = null;
+      activeSaveName = shared.name;
+      await loadFromDSL(shared.dsl);
+      if (shared.camera && scene) {
+        scene.setCameraView({ position: shared.camera.position, target: shared.camera.target });
+      }
+      return;
+    } catch {
+      /* fall through to draft/default if share link is malformed */
+    }
+  }
+  if (initialDraft) {
+    try {
+      const trimmed = initialDraft.trim();
+      if (trimmed.startsWith('{')) {
+        const parsed = JSON.parse(trimmed);
+        if (parsed.decor) {
+          currentDecor = {
+            floor: parsed.decor.floor === 'puzzle' || parsed.decor.floor === 'road' ? parsed.decor.floor : 'none',
+            background: parsed.decor.background === 'playroom' ? 'playroom' : 'studio',
+            rest: parsed.decor.rest !== false,
+            freeTilt: Array.isArray(parsed.decor.freeTilt) && parsed.decor.freeTilt.length === 3 ? [...parsed.decor.freeTilt] : [0, 0, 0],
+          };
+          syncDecorPanel();
+        }
+        if (typeof parsed.frame === 'boolean') {
+          squareFrameUserOn = parsed.frame;
+          btnFrame.classList.toggle('is-active', squareFrameUserOn);
+        }
+        await loadFromDSL(parsed.code);
+        if (parsed.camera?.position && parsed.camera?.target && scene) {
+          scene.setCameraView({ position: parsed.camera.position, target: parsed.camera.target });
+        }
+        return;
+      }
+      await loadFromDSL(initialDraft);
+      return;
+    } catch {
+      /* fall through to default */
+    }
+  }
+  await loadFromDSL(defaultDSL);
+}
+
+bootInitialModel()
   .then(() => {
     // Expose lightweight debug handle for automated checks (no studio globals)
     window.__jeu = {

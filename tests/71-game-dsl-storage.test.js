@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { makeSeats } from '../src/jeu/seats.js';
 import { clearance, fitShellToPoly, makeShell, SHAPES } from '../src/jeu/shell.js';
 import { buildAssemblyPlan, decomposeCycles, evaluateAssembly } from '../src/jeu/assembly.js';
+import { decodeShareState, encodeShareState, SHARE_HASH_PREFIX } from '../src/jeu/share.js';
 import { buildPiece } from '../src/jeu/pieces.js';
 import { computePose } from '../src/poseSolver.js';
 import { clearAccessories, firstArrangement, rotateAccessory, scaleAccessory, setAccessory, setAllPieceColors, setEye, setPieceColor, swapSeats, turnSeat } from '../src/jeu/arrangement.js';
@@ -104,9 +105,23 @@ test('71.5 storage.js saves, updates, lists, deletes and handles drafts', () => 
   assert.equal(listSavedGames(store).length, 1);
   assert.match(listSavedGames(store)[0].code, /Cuboctahedron/);
 
-  const b = saveGame({ id: null, name: 'Hibou', code: 'SHELL::shape = ellipsoid\n' }, store);
+  const b = saveGame(
+    {
+      id: null,
+      name: 'Hibou',
+      code: 'SHELL::shape = ellipsoid\n',
+      decor: { floor: 'puzzle', background: 'playroom', rest: true, freeTilt: [0, 0, 0] },
+      camera: { position: [1, 2, 3], target: [0, 0.5, 0] },
+      frame: true,
+    },
+    store
+  );
   assert.notEqual(b.id, a.id);
   assert.equal(listSavedGames(store).length, 2);
+  const loadedB = listSavedGames(store).find((s) => s.id === b.id);
+  assert.equal(loadedB.decor.floor, 'puzzle');
+  assert.equal(loadedB.frame, true);
+  assert.deepEqual(loadedB.camera.position, [1, 2, 3]);
 
   deleteSavedGame(b.id, store);
   deleteSavedGame(a.id, store);
@@ -262,4 +277,24 @@ test('71.12 computePose rests built egg pieces cleanly on y = 0 without throwing
   const pose = computePose({ solids }, { hideBody: false }, 'resting');
   assert.ok(pose.position.y > 1.0, 'model lifted onto y = 0, not sunk at origin');
   assert.equal(pose.boundsY.min, 0);
+});
+
+test('71.13 share link encodes and decodes full scene (dsl, decor, camera, frame, name)', async () => {
+  const input = {
+    dsl: 'POLYHEDRA::base = Cuboctahedron\nSHELL::shape = sphere\nSHELL::size = 1.5, 1.5, 1.5\nSHELL::offset = 0, 0.4, 0\n',
+    decor: { floor: 'road', background: 'playroom', rest: false, freeTilt: [15, -30, 45] },
+    camera: { position: [3.1234, 2.5, 4.9876], target: [0, 1.2, 0] },
+    frame: true,
+    name: 'Canard spatial',
+  };
+  const token = await encodeShareState(input);
+  assert.match(token, /^[zu][A-Za-z0-9_-]+$/);
+  const out = await decodeShareState(`${SHARE_HASH_PREFIX}${token}`);
+  assert.equal(out.dsl, input.dsl);
+  assert.deepEqual(out.decor, input.decor);
+  assert.deepEqual(out.camera, { position: [3.123, 2.5, 4.988], target: [0, 1.2, 0] });
+  assert.equal(out.frame, true);
+  assert.equal(out.name, 'Canard spatial');
+
+  await assert.rejects(() => decodeShareState('#m=x'), /Lien partagé invalide/);
 });

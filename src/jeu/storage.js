@@ -21,7 +21,7 @@ export function listSavedGames(storage) {
   }
 }
 
-export function saveGame({ id, name, code }, storage) {
+export function saveGame({ id, name, code, decor = null, camera = null, frame = false }, storage) {
   const store = getStore(storage);
   const saves = listSavedGames(store);
   const now = Date.now();
@@ -34,12 +34,18 @@ export function saveGame({ id, name, code }, storage) {
   if (existing) {
     existing.name = cleanName;
     existing.code = code;
+    existing.decor = decor;
+    existing.camera = camera;
+    existing.frame = Boolean(frame);
     existing.updatedAt = now;
   } else {
     existing = {
       id: `g_${now}_${Math.random().toString(36).slice(2, 7)}`,
       name: cleanName,
       code,
+      decor,
+      camera,
+      frame: Boolean(frame),
       updatedAt: now,
     };
     saves.unshift(existing);
