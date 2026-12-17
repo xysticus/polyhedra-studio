@@ -12,6 +12,7 @@ import { createStudioEnvironment } from '../studioEnvironment.js';
 import { computePolygonNormal } from '../mccooey.js';
 import { buildPiece } from './pieces.js';
 import { pieceOn } from './arrangement.js';
+import { createAccessoryGroup, disposeAccessoryGroup } from './accessories.js';
 import {
   buildMovePlan,
   clampedLocalGaze,
@@ -269,6 +270,7 @@ export class GameScene {
     this.defaultPieceColors = [];
     this.homeNormals = [];
     this.eyeRigs = [];
+    this.accSlots = [];
     this.holeHints = [];
     this.pickTargets = [];
 
@@ -315,7 +317,15 @@ export class GameScene {
         group.add(rig.socket);
         this.eyeRigs.push(rig);
 
-        // Subtle glowing ring to highlight empty holes in "Yeux" mode
+        // Accessory socket aligned to the same hole (+Z outward)
+        const accSocket = new THREE.Group();
+        accSocket.position.set(position[0], position[1], position[2]);
+        accSocket.quaternion.copy(socketQuat);
+        accSocket.visible = false;
+        group.add(accSocket);
+        this.accSlots.push({ socket: accSocket, radius, type: null, group: null, mat: null });
+
+        // Subtle glowing ring to highlight empty holes in "Yeux" and "Accessoires" modes
         const hint = new THREE.Mesh(
           new THREE.RingGeometry(radius * 0.9, radius * 1.45, 24),
           new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
@@ -327,6 +337,7 @@ export class GameScene {
         this.holeHints.push(hint);
       } else {
         this.eyeRigs.push(null);
+        this.accSlots.push(null);
         this.holeHints.push(null);
       }
 
@@ -371,8 +382,12 @@ export class GameScene {
       if (Math.hypot(e.clientX - start.x, e.clientY - start.y) >= 5) return;
       this._updatePointer(e);
       this.raycaster.setFromCamera(this.pointer, this.camera);
-      const hits = this.raycaster.intersectObjects(this.pickTargets, false);
-      const hitPiece = hits.length > 0 ? hits[0].object.userData.pieceIndex : null;
+      const targets = [...this.pickTargets];
+      for (const slot of this.accSlots) {
+        if (slot && slot.socket.visible) targets.push(slot.socket);
+      }
+      const hits = this.raycaster.intersectObjects(targets, true);
+      const hitPiece = hits.length > 0 && hits[0].object.userData.pieceIndex !== undefined ? hits[0].object.userData.pieceIndex : null;
       if (e.button === 2) {
         this.onPieceRightClick?.(hitPiece, e.shiftKey);
       } else {
@@ -425,6 +440,33 @@ export class GameScene {
     const colors = nextArr.colors || {};
     for (let i = 0; i < this.pieceMaterials.length; i++) {
       applyPieceColor(this.pieceMaterials[i], colors[i] ?? this.defaultPieceColors[i]);
+    }
+
+    // Update plug-in accessories (create/swap geometry only when type changes)
+    const accessories = nextArr.accessories || {};
+    for (let i = 0; i < this.accSlots.length; i++) {
+      const slot = this.accSlots[i];
+      if (!slot) continue;
+      const acc = accessories[i];
+      if (!acc) {
+        slot.socket.visible = false;
+        continue;
+      }
+      if (slot.type !== acc.type) {
+        if (slot.group) {
+          slot.socket.remove(slot.group);
+          disposeAccessoryGroup(slot.group);
+        }
+        const built = createAccessoryGroup(acc.type, slot.radius, acc.color, i);
+        slot.group = built.group;
+        slot.mat = built.mat;
+        slot.type = acc.type;
+        slot.socket.add(built.group);
+      } else if (slot.mat) {
+        slot.mat.color.set(acc.color);
+      }
+      slot.group.rotation.z = THREE.MathUtils.degToRad(acc.angle || 0);
+      slot.socket.visible = true;
     }
 
     if (!animate || !prevArr) {
@@ -489,7 +531,8 @@ export class GameScene {
       const hint = this.holeHints[piece];
       if (hint) {
         const hasEye = Boolean(this.arrangement.eyes[piece]);
-        hint.visible = mode === 'eyes' && !hasEye;
+        const hasAcc = Boolean(this.arrangement.accessories?.[piece]);
+        hint.visible = (mode === 'eyes' || mode === 'accessories') && !hasEye && !hasAcc;
       }
     }
   }
@@ -621,6 +664,9 @@ export class GameScene {
   dispose() {
     cancelAnimationFrame(this._raf);
     window.removeEventListener('resize', this._onResize);
+    for (const slot of this.accSlots || []) {
+      if (slot?.group) disposeAccessoryGroup(slot.group);
+    }
     this.controls.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();

@@ -4,8 +4,15 @@
  * was, so that undoing is only going back to it. One piece per seat, always.
  */
 
-/** Every piece at home, without eyes or custom colors. */
-export const firstArrangement = (seats) => ({ places: seats.typeOf.map((_, seat) => ({ seat, turn: 0 })), eyes: {}, colors: {} });
+export const ACCESSORY_TYPES = ['fin', 'arm', 'foot', 'webbed', 'tuft'];
+
+/** Every piece at home, without eyes, custom colors, or accessories. */
+export const firstArrangement = (seats) => ({
+  places: seats.typeOf.map((_, seat) => ({ seat, turn: 0 })),
+  eyes: {},
+  colors: {},
+  accessories: {},
+});
 
 /** The piece that is on a seat. */
 export const pieceOn = ({ places }, seat) => places.findIndex((p) => p.seat === seat);
@@ -45,9 +52,14 @@ export function shuffle(seats, arrangement, random = Math.random) {
 /** Plugs an eye into the hole of a piece, in place of the one that was there; without an eye, takes it out. */
 export function setEye(arrangement, piece, eye = null) {
   const eyes = { ...arrangement.eyes };
-  if (eye) eyes[piece] = eye;
-  else delete eyes[piece];
-  return { ...arrangement, eyes };
+  const accessories = { ...(arrangement.accessories || {}) };
+  if (eye) {
+    eyes[piece] = eye;
+    delete accessories[piece];
+  } else {
+    delete eyes[piece];
+  }
+  return { ...arrangement, eyes, accessories };
 }
 
 /** An eye changes hole; when there is one there too, they change places. */
@@ -74,8 +86,42 @@ export function setAllPieceColors(arrangement, color = null) {
   return { ...arrangement, colors };
 }
 
+/** Plugs an accessory ({ type, color, angle }) into a piece's hole, or removes it when null. */
+export function setAccessory(arrangement, piece, accessory = null) {
+  const accessories = { ...(arrangement.accessories || {}) };
+  const eyes = { ...arrangement.eyes };
+  if (accessory) {
+    if (!ACCESSORY_TYPES.includes(accessory.type)) {
+      throw new Error(`Accessoire inconnu : "${accessory.type}"`);
+    }
+    const rawAngle = Number(accessory.angle) || 0;
+    const angle = ((rawAngle % 360) + 360) % 360;
+    accessories[piece] = {
+      type: accessory.type,
+      color: (accessory.color || '#f59e0b').toLowerCase(),
+      angle,
+    };
+    delete eyes[piece];
+  } else {
+    delete accessories[piece];
+  }
+  return { ...arrangement, eyes, accessories };
+}
+
+/** Rotates an existing accessory around its hole axis by `byDeg` degrees. */
+export function rotateAccessory(arrangement, piece, byDeg = 45) {
+  const current = arrangement.accessories?.[piece];
+  if (!current) return arrangement;
+  return setAccessory(arrangement, piece, { ...current, angle: current.angle + byDeg });
+}
+
+/** Removes all accessories from the arrangement. */
+export function clearAccessories(arrangement) {
+  return { ...arrangement, accessories: {} };
+}
+
 /** Refuses an arrangement, read from a code or a link, in which a piece does not fit or two pieces are on one seat. */
-export function checkArrangement(seats, { places, eyes, colors = {} }) {
+export function checkArrangement(seats, { places, eyes, colors = {}, accessories = {} }) {
   const count = seats.typeOf.length;
   if (places.length !== count) throw new Error(`Il faut ${count} pièces`);
   const taken = [];
@@ -91,5 +137,12 @@ export function checkArrangement(seats, { places, eyes, colors = {} }) {
   }
   for (const piece of Object.keys(colors)) {
     if (!(piece in places)) throw new Error(`La pièce ${Number(piece) + 1} n’existe pas`);
+  }
+  for (const [piece, acc] of Object.entries(accessories)) {
+    if (!(piece in places)) throw new Error(`La pièce ${Number(piece) + 1} n’existe pas`);
+    if (!acc || !ACCESSORY_TYPES.includes(acc.type)) {
+      throw new Error(`Accessoire inconnu : "${acc?.type ?? ''}"`);
+    }
+    if (eyes[piece]) throw new Error(`La pièce ${Number(piece) + 1} a déjà un œil`);
   }
 }

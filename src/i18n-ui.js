@@ -810,6 +810,20 @@ Peindre toutes les pièces avec cette couleur | Paint all pieces with this color
 Réinitialiser | Reset | Restablecer | Restablir | Redefinir | Ripristina | Сбросить | Скинути | 重置 | リセット
 Rétablir les couleurs d’origine | Restore original colors | Restablecer los colores originales | Restablir els colors originals | Restaurar as cores originais | Ripristina i colori originali | Вернуть исходные цвета | Повернути початкові кольори | 恢复原始颜色 | 元の色に戻す
 Clique sur une pièce pour la peindre ; clic droit pour rétablir sa couleur d’origine. | Click a piece to paint it; right-click to restore its original color. | Haz clic en una pieza para pintarla; clic derecho para restaurar su color original. | Fes clic en una peça per pintar-la; clic dret per restablir-ne el color original. | Clique em uma peça para pintá-la; clique direito para restaurar a cor original. | Clicca su un pezzo per dipingerlo; clic destro per ripristinare il colore originale. | Нажмите на деталь, чтобы раскрасить её; ПКМ — вернуть исходный цвет. | Натисніть на деталь, щоб розфарбувати її; ПКМ — повернути початковий колір. | 点击零件为其上色；右键恢复原始颜色。 | ピースをクリックして塗り、右クリックで元の色に戻します。
+Accessoire inconnu : "{x}" | Unknown accessory: "{x}" | Accesorio desconocido: "{x}" | Accessori desconegut: "{x}" | Acessório desconhecido: "{x}" | Accessorio sconosciuto: "{x}" | Неизвестный аксессуар: "{x}" | Невідомий аксесуар: "{x}" | 未知配件："{x}" | 不明なアクセサリー："{x}"
+La pièce {x} a déjà un accessoire | Piece {x} already has an accessory | La pieza {x} ya tiene un accesorio | La peça {x} ja té un accessori | A peça {x} já tem um acessório | Il pezzo {x} ha già un accessorio | У детали {x} уже есть аксессуар | У деталі {x} вже є аксесуар | 零件 {x} 已经有配件了 | ピース {x} にはすでにアクセサリーが付いています
+Angle invalide | Invalid angle | Ángulo no válido | Angle no vàlid | Ângulo inválido | Angolo non valido | Неверный угол | Недійсний кут | 无效的角度 | 無効な角度です
+Accessoires | Accessories | Accesorios | Accessoris | Acessórios | Accessori | Аксессуары | Аксесуари | 配件 | アクセサリー
+Enficher, tourner ou retirer des accessoires | Plug, turn or remove accessories | Poner, girar o quitar accesorios | Posar, girar o treure accessoris | Colocar, girar ou remover acessórios | Inserisci, ruota o rimuovi accessori | Вставлять, поворачивать или убирать аксессуары | Вставляти, повертати або прибирати аксесуари | 插上、旋转或移除配件 | アクセサリーを付ける・回す・外す
+Nageoire | Fin | Aleta | Aleta | Barbatana | Pinna | Плавник | Плавник | 鳍 | ひれ
+Bras | Arm | Brazo | Braç | Braço | Braccio | Рука | Рука | 手臂 | うで
+Pied | Foot | Pie | Peu | Pé | Piede | Нога | Нога | 脚 | あし
+Pied palmé | Webbed foot | Pie palmeado | Peu palmat | Pé palmado | Piede palmato | Перепончатая лапа | Перетинчаста лапа | 蹼足 | みずかき
+Houpette | Tuft | Copete | Plomall | Topete | Ciuffo | Хохолок | Чубчик | 羽冠 | とさか
+Retirer tous les accessoires | Remove all accessories | Quitar todos los accesorios | Treure tots els accessoris | Remover todos os acessórios | Rimuovi tutti gli accessori | Убрать все аксессуары | Прибрати всі аксесуари | 移除所有配件 | すべてのアクセサリーを外す
+Clique sur un trou pour enficher ou retirer l’accessoire ; clic droit pour le tourner. | Click a hole to plug or remove the accessory; right-click to turn it. | Haz clic en un agujero para poner o quitar el accesorio; clic derecho para girarlo. | Fes clic en un forat per posar o treure l’accessori; clic dret per girar-lo. | Clique em um furo para colocar ou remover o acessório; clique direito para girar. | Clicca su un foro per inserire o rimuovere l’accessorio; clic destro per ruotarlo. | Нажмите на отверстие, чтобы вставить или убрать аксессуар; ПКМ — повернуть его. | Натисніть на отвір, щоб вставити або прибрати аксесуар; ПКМ — повернути його. | 点击孔洞插上或移除配件；右键旋转它。 | 穴をクリックしてアクセサリーを付け外し、右クリックで回します。
+Cœur | Core | Núcleo | Nucli | Núcleo | Nucleo | Ядро | Ядро | 核心 | コア
+Choisir le polyèdre cœur | Choose the core polyhedron | Elegir el poliedro núcleo | Triar el políedre nucli | Escolher o poliedro núcleo | Scegli il poliedro nucleo | Выбрать многогранник-ядро | Вибрати багатогранник-ядро | 选择核心多面体 | コア多面体を選ぶ
 `;
 
 const escapeRe = (s) => s.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&');

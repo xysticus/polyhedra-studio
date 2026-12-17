@@ -10,11 +10,12 @@
 
 import './style.css';
 import { getLang, tr } from '../i18n.js';
-import { loadLocalPolyhedron } from '../mccooey.js';
+import { loadCatalog, loadLocalPolyhedron } from '../mccooey.js';
 import { initMcpBridge } from '../mcpBridge.js';
-import { checkShell, makeShell } from './shell.js';
+import { PolyPicker } from '../polyPicker.js';
+import { checkShell, fitShellToPoly, makeShell } from './shell.js';
 import { makeSeats } from './seats.js';
-import { checkArrangement, firstArrangement, moveEye, pieceOn, setAllPieceColors, setEye, setPieceColor, shuffle, swapSeats, turnSeat } from './arrangement.js';
+import { checkArrangement, clearAccessories, firstArrangement, moveEye, pieceOn, rotateAccessory, setAccessory, setAllPieceColors, setEye, setPieceColor, shuffle, swapSeats, turnSeat } from './arrangement.js';
 import { canRedo, canUndo, createHistory, pushHistory, redoHistory, undoHistory } from './history.js';
 import { applyGameProgram, DEFAULT_BASE, DEFAULT_SHELL, parseGameDSL, serializeGameProgram } from './dsl.js';
 import { deleteSavedGame, listSavedGames, loadGameDraft, saveGame, saveGameDraft } from './storage.js';
@@ -56,6 +57,13 @@ const btnModePaint = el('button', {
   className: 'jeu-btn',
   textContent: tr('Peindre'),
   title: tr('Peindre les pièces'),
+});
+const btnModeAcc = el('button', {
+  type: 'button',
+  id: 'btn-mode-accessories',
+  className: 'jeu-btn',
+  textContent: tr('Accessoires'),
+  title: tr('Enficher, tourner ou retirer des accessoires'),
 });
 const btnTurn = el('button', {
   type: 'button',
@@ -124,6 +132,13 @@ const btnCode = el('button', {
   textContent: tr('Code'),
   title: tr('Afficher ou masquer le code du modèle'),
 });
+const btnCore = el('button', {
+  type: 'button',
+  id: 'btn-core',
+  className: 'jeu-btn',
+  textContent: tr('Cœur'),
+  title: tr('Choisir le polyèdre cœur'),
+});
 
 const topBar = el(
   'header',
@@ -135,13 +150,16 @@ const topBar = el(
     el('span', { className: 'jeu-sep' }),
     savedSelect,
     btnSave,
-    btnDeleteSave
+    btnDeleteSave,
+    el('span', { className: 'jeu-sep' }),
+    btnCore
   ),
   el(
     'div',
     { className: 'jeu-group' },
     btnModePieces,
     btnModeEyes,
+    btnModeAcc,
     btnModePaint,
     el('span', { className: 'jeu-sep' }),
     btnTurn,
@@ -245,6 +263,55 @@ const paintPanel = el(
   btnPaintReset
 );
 
+// Accessories palette pill (visible only in Accessoires mode)
+const ACC_OPTIONS = [
+  { id: 'fin', label: tr('Nageoire') },
+  { id: 'arm', label: tr('Bras') },
+  { id: 'foot', label: tr('Pied') },
+  { id: 'webbed', label: tr('Pied palmé') },
+  { id: 'tuft', label: tr('Houpette') },
+];
+let activeAccType = 'fin';
+let activeAccColor = '#f59e0b';
+const accTypeButtons = ACC_OPTIONS.map((opt) => {
+  const b = el('button', {
+    type: 'button',
+    className: `jeu-btn${opt.id === activeAccType ? ' is-active' : ''}`,
+    textContent: opt.label,
+  });
+  b.addEventListener('click', () => {
+    activeAccType = opt.id;
+    accTypeButtons.forEach((btn) => btn.classList.toggle('is-active', btn === b));
+  });
+  return b;
+});
+const accColorPicker = el('input', {
+  type: 'color',
+  id: 'jeu-acc-picker',
+  className: 'jeu-color-picker',
+  value: activeAccColor,
+  title: tr('Choisir une autre couleur'),
+});
+accColorPicker.addEventListener('input', () => {
+  activeAccColor = accColorPicker.value.toLowerCase();
+});
+const btnAccClear = el('button', {
+  type: 'button',
+  id: 'btn-acc-clear',
+  className: 'jeu-btn is-danger',
+  textContent: tr('Réinitialiser'),
+  title: tr('Retirer tous les accessoires'),
+  disabled: true,
+});
+const accPanel = el(
+  'div',
+  { className: 'jeu-eye-panel hidden', id: 'jeu-acc-panel' },
+  ...accTypeButtons,
+  el('span', { className: 'jeu-sep' }),
+  accColorPicker,
+  btnAccClear
+);
+
 // Footer hint & McCooey credit
 const hintEl = el('p', { className: 'jeu-hint', id: 'jeu-hint', textContent: tr('Chargement…') });
 const creditEl = el(
@@ -290,7 +357,30 @@ const codePanel = el(
   codeErrorEl
 );
 
-app.append(topBar, eyePanel, paintPanel, codePanel, footer);
+// Reuse the parent project's hierarchical family picker (filtered to convex polyhedra via .pick())
+const polyPicker = new PolyPicker(document.createElement('div'), {
+  onSelect: (id) => selectCorePolyhedron(id),
+});
+let catalogLoaded = false;
+
+async function selectCorePolyhedron(polyId) {
+  if (!polyId || polyId === currentBase) return;
+  try {
+    hintEl.textContent = tr('Chargement…');
+    const poly = await loadLocalPolyhedron(polyId);
+    const fittedShell = fitShellToPoly(poly, currentShellOpts);
+    const nextDSL = serializeGameProgram({ base: polyId, shell: fittedShell, arrangement: null });
+    activeSaveId = null;
+    refreshSavedSelect(null);
+    await loadFromDSL(nextDSL, { preserveCamera: true });
+    polyPicker.setSelected(currentBase);
+  } catch (err) {
+    showCodeError(err.message);
+    syncUI();
+  }
+}
+
+app.append(topBar, eyePanel, accPanel, paintPanel, codePanel, footer);
 
 // Game state
 let currentBase = DEFAULT_BASE;
@@ -338,11 +428,14 @@ function syncUI() {
   const arr = history.present;
   const eyeCount = Object.keys(arr.eyes).length;
   const colorCount = Object.keys(arr.colors || {}).length;
+  const accCount = Object.keys(arr.accessories || {}).length;
 
   btnModePieces.classList.toggle('is-active', mode === 'pieces');
   btnModeEyes.classList.toggle('is-active', mode === 'eyes');
+  btnModeAcc.classList.toggle('is-active', mode === 'accessories');
   btnModePaint.classList.toggle('is-active', mode === 'paint');
   eyePanel.classList.toggle('hidden', mode !== 'eyes');
+  accPanel.classList.toggle('hidden', mode !== 'accessories');
   paintPanel.classList.toggle('hidden', mode !== 'paint');
 
   const canTurn = mode === 'pieces' && selectedSeat !== null && seats.ways(selectedSeat, selectedSeat) > 1;
@@ -351,9 +444,10 @@ function syncUI() {
   btnRedo.disabled = !canRedo(history);
 
   const isFresh =
-    eyeCount === 0 && colorCount === 0 && arr.places.every((p, i) => p.seat === i && p.turn === 0);
+    eyeCount === 0 && colorCount === 0 && accCount === 0 && arr.places.every((p, i) => p.seat === i && p.turn === 0);
   btnReset.disabled = isFresh;
   btnPaintReset.disabled = colorCount === 0;
+  btnAccClear.disabled = accCount === 0;
 
   if (selectedEyePiece !== null && !arr.eyes[selectedEyePiece]) {
     selectedEyePiece = null;
@@ -368,6 +462,8 @@ function syncUI() {
         : tr('Clique sur une place allumée pour échanger, ou clic droit pour tourner.');
   } else if (mode === 'paint') {
     hintEl.textContent = tr('Clique sur une pièce pour la peindre ; clic droit pour rétablir sa couleur d’origine.');
+  } else if (mode === 'accessories') {
+    hintEl.textContent = tr('Clique sur un trou pour enficher ou retirer l’accessoire ; clic droit pour le tourner.');
   } else {
     hintEl.textContent =
       selectedEyePiece === null
@@ -432,6 +528,16 @@ function handlePieceClick(piece) {
     return;
   }
 
+  if (mode === 'accessories') {
+    const existing = arr.accessories?.[piece];
+    if (existing && existing.type === activeAccType && existing.color === activeAccColor) {
+      commit(setAccessory(arr, piece, null), { animate: false });
+    } else {
+      commit(setAccessory(arr, piece, { type: activeAccType, color: activeAccColor, angle: existing?.angle || 0 }), { animate: false });
+    }
+    return;
+  }
+
   // Yeux mode: plug into empty hole, select existing eye, or move/swap selected eye
   const hasEye = Boolean(arr.eyes[piece]);
   if (selectedEyePiece === null) {
@@ -463,6 +569,12 @@ function handlePieceRightClick(piece, shiftKey = false) {
     }
     return;
   }
+  if (mode === 'accessories') {
+    if (history.present.accessories?.[piece]) {
+      commit(rotateAccessory(history.present, piece, shiftKey ? -45 : 45), { animate: false });
+    }
+    return;
+  }
   if (mode !== 'pieces') return;
   const seat = history.present.places[piece].seat;
   if (seats.ways(seat, seat) <= 1) return;
@@ -491,7 +603,12 @@ function removeSelectedEye() {
 
 btnModePieces.addEventListener('click', () => setMode('pieces'));
 btnModeEyes.addEventListener('click', () => setMode('eyes'));
+btnModeAcc.addEventListener('click', () => setMode('accessories'));
 btnModePaint.addEventListener('click', () => setMode('paint'));
+btnAccClear.addEventListener('click', () => {
+  if (!history) return;
+  commit(clearAccessories(history.present), { animate: false });
+});
 btnPaintAll.addEventListener('click', () => {
   if (!history) return;
   commit(setAllPieceColors(history.present, activePaintColor), { animate: false });
@@ -530,6 +647,15 @@ btnReset.addEventListener('click', () => {
   commit(firstArrangement(seats));
 });
 btnRemoveEye.addEventListener('click', removeSelectedEye);
+
+btnCore.addEventListener('click', () => {
+  if (!catalogLoaded) return;
+  polyPicker.pick({
+    id: currentBase,
+    title: tr('Choisir le polyèdre cœur'),
+    onPick: (id) => selectCorePolyhedron(id),
+  });
+});
 
 btnCode.addEventListener('click', () => {
   const open = codePanel.classList.toggle('hidden');
@@ -633,6 +759,7 @@ async function loadFromDSL(source, { preserveCamera = false } = {}) {
   if (scene) scene.dispose();
 
   currentBase = program.base;
+  polyPicker.setSelected(currentBase);
   currentShellOpts = {
     shape: program.shell.shape,
     size: [...program.shell.size],
@@ -656,6 +783,15 @@ async function loadFromDSL(source, { preserveCamera = false } = {}) {
 
 // Boot: restore draft if valid, else load default Rhombicuboctahedron in an egg
 refreshSavedSelect(null);
+loadCatalog()
+  .then((catalog) => {
+    polyPicker.setCatalog(catalog);
+    polyPicker.setSelected(currentBase);
+    catalogLoaded = true;
+  })
+  .catch(() => {
+    /* keep default core playable if catalog fails to load */
+  });
 const initialDraft = loadGameDraft();
 const defaultDSL = serializeGameProgram({
   base: DEFAULT_BASE,

@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeSeats } from '../src/jeu/seats.js';
-import { firstArrangement, setAllPieceColors, setEye, setPieceColor, swapSeats, turnSeat } from '../src/jeu/arrangement.js';
+import { clearance, fitShellToPoly, makeShell } from '../src/jeu/shell.js';
+import { clearAccessories, firstArrangement, rotateAccessory, setAccessory, setAllPieceColors, setEye, setPieceColor, swapSeats, turnSeat } from '../src/jeu/arrangement.js';
 import { applyGameProgram, DEFAULT_BASE, DEFAULT_SHELL, parseGameDSL, serializeGameProgram } from '../src/jeu/dsl.js';
 import { deleteSavedGame, listSavedGames, loadGameDraft, saveGame, saveGameDraft } from '../src/jeu/storage.js';
 
@@ -139,4 +140,39 @@ test('71.6 color(piece, #hex) and color(*, #hex) parse, apply, and round-trip', 
   assert.equal(override.colors[0], '#111111');
   assert.equal(override.colors[1], '#ffffff');
   assert.equal(override.colors[25], '#111111');
+});
+
+test('71.7 accessories plug in, rotate, exclude eyes on same hole, and round-trip in DSL', () => {
+  const poly = rhombicuboctahedron();
+  const seats = makeSeats(poly);
+  let arr = firstArrangement(seats);
+  arr = setEye(arr, 2, { color: '#0284c7' });
+  arr = setAccessory(arr, 2, { type: 'fin', color: '#F97316', angle: 90 });
+  assert.equal(arr.eyes[2], undefined, 'plugging an accessory removes existing eye in the same hole');
+  arr = rotateAccessory(arr, 2, 45);
+  assert.equal(arr.accessories[2].angle, 135);
+  arr = setAccessory(arr, 10, { type: 'tuft', color: '#ec4899', angle: 0 });
+
+  const text = serializeGameProgram({ base: 'Rhombicuboctahedron', shell: DEFAULT_SHELL, arrangement: arr });
+  assert.match(text, /accessory\(3, type: fin, color: #f97316, angle: 135\)/);
+  assert.match(text, /accessory\(11, type: tuft, color: #ec4899\)/);
+  const back = applyGameProgram(seats, parseGameDSL(text));
+  assert.deepEqual(back, arr);
+
+  assert.throws(() => parseGameDSL('accessory(1, type: hat)'), /Accessoire inconnu/);
+  assert.throws(() => applyGameProgram(seats, parseGameDSL('eye(1)\naccessory(1, type: fin)')), /déjà un œil/);
+
+  const cleared = clearAccessories(arr);
+  assert.deepEqual(cleared.accessories, {});
+});
+
+test('71.8 fitShellToPoly leaves spacious shell unchanged and scales up a too-small shell', () => {
+  const poly = rhombicuboctahedron();
+  const spacious = { shape: 'egg', size: [1.3, 1.8, 1.2], tilt: [0, 0, 0] };
+  assert.deepEqual(fitShellToPoly(poly, spacious), spacious);
+
+  const tiny = { shape: 'ellipsoid', size: [0.5, 0.7, 0.5], tilt: [10, 0, 0] };
+  const fitted = fitShellToPoly(poly, tiny, 0.06);
+  assert.ok(clearance(poly, makeShell(fitted)) >= 0.055);
+  assert.deepEqual(fitted.tilt, [10, 0, 0]);
 });

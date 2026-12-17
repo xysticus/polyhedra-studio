@@ -60,3 +60,16 @@ export function clearance({ vertices, faces }, shell, steps = 6) {
 export function checkShell(poly, shell, least = 0.03) {
   if (clearance(poly, shell) < least) throw new Error('La coque est trop petite : le polyèdre la touche. Agrandis-la.');
 }
+
+/** Scales `shellOpts.size` up minimally if needed so it clears `poly` by at least `margin`. */
+export function fitShellToPoly(poly, shellOpts, margin = 0.06) {
+  const shell = makeShell(shellOpts);
+  const c = clearance(poly, shell);
+  if (c >= margin) return { ...shellOpts, size: [...shellOpts.size], tilt: [...shellOpts.tilt] };
+  const factor = (1 + margin) / Math.max(0.05, 1 + c);
+  return {
+    ...shellOpts,
+    size: shellOpts.size.map((s) => Number((s * factor).toFixed(3))),
+    tilt: [...shellOpts.tilt],
+  };
+}

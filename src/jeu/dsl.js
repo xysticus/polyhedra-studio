@@ -12,11 +12,12 @@
  */
 
 import { SHAPES } from './shell.js';
-import { checkArrangement, firstArrangement } from './arrangement.js';
+import { ACCESSORY_TYPES, checkArrangement, firstArrangement } from './arrangement.js';
 
 export const DEFAULT_BASE = 'Rhombicuboctahedron';
 export const DEFAULT_SHELL = { shape: 'egg', size: [1.3, 1.8, 1.2], tilt: [0, 0, 0] };
 const DEFAULT_EYE_COLOR = '#0284c7';
+const DEFAULT_ACC_COLOR = '#f59e0b';
 
 const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
@@ -91,6 +92,7 @@ export function parseGameDSL(source) {
   const places = new Map();
   const eyes = new Map();
   const colors = new Map();
+  const accessories = new Map();
   let allColor = null;
 
   const lines = source.split(/\r?\n/);
@@ -161,17 +163,35 @@ export function parseGameDSL(source) {
         }
         continue;
       }
+      if (op === 'accessory' || op === 'acc') {
+        const pieceNum = parsePositiveInt(named.piece ?? positional[0], 'Numéro de pièce invalide');
+        const type = (named.type ?? positional[1] ?? '').trim().toLowerCase();
+        if (!ACCESSORY_TYPES.includes(type)) throw new Error(`Accessoire inconnu : "${type}"`);
+        const color = (named.color ?? positional[2] ?? DEFAULT_ACC_COLOR).trim();
+        if (!HEX_COLOR_RE.test(color)) throw new Error(`Couleur invalide : ${color}`);
+        const rawAngle = named.angle ?? positional[3];
+        let angle = 0;
+        if (rawAngle !== undefined && rawAngle !== '') {
+          const n = Number(rawAngle);
+          if (!Number.isFinite(n)) throw new Error('Angle invalide');
+          angle = ((n % 360) + 360) % 360;
+        }
+        const piece = pieceNum - 1;
+        if (accessories.has(piece)) throw new Error(`La pièce ${pieceNum} a déjà un accessoire`);
+        accessories.set(piece, { type, color: color.toLowerCase(), angle });
+        continue;
+      }
       throw new Error(`Instruction inconnue : ${callMatch[1]}`);
     }
 
     throw new Error(`Ligne non reconnue : ${line}`);
   }
 
-  return { base, shell, places, eyes, colors, allColor };
+  return { base, shell, places, eyes, colors, accessories, allColor };
 }
 
 /**
- * Convert a parsed program's `places`, `eyes`, and `colors` into a validated arrangement for `seats`.
+ * Convert a parsed program's `places`, `eyes`, `colors`, and `accessories` into a validated arrangement for `seats`.
  * Pieces not mentioned in `place(...)` stay on their own seat with turn 0.
  */
 export function applyGameProgram(seats, program) {
@@ -197,7 +217,14 @@ export function applyGameProgram(seats, program) {
       colors[piece] = hex;
     }
   }
-  const arrangement = { places, eyes, colors };
+  const accessories = {};
+  if (program.accessories) {
+    for (const [piece, acc] of program.accessories.entries()) {
+      if (piece < 0 || piece >= count) throw new Error(`La pièce ${piece + 1} n’existe pas`);
+      accessories[piece] = { ...acc };
+    }
+  }
+  const arrangement = { places, eyes, colors, accessories };
   checkArrangement(seats, arrangement);
   return arrangement;
 }
@@ -253,6 +280,19 @@ export function serializeGameProgram({ base = DEFAULT_BASE, shell = DEFAULT_SHEL
     }
   }
   if (colorLines.length > 0) lines.push('', ...colorLines);
+
+  const accLines = [];
+  if (arrangement?.accessories) {
+    const pieces = Object.keys(arrangement.accessories)
+      .map(Number)
+      .sort((a, b) => a - b);
+    for (const piece of pieces) {
+      const acc = arrangement.accessories[piece];
+      const anglePart = acc.angle ? `, angle: ${fmtNum(acc.angle)}` : '';
+      accLines.push(`accessory(${piece + 1}, type: ${acc.type}, color: ${acc.color}${anglePart})`);
+    }
+  }
+  if (accLines.length > 0) lines.push('', ...accLines);
 
   return `${lines.join('\n')}\n`;
 }
