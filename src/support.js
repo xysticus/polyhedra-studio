@@ -12,6 +12,7 @@ import { collectVisibleSolids, computePose } from './poseSolver.js';
 import { hasPlace, PLACE_TABLES, STRAIGHT_REACH } from './backgrounds.js';
 import { cameraAtTime, USUAL_AZIMUTH } from './cameraFraming.js';
 import { modelUsesTime, programAtTime } from './timeExpr.js';
+import { hasSocle, hasSupport, hasTable } from './hasSupport.js';
 
 const ROUND_SIDES = 64;
 const SIDES = { round: ROUND_SIDES, square: 4, hexagon: 6, octagon: 8 };
@@ -20,11 +21,7 @@ const TABLE_LOOK = [{ type: 'color', value: '#d6d3d1' }, { type: 'material', val
 const TABLE_RADIUS = 14; // in radii of the model
 const DEFAULT_HEIGHT = 0.08; // of the plate, in distances from its centre to its sides
 
-const shown = (block) => Boolean(block && !block.hidden);
-
-export const hasSocle = (program) => shown(program?.socle);
-export const hasTable = (program) => shown(program?.table);
-export const hasSupport = (program) => hasSocle(program) || hasTable(program);
+export { hasSocle, hasSupport, hasTable };
 
 const meshOf = async (poly, program) => {
   const uncut = buildPolyhedronMesh(poly, program);
@@ -194,13 +191,19 @@ function liftOnto(socle, meshData, program, pose) {
 /**
  * The resting pose of a program at its last moment; null when nothing of it is visible. `steadyY`: how high its centre
  * then is, the socle included. The camera is measured from there at every moment, so that it stays still while the
- * model grows or unfolds.
+ * model grows or unfolds. A model that unfolds is placed as when it is closed, and opens round its lowest face, which
+ * does not slide on what it lies on.
  */
 export async function restAtEnd(basePoly, end) {
   const mesh = await meshOf(basePoly, end);
   if (!collectVisibleSolids(mesh, end).length) return null;
-  const pose = computePose(mesh, end, 'resting');
-  pose.steadyY = (await supportPose(mesh, end))?.position.y ?? pose.position.y;
+  let pose = computePose(mesh, end, 'resting');
+  if (end.unfold) {
+    const closed = { ...end, unfold: { ...end.unfold, amount: 0 } };
+    const { quaternion, position } = computePose(await meshOf(basePoly, closed), closed, 'resting');
+    pose = computePose(mesh, end, 'resting', { quaternion, position });
+  }
+  pose.steadyY = (await supportPose(mesh, end, pose))?.position.y ?? pose.position.y;
   return pose;
 }
 

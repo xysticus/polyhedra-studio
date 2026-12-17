@@ -175,8 +175,11 @@ export function planNet(looks) {
   return { ...best, root };
 }
 
-/** The move of each face at `amount`, the net being brought little by little to the middle of the scene. */
-export function netMoves(poly, plan, amount) {
+/**
+ * The move of each face at `amount`. `centred`: the net is brought little by little to the middle of the scene; else it
+ * only goes up or down, so that a model lying on a table, which sets its height, does not slide on it.
+ */
+export function netMoves(poly, plan, amount, { centred = true } = {}) {
   const hinges = hingesOf(poly);
   const movesAt = (k) => {
     const moves = [];
@@ -191,15 +194,16 @@ export function netMoves(poly, plan, amount) {
   const open = movesAt(1);
   const all = poly.faces.flatMap((f, i) => f.map((vi) => movePoint(open[i], poly.vertices[vi])));
   const back = [0, 1, 2].map((k) => {
+    if (!centred && k !== 1) return 0;
     const xs = all.map((p) => p[k]);
     return (-amount * (Math.min(...xs) + Math.max(...xs))) / 2;
   });
   return movesAt(amount).map(({ r, t }) => ({ r, t: [t[0] + back[0], t[1] + back[1], t[2] + back[2]] }));
 }
 
-/** How far the open net reaches from its middle, for the camera to hold it. */
-export function netRadius(poly) {
-  const open = netMoves(poly, planNet(poly), 1);
+/** How far the open net reaches from the middle of the scene, for the camera to hold it; `centred` as for netMoves(). */
+export function netRadius(poly, { centred = true } = {}) {
+  const open = netMoves(poly, planNet(poly), 1, { centred });
   return Math.max(...poly.faces.flatMap((f, i) => f.map((vi) => length(movePoint(open[i], poly.vertices[vi])))));
 }
 
@@ -293,11 +297,11 @@ const boxesMeet = (a, b) => a.every(([lo, hi], k) => lo <= b[k][1] && hi >= b[k]
  * The mesh of a closed polyhedron, opened at `amount` as `plan` (planNet) says. `homes` tells what each solid belongs to: a Map from the solid to
  * { face }, to an edge { a, b } or to a vertex { index }; `faceOwners`, the face that each of `mesh.faces` comes from.
  * `ownCuts`, the solids that cut one face only (those of `mesh.bodyCuts` cut every plate that they touch).
- * The decoration was made on the closed polyhedron, and follows its face as it is.
+ * The decoration was made on the closed polyhedron, and follows its face as it is. `centred`: see netMoves().
  */
-export function openMesh(poly, mesh, plan, amount, { homes, faceOwners, ownCuts }) {
+export function openMesh(poly, mesh, plan, amount, { homes, faceOwners, ownCuts, centred = true }) {
   const { vertices, faces } = poly;
-  const moves = netMoves(poly, plan, amount);
+  const moves = netMoves(poly, plan, amount, { centred });
   const rank = [];
   plan.order.forEach((f, i) => { rank[f] = i; });
   const normals = faces.map((f) => computePolygonNormal(vertices, f));

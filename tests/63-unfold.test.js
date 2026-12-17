@@ -158,3 +158,25 @@ test('63.8 With an animated morph or stretch, one net serves all along: no jump,
     }
   }
 });
+
+test('63.9 On a table or a socle, the face that it opens on does not slide, whichever way the film goes', async () => {
+  for (const id of ['8TruncatedTriakisOctahedron2', 'Dodecahedron', 'Cube']) {
+    for (const amount of ['t', '1 - t']) for (const support of ['table', 'socle']) {
+      const program = parseDSL(`POLYHEDRA::base = ${id}\nPOLYHEDRA::unfold = ${amount}\nface(*) { color(#ffffff) }\n${support} { color(#ffffff) }`);
+      const base = load(id);
+      const { root } = planNet(workingPolyhedron(base, program));
+      const hold = await supportHold(base, program);
+      let before = null;
+      for (const time of [0, 0.3, 0.7, 1]) {
+        const at = { ...program, time };
+        const mesh = buildPolyhedronMesh(base, at);
+        const { quaternion, position } = await supportPose(mesh, at, hold);
+        const points = mesh.baseFaces[root].map((vi) => position.clone().fromArray(mesh.baseVertices[vi]).applyQuaternion(quaternion).add(position));
+        before ??= points;
+        points.forEach((p, i) => assert.ok(Math.hypot(p.x - before[i].x, p.z - before[i].z) < 1e-6, `${id}, ${amount}, ${support}: it slides at ${time}`));
+      }
+      // the closed polyhedron stands on the middle of the table
+      assert.ok(Math.hypot(hold.position.x, hold.position.z) < 1e-3, id);
+    }
+  }
+});

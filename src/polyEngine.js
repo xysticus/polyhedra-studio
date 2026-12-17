@@ -15,6 +15,7 @@ import { isRandomExpr, resolveOpParams, seededUnitFloat, spreadIndices } from '.
 import { isTimeNode, morphAmountAtTime, programAtTime, scaleAtTime, unfoldAmountAtTime } from './timeExpr.js';
 import { morphedPolyhedron } from './morph.js';
 import { faceTowards, layOn, lowestFace, openMesh, planNet } from './unfold.js';
+import { hasSupport } from './hasSupport.js';
 import { adjustColor, adjustedPalettes, resolveColorParams, resolveHsbColors } from './colorAdjust.js';
 import { encodeInlineMaterial } from './materials.js';
 import { expandOps, findShape, shapeUse } from './shapes.js';
@@ -1336,7 +1337,7 @@ export function buildPolyhedronMesh(basePoly, program) {
     baseFaces: workingPoly.faces,
     baseFaceRuleKeys: faceRunsOf.map((runs) => (runs.length ? faceKeys[program.faceRules.indexOf(runs[0].rule)] : null)),
   };
-  return amount > 0 ? openMesh(workingPoly, mesh, netOf(basePoly, timed, workingPoly), amount, { homes, faceOwners, ownCuts }) : mesh;
+  return amount > 0 ? openMesh(workingPoly, mesh, netOf(basePoly, timed, workingPoly), amount, { homes, faceOwners, ownCuts, centred: !hasSupport(program) }) : mesh;
 }
 
 /**
