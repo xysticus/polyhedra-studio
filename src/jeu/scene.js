@@ -609,5 +609,6 @@ export class GameScene {
     window.removeEventListener('resize', this._onResize);
     this.controls.dispose();
     this.renderer.dispose();
+    this.renderer.domElement.remove();
   }
 }

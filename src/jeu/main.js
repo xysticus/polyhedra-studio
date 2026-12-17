@@ -16,10 +16,10 @@ import { checkShell, makeShell } from './shell.js';
 import { makeSeats } from './seats.js';
 import { checkArrangement, firstArrangement, moveEye, pieceOn, setEye, shuffle, swapSeats, turnSeat } from './arrangement.js';
 import { canRedo, canUndo, createHistory, pushHistory, redoHistory, undoHistory } from './history.js';
+import { applyGameProgram, DEFAULT_BASE, DEFAULT_SHELL, parseGameDSL, serializeGameProgram } from './dsl.js';
+import { deleteSavedGame, listSavedGames, loadGameDraft, saveGame, saveGameDraft } from './storage.js';
 import { GameScene } from './scene.js';
 
-const POLY_ID = 'Rhombicuboctahedron';
-const SHELL_OPTS = { shape: 'egg', size: [1.3, 1.8, 1.2], tilt: [0, 0, 0] };
 const IRIS_COLORS = ['#0284c7', '#16a34a', '#d97706', '#db2777', '#1e293b'];
 
 const el = (tag, props = {}, ...children) => {
@@ -89,13 +89,45 @@ const btnReset = el('button', {
   disabled: true,
 });
 
+const savedSelect = el('select', {
+  id: 'jeu-saved-select',
+  className: 'jeu-select',
+  title: tr('Charger un modèle sauvegardé'),
+});
+const btnSave = el('button', {
+  type: 'button',
+  id: 'btn-save',
+  className: 'jeu-btn',
+  textContent: tr('Sauver'),
+  title: tr('Sauvegarder le modèle dans le navigateur'),
+});
+const btnDeleteSave = el('button', {
+  type: 'button',
+  id: 'btn-delete-save',
+  className: 'jeu-btn is-danger',
+  textContent: '🗑',
+  title: tr('Supprimer la sauvegarde sélectionnée'),
+  disabled: true,
+});
+const btnCode = el('button', {
+  type: 'button',
+  id: 'btn-code',
+  className: 'jeu-btn',
+  textContent: tr('Code'),
+  title: tr('Afficher ou masquer le code du modèle'),
+});
+
 const topBar = el(
   'header',
   { className: 'jeu-bar' },
   el(
     'div',
     { className: 'jeu-group' },
-    el('span', { className: 'jeu-title', textContent: tr('Jeu de construction') })
+    el('span', { className: 'jeu-title', textContent: tr('Jeu de construction') }),
+    el('span', { className: 'jeu-sep' }),
+    savedSelect,
+    btnSave,
+    btnDeleteSave
   ),
   el(
     'div',
@@ -108,7 +140,9 @@ const topBar = el(
     el('span', { className: 'jeu-sep' }),
     btnUndo,
     btnRedo,
-    btnReset
+    btnReset,
+    el('span', { className: 'jeu-sep' }),
+    btnCode
   )
 );
 
@@ -159,15 +193,82 @@ const creditEl = el(
 );
 const footer = el('footer', { className: 'jeu-footer' }, hintEl, creditEl);
 
-app.append(topBar, eyePanel, footer);
+// Code panel (hidden by default)
+const codeEditor = el('textarea', {
+  id: 'jeu-code-editor',
+  className: 'jeu-code-editor',
+  spellcheck: false,
+});
+const codeErrorEl = el('div', { id: 'jeu-code-error', className: 'jeu-code-error hidden' });
+const btnApplyCode = el('button', {
+  type: 'button',
+  id: 'btn-apply-code',
+  className: 'jeu-btn is-active',
+  textContent: tr('Appliquer'),
+  title: tr('Appliquer les modifications du code'),
+});
+const btnCloseCode = el('button', {
+  type: 'button',
+  id: 'btn-close-code',
+  className: 'jeu-btn',
+  textContent: '✕',
+  title: tr('Fermer'),
+});
+const codePanel = el(
+  'aside',
+  { id: 'jeu-code-panel', className: 'jeu-code-panel hidden' },
+  el(
+    'div',
+    { className: 'jeu-code-header' },
+    el('span', { textContent: tr('Code') }),
+    el('div', { className: 'jeu-code-actions' }, btnApplyCode, btnCloseCode)
+  ),
+  codeEditor,
+  codeErrorEl
+);
+
+app.append(topBar, eyePanel, codePanel, footer);
 
 // Game state
+let currentBase = DEFAULT_BASE;
+let currentShellOpts = { shape: DEFAULT_SHELL.shape, size: [...DEFAULT_SHELL.size], tilt: [...DEFAULT_SHELL.tilt] };
+let activeSaveId = null;
+let activeSaveName = null;
 let seats = null;
 let scene = null;
 let history = null;
 let mode = 'pieces'; // 'pieces' | 'eyes'
 let selectedSeat = null;
 let selectedEyePiece = null;
+
+function currentDSL() {
+  if (!history) return '';
+  return serializeGameProgram({
+    base: currentBase,
+    shell: currentShellOpts,
+    arrangement: history.present,
+  });
+}
+
+function refreshSavedSelect(selectedId = activeSaveId) {
+  const saves = listSavedGames();
+  savedSelect.replaceChildren(el('option', { value: '', textContent: tr('— Mes modèles —') }));
+  for (const item of saves) {
+    savedSelect.append(el('option', { value: item.id, textContent: item.name }));
+  }
+  savedSelect.value = selectedId && saves.some((s) => s.id === selectedId) ? selectedId : '';
+  btnDeleteSave.disabled = !savedSelect.value;
+}
+
+function showCodeError(msg) {
+  if (!msg) {
+    codeErrorEl.textContent = '';
+    codeErrorEl.classList.add('hidden');
+  } else {
+    codeErrorEl.textContent = tr(msg);
+    codeErrorEl.classList.remove('hidden');
+  }
+}
 
 function syncUI() {
   if (!history || !scene) return;
@@ -206,6 +307,14 @@ function syncUI() {
   }
 
   scene.setHighlights({ mode, selectedSeat, selectedEyePiece });
+
+  const code = currentDSL();
+  if (document.activeElement !== codeEditor) {
+    codeEditor.value = code;
+    showCodeError(null);
+  }
+  saveGameDraft(code);
+  btnDeleteSave.disabled = !activeSaveId;
 }
 
 function commit(nextArr, { animate = true } = {}) {
@@ -332,6 +441,75 @@ btnReset.addEventListener('click', () => {
 });
 btnRemoveEye.addEventListener('click', removeSelectedEye);
 
+btnCode.addEventListener('click', () => {
+  const open = codePanel.classList.toggle('hidden');
+  btnCode.classList.toggle('is-active', !open);
+  if (!open && history) {
+    codeEditor.value = currentDSL();
+    showCodeError(null);
+  }
+});
+
+btnCloseCode.addEventListener('click', () => {
+  codePanel.classList.add('hidden');
+  btnCode.classList.remove('is-active');
+});
+
+btnApplyCode.addEventListener('click', async () => {
+  try {
+    showCodeError(null);
+    await loadFromDSL(codeEditor.value, { preserveCamera: true });
+    codeEditor.blur();
+    syncUI();
+  } catch (err) {
+    showCodeError(err.message);
+  }
+});
+
+btnSave.addEventListener('click', () => {
+  if (!history) return;
+  const name = window.prompt(tr('Nom du modèle :'), activeSaveName || tr('Mon personnage'));
+  if (!name || !name.trim()) return;
+  const cleanName = name.trim();
+  const updateSame = activeSaveId && activeSaveName && cleanName.toLowerCase() === activeSaveName.toLowerCase();
+  const saved = saveGame({ id: updateSame ? activeSaveId : null, name: cleanName, code: currentDSL() });
+  activeSaveId = saved.id;
+  activeSaveName = saved.name;
+  refreshSavedSelect(saved.id);
+  syncUI();
+});
+
+savedSelect.addEventListener('change', async () => {
+  const id = savedSelect.value;
+  if (!id) {
+    activeSaveId = null;
+    activeSaveName = null;
+    syncUI();
+    return;
+  }
+  const item = listSavedGames().find((s) => s.id === id);
+  if (!item) return;
+  try {
+    await loadFromDSL(item.code);
+    activeSaveId = item.id;
+    activeSaveName = item.name;
+    refreshSavedSelect(item.id);
+    syncUI();
+  } catch (err) {
+    showCodeError(err.message);
+  }
+});
+
+btnDeleteSave.addEventListener('click', () => {
+  if (!activeSaveId) return;
+  if (!window.confirm(tr('Supprimer la sauvegarde « {x} » ?').replace('{x}', activeSaveName || ''))) return;
+  deleteSavedGame(activeSaveId);
+  activeSaveId = null;
+  activeSaveName = null;
+  refreshSavedSelect(null);
+  syncUI();
+});
+
 window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
   const key = e.key.toLowerCase();
@@ -353,24 +531,55 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// Boot: load Rhombicuboctahedron and build the egg scene once
-loadLocalPolyhedron(POLY_ID)
-  .then((poly) => {
-    const shell = makeShell(SHELL_OPTS);
-    checkShell(poly, shell);
-    seats = makeSeats(poly);
-    history = createHistory(firstArrangement(seats));
-    scene = new GameScene(viewport, {
-      poly,
-      shell,
-      seats,
-      onPieceClick: handlePieceClick,
-      onPieceRightClick: handlePieceRightClick,
-    });
-    scene.setArrangement(history.present, { animate: false });
+async function loadFromDSL(source, { preserveCamera = false } = {}) {
+  const program = parseGameDSL(source);
+  const poly = await loadLocalPolyhedron(program.base);
+  const shell = makeShell(program.shell);
+  checkShell(poly, shell);
+  const nextSeats = makeSeats(poly);
+  const nextArr = applyGameProgram(nextSeats, program);
+
+  const camState = preserveCamera && scene ? scene.getCameraState() : null;
+  if (scene) scene.dispose();
+
+  currentBase = program.base;
+  currentShellOpts = {
+    shape: program.shell.shape,
+    size: [...program.shell.size],
+    tilt: [...program.shell.tilt],
+  };
+  seats = nextSeats;
+  selectedSeat = null;
+  selectedEyePiece = null;
+  history = createHistory(nextArr);
+  scene = new GameScene(viewport, {
+    poly,
+    shell,
+    seats,
+    onPieceClick: handlePieceClick,
+    onPieceRightClick: handlePieceRightClick,
+  });
+  if (camState) scene.setCameraView(camState);
+  scene.setArrangement(history.present, { animate: false });
+  syncUI();
+}
+
+// Boot: restore draft if valid, else load default Rhombicuboctahedron in an egg
+refreshSavedSelect(null);
+const initialDraft = loadGameDraft();
+const defaultDSL = serializeGameProgram({
+  base: DEFAULT_BASE,
+  shell: DEFAULT_SHELL,
+  arrangement: null,
+});
+
+(initialDraft ? loadFromDSL(initialDraft).catch(() => loadFromDSL(defaultDSL)) : loadFromDSL(defaultDSL))
+  .then(() => {
     // Expose lightweight debug handle for automated checks (no studio globals)
     window.__jeu = {
       getState: () => ({
+        base: currentBase,
+        shell: currentShellOpts,
         mode,
         selectedSeat,
         selectedEyePiece,
@@ -394,8 +603,8 @@ loadLocalPolyhedron(POLY_ID)
     const publicState = () => {
       const arr = history.present;
       return {
-        polyId: POLY_ID,
-        shell: SHELL_OPTS,
+        polyId: currentBase,
+        shell: currentShellOpts,
         mode,
         selectedSeat: selectedSeat !== null ? selectedSeat + 1 : null,
         selectedEyePiece: selectedEyePiece !== null ? selectedEyePiece + 1 : null,
