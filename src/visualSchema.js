@@ -1301,6 +1301,66 @@ function formatTable(table) {
   return args.length ? `table(${args.join(', ')})` : 'table';
 }
 
+/** The camera(…) of a program, its format included (square, the usual one, is not written); '' when it says nothing. */
+export function formatCamera(program) {
+  const cam = program.camera || {};
+  // a number, or an expression of t as it was written
+  const fmtTimed = (v) => (typeof v === 'number' ? fmtNum(v) : v.src);
+  const args = [];
+  if (cam.target === 'auto') args.push('target: auto');
+  else if (Array.isArray(cam.target)) args.push(`target: [${cam.target.map(fmtTimed).join(', ')}]`);
+  if (Array.isArray(cam.position)) args.push(`position: [${cam.position.map(fmtTimed).join(', ')}]`);
+  for (const key of ['azimuth', 'elevation', 'distance', 'roll', 'focal']) {
+    if (cam[key] !== undefined) args.push(`${key}: ${fmtTimed(cam[key])}`);
+  }
+  const format = program.film?.format;
+  if (format && format !== 'square') args.push(`format: ${format}`);
+  return args.length ? `camera(${args.join(', ')})` : '';
+}
+
+/**
+ * The code with the camera of `program` (formatCamera) in place of the one it has: its camera(…), or its old CAMERA::
+ * and FILM::format lines, at the place of the first; else after the last directive. The rest is left as it is.
+ */
+export function writeCameraInCode(code, program) {
+  const line = formatCamera(program);
+  const lines = code.split('\n');
+  let at = -1;
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    const text = lines[i];
+    if (/^\s*(?:CAMERA::\w+|FILM::format)\s*=/i.test(text)) {
+      if (at < 0) at = out.length;
+      continue;
+    }
+    const start = text.search(/^\s*camera\s*\(/i) === 0 ? text.indexOf('(') : -1;
+    if (start >= 0) {
+      // to its closing parenthesis, which may be on a later line
+      let depth = 0;
+      let j = i;
+      let k = start;
+      for (; j < lines.length; j++, k = 0) {
+        for (; k < lines[j].length; k++) {
+          if (lines[j][k] === '(') depth++;
+          else if (lines[j][k] === ')' && --depth === 0) break;
+        }
+        if (depth === 0) break;
+      }
+      if (at < 0) at = out.length;
+      const rest = j < lines.length ? lines[j].slice(k + 1) : '';
+      if (rest.trim()) out.push(rest.trim());
+      i = j;
+      continue;
+    }
+    out.push(text);
+  }
+  if (line) {
+    if (at < 0) at = out.findLastIndex((l) => /^\s*[a-z_]+::\w+\s*=/i.test(l)) + 1;
+    out.splice(at, 0, line);
+  }
+  return out.join('\n');
+}
+
 export function serializeProgramToDSL(program) {
   const lines = [];
   lines.push(`POLYHEDRA::base = ${program.base}`);
@@ -1347,21 +1407,13 @@ export function serializeProgramToDSL(program) {
     lines.push(`BLENDER::samples = ${Math.round(program.blender.samples)}`);
   }
   if (program.photo?.samples) lines.push(`PHOTO::samples = ${program.photo.samples}`);
-  if (program.film?.format && program.film.format !== 'square') lines.push(`FILM::format = ${program.film.format}`);
   if (program.film?.size) lines.push(`FILM::size = ${program.film.size}`);
   if (program.film?.samples) lines.push(`FILM::samples = ${program.film.samples}`);
 
-  const cam = program.camera || {};
   // a number, or an expression of t as it was written
   const fmtTimed = (v) => (typeof v === 'number' ? fmtNum(v) : v.src);
-  const camArgs = [];
-  if (cam.target === 'auto') camArgs.push('target: auto');
-  else if (Array.isArray(cam.target)) camArgs.push(`target: [${cam.target.map(fmtTimed).join(', ')}]`);
-  if (Array.isArray(cam.position)) camArgs.push(`position: [${cam.position.map(fmtTimed).join(', ')}]`);
-  for (const key of ['azimuth', 'elevation', 'distance', 'roll', 'focal']) {
-    if (cam[key] !== undefined) camArgs.push(`${key}: ${fmtTimed(cam[key])}`);
-  }
-  if (camArgs.length) lines.push(`camera(${camArgs.join(', ')})`);
+  const camLine = formatCamera(program);
+  if (camLine) lines.push(camLine);
 
   const anim = program.anim || {};
   if (anim.frames !== undefined) lines.push(`ANIM::frames = ${anim.frames}`);

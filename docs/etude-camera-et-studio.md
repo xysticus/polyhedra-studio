@@ -298,7 +298,7 @@ Aujourd'hui, le thème clair ou sombre de l'interface change : la couleur du fon
 ## 8. Ordre des étapes
 
 1. ~~**Mesure**~~ : faite le 2026-12-18 (paragraphe 5) ; ce sont les reflets.
-2. ~~**`camera(…)`**~~ : faite le 2026-12-18. Langage, vue, photo, film, Blender, bouton du cadrage, concepteur (curseur et piste *Focale*), guide MCP, référence, manuel, README. Les lignes `CAMERA::` sont encore lues (`fov` devient `focal`), jamais mêlées à `camera(…)` ; un `CAMERA::fov` qui suit `t` est refusé, avec un message. Le dépôt est converti.
+2. ~~**`camera(…)`**~~ : faite le 2026-12-18. Langage, vue, photo, film, Blender, bouton du cadrage, concepteur (curseur et piste *Focale*), guide MCP, référence, manuel, README. Les lignes `CAMERA::` sont encore lues (`fov` devient `focal`), jamais mêlées à `camera(…)` ; un `CAMERA::fov` qui suit `t` est refusé, avec un message. Le dépôt est converti. Ajouté ensuite : `format` (square, wide, tall) dans `camera(…)`, à la place de `FILM::format` (encore lu) ; il vaut pour le film, la photo et l'image fixe de Blender. « Cadre du film » devient « Cadre de rendu », un bouton de la barre de la vue.
 3. **`studio(…)` sans boîte** : `light`, `ambient`, `reflections`, `background`, `place`, presets `classic` et `bright`,
    température. Le thème n'agit plus quand le studio est écrit.
 4. **`box(…)`** : la géométrie du cyclo, l'ombre au sol, la boîte dans le précalcul des reflets, Blender, la photo.

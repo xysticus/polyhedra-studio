@@ -105,6 +105,7 @@
               <span class="tool-sep" aria-hidden="true"></span>
               <label class="toggle" data-tr-title title="Afficher le mini repère orthogonal X-Y-Z"><input type="checkbox" id="toggle-axes" /> <span data-i18n="axesXYZ">Repère XYZ</span></label>
               <label class="toggle" data-tr-title title="Rotation automatique de la caméra"><input type="checkbox" id="toggle-rotate" /> <span data-i18n="rotate">Rotation</span></label>
+              <label class="toggle" data-tr-title title="Cadre de rendu : montre dans la vue ce que prendront le film et la photo, au format de la caméra (camera(format: …)) : carré, large ou vertical. Sans vue gardée, le film cadre tout seul"><input type="checkbox" id="toggle-render-frame" /> <span data-i18n="renderFrame">Cadre de rendu</span></label>
               <label class="toggle" id="toggle-free-rotate-label" data-tr-title title="Rotation libre : la souris tourne le modèle dans tous les sens, roulis compris, pour amener un détail où l’on veut (vue libre seulement)"><input type="checkbox" id="toggle-free-rotate" /> <span data-i18n="freeRotate">Rotation libre</span></label>
               <button id="btn-recenter" class="btn-recenter" type="button" data-tr-title title="Recentrer : viser le milieu du modèle, d’assez loin pour le voir en entier, sans changer d’angle de vue (comme camera(target: auto))"><span aria-hidden="true">⌖</span> <span data-i18n="recenter">Recentrer</span></button>
               <span class="tool-sep" aria-hidden="true"></span>
@@ -202,9 +203,9 @@ VIEW::hide_vertices = true # masque les sommets (vue & export)
 STL::size = 80            # diamètre cible (mm) pour l'export STL
 BLENDER::smooth = true    # normales lissées pour GLB/OBJ
 PHOTO::samples = 64       # ◉ Photo : échantillons par pixel (plus : plus net, plus long)
-FILM::format = wide       # forme du film : square, wide (16:9) ou tall (9:16) ; FILM::size = 1080 : son plus petit côté, en pixels
+FILM::size = 1080         # le plus petit côté du film, en pixels
 FILM::samples = 32        # ◉ Qualité photo du film : échantillons par pixel de chaque image
-camera(target: auto, azimuth: 35, elevation: 28, focal: 35) # la caméra, une par modèle : aussi distance, roll (inclinaison), position: [x, y, z] ; 35 + 360 * t tourne autour
+camera(target: auto, azimuth: 35, elevation: 28, focal: 35, format: wide) # la caméra, une par modèle : aussi distance, roll (inclinaison), position: [x, y, z] ; 35 + 360 * t tourne autour ; format : square, wide (16:9) ou tall (9:16), film et photo
 LIGHT::key_azimuth = 45   # lampe principale : aussi elevation, intensity, color ; fill_ : l’autre lampe ; 360 * t tourne autour
 BACKGROUND::place = meadow # un vrai lieu autour : aussi chapel, cave, greenhouse, snow, ou une adresse https://polyhaven.com/a/… ; turn, light et blur le règlent
 PALETTE::chaud = #e63946, #f4a261, hue: 30  # toute la palette réglée

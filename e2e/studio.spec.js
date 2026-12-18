@@ -1595,9 +1595,9 @@ test('E2E: the Camera part keeps the view, comes back to it, and the film takes 
   await expect(code).toHaveValue(/^camera\(.*distance: 12[,)]/m);
   await inspector.locator('[data-setting="1"]').fill('0.5');
   await expect(code).toHaveValue(/^camera\(target: \[0, 0\.5, 0\], /m);
-  await card.locator('.ve-camera-frame input').check();
+  await page.locator('#toggle-render-frame').check();
   await inspector.locator('.ve-film-format').selectOption('wide');
-  await expect(code).toHaveValue(/^FILM::format = wide$/m);
+  await expect(code).toHaveValue(/^camera\(target: \[0, 0\.5, 0\], .*, format: wide\)$/m);
   const frame = page.locator('.film-frame');
   await expect.poll(async () => { const b = await frame.boundingBox(); return b.width / b.height; }).toBeCloseTo(16 / 9, 1);
   // the film takes the kept view: from that far, the model is small
@@ -1613,9 +1613,9 @@ test('E2E: the Camera part keeps the view, comes back to it, and the film takes 
   expect(red).toBeGreaterThan(0.001);
   expect(red).toBeLessThan(0.06);
   await page.keyboard.press('Escape');
-  // forgotten
+  // forgotten: the view goes, the format stays
   await card.locator('.ve-icon-btn.danger').click();
-  await expect(code).not.toHaveValue(/camera\(/);
+  await expect(code).toHaveValue(/^camera\(format: wide\)$/m);
 });
 
 test('E2E: the camera stays still in the film of a polyhedron that unfolds on a table', async ({ page }) => {
@@ -1664,7 +1664,7 @@ test('E2E: the film takes another shape and size, written in the code once the p
   expect(size).toEqual([1920, 1080]);
   await page.keyboard.press('Escape');
   const code = page.locator('#code-editor');
-  await expect(code).toHaveValue(/^# mine\nPOLYHEDRA::base = Cube\nANIM::frames = 5\nANIM::turn = 90\nFILM::format = wide\nFILM::size = 1080\nface/);
+  await expect(code).toHaveValue(/^# mine\nPOLYHEDRA::base = Cube\nANIM::frames = 5\nANIM::turn = 90\nFILM::size = 1080\ncamera\(format: wide\)\nface/);
   // the next film opens that way
   await page.locator('#btn-film').click();
   await expect(controls).toBeVisible({ timeout: 60_000 });

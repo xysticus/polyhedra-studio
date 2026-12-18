@@ -263,7 +263,7 @@ export class VisualEditor {
     this.onPickPolyhedron = onPickPolyhedron;
     /**
      * The view: framing() → where its camera is (framingFromCamera), null when it cannot be kept; moved(), whether it
-     * left the camera of the code; goBack() to it; frameShown() and showFrame(on), the frame of the film.
+     * left the camera of the code; goBack() to it.
      */
     this.camera = camera;
     /** The polyhedron has no rule for its faces: the Faces section points at its looks. */
@@ -1907,13 +1907,7 @@ export class VisualEditor {
       });
     keep.disabled = animated || !moved;
     if (kept) button('ve-camera-back', tr('Y revenir'), tr('Remet la vue là où le code met la caméra'), () => this.camera?.goBack()).disabled = !moved;
-    const frame = document.createElement('label');
-    frame.className = 'toggle ve-camera-frame';
-    frame.title = tr('Montre dans la vue ce que le film prendra, à sa forme : carré, large ou vertical. Sans vue gardée, il cadre tout seul.');
-    const box = Object.assign(document.createElement('input'), { type: 'checkbox', checked: Boolean(this.camera?.frameShown()) });
-    box.addEventListener('change', () => this.camera?.showFrame(box.checked));
-    frame.append(box, ` ${tr('Cadre du film')}`);
-    card.append(header, row, frame);
+    card.append(header, row);
     return card;
   }
 
@@ -1963,8 +1957,8 @@ export class VisualEditor {
     }
     const row = document.createElement('div');
     row.className = 've-field-row';
-    const label = Object.assign(document.createElement('label'), { className: 've-field-label', textContent: tr('Forme du film') });
-    const select = Object.assign(document.createElement('select'), { className: 've-socle-outline ve-film-format', title: tr('Carré, large ou vertical : la forme du film, de la photo d’une vue gardée, et du cadre dans la vue') });
+    const label = Object.assign(document.createElement('label'), { className: 've-field-label', textContent: tr('Format') });
+    const select = Object.assign(document.createElement('select'), { className: 've-socle-outline ve-film-format', title: tr('Carré, large ou vertical : la forme du film et de la photo, et du cadre de rendu dans la vue (camera(format: …))') });
     for (const [value, text] of [['square', tr('Carré')], ['wide', `${tr('Large')} 16:9`], ['tall', `${tr('Vertical')} 9:16`]]) select.add(new Option(text, value));
     select.value = program.film?.format ?? 'square';
     select.addEventListener('change', () => {

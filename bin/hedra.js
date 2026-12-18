@@ -648,7 +648,7 @@ Options caméra & rendu Blender :
   --distance <n>       Distance caméra (défaut : 4.1)
   --fov <deg>          Champ de vision vertical (défaut : 42°, plus large pour une image en hauteur)
   --samples <n>        Échantillons Cycles (défaut : 32)
-  --width <px>         Largeur du rendu (défaut : 1024 ; pour une vidéo, FILM::format et FILM::size)
+  --width <px>         Largeur du rendu (défaut : 1024, au format de camera(format: …) ; pour une vidéo, FILM::size)
   --height <px>        Hauteur du rendu (défaut : 1024)
   --engine <e>         cycles | eevee (défaut : cycles)
   --device <d>         auto | hip | oneapi | cpu (défaut : auto → AMD HIP, sinon Intel Arc par oneAPI, sinon processeur)
@@ -871,9 +871,12 @@ async function main() {
     const renderPath = values.render ? path.resolve(values.render) : null;
     const videoOutPath = renderPath && VIDEO_EXTS.includes(path.extname(renderPath).toLowerCase().slice(1)) ? renderPath : null;
     const renderOutPath = videoOutPath ? null : renderPath;
-    // a video takes the shape and size of the code (FILM::format, FILM::size), unless they are given here
+    // a video takes the shape and size of the code (camera(format: …), FILM::size), an image its shape, its smaller
+    // side 1024: unless they are given here
     if (videoOutPath && !values.width && !values.height && (program.film.format || program.film.size)) {
       [values.width, values.height] = filmSize(program.film).map(String);
+    } else if (renderOutPath && !values.width && !values.height && program.film.format) {
+      [values.width, values.height] = filmSize({ format: program.film.format, size: 1024 }).map(String);
     }
     if (targets.length === 0 && !renderPath) {
       throw new Error('Précise une sortie via -o <fichier.stl|.glb|.obj|.blend|.hedra>, --render <out.png|.mp4> ou --stl/--glb/--obj/--blend.');

@@ -3063,9 +3063,8 @@ body:has(#time-bar:not(.hidden)) .undo-toast { bottom: calc(60px + var(--time-ba
 .ve-place-wrong { margin: 0; color: var(--danger); }
 .ve-socle-outline { flex: 1; min-width: 0; }
 
-/* The Camera part of the designer, and the frame of the film over the view */
+/* The Camera part of the designer, and the render frame over the view */
 .ve-camera-row { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 0; }
-.ve-camera-frame { font-size: 0.76rem; }
 .film-frame {
   position: absolute;
   top: 50%;

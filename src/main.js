@@ -20,7 +20,7 @@ import { analyzePrintabilityAsync, buildWatertightManifoldAsync } from './manifo
 import { downloadBlob, encodeGroupToGLB, exportGroupToGLB, exportGroupToOBJ, exportManifoldToSTL } from './exporters.js';
 import { deleteSavedModel, listSavedModels, loadDraft, saveDraft, saveModel } from './storage.js';
 import { VisualEditor } from './visualEditor.js';
-import { serializeProgramToDSL } from './visualSchema.js';
+import { serializeProgramToDSL, writeCameraInCode } from './visualSchema.js';
 import { initMcpBridge } from './mcpBridge.js';
 import { initPanelResize } from './panelResize.js';
 import { LOOKS } from './newLooks.js';
@@ -69,6 +69,7 @@ const toggleAxes = document.getElementById('toggle-axes');
 const toggleRenderColors = document.getElementById('toggle-render-colors');
 const toggleNight = document.getElementById('toggle-night');
 const toggleRotate = document.getElementById('toggle-rotate');
+const toggleRenderFrame = document.getElementById('toggle-render-frame');
 const toggleFreeRotate = document.getElementById('toggle-free-rotate');
 const langSelect = document.getElementById('lang-select');
 const btnTheme = document.getElementById('btn-theme');
@@ -190,19 +191,24 @@ let appliedLift = 0;
 /** { position, target, up } of camera(…) settings; those of target = auto were measured by applyCameraFraming(). */
 const cameraOfCode = (framing) => cameraFromFraming(heldFraming(framing, heldAuto.framing), { targetOffset: [0, framing.target === 'auto' ? 0 : steadyHeight(), 0] });
 
-/** The kept view, for the photo: the picture that the film takes at this moment. null when no view is kept. */
-function keptPicture(program) {
-  if (poseMode !== 'free' || !isFramed(program.camera)) return null;
-  const framing = cameraAtTime(program.camera, viewTime);
+/**
+ * The picture of the photo, in the format of camera(…), as the film takes it: from the kept view at this moment, else
+ * from the view as it is (what the render frame shows in it).
+ */
+function photoPicture(program) {
   const aspect = FILM_FORMATS[program.film?.format ?? 'square'];
+  if (poseMode !== 'free' || !isFramed(program.camera)) {
+    const { position, target, up } = viewer.getCameraState();
+    return { position, target, up, aspect, fov: fovForAspect(viewer.camera.fov, aspect) };
+  }
+  const framing = cameraAtTime(program.camera, viewTime);
   return { ...cameraOfCode(framing), aspect, fov: fovForAspect(framing.fov ?? DEFAULT_FOV, aspect) };
 }
 
 // ---------------------------------------------------------------- the Camera part of the designer
 let appliedView = null; // the view as the code last put it
-let showFilmFrame = false;
-
-const placeFilmFrame = (program) => viewer.setFilmFrame(showFilmFrame ? FILM_FORMATS[program?.film?.format ?? 'square'] : null);
+// the render frame: what the film and the photo take, in the format of camera(…)
+const placeFilmFrame = (program) => viewer.setFilmFrame(toggleRenderFrame.checked ? FILM_FORMATS[program?.film?.format ?? 'square'] : null);
 
 const cameraOfView = {
   framing() {
@@ -222,11 +228,6 @@ const cameraOfView = {
     appliedFramingSig = '';
     applyCameraFraming(currentProgram);
     visualEditor.viewMoved();
-  },
-  frameShown: () => showFilmFrame,
-  showFrame(on) {
-    showFilmFrame = on;
-    placeFilmFrame(currentProgram);
   },
 };
 
@@ -1410,6 +1411,7 @@ toggleAxes.addEventListener('change', () => viewer.setAxesVisible(toggleAxes.che
 toggleRenderColors.addEventListener('change', () => viewer.setRenderColors(toggleRenderColors.checked));
 toggleNight.addEventListener('change', () => viewer.setNight(toggleNight.checked));
 toggleRotate.addEventListener('change', () => viewer.setAutoRotate(toggleRotate.checked));
+toggleRenderFrame.addEventListener('change', () => placeFilmFrame(currentProgram));
 toggleFreeRotate.addEventListener('change', () => viewer.setFreeRotation(toggleFreeRotate.checked));
 document.getElementById('btn-recenter').addEventListener('click', () => {
   recenterView();
@@ -1557,7 +1559,7 @@ btnPhoto.addEventListener('click', async () => {
     const name = currentProgram.base;
     await openPhoto({
       viewer,
-      picture: keptPicture(currentProgram),
+      picture: photoPicture(currentProgram),
       samples: currentProgram.photo?.samples,
       title: name,
       onDownload: (blob) => {
@@ -1586,9 +1588,9 @@ btnFilm.addEventListener('click', async () => {
   const leave = () => {
     if (!closed || computing || program === currentProgram) return;
     let code = getCode();
-    for (const key of ['format', 'size']) {
-      if (program.film[key] !== currentProgram.film?.[key]) code = writeFilmLine(code, key, program.film[key]);
-    }
+    // the format is written in camera(…), the size in FILM::size
+    if (program.film.format !== currentProgram.film?.format) code = writeCameraInCode(code, { ...currentProgram, film: program.film });
+    if (program.film.size !== currentProgram.film?.size) code = writeFilmLine(code, 'size', program.film.size);
     setCode(code);
     saveDraft(code);
     updateDocTitle();

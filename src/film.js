@@ -297,7 +297,7 @@ export function openFilmPlayer({ title = '', film = {}, onFormat = () => {}, onD
         <input type="range" class="film-slider" min="0" max="0" value="0" title="${tr('Aller à une image')}" />
         <span class="film-count"></span>
         <label class="toggle" title="${tr('Rejouer le film sans fin')}"><input type="checkbox" class="film-loop" /> ${tr('Boucle')}</label>
-        <select class="film-format" title="${tr('Forme de l’image. Elle s’écrit dans le code (FILM::format), et le film se recalcule')}">
+        <select class="film-format" title="${tr('Forme de l’image. Elle s’écrit dans le code (camera(format: …)), et le film se recalcule')}">
           <option value="square">${tr('Carré')}</option><option value="wide">${tr('Large')} 16:9</option><option value="tall">${tr('Vertical')} 9:16</option>
         </select>
         <select class="film-size" title="${tr('Plus petit côté de l’image, en pixels. Il s’écrit dans le code (FILM::size), et le film se recalcule ; en qualité photo, 1080 px prend environ deux fois plus de temps que 720')}"></select>

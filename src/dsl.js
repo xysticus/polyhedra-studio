@@ -1505,6 +1505,7 @@ export function parseDSL(source) {
     cameraWriting = way;
   };
   const oldCamera = () => cameraBy('directive');
+  let cameraFormat = false;
 
   /** What is between the parentheses that start at pos, nested ones included; pos goes past them. */
   function readParens() {
@@ -1750,6 +1751,8 @@ export function parseDSL(source) {
         if (ns === 'FILM' && key === 'format') {
           const format = rawVal.toLowerCase();
           if (!Object.hasOwn(FILM_FORMATS, format)) throw new Error(`FILM::format invalide : "${rawVal}" (attendu : ${Object.keys(FILM_FORMATS).join(', ')})`);
+          // the old writing of camera(format: …), still read
+          if (cameraFormat) throw new Error('camera(format: …) et FILM::format disent la même chose : garder camera(format: …) seul');
           program.film.format = format;
           pos += nsMatch[0].length;
           continue;
@@ -1962,7 +1965,14 @@ export function parseDSL(source) {
     if (/^camera\s*\(/i.test(rest)) {
       pos += rest.match(/^camera\s*/i)[0].length;
       cameraBy('element');
-      program.camera = parseCameraArgs(readParens());
+      const { format, ...camera } = parseCameraArgs(readParens());
+      program.camera = camera;
+      // the shape of the picture, film and photo alike: kept with the film, as FILM::format did
+      if (format) {
+        if (program.film.format) throw new Error('camera(format: …) et FILM::format disent la même chose : garder camera(format: …) seul');
+        program.film.format = format;
+        cameraFormat = true;
+      }
       continue;
     }
 
@@ -2437,12 +2447,12 @@ function parseOps(block, kind) {
 /** The settings of camera(…), with their limits: a number, or an expression of t kept as it is (cameraAtTime keeps it within them). */
 const CAMERA_LIMITS = { azimuth: null, elevation: [-85, 85], distance: [0.2, Infinity], roll: [-180, 180], focal: FOCAL_RANGE };
 
-/** camera(…): its settings, named; target and position are lists [x, y, z], target may be auto. */
+/** camera(…): its settings, named; target and position are lists [x, y, z], target may be auto; format is the shape of the picture. */
 function parseCameraArgs(text) {
   const camera = {};
   for (const part of splitTopLevelCommas(text)) {
     const kv = part.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\s*:\s*([\s\S]+)$/);
-    if (!kv) throw new Error(`camera(…) : « ${part} » sans nom (attendu : target, position, azimuth, elevation, distance, roll ou focal, suivis de « : »)`);
+    if (!kv) throw new Error(`camera(…) : « ${part} » sans nom (attendu : target, position, azimuth, elevation, distance, roll, focal ou format, suivis de « : »)`);
     const key = kv[1].toLowerCase();
     const raw = kv[2].trim();
     if (Object.hasOwn(camera, key)) throw new Error(`camera(…) : ${key} écrit deux fois`);
@@ -2467,10 +2477,14 @@ function parseCameraArgs(text) {
       if (raw === '' || !Number.isFinite(num)) throw new Error(`camera(…) : ${key} invalide : « ${raw} » (attendu : un nombre)`);
       const range = CAMERA_LIMITS[key];
       camera[key] = range ? clampVal(num, range[0], range[1]) : num;
+    } else if (key === 'format') {
+      const format = raw.toLowerCase();
+      if (!Object.hasOwn(FILM_FORMATS, format)) throw new Error(`camera(…) : format invalide : « ${raw} » (attendu : ${Object.keys(FILM_FORMATS).join(', ')})`);
+      camera.format = format;
     } else if (key === 'fov') {
       throw new Error('camera(…) : le champ s’écrit en focale, en millimètres : focal (42° font 31 mm)');
     } else {
-      throw new Error(`camera(…) : réglage inconnu « ${kv[1]} » (attendu : target, position, azimuth, elevation, distance, roll ou focal)`);
+      throw new Error(`camera(…) : réglage inconnu « ${kv[1]} » (attendu : target, position, azimuth, elevation, distance, roll, focal ou format)`);
     }
   }
   if (camera.position && ['azimuth', 'elevation', 'distance'].some((k) => camera[k] !== undefined)) {
