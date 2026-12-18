@@ -285,10 +285,11 @@ function resolveDeep(val, t) {
 }
 
 // what a time expression may change in a program: the model, the camera that looks at it (camera(…)), its lights
-// (LIGHT::*) and the place around it (BACKGROUND::*); ANIM::hue turns the colours of the rules, shapes, palettes, socle and table
+// (LIGHT::*) and the place around it (BACKGROUND::*); ANIM::hue turns the colours of the rules, shapes, palettes and table,
+// not those of the socle, which stays as it is
 const MODEL_KEYS = ['morph', 'unfold', 'scale', 'shapes', 'faceRules', 'edgeRules', 'vertexRules', 'paletteAdjust', 'materials', 'socle', 'table'];
 const TIMED_KEYS = [...MODEL_KEYS, 'camera', 'lights', 'background'];
-const COLOURED_KEYS = ['shapes', 'faceRules', 'edgeRules', 'vertexRules', 'palettes', 'socle', 'table'];
+const COLOURED_KEYS = ['shapes', 'faceRules', 'edgeRules', 'vertexRules', 'palettes', 'table'];
 
 function hasTime(val) {
   if (isTimeNode(val)) return true;
@@ -305,6 +306,11 @@ export function programUsesTime(program) {
 /** Whether the model itself changes with time, colours included, so that each image needs its own. */
 export function modelUsesTime(program) {
   return MODEL_KEYS.some((k) => hasTime(program[k])) || Boolean(program.anim?.hue);
+}
+
+/** Whether the code of the socle itself follows t (its colour, its size…): else it stays as at the last moment. */
+export function socleUsesTime(program) {
+  return hasTime(program?.socle);
 }
 
 /** Whether the camera moves over the animation: a time expression in camera(…). */

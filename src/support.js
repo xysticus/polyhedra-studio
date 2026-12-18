@@ -11,7 +11,7 @@ import { resolveCuts, resolveCutsNow } from './manifoldBuilder.js';
 import { collectVisibleSolids, computePose } from './poseSolver.js';
 import { hasPlace, PLACE_TABLES, STRAIGHT_REACH } from './backgrounds.js';
 import { cameraAtTime, USUAL_AZIMUTH } from './cameraFraming.js';
-import { modelUsesTime, programAtTime } from './timeExpr.js';
+import { modelUsesTime, programAtTime, socleUsesTime } from './timeExpr.js';
 import { hasSocle, hasSupport, hasTable } from './hasSupport.js';
 
 const ROUND_SIDES = 64;
@@ -190,7 +190,7 @@ function liftOnto(socle, meshData, program, pose) {
 
 /**
  * The resting pose of a program at its last moment; null when nothing of it is visible. `steadyY`: how high its centre
- * then is, the socle included. The camera is measured from there at every moment, so that it stays still while the
+ * then is, the socle included; `socle`, the socle then, which every moment keeps unless its own code follows t. The camera is measured from there at every moment, so that it stays still while the
  * model grows or unfolds. A model that unfolds is placed as when it is closed, and opens round its lowest face, which
  * does not slide on what it lies on.
  */
@@ -203,7 +203,9 @@ export async function restAtEnd(basePoly, end) {
     const { quaternion, position } = computePose(await meshOf(basePoly, closed), closed, 'resting');
     pose = computePose(mesh, end, 'resting', { quaternion, position });
   }
-  pose.steadyY = (await supportPose(mesh, end, pose))?.position.y ?? pose.position.y;
+  const rest = await supportPose(mesh, end, pose);
+  pose.steadyY = rest?.position.y ?? pose.position.y;
+  pose.socle = rest?.socle ?? null;
   return pose;
 }
 
@@ -224,9 +226,11 @@ export async function supportHold(basePoly, program) {
  */
 export async function supportPose(meshData, program, hold = null) {
   if (!hasSupport(program) || !collectVisibleSolids(meshData, program).length) return null;
+  // the socle of the last moment, unless the code of the socle itself follows t: neither the film nor ANIM::hue changes it
+  const kept = !socleUsesTime(program) && hold?.socle;
   program = programAtTime(program, program.time ?? 0);
   const pose = computePose(meshData, program, 'resting', hold);
-  const socle = hasSocle(program) ? await buildSocle(program, hold ?? pose) : null;
+  const socle = hasSocle(program) ? (kept || (await buildSocle(program, hold ?? pose))) : null;
   if (socle) {
     const lift = liftOnto(socle, meshData, program, pose);
     // slightly sunk in, so that even a tip holds to it once printed; less for a thin model, such as a flat net

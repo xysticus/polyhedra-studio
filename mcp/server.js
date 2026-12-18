@@ -320,7 +320,7 @@ table {
 }
   # One block of each at most; the object is there when its block is. The socle is a thin plate (height: its thickness, default 0.08 of the distance from its centre to its sides; size: 1 = a little wider than what it carries) whose top takes every face operation. Relative lengths in a (centre to sides of the socle), never e. Examples: black plastic cap: socle(square, height: 0.02) { color(#111111) material(satin) extrude(height: 0.28a, scale: 0.8) }; steps: inset(0.12) extrude(height: 0.1a) inset(0.15) extrude(height: 0.1a); cradle for a tip: inset(0.3) extrude(height: -0.3a), the tip goes down into it.
   # The table takes color and material only.
-  # With either, the model rests: as POLYHEDRA::stand says, else on its most stable side. STL: socle fused, STL::size stays the model's diameter, the table never in it. GLB/Blender: both. ANIM::turn turns the socle with the model, not the table. camera(target: auto) frames the model and its socle.
+  # With either, the model rests: as POLYHEDRA::stand says, else on its most stable side. STL: socle fused, STL::size stays the model's diameter, the table never in it. GLB/Blender: both. ANIM::turn turns the model alone: the socle and the table stay still; neither ANIM::hue nor the standard film changes the socle, only a t written in the socle animates it. camera(target: auto) frames the model and its socle.
 `;
 
 function readSvgMotifs(program, dir) {

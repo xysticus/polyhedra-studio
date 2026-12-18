@@ -102,3 +102,21 @@ test('59.6 Over an animation the model keeps its side and its socle its size, wh
   assert.ok(height(last.socle) > height(first.socle) + 0.2);
   assert.equal(await supportHold(poly, parseDSL(cube('table {}'))), null);
 });
+
+test('59.7 The socle stays as at the last moment: neither ANIM::hue nor a model that grows changes it', async () => {
+  const program = parseDSL(cube('ANIM::hue = linear(0, 180)\nsocle { color(#c0392b) }\nvertices { sphere(radius: ease_in_out(0.02, 0.3)) }'));
+  const poly = loadPoly('Cube');
+  const hold = await supportHold(poly, program);
+  const at = async (time) => {
+    const p = { ...program, time };
+    return supportPose(buildPolyhedronMesh(poly, p), p, hold);
+  };
+  const [first, middle] = [await at(0), await at(0.5)];
+  assert.equal(first.socle, middle.socle);
+  assert.ok(middle.socle.faces.every((f) => f.color.toLowerCase() === '#c0392b'), 'the hue of the socle does not turn');
+  // a socle whose own code follows t is rebuilt at each moment
+  const own = parseDSL(cube('socle { extrude(height: ease_in_out(0.05, 0.4)) }\nvertices { sphere(radius: ease_in_out(0.02, 0.3)) }'));
+  const ownHold = await supportHold(poly, own);
+  const pose = async (time) => supportPose(buildPolyhedronMesh(poly, { ...own, time }), { ...own, time }, ownHold);
+  assert.notEqual((await pose(0)).socle, (await pose(1)).socle);
+});
