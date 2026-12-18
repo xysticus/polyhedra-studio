@@ -26,7 +26,7 @@ import { animateSetting, fixSetting, getPath, settingGroups } from './timeTrack.
 import { animateMenu } from './timeTracks.js';
 import { applyMaterial, definitionUsers } from './definitions.js';
 import { formatRuleLabel, programRules } from './inspector.js';
-import { DEFAULT_FOV, DEFAULT_FRAMING, isFramed, keptCamera } from './cameraFraming.js';
+import { DEFAULT_FOCAL, DEFAULT_FRAMING, FOCAL_RANGE, isFramed, keptCamera } from './cameraFraming.js';
 import { hasPlace, PLACE_TABLES, PLACES, placeName, placeOf, placePage, polyhavenAsset, TABLE_EDGE } from './backgrounds.js';
 import { SOCLES, TABLES, presetBlock, supportCode } from './supportPresets.js';
 import { t, tr, tExtra, tFaceLabel, tFieldLabel, tFieldTip, tOpLabel, tOpTip } from './i18n.js';
@@ -223,7 +223,7 @@ const SOCLE_FIELDS = [
   { key: 'height', label: 'Épaisseur du plateau', tip: 'Épaisseur du plateau de départ, sur lequel agissent les opérations, en part de la distance du centre du socle à ses côtés', min: 0.01, max: 1, dslMax: 5, step: 0.01, usual: 0.08 },
 ];
 const TABLE_FIELD = { key: 'edge', label: 'Éloignement du bord', tip: 'La distance du modèle au bord de la table, en rayons du modèle', min: 1.2, max: 10, dslMin: TABLE_EDGE[0], dslMax: TABLE_EDGE[1], step: 0.1 };
-const TABLE_TURN = { key: 'turn', label: 'Biais du bord', tip: 'Tourne le bord droit, en degrés ; à 0 il est droit devant la caméra du code (CAMERA::azimuth)', min: -60, max: 60, dslMin: -180, dslMax: 180, step: 1, usual: 0 };
+const TABLE_TURN = { key: 'turn', label: 'Biais du bord', tip: 'Tourne le bord droit, en degrés ; à 0 il est droit devant la caméra du code (camera(azimuth: …))', min: -60, max: 60, dslMin: -180, dslMax: 180, step: 1, usual: 0 };
 const PLACE_FIELDS = [
   { key: 'turn', label: 'Orientation', tip: 'Fait tourner le lieu autour du modèle, en degrés : ce qu’on voit derrière lui, et d’où vient la lumière', min: -180, max: 180, dslMin: -360, dslMax: 360, step: 1, usual: 0 },
   { key: 'light', label: 'Lumière', tip: 'La force de la lumière du lieu, 1 étant la sienne', min: 0, max: 3, dslMax: 10, step: 0.05, usual: 1 },
@@ -234,7 +234,7 @@ const CAMERA_FIELDS = [
   { key: 'azimuth', label: 'Autour du modèle', tip: 'Fait tourner la caméra autour du modèle, en degrés', min: -180, max: 180, dslMin: -360, dslMax: 360, step: 1, usual: DEFAULT_FRAMING.azimuth, always: true },
   { key: 'elevation', label: 'Hauteur de la caméra', tip: 'L’angle d’où elle regarde, en degrés : 0 à la hauteur du modèle, 85 presque au-dessus, négatif par-dessous', min: -85, max: 85, dslMax: 85, step: 1, usual: DEFAULT_FRAMING.elevation, always: true },
   { key: 'distance', label: 'Éloignement', tip: 'La distance de la caméra au point qu’elle vise', min: 1, max: 20, dslMin: 0.3, dslMax: 100, step: 0.1, usual: DEFAULT_FRAMING.distance, always: true },
-  { key: 'fov', label: 'Champ', tip: 'L’ouverture de l’objectif, en degrés : petite, elle rapproche et aplatit comme un téléobjectif ; grande, elle élargit', min: 10, max: 100, dslMax: 120, step: 1, usual: DEFAULT_FOV },
+  { key: 'focal', label: 'Focale', tip: 'La focale de l’objectif, en millimètres : longue (85), elle rapproche et aplatit comme un téléobjectif ; courte (20), elle élargit ; 50 voit comme l’œil', min: 10, max: 200, dslMin: FOCAL_RANGE[0], dslMax: FOCAL_RANGE[1], step: 1, usual: DEFAULT_FOCAL },
   { key: 'roll', label: 'Inclinaison', tip: 'Penche la caméra, en degrés ; la vue passe alors en rotation libre', min: -45, max: 45, dslMin: -180, dslMax: 180, step: 1, usual: 0 },
 ];
 const CAMERA_AIM = { key: 1, label: 'Hauteur du point visé', tip: 'Monte ou descend le point que vise la caméra : le modèle descend ou monte dans l’image', min: -2, max: 2, dslMin: -50, dslMax: 50, step: 0.05 };
@@ -1933,18 +1933,21 @@ export class VisualEditor {
   _cameraFields() {
     const { program } = this;
     const camera = program.camera;
-    const view = isFramed(camera) ? null : this.camera?.framing();
+    // a camera put by its position shows, and is then kept as, the angles of the view
+    const view = isFramed(camera) && !camera.position ? null : this.camera?.framing();
     const box = document.createElement('div');
     box.className = 've-fields ve-camera-fields';
     const keep = () => {
-      if (isFramed(camera)) return;
+      if (isFramed(camera) && !camera.position) return;
       const framing = this.camera?.framing();
-      if (framing) Object.assign(camera, keptCamera(camera, framing));
+      if (!framing) return;
+      delete camera.position;
+      Object.assign(camera, keptCamera(camera, framing));
     };
     for (const field of CAMERA_FIELDS) {
-      box.append(this._usualSlider(camera, { ...field, usual: view?.[field.key] ?? field.usual, before: field.key === 'fov' ? null : keep, always: field.always }));
+      box.append(this._usualSlider(camera, { ...field, usual: view?.[field.key] ?? field.usual, before: field.key === 'focal' ? null : keep, always: field.always }));
       if (field.key !== 'distance') continue;
-      // the height of the point looked at, inside CAMERA::target
+      // the height of the point looked at, inside the target of camera(…)
       const target = Array.isArray(camera.target) ? camera.target : [0, 0, 0];
       const looked = this.camera?.framing()?.target ?? target;
       box.append(this._usualSlider(target, {

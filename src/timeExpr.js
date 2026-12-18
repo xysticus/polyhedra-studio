@@ -284,7 +284,7 @@ function resolveDeep(val, t) {
   return val;
 }
 
-// what a time expression may change in a program: the model, the camera that looks at it (CAMERA::*), its lights
+// what a time expression may change in a program: the model, the camera that looks at it (camera(…)), its lights
 // (LIGHT::*) and the place around it (BACKGROUND::*); ANIM::hue turns the colours of the rules, shapes, palettes, socle and table
 const MODEL_KEYS = ['morph', 'unfold', 'scale', 'shapes', 'faceRules', 'edgeRules', 'vertexRules', 'paletteAdjust', 'materials', 'socle', 'table'];
 const TIMED_KEYS = [...MODEL_KEYS, 'camera', 'lights', 'background'];
@@ -307,7 +307,7 @@ export function modelUsesTime(program) {
   return MODEL_KEYS.some((k) => hasTime(program[k])) || Boolean(program.anim?.hue);
 }
 
-/** Whether the camera moves over the animation: a time expression in a CAMERA::* directive. */
+/** Whether the camera moves over the animation: a time expression in camera(…). */
 export function cameraUsesTime(program) {
   return hasTime(program?.camera);
 }

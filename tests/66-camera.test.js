@@ -12,12 +12,12 @@ const CUBE = 'POLYHEDRA::base = Cube\n';
 
 test('66.1 A kept view is the same one when the code is read again', () => {
   const seen = { position: [3, 2.5, -4], target: [0.3, 0.4, 0], up: [0, 1, 0] };
-  const program = parseDSL(`${CUBE}CAMERA::fov = 30`);
-  assert.equal(isFramed(program.camera), false, 'the field of view alone does not say where the camera is');
+  const program = parseDSL(`${CUBE}camera(focal: 30)`);
+  assert.equal(isFramed(program.camera), false, 'the focal length alone does not say where the camera is');
   program.camera = keptCamera(program.camera, framingFromCamera(seen));
   const { camera } = parseDSL(serializeProgramToDSL(program));
   assert.equal(isFramed(camera), true);
-  assert.equal(camera.fov, 30);
+  assert.equal(camera.focal, 30);
   const again = cameraFromFraming(camera);
   for (const k of ['position', 'target']) again[k].forEach((x, i) => assert.ok(Math.abs(x - seen[k][i]) < 0.02, `${k} ${again[k]}`));
 });
@@ -28,7 +28,7 @@ test('66.2 Only what matters is written: no target at the origin, no roll when u
 });
 
 test('66.3 The camera is selected as a rule is, with its own tracks', () => {
-  const program = parseDSL(`${CUBE}CAMERA::azimuth = 35 + 360 * t\nCAMERA::distance = 5\nface(4) { color(#ff0000) }`);
+  const program = parseDSL(`${CUBE}camera(azimuth: 35 + 360 * t, distance: 5)\nface(4) { color(#ff0000) }`);
   const [group] = settingGroups(program, { key: 'camera', op: null });
   assert.equal(group.kind, 'camera');
   assert.deepEqual(group.rows.map((r) => [r.id, r.animated]), [['camera.azimuth', true], ['camera.distance', false]]);

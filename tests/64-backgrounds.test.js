@@ -227,7 +227,7 @@ test('64.14 table(straight) has a straight edge, as far as asked, across the cam
     const { table, maxRadius } = await supportPose(buildPolyhedronMesh(loadPoly('Cube'), program), program);
     return { program, table, R: maxRadius };
   };
-  const { program, table, R } = await tableOf('table(straight, edge: 2.5, turn: 10)', 'CAMERA::azimuth = 50\n');
+  const { program, table, R } = await tableOf('table(straight, edge: 2.5, turn: 10)', 'camera(azimuth: 50)\n');
   assert.deepEqual([program.table.shape, program.table.edge, program.table.turn], ['straight', 2.5, 10]);
   assert.match(serializeProgramToDSL(program), /^table\(straight, edge: 2\.5, turn: 10\) \{$/m);
   const geometry = buildTableMesh(table).geometry;

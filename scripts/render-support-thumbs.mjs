@@ -25,10 +25,8 @@ const SIZE = 168;
 /** What stands on it: a plain solid, on a tip in the cradle, small enough on a table to let the wood or the stone show. */
 const scene = ({ id, code }, isTable) => `POLYHEDRA::base = Cuboctahedron
 POLYHEDRA::stand = ${id === 'socle_cradle' ? 'vertex' : 'face'}
-CAMERA::target = ${isTable ? '0.15, -0.75, 0.3' : 'auto'}
-CAMERA::azimuth = 30
-CAMERA::elevation = ${isTable ? 34 : 20}
-${isTable ? 'CAMERA::distance = 3.1\n' : ''}face(*) {
+camera(${isTable ? 'target: [0.15, -0.75, 0.3], azimuth: 30, elevation: 34, distance: 3.1' : 'target: auto, azimuth: 30, elevation: 20'})
+face(*) {
   color(#7fa8d9)
 }
 ${code}

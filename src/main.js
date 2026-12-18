@@ -140,17 +140,17 @@ function updatePoseUI() {
   if (poseMode !== 'free') toggleFreeRotate.checked = false;
 }
 
-// The CAMERA::* framing of the code, last put on the view: it is put again only when it changes (a model loaded, a
-// CAMERA line edited, or the time of a camera that moves), so that the view stays free in between.
+// The framing of camera(…), last put on the view: it is put again only when it changes (a model loaded, camera(…)
+// edited, or the time of a camera that moves), so that the view stays free in between.
 let appliedFramingSig = '';
-// CAMERA::target = auto under a moving camera: measured once per program, so that it stays put while time goes by
+// target: auto under a moving camera: measured once per program, so that it stays put while time goes by
 let heldAuto = { program: null, framing: null };
 
 function applyCameraFraming(program) {
   const cam = cameraAtTime(program?.camera, viewTime);
   viewer.setFov(cam.fov ?? DEFAULT_FOV);
   const framing = {};
-  for (const key of ['azimuth', 'elevation', 'distance', 'target', 'roll']) {
+  for (const key of ['azimuth', 'elevation', 'distance', 'position', 'target', 'roll']) {
     if (cam[key] !== undefined) framing[key] = cam[key];
   }
   const sig = Object.keys(framing).length ? JSON.stringify(framing) : '';
@@ -177,7 +177,7 @@ function applyCameraFraming(program) {
     viewer.poseRoot.rotation.y = turn;
     heldAuto = { program, framing: measured };
   }
-  // on a socle or a table, CAMERA::target is measured from the centre of the model, as on the command line
+  // on a socle or a table, the target is measured from the centre of the model, as on the command line
   appliedLift = steadyHeight();
   viewer.setCameraView(cameraOfCode(framing));
   appliedView = viewer.getCameraState();
@@ -187,7 +187,7 @@ function applyCameraFraming(program) {
 const steadyHeight = () => activePoseData?.steadyY ?? activePoseData?.position.y ?? 0;
 let appliedLift = 0;
 
-/** { position, target, up } of CAMERA::* settings; those of target = auto were measured by applyCameraFraming(). */
+/** { position, target, up } of camera(…) settings; those of target = auto were measured by applyCameraFraming(). */
 const cameraOfCode = (framing) => cameraFromFraming(heldFraming(framing, heldAuto.framing), { targetOffset: [0, framing.target === 'auto' ? 0 : steadyHeight(), 0] });
 
 /** The kept view, for the photo: the picture that the film takes at this moment. null when no view is kept. */
@@ -249,8 +249,8 @@ function recenterView() {
 // A net is much wider than its polyhedron: the view stands back once, when a model starts to unfold, unless the code
 // says where the camera is
 function holdTheNet(basePoly, program) {
-  const { target, distance } = program.camera ?? {};
-  if (poseMode !== 'free' || target !== undefined || distance !== undefined) return;
+  const { target, distance, position } = program.camera ?? {};
+  if (poseMode !== 'free' || target !== undefined || distance !== undefined || position !== undefined) return;
   const { azimuth, elevation, roll } = framingFromCamera(viewer.getCameraState());
   const extent = viewer.modelExtent();
   if (!extent) return;

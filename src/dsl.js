@@ -15,6 +15,7 @@ import { FILM_FORMATS } from './filmFormat.js';
 import { PLACE_TABLES, TABLE_EDGE, PLACES, placeOf } from './backgrounds.js';
 import { MORPH_DUAL, MORPH_MODES } from './morph.js';
 import { STANDS, takeFaceNumbers, takeWeight, takeZone, ZONE_SPECIFICITY } from './orientation.js';
+import { FOCAL_RANGE, focalOfFov } from './cameraFraming.js';
 
 export const PRESETS = [
   {
@@ -934,7 +935,7 @@ vertices {
 POLYHEDRA::base = DualGeodesicIcosahedron10
 POLYHEDRA::seed = 21
 POLYHEDRA::stand = face
-CAMERA::target = auto
+camera(target: auto)
 BLENDER::smooth = true
 PALETTE::sapin = #1F4D2B, #24553A, #2B5E33, #1C4428
 PALETTE::feuillu = #4F8A2E, #5E9B34, #6FA83D, #8AAE3A, #B8A23A
@@ -994,11 +995,7 @@ POLYHEDRA::base = ElongatedPentagonalPyramid
 POLYHEDRA::seed = 13
 BLENDER::smooth = true
 # le cadrage trouvé à la souris : de trois quarts face, la caméra penchée
-CAMERA::azimuth = 36.39
-CAMERA::elevation = 28.58
-CAMERA::distance = 5.146
-CAMERA::target = 0.063, 0.189, -0.121
-CAMERA::roll = -20.3
+camera(target: [0.063, 0.189, -0.121], azimuth: 36.39, elevation: 28.58, distance: 5.146, roll: -20.3)
 PALETTE::peau = #C1272D, #D9472B, #B5321F, #E0663A, #A61E22, #E8A07A
 MATERIAL::peau = roughness: 0.6, grain: 0.9, textureScale: 0.4
 MATERIAL::nageoire = roughness: 0.5
@@ -1500,6 +1497,30 @@ export function parseDSL(source) {
     return cleaned.slice(start, pos - 1);
   }
 
+  // camera(…) and the old CAMERA:: lines say the same thing: one way per model
+  let cameraWriting = null;
+  const cameraBy = (way) => {
+    if (cameraWriting && cameraWriting !== way) throw new Error('camera(…) et les lignes CAMERA:: disent la même chose : garder camera(…) seul');
+    if (way === 'element' && cameraWriting) throw new Error('Un seul camera(…) par modèle');
+    cameraWriting = way;
+  };
+  const oldCamera = () => cameraBy('directive');
+
+  /** What is between the parentheses that start at pos, nested ones included; pos goes past them. */
+  function readParens() {
+    skipWS();
+    if (cleaned[pos] !== '(') throw new Error(`Attendu '(' près de "${cleaned.slice(pos, pos + 20)}"`);
+    let depth = 0;
+    const start = pos + 1;
+    for (; pos < len; pos++) {
+      if (cleaned[pos] === '(') depth++;
+      else if (cleaned[pos] === ')' && --depth === 0) break;
+    }
+    if (depth !== 0) throw new Error("Parenthèse '(' non fermée");
+    pos++;
+    return cleaned.slice(start, pos - 1);
+  }
+
   while (pos < len) {
     skipWS();
     if (pos >= len) break;
@@ -1540,6 +1561,7 @@ export function parseDSL(source) {
     // middle of what was built
     const camTargetMatch = rest.match(/^CAMERA::target\s*=\s*([^\n;]+)/i);
     if (camTargetMatch) {
+      oldCamera();
       if (/^auto$/i.test(camTargetMatch[1].trim())) {
         program.camera.target = 'auto';
         pos += camTargetMatch[0].length;
@@ -1560,6 +1582,8 @@ export function parseDSL(source) {
     const camTime = camTimeMatch && timeExprOf(camTimeMatch[2], 'number');
     if (camTime !== null) {
       const key = camTimeMatch[1].toLowerCase();
+      oldCamera();
+      if (key === 'fov') throw new Error('CAMERA::fov ne suit pas t : écrire camera(focal: …), la focale en millimètres');
       if (typeof camTime !== 'object') throw new Error(`CAMERA::${key} invalide : "${camTimeMatch[2].trim()}" (attendu : un nombre)`);
       program.camera[key] = camTime;
       pos += camTimeMatch[0].length;
@@ -1682,7 +1706,7 @@ export function parseDSL(source) {
 
     // CFDG3-style namespaced directives: NAMESPACE::key = value
     // Supports POLYHEDRA::base, POLYHEDRA::dual, POLYHEDRA::seed, VIEW::hide_*,
-    // STL::size, BLENDER::smooth/samples, PHOTO::samples, FILM::samples, CAMERA::*, LIGHT::*
+    // STL::size, BLENDER::smooth/samples, PHOTO::samples, FILM::samples, CAMERA::* (the old camera(…)), LIGHT::*
     const nsMatch = rest.match(/^([a-zA-Z_]+)::([a-zA-Z0-9_]+)\s*=\s*([^\s\n;]+)/);
     if (nsMatch) {
       const ns = nsMatch[1].toUpperCase();
@@ -1741,13 +1765,15 @@ export function parseDSL(source) {
         if (!(num >= 1)) throw new Error(`${ns}::samples invalide : "${rawVal}" (attendu : un nombre à partir de 1)`);
         program[ns.toLowerCase()].samples = Math.round(clampVal(num, 1, 10000));
       } else if (ns === 'CAMERA') {
+        // the old writing of camera(…), still read: the field of view becomes a focal length
+        oldCamera();
         const num = parseFloat(rawVal);
         if (!Number.isNaN(num)) {
           if (key === 'roll') program.camera.roll = clampVal(num, -180, 180);
           else if (key === 'azimuth') program.camera.azimuth = num;
           else if (key === 'elevation') program.camera.elevation = clampVal(num, -85, 85);
           else if (key === 'distance' && num > 0.2) program.camera.distance = num;
-          else if (key === 'fov' && num >= 10 && num <= 120) program.camera.fov = num;
+          else if (key === 'fov' && num >= 10 && num <= 120) program.camera.focal = Math.round(focalOfFov(num) * 10) / 10;
         }
       } else if (ns === 'ANIM') {
         // ANIM::frames = 96, ANIM::fps = 24, ANIM::turn = 360, ANIM::loop = true: see timeExpr.js for `t`
@@ -1928,6 +1954,15 @@ export function parseDSL(source) {
         hidden: rawOps.some((o) => o.type === 'hide'),
         ops: rawOps.filter((o) => o.type !== 'hide'),
       };
+      continue;
+    }
+
+    // camera(target: auto, azimuth: 35 + 360 * t, elevation: 28, distance: 5, roll: -20, focal: 35), or
+    // camera(position: [3, 2, 4], target: [0, 0.2, 0]): where the camera stands, what it looks at, its lens
+    if (/^camera\s*\(/i.test(rest)) {
+      pos += rest.match(/^camera\s*/i)[0].length;
+      cameraBy('element');
+      program.camera = parseCameraArgs(readParens());
       continue;
     }
 
@@ -2399,8 +2434,53 @@ function parseOps(block, kind) {
   return ops;
 }
 
+/** The settings of camera(…), with their limits: a number, or an expression of t kept as it is (cameraAtTime keeps it within them). */
+const CAMERA_LIMITS = { azimuth: null, elevation: [-85, 85], distance: [0.2, Infinity], roll: [-180, 180], focal: FOCAL_RANGE };
+
+/** camera(…): its settings, named; target and position are lists [x, y, z], target may be auto. */
+function parseCameraArgs(text) {
+  const camera = {};
+  for (const part of splitTopLevelCommas(text)) {
+    const kv = part.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\s*:\s*([\s\S]+)$/);
+    if (!kv) throw new Error(`camera(…) : « ${part} » sans nom (attendu : target, position, azimuth, elevation, distance, roll ou focal, suivis de « : »)`);
+    const key = kv[1].toLowerCase();
+    const raw = kv[2].trim();
+    if (Object.hasOwn(camera, key)) throw new Error(`camera(…) : ${key} écrit deux fois`);
+    if (key === 'target' && /^auto$/i.test(raw)) {
+      camera.target = 'auto';
+    } else if (key === 'target' || key === 'position') {
+      const list = raw.match(/^\[([\s\S]*)\]$/);
+      const xyz = list ? splitTopLevelCommas(list[1]).map((v) => timeExprOf(v, 'number') ?? Number(v)) : [];
+      if (xyz.length !== 3 || !xyz.every((v) => typeof v === 'object' || Number.isFinite(v))) {
+        if (key === 'target') throw new Error(`camera(…) : ${key} invalide : « ${raw} » (attendu : [x, y, z] ou auto)`);
+        throw new Error(`camera(…) : ${key} invalide : « ${raw} » (attendu : [x, y, z])`);
+      }
+      camera[key] = xyz;
+    } else if (Object.hasOwn(CAMERA_LIMITS, key)) {
+      const node = timeExprOf(raw, 'number');
+      if (node !== null) {
+        if (typeof node !== 'object') throw new Error(`camera(…) : ${key} invalide : « ${raw} » (attendu : un nombre)`);
+        camera[key] = node;
+        continue;
+      }
+      const num = Number(raw);
+      if (raw === '' || !Number.isFinite(num)) throw new Error(`camera(…) : ${key} invalide : « ${raw} » (attendu : un nombre)`);
+      const range = CAMERA_LIMITS[key];
+      camera[key] = range ? clampVal(num, range[0], range[1]) : num;
+    } else if (key === 'fov') {
+      throw new Error('camera(…) : le champ s’écrit en focale, en millimètres : focal (42° font 31 mm)');
+    } else {
+      throw new Error(`camera(…) : réglage inconnu « ${kv[1]} » (attendu : target, position, azimuth, elevation, distance, roll ou focal)`);
+    }
+  }
+  if (camera.position && ['azimuth', 'elevation', 'distance'].some((k) => camera[k] !== undefined)) {
+    throw new Error('camera(…) : position remplace azimuth, elevation et distance : garder l’une ou les autres');
+  }
+  return camera;
+}
+
 /**
- * The time node of a CAMERA:: or LIGHT:: value; null when it does not depend on time, NaN when its values are not of
+ * The time node of a camera(…) or LIGHT:: value; null when it does not depend on time, NaN when its values are not of
  * the type wanted: 'number' (a length or a draw is none) or 'string' (a colour).
  */
 function timeExprOf(raw, type) {
@@ -2415,8 +2495,8 @@ function splitTopLevelCommas(str) {
   let start = 0;
   for (let i = 0; i < str.length; i++) {
     const ch = str[i];
-    if (ch === '(') depth++;
-    else if (ch === ')') depth = Math.max(0, depth - 1);
+    if (ch === '(' || ch === '[') depth++;
+    else if (ch === ')' || ch === ']') depth = Math.max(0, depth - 1);
     else if (ch === ',' && depth === 0) {
       const chunk = str.slice(start, i).trim();
       if (chunk) parts.push(chunk);

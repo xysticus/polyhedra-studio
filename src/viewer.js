@@ -1381,7 +1381,7 @@ export class PolyViewer {
     if (this.keyLight && this._envKey !== undefined && !this.place) this._rebuildEnvironment(this.keyLight.position.toArray());
   }
 
-  /** The vertical field of view, in degrees (CAMERA::fov); undefined leaves it as it is. */
+  /** The vertical field of view, in degrees (from the focal length of camera(…)); undefined leaves it as it is. */
   setFov(fov) {
     if (fov === undefined || this.camera.fov === fov) return;
     this.camera.fov = fov;

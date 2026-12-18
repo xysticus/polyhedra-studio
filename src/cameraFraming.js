@@ -1,10 +1,11 @@
 /**
- * Camera framing, between the CAMERA::* directives and a camera.
+ * Camera framing, between the camera(…) of the code and a camera.
  *
- * The directives say where the camera looks from: azimuth and elevation (degrees) and distance, around a target
- * (CAMERA::target, the origin by default; `auto`: the middle of what was built, see autoFraming), and how much it is tilted about its line of sight (CAMERA::roll, degrees;
- * positive: the camera leans to the right, so the picture turns the other way). A camera is a position, a target and
- * an up vector, as three.js and the GLB export hold it.
+ * The code says where the camera looks from: azimuth and elevation (degrees) and distance, around a target
+ * (target: the origin by default; `auto`: the middle of what was built, see autoFraming), or a position [x, y, z]
+ * instead of those three; how much it is tilted about its line of sight (roll, degrees; positive: the camera leans to
+ * the right, so the picture turns the other way); and its focal length (focal, millimetres, on a sensor 24 mm high, as
+ * in Blender). A camera is a position, a target and an up vector, as three.js and the GLB export hold it.
  *
  * Any of these values may be an expression of t (timeExpr.js): the camera then moves over the animation (cameraAtTime).
  *
@@ -14,11 +15,24 @@ import { programAtTime } from './timeExpr.js';
 
 const DEG = Math.PI / 180;
 
-/** The azimuth of the view when the code has no CAMERA:: line. */
+/** The azimuth of the view when the code has no camera(…). */
 export const USUAL_AZIMUTH = 40.6;
 
 export const DEFAULT_FRAMING = { azimuth: 35, elevation: 28, distance: 4.1 };
 export const DEFAULT_FOV = 42;
+
+/** The height of the sensor that the focal length is measured against, in millimetres: Blender's, sensor_fit VERTICAL. */
+const SENSOR_HEIGHT = 24;
+
+/** The vertical field of view (degrees) of a focal length (millimetres), and the other way. */
+export const fovOfFocal = (focal) => (2 * Math.atan(SENSOR_HEIGHT / 2 / focal)) / DEG;
+export const focalOfFov = (fov) => SENSOR_HEIGHT / 2 / Math.tan((fov * DEG) / 2);
+
+/** The least and the most focal length: a field of 120° to one of 4.6°. */
+export const FOCAL_RANGE = [7, 300];
+
+/** The focal length of the view when the code says none: that of DEFAULT_FOV, 31.3 mm. */
+export const DEFAULT_FOCAL = Math.round(focalOfFov(DEFAULT_FOV) * 10) / 10;
 const FIT_MARGIN = 1.1;
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -36,18 +50,18 @@ const round = (x, digits) => {
 };
 
 /** Whether the code says where the camera is: the film then follows it, and the view comes back to it. */
-export const isFramed = (camera = {}) => ['azimuth', 'elevation', 'distance', 'target', 'roll'].some((k) => camera[k] !== undefined);
+export const isFramed = (camera = {}) => ['azimuth', 'elevation', 'distance', 'position', 'target', 'roll'].some((k) => camera[k] !== undefined);
 
-/** The CAMERA::* settings that keep a framing (framingFromCamera), those of `camera` it does not say staying: fov. */
+/** The camera(…) settings that keep a framing (framingFromCamera), those of `camera` it does not say staying: focal. */
 export function keptCamera(camera, { azimuth, elevation, distance, target, roll }) {
-  const { fov } = camera ?? {};
+  const { focal } = camera ?? {};
   return {
     azimuth: round(azimuth, 1),
     elevation: round(elevation, 1),
     distance: round(distance, 2),
     ...(target.some((x) => Math.abs(x) >= 0.005) ? { target: target.map((x) => round(x, 2)) } : {}),
     ...(Math.abs(roll) >= 0.05 ? { roll: round(roll, 1) } : {}),
-    ...(fov === undefined ? {} : { fov }),
+    ...(focal === undefined ? {} : { focal }),
   };
 }
 
@@ -66,20 +80,24 @@ export function isRolled(up) {
 }
 
 /**
- * The CAMERA::* settings at time t, as plain numbers, kept within the limits of the directives (an expression may go
- * past them on its way).
+ * The camera(…) settings at time t, as plain numbers, kept within the limits of the code (an expression may go past
+ * them on its way). The focal length gives `fov`, the vertical field of view in degrees, which the cameras take.
  */
 export function cameraAtTime(camera = {}, t = 0) {
   const out = { ...programAtTime({ camera }, t).camera };
   if (out.distance !== undefined) out.distance = Math.max(0.2, out.distance);
   if (out.elevation !== undefined) out.elevation = Math.max(-85, Math.min(85, out.elevation));
-  if (out.fov !== undefined) out.fov = Math.max(10, Math.min(120, out.fov));
+  if (out.focal !== undefined) {
+    out.focal = Math.max(FOCAL_RANGE[0], Math.min(FOCAL_RANGE[1], out.focal));
+    out.fov = fovOfFocal(out.focal);
+  }
   return out;
 }
 
 /**
- * A camera from the directives: { position, target, up }. Missing angles and distance take `defaults`
- * (DEFAULT_FRAMING); `targetOffset` moves the target, the camera with it (the lift of a posed model).
+ * A camera from the code: { position, target, up }. Missing angles and distance take `defaults` (DEFAULT_FRAMING);
+ * a position, when there is one, stands in for them. `targetOffset` moves the target, the camera with it (the lift of
+ * a posed model).
  */
 export function cameraFromFraming(framing = {}, { defaults = DEFAULT_FRAMING, targetOffset = [0, 0, 0] } = {}) {
   const azimuth = framing.azimuth ?? defaults.azimuth;
@@ -89,11 +107,15 @@ export function cameraFromFraming(framing = {}, { defaults = DEFAULT_FRAMING, ta
   const target = [t[0] + targetOffset[0], t[1] + targetOffset[1], t[2] + targetOffset[2]];
   const az = azimuth * DEG;
   const el = elevation * DEG;
-  const position = [
-    target[0] + distance * Math.cos(el) * Math.sin(az),
-    target[1] + distance * Math.sin(el),
-    target[2] + distance * Math.cos(el) * Math.cos(az),
-  ];
+  const position = Array.isArray(framing.position)
+    ? framing.position.map((x, i) => x + targetOffset[i])
+    : [
+      target[0] + distance * Math.cos(el) * Math.sin(az),
+      target[1] + distance * Math.sin(el),
+      target[2] + distance * Math.cos(el) * Math.cos(az),
+    ];
+  // a position on the target itself looks nowhere: from the usual side, a little away
+  if (len(sub(target, position)) < 1e-9) position[2] += 1e-3;
   const forward = norm(sub(target, position));
   // without roll, the vertical itself: an orbit camera keeps it, when a leaning up vector needs free rotation
   if (!framing.roll) return { position, target, up: [0, 1, 0] };
@@ -124,7 +146,7 @@ export function framingFromCamera({ position, target = [0, 0, 0], up = [0, 1, 0]
 }
 
 /**
- * The framing of one image of a moving camera, with CAMERA::target = auto measured once for the whole animation:
+ * The framing of one image of a moving camera, with target: auto measured once for the whole animation:
  * `held` is the autoFraming it gave, whose target, and distance when none is written, stay put while the model grows.
  */
 export function heldFraming(framing, held) {
@@ -159,8 +181,8 @@ export function extentOfPoints(eachPoint) {
 }
 
 /**
- * The framing with CAMERA::target = auto made plain: the target is the middle of the model (`extent`, from
- * extentOfPoints), and without CAMERA::distance, the camera stands just far enough for the sphere that holds the model
+ * The framing with target: auto made plain: the target is the middle of the model (`extent`, from
+ * extentOfPoints), and without distance or position, the camera stands just far enough for the sphere that holds the model
  * to fit in its field of view (`fov`, vertical, degrees; `aspect`, width over height: a tall picture is narrower than
  * high), with a margin. Any other framing is returned as is.
  */
@@ -172,6 +194,6 @@ export function autoFraming(framing = {}, extent, { fov = DEFAULT_FOV, aspect = 
   return {
     ...rest,
     target: extent.centre.map((x) => round(x, 3)),
-    distance: framing.distance ?? round((FIT_MARGIN * Math.max(extent.radius, 0.05)) / Math.sin(half * DEG), 3),
+    distance: framing.distance ?? (framing.position ? undefined : round((FIT_MARGIN * Math.max(extent.radius, 0.05)) / Math.sin(half * DEG), 3)),
   };
 }

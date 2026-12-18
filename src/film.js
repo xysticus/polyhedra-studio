@@ -52,7 +52,7 @@ async function showModel(viewer, basePoly, program, hold) {
 
 /**
  * Renders every image of the film with the studio's view, `width` × `height` pixels, the camera turned the way
- * the user looks but framed on the first and the last image; the camera of the code (CAMERA::*) is followed instead,
+ * the user looks but framed on the first and the last image; the camera of the code (camera(…)) is followed instead,
  * unless followCamera is false. Returns { images: ImageBitmap[], fps, mp4({ holdMs, title }) → Blob }: each image is
  * encoded as it comes, and kept for the player at PLAYER_SIZE at most, whole films in 1080p being too big to keep.
  * onProgress(k, n) before each image, onImage(image) after; signal (AbortSignal) stops it. The images are drawn on
@@ -112,7 +112,7 @@ export async function renderFilm({ viewer, basePoly, program, followCamera = tru
     renderer.setPixelRatio(1);
     renderer.setSize(width, height, false);
 
-    // the camera of the code at time t; CAMERA::target = auto looks at the middle of the first and the last image
+    // the camera of the code at time t; target: auto looks at the middle of the first and the last image
     const moving = followCamera && (isFramed(program.camera) || cameraUsesTime(program));
     const held = autoFraming({ target: 'auto' }, { centre: sphere.center.toArray(), radius: sphere.radius },
       { fov: cameraAtTime(program.camera, 0).fov ?? saved.fov });

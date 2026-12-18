@@ -2,21 +2,24 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseDSL } from '../src/dsl.js';
 import { serializeProgramToDSL } from '../src/visualSchema.js';
-import { autoFraming, cameraAtTime, cameraFromFraming, extentOfPoints, framingFromCamera, heldFraming, isRolled } from '../src/cameraFraming.js';
+import {
+  autoFraming, cameraAtTime, cameraFromFraming, DEFAULT_FOCAL, DEFAULT_FOV, extentOfPoints, focalOfFov, fovOfFocal, framingFromCamera,
+  heldFraming, isFramed, isRolled,
+} from '../src/cameraFraming.js';
 import { cameraUsesTime, modelUsesTime, programAtTime, programUsesTime } from '../src/timeExpr.js';
 
 const close = (a, b, eps = 1e-6) => a.every((x, i) => Math.abs(x - b[i]) < eps);
 
-test('42.1 CAMERA::target and CAMERA::roll are read and written back', () => {
+test('42.1 camera(…): target and roll are read and written back', () => {
   const program = parseDSL(
-    'POLYHEDRA::base = Cube\nCAMERA::azimuth = 36.4\nCAMERA::target = 0.06, 0.19, -0.12\nCAMERA::roll = -20.3\nface(4) { color(#ff0000) }'
+    'POLYHEDRA::base = Cube\ncamera(azimuth: 36.4, target: [0.06, 0.19, -0.12], roll: -20.3)\nface(4) { color(#ff0000) }'
   );
   assert.deepEqual(program.camera, { azimuth: 36.4, target: [0.06, 0.19, -0.12], roll: -20.3 });
-  const lines = serializeProgramToDSL(program).split('\n').filter((l) => l.startsWith('CAMERA::'));
-  assert.deepEqual(lines, ['CAMERA::azimuth = 36.4', 'CAMERA::target = 0.06, 0.19, -0.12', 'CAMERA::roll = -20.3']);
-  assert.equal(parseDSL('CAMERA::roll = 400').camera.roll, 180);
-  for (const bad of ['1, 2', '1, 2, x', '1, 2, 3, 4']) {
-    assert.throws(() => parseDSL(`CAMERA::target = ${bad}`), /CAMERA::target invalide/);
+  const lines = serializeProgramToDSL(program).split('\n').filter((l) => l.startsWith('camera('));
+  assert.deepEqual(lines, ['camera(target: [0.06, 0.19, -0.12], azimuth: 36.4, roll: -20.3)']);
+  assert.equal(parseDSL('camera(roll: 400)').camera.roll, 180);
+  for (const bad of ['[1, 2]', '[1, 2, x]', '[1, 2, 3, 4]', '1, 2, 3']) {
+    assert.throws(() => parseDSL(`camera(target: ${bad})`), /target invalide|sans nom/, bad);
   }
 });
 
@@ -52,11 +55,11 @@ test('42.3 camera → framing → camera gives the same view back, tilt included
   assert.ok(close(square(back.up), square(cam.up), 2e-3));
 });
 
-test('42.4 CAMERA::target = auto: read and written back, made plain from the middle and the size of the model', () => {
-  const program = parseDSL('POLYHEDRA::base = Cube\nCAMERA::azimuth = 20\nCAMERA::target = auto\nface(4) { color(#ff0000) }');
+test('42.4 target: auto: read and written back, made plain from the middle and the size of the model', () => {
+  const program = parseDSL('POLYHEDRA::base = Cube\ncamera(azimuth: 20, target: auto)\nface(4) { color(#ff0000) }');
   assert.equal(program.camera.target, 'auto');
-  assert.ok(serializeProgramToDSL(program).includes('CAMERA::target = auto'));
-  assert.throws(() => parseDSL('CAMERA::target = automatic'), /x, y, z ou auto/);
+  assert.ok(serializeProgramToDSL(program).includes('camera(target: auto, azimuth: 20)'));
+  assert.throws(() => parseDSL('camera(target: automatic)'), /\[x, y, z\] ou auto/);
 
   // a box from (1, 0, 0) to (3, 2, 0): its middle, and the farthest corner from it
   const corners = [[1, 0, 0], [3, 0, 0], [1, 2, 0], [3, 2, 0]];
@@ -80,43 +83,90 @@ test('42.4 CAMERA::target = auto: read and written back, made plain from the mid
   assert.deepEqual(cameraFromFraming(autoFraming({ target: 'auto' }, null)).target, [0, 0, 0]);
 });
 
-test('42.5 A camera that moves: expressions of t in CAMERA::*, read, written back and given their values', () => {
-  const lines = [
-    'CAMERA::azimuth = 35 + 360 * t',
-    'CAMERA::elevation = ease_in_out(10, 40)',
-    'CAMERA::distance = linear(6, 3)',
-    'CAMERA::target = 0, ease_in_out(0, 0.5, 0.2, 0.8), -0.1',
-    'CAMERA::roll = wave(-10, 10)',
-    'CAMERA::fov = linear(60, 30)',
-  ];
-  const program = parseDSL(`POLYHEDRA::base = Cube\n${lines.join('\n')}\nface(4) { color(#ff0000) }`);
-  assert.deepEqual(serializeProgramToDSL(program).split('\n').filter((l) => l.startsWith('CAMERA::')), lines);
-  assert.deepEqual(cameraAtTime(program.camera, 0), { azimuth: 35, elevation: 10, distance: 6, target: [0, 0, -0.1], roll: -10, fov: 60 });
-  assert.deepEqual(cameraAtTime(program.camera, 0.5), { azimuth: 215, elevation: 25, distance: 4.5, target: [0, 0.25, -0.1], roll: 10, fov: 45 });
+test('42.5 A camera that moves: expressions of t in camera(…), read, written back and given their values', () => {
+  const line = 'camera(target: [0, ease_in_out(0, 0.5, 0.2, 0.8), -0.1], azimuth: 35 + 360 * t, elevation: ease_in_out(10, 40), '
+    + 'distance: linear(6, 3), roll: wave(-10, 10), focal: linear(24, 72))';
+  const program = parseDSL(`POLYHEDRA::base = Cube\n${line}\nface(4) { color(#ff0000) }`);
+  assert.deepEqual(serializeProgramToDSL(program).split('\n').filter((l) => l.startsWith('camera(')), [line]);
+  const { fov: fov0, ...at0 } = cameraAtTime(program.camera, 0);
+  assert.deepEqual(at0, { azimuth: 35, elevation: 10, distance: 6, target: [0, 0, -0.1], roll: -10, focal: 24 });
+  assert.ok(Math.abs(fov0 - 53.13) < 0.01, `24 mm: ${fov0}°`);
+  const { fov: fovHalf, ...atHalf } = cameraAtTime(program.camera, 0.5);
+  assert.deepEqual(atHalf, { azimuth: 215, elevation: 25, distance: 4.5, target: [0, 0.25, -0.1], roll: 10, focal: 48 });
+  assert.ok(Math.abs(fovHalf - fovOfFocal(48)) < 1e-9);
   assert.equal(programAtTime(program, 1).camera.azimuth, 395);
 
   // the model itself stays: only the camera is to be placed again for each image
   assert.deepEqual([programUsesTime(program), cameraUsesTime(program), modelUsesTime(program)], [true, true, false]);
   assert.equal(modelUsesTime(parseDSL('ANIM::hue = 360')), true);
-  assert.equal(cameraUsesTime(parseDSL('CAMERA::azimuth = 35')), false);
+  assert.equal(cameraUsesTime(parseDSL('camera(azimuth: 35)')), false);
 });
 
 test('42.6 A moving camera: kept within the limits, and wrong values pointed out', () => {
-  const { camera } = parseDSL('CAMERA::elevation = 200 * t\nCAMERA::distance = 1 - 2 * t\nCAMERA::fov = 200 * t');
-  assert.deepEqual(cameraAtTime(camera, 1), { elevation: 85, distance: 0.2, fov: 120 });
+  const { camera } = parseDSL('camera(elevation: 200 * t, distance: 1 - 2 * t, focal: 400 * t)');
+  const { fov, ...at1 } = cameraAtTime(camera, 1);
+  assert.deepEqual(at1, { elevation: 85, distance: 0.2, focal: 300 });
+  assert.ok(fov > 4 && fov < 5);
+  assert.equal(cameraAtTime(camera, 0).focal, 7);
   assert.deepEqual(cameraAtTime(undefined, 0.5), {});
   for (const bad of ['0.2e * t', 'linear(#ff0000, #0000ff)', 'rand(1, 2) * t']) {
-    assert.throws(() => parseDSL(`CAMERA::azimuth = ${bad}`), /CAMERA::azimuth invalide/, bad);
-    assert.throws(() => parseDSL(`CAMERA::target = 0, ${bad}, 0`), /CAMERA::target invalide/, bad);
+    assert.throws(() => parseDSL(`camera(azimuth: ${bad})`), /azimuth invalide/, bad);
+    assert.throws(() => parseDSL(`camera(target: [0, ${bad}, 0])`), /target invalide/, bad);
   }
-  assert.throws(() => parseDSL('CAMERA::azimuth = 35 + * t'), /Expression de temps invalide/);
+  assert.throws(() => parseDSL('camera(azimuth: 35 + * t)'), /Expression de temps invalide/);
+  // fixed values are kept within the limits when read
+  assert.deepEqual(parseDSL('camera(elevation: 100, distance: 0, focal: 2)').camera, { elevation: 85, distance: 0.2, focal: 7 });
 });
 
-test('42.7 CAMERA::target = auto under a moving camera stays where it was measured', () => {
+test('42.7 target: auto under a moving camera stays where it was measured', () => {
   const held = autoFraming({ target: 'auto' }, { centre: [1, 2, 3], radius: 1 });
   const framed = heldFraming({ azimuth: 90, target: 'auto' }, held);
   assert.deepEqual(framed, { azimuth: 90, target: [1, 2, 3], distance: held.distance });
   assert.equal(heldFraming({ target: 'auto', distance: 5 }, held).distance, 5);
   const fixed = { target: [0, 0, 0] };
   assert.equal(heldFraming(fixed, held), fixed);
+});
+
+test('42.8 The old CAMERA:: lines are still read, the field of view made a focal length, and written as camera(…)', () => {
+  const program = parseDSL('POLYHEDRA::base = Cube\nCAMERA::azimuth = 36.4\nCAMERA::target = 0.06, 0.19, -0.12\nCAMERA::roll = -20.3\n'
+    + 'CAMERA::fov = 42\nCAMERA::elevation = 10 + 20 * t\nface(4) { color(#ff0000) }');
+  assert.equal(program.camera.focal, DEFAULT_FOCAL);
+  assert.deepEqual([program.camera.azimuth, program.camera.target, program.camera.roll], [36.4, [0.06, 0.19, -0.12], -20.3]);
+  const text = serializeProgramToDSL(program);
+  assert.ok(!text.includes('CAMERA::'), text);
+  assert.ok(text.includes('camera(target: [0.06, 0.19, -0.12], azimuth: 36.4, elevation: 10 + 20 * t, roll: -20.3, focal: 31.3)'), text);
+  assert.throws(() => parseDSL('CAMERA::target = 1, 2'), /CAMERA::target invalide/);
+  assert.throws(() => parseDSL('CAMERA::fov = linear(60, 30)'), /CAMERA::fov ne suit pas t/);
+});
+
+test('42.9 One camera per model, written one way; a position instead of the angles', () => {
+  assert.throws(() => parseDSL('CAMERA::azimuth = 10\ncamera(elevation: 20)'), /disent la même chose/);
+  assert.throws(() => parseDSL('camera(elevation: 20)\nCAMERA::azimuth = 10'), /disent la même chose/);
+  assert.throws(() => parseDSL('camera(elevation: 20)\ncamera(azimuth: 10)'), /Un seul camera/);
+  assert.throws(() => parseDSL('camera(fov: 40)'), /focale/);
+  assert.throws(() => parseDSL('camera(zoom: 2)'), /réglage inconnu « zoom »/);
+  assert.throws(() => parseDSL('camera(azimuth: 1, azimuth: 2)'), /écrit deux fois/);
+  assert.throws(() => parseDSL('camera(position: [3, 2, 4], distance: 5)'), /position remplace/);
+  assert.throws(() => parseDSL('camera(azimuth: 10'), /non fermée/);
+  assert.throws(() => parseDSL('shape camera { color(#ff0000) }'), /mot du langage/);
+  assert.deepEqual(parseDSL('camera()').camera, {});
+
+  const { camera } = parseDSL('camera(position: [3, 2 + t, 4], target: [0, 0.5, 0])');
+  assert.equal(isFramed(camera), true);
+  const at = cameraAtTime(camera, 1);
+  assert.deepEqual(at.position, [3, 3, 4]);
+  const view = cameraFromFraming(at, { targetOffset: [0, 1, 0] });
+  assert.deepEqual([view.position, view.target], [[3, 4, 4], [0, 1.5, 0]]);
+  // the angles it is seen from, and the distance, come back from it
+  const framing = framingFromCamera(cameraFromFraming({ position: [0, 0, 5] }));
+  assert.deepEqual([framing.azimuth, framing.elevation, framing.distance], [0, 0, 5]);
+  // target: auto measures the middle, but does not move a camera put by its position
+  const auto = autoFraming({ target: 'auto', position: [3, 2, 4] }, { centre: [0, 1, 0], radius: 1 });
+  assert.deepEqual([auto.target, auto.distance, cameraFromFraming(auto).position], [[0, 1, 0], undefined, [3, 2, 4]]);
+});
+
+test('42.10 The focal length and the field of view: 31.3 mm is the usual 42°, on a sensor 24 mm high', () => {
+  assert.ok(Math.abs(fovOfFocal(DEFAULT_FOCAL) - DEFAULT_FOV) < 0.05);
+  assert.ok(Math.abs(fovOfFocal(12) - 90) < 1e-9);
+  for (const f of [7, 35, 50, 300]) assert.ok(Math.abs(focalOfFov(fovOfFocal(f)) - f) < 1e-9);
 });

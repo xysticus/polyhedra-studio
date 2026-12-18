@@ -1,6 +1,6 @@
 # Étude : la caméra et le studio, éléments du langage
 
-**État au 2026-12-18 : étude, rien n'est fait. Les six questions du paragraphe 9 sont tranchées, toutes comme recommandé. La mesure du paragraphe 5 est faite.**
+**État au 2026-12-18 : étude, rien n'est fait. Les six questions du paragraphe 9 sont tranchées, toutes comme recommandé. La mesure du paragraphe 5 est faite. L'étape 2, `camera(…)`, est faite le 2026-12-18.**
 
 **Conclusion.**
 
@@ -298,7 +298,7 @@ Aujourd'hui, le thème clair ou sombre de l'interface change : la couleur du fon
 ## 8. Ordre des étapes
 
 1. ~~**Mesure**~~ : faite le 2026-12-18 (paragraphe 5) ; ce sont les reflets.
-2. **`camera(…)`** : langage, vue, photo, film, Blender, bouton du cadrage, concepteur. Arguments nommés avec `t` et listes.
+2. ~~**`camera(…)`**~~ : faite le 2026-12-18. Langage, vue, photo, film, Blender, bouton du cadrage, concepteur (curseur et piste *Focale*), guide MCP, référence, manuel, README. Les lignes `CAMERA::` sont encore lues (`fov` devient `focal`), jamais mêlées à `camera(…)` ; un `CAMERA::fov` qui suit `t` est refusé, avec un message. Le dépôt est converti.
 3. **`studio(…)` sans boîte** : `light`, `ambient`, `reflections`, `background`, `place`, presets `classic` et `bright`,
    température. Le thème n'agit plus quand le studio est écrit.
 4. **`box(…)`** : la géométrie du cyclo, l'ombre au sol, la boîte dans le précalcul des reflets, Blender, la photo.

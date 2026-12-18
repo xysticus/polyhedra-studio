@@ -326,7 +326,7 @@ const MODEL_SETTINGS = [
   { path: ['anim', 'hue'], field: num('hue', 'Teinte de toutes les couleurs', -360, 360, 1), start: 360, text: 'ease_in_out(-180, 0)' },
   ...['x', 'y', 'z'].map((axis, i) => ({ path: ['scale', i], field: num('scale', `Étirement selon ${axis}`, 0.05, 4.05, 0.05), start: 1 })),
   ...[['azimuth', 'Caméra : azimut', -360, 360, 1], ['elevation', 'Caméra : élévation', -89, 89, 1], ['distance', 'Caméra : distance', 0.5, 40, 0.1],
-    ['roll', 'Caméra : roulis', -180, 180, 1], ['fov', 'Caméra : champ', 5, 120, 1]].map(([k, ...f]) => ({ path: ['camera', k], field: { ...num(k, ...f), far: k === 'distance' || k === 'fov' } })),
+    ['roll', 'Caméra : roulis', -180, 180, 1], ['focal', 'Caméra : focale', 7, 300, 1]].map(([k, ...f]) => ({ path: ['camera', k], field: { ...num(k, ...f), far: k === 'distance' || k === 'focal' } })),
   ...['x', 'y', 'z'].map((axis, i) => ({ path: ['camera', 'target', i], field: num('target', `Caméra : point visé (${axis})`, -5, 5, 0.05) })),
   ...[['key', 'Lumière principale', '#fff8ee', 2.4, 38, 43], ['fill', 'Lumière d’appoint', '#93c5fd', 1.1]].flatMap(([lamp, name, color, power, az, el]) => [
     { path: ['lights', `${lamp}Color`], field: { key: 'color', label: `${name} : couleur`, type: 'color' }, start: color },

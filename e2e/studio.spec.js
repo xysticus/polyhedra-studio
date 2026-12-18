@@ -1478,7 +1478,7 @@ test('E2E: Recentrer looks at the middle of a model built far from the origin', 
   await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  extrude(height: 4)\n}', 'Cube');
   const button = page.locator('#btn-recenter');
   await expect(button).toBeVisible();
-  await expect(button).toHaveAttribute('title', /CAMERA::target = auto/);
+  await expect(button).toHaveAttribute('title', /camera\(target: auto\)/);
   const before = await page.locator('#viewport canvas').screenshot();
   await button.click();
   await expect.poll(async () => Buffer.compare(before, await page.locator('#viewport canvas').screenshot())).not.toBe(0);
@@ -1579,7 +1579,7 @@ test('E2E: the Camera part keeps the view, comes back to it, and the film takes 
   await orbit(120);
   await page.waitForTimeout(1500);
   await keep.click();
-  await expect(code).toHaveValue(/^CAMERA::azimuth = -?[\d.]+\nCAMERA::elevation = [\d.]+\nCAMERA::distance = [\d.]+$/m);
+  await expect(code).toHaveValue(/^camera\(azimuth: -?[\d.]+, elevation: [\d.]+, distance: [\d.]+\)$/m);
   await expect(card).toContainText('Kept view');
   await expect(keep).toBeDisabled();
   await expect(back).toBeDisabled();
@@ -1592,9 +1592,9 @@ test('E2E: the Camera part keeps the view, comes back to it, and the film takes 
   await card.locator('.ve-rule-title').click();
   const inspector = page.locator('.ve-inspector');
   await inspector.locator('[data-setting="distance"]').fill('12');
-  await expect(code).toHaveValue(/^CAMERA::distance = 12$/m);
+  await expect(code).toHaveValue(/^camera\(.*distance: 12[,)]/m);
   await inspector.locator('[data-setting="1"]').fill('0.5');
-  await expect(code).toHaveValue(/^CAMERA::target = 0, 0\.5, 0$/m);
+  await expect(code).toHaveValue(/^camera\(target: \[0, 0\.5, 0\], /m);
   await card.locator('.ve-camera-frame input').check();
   await inspector.locator('.ve-film-format').selectOption('wide');
   await expect(code).toHaveValue(/^FILM::format = wide$/m);
@@ -1615,13 +1615,13 @@ test('E2E: the Camera part keeps the view, comes back to it, and the film takes 
   await page.keyboard.press('Escape');
   // forgotten
   await card.locator('.ve-icon-btn.danger').click();
-  await expect(code).not.toHaveValue(/CAMERA::/);
+  await expect(code).not.toHaveValue(/camera\(/);
 });
 
 test('E2E: the camera stays still in the film of a polyhedron that unfolds on a table', async ({ page }) => {
   test.setTimeout(120_000);
   await waitForStudioReady(page);
-  await setCode(page, 'POLYHEDRA::base = Cube\nPOLYHEDRA::unfold = linear(0, 1)\nBACKGROUND::place = chapel\nCAMERA::azimuth = 30\nCAMERA::elevation = 20\nCAMERA::distance = 9\nANIM::frames = 3\nface(4) {\n  color(#e63946)\n}\ntable(straight) {\n  color(#c8995f)\n}', 'Cube');
+  await setCode(page, 'POLYHEDRA::base = Cube\nPOLYHEDRA::unfold = linear(0, 1)\nBACKGROUND::place = chapel\ncamera(azimuth: 30, elevation: 20, distance: 9)\nANIM::frames = 3\nface(4) {\n  color(#e63946)\n}\ntable(straight) {\n  color(#c8995f)\n}', 'Cube');
   await page.waitForTimeout(3000);
   await page.locator('#btn-film').click();
   const overlay = page.locator('.film-overlay');
@@ -1823,11 +1823,11 @@ test('E2E: the duration of the film, in seconds, writes its number of images and
   await expect(code).toHaveValue(/ANIM::frames = 90\nANIM::fps = 60/);
 });
 
-test('E2E: a camera that moves (t in CAMERA::*) is followed by the time slider, by ▶ and by the film', async ({ page }) => {
+test('E2E: a camera that moves (t in camera(…)) is followed by the time slider, by ▶ and by the film', async ({ page }) => {
   test.setTimeout(180_000);
   await waitForStudioReady(page);
   // blue in front (face 2), red behind: half a turn of the camera shows the other colour
-  await setCode(page, 'POLYHEDRA::base = Cube\nANIM::frames = 12\nANIM::fps = 6\nCAMERA::azimuth = 180 * t\nCAMERA::elevation = 20\nCAMERA::target = auto\nface(4) {\n  color(#e63946)\n}\nface(4, n: 2) {\n  color(#457b9d)\n}\nface(4, n: 1) {\n  color(#ffd166)\n  extrude(height: 0.5)\n}', 'Cube');
+  await setCode(page, 'POLYHEDRA::base = Cube\nANIM::frames = 12\nANIM::fps = 6\ncamera(azimuth: 180 * t, elevation: 20, target: auto)\nface(4) {\n  color(#e63946)\n}\nface(4, n: 2) {\n  color(#457b9d)\n}\nface(4, n: 1) {\n  color(#ffd166)\n  extrude(height: 0.5)\n}', 'Cube');
   const bar = page.locator('#time-bar');
   await expect(bar).toBeVisible();
   await expect(page.locator('#toggle-free-rotate')).not.toBeChecked(); // without roll, the view stays upright
@@ -2271,7 +2271,7 @@ test('E2E: BACKGROUND::place puts a photographed place around the model, and the
 test('E2E: in the sun of a place, the model throws its shadow on its table or its socle', async ({ page }) => {
   test.setTimeout(90_000);
   await waitForStudioReady(page);
-  const code = (support) => `POLYHEDRA::base = Cube\nBACKGROUND::place = meadow\nCAMERA::azimuth = 40\nCAMERA::elevation = 25\nCAMERA::distance = 5\nface(4) {\n  color(#e63946)\n}\n${support}\n`;
+  const code = (support) => `POLYHEDRA::base = Cube\nBACKGROUND::place = meadow\ncamera(azimuth: 40, elevation: 25, distance: 5)\nface(4) {\n  color(#e63946)\n}\n${support}\n`;
   /** The brightness of the exported image on both sides of the foot of the model: [left, right], from 0 to 255. */
   const sides = async () => {
     const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#btn-png').click()]);

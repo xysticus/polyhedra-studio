@@ -34,7 +34,7 @@ import { paintColor, withSurfaceUVs } from '../src/surfaceTextures.js';
 import { buildTableMesh } from '../src/tableMesh.js';
 import { encodePNG } from '../scripts/png.mjs';
 import { filmSize, fovForAspect } from '../src/filmFormat.js';
-import { autoFraming, cameraAtTime, cameraFromFraming, extentOfPoints, heldFraming } from '../src/cameraFraming.js';
+import { autoFraming, cameraAtTime, cameraFromFraming, extentOfPoints, heldFraming, isFramed } from '../src/cameraFraming.js';
 import { stageFor } from '../src/backgrounds.js';
 import { cameraUsesTime, frameTime, lightsAtTime, modelUsesTime, programAtTime, stageAtTime, stageUsesTime, turnAt } from '../src/timeExpr.js';
 
@@ -334,8 +334,8 @@ function groupExtent(group) {
 }
 
 /**
- * The camera at time `time` (a CAMERA::* value may be an expression of t). `group`: the export group, for
- * CAMERA::target = auto; or `held`, the autoFraming already measured on the first image of a video.
+ * The camera at time `time` (a camera(…) value may be an expression of t). `group`: the export group, for
+ * target: auto; or `held`, the autoFraming already measured on the first image of a video.
  */
 function buildCameraStateFromCLI(values, { camera = {}, unfold = null }, targetY = 0, group = null, { time = 0, held = null } = {}) {
   const programCamera = cameraAtTime(camera, time);
@@ -345,14 +345,17 @@ function buildCameraStateFromCLI(values, { camera = {}, unfold = null }, targetY
   // --fov is the vertical field of view; without it, a tall picture opens wider, so as not to cut the sides
   const fov = values.fov !== undefined ? Number(values.fov) : fovForAspect(programCamera.fov ?? 42, aspect);
 
-  // the CAMERA::* framing, which --azimuth, --elevation and --distance override; without any, the default 3/4 view
+  // the framing of camera(…), which --azimuth, --elevation and --distance override (a position of the code then goes);
+  // without any, the default 3/4 view
   const framing = { ...programCamera };
-  if (values.azimuth !== undefined) framing.azimuth = Number(values.azimuth);
-  if (values.elevation !== undefined) framing.elevation = Number(values.elevation);
-  if (values.distance !== undefined) framing.distance = Number(values.distance);
+  for (const key of ['azimuth', 'elevation', 'distance']) {
+    if (values[key] === undefined) continue;
+    framing[key] = Number(values[key]);
+    delete framing.position;
+  }
   // a net is much wider than its polyhedron: the camera stands back by itself
-  if (unfold && framing.target === undefined && framing.distance === undefined) framing.target = 'auto';
-  const framed = ['azimuth', 'elevation', 'distance', 'target', 'roll'].some((k) => framing[k] !== undefined);
+  if (unfold && framing.target === undefined && framing.distance === undefined && framing.position === undefined) framing.target = 'auto';
+  const framed = isFramed(framing);
   if (!framed) {
     return { position: [2.4, targetY + 1.9, 2.8], target: [0, targetY, 0], up: [0, 1, 0], fov, aspect };
   }
@@ -883,7 +886,7 @@ async function main() {
       poseData && poseMode === 'resting'
         ? (poseData.steadyY ?? poseData.position.y)
         : 0;
-    // made with the export group, which CAMERA::target = auto measures
+    // made with the export group, which target: auto measures
     let cameraState = null;
     const effectiveSamples = values.samples ? Number(values.samples) : (program.blender?.samples ?? 32);
     const written = [];
@@ -1006,7 +1009,7 @@ async function main() {
       const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hedra-video-'));
       try {
         // every image keeps the scale and the pose of the first one: the model grows and turns in a studio that stays
-        // put, camera and lights included, unless CAMERA::*, LIGHT::* or BACKGROUND::* moves them
+        // put, camera and lights included, unless camera(…), LIGHT::* or BACKGROUND::* moves them
         const frameList = [];
         let first = null;
         for (let i = 0; i < frames; i++) {

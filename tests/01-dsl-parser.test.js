@@ -316,7 +316,8 @@ test('1.13 CAMERA::*, LIGHT::*, and BLENDER::samples directives parse & round-tr
   `;
   const ast1 = parseDSL(src);
   assert.equal(ast1.blender.samples, 64);
-  assert.deepEqual(ast1.camera, { azimuth: 35, elevation: 28, distance: 4.2, fov: 40 });
+  // the old CAMERA:: lines: the field of view is read as a focal length
+  assert.deepEqual(ast1.camera, { azimuth: 35, elevation: 28, distance: 4.2, focal: 33 });
   assert.deepEqual(ast1.lights, {
     keyColor: '#fff8ee',
     keyIntensity: 2.6,

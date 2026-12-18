@@ -1354,13 +1354,14 @@ export function serializeProgramToDSL(program) {
   const cam = program.camera || {};
   // a number, or an expression of t as it was written
   const fmtTimed = (v) => (typeof v === 'number' ? fmtNum(v) : v.src);
-  if (cam.azimuth !== undefined) lines.push(`CAMERA::azimuth = ${fmtTimed(cam.azimuth)}`);
-  if (cam.elevation !== undefined) lines.push(`CAMERA::elevation = ${fmtTimed(cam.elevation)}`);
-  if (cam.distance !== undefined) lines.push(`CAMERA::distance = ${fmtTimed(cam.distance)}`);
-  if (Array.isArray(cam.target)) lines.push(`CAMERA::target = ${cam.target.map(fmtTimed).join(', ')}`);
-  else if (cam.target === 'auto') lines.push('CAMERA::target = auto');
-  if (cam.roll !== undefined) lines.push(`CAMERA::roll = ${fmtTimed(cam.roll)}`);
-  if (cam.fov !== undefined) lines.push(`CAMERA::fov = ${fmtTimed(cam.fov)}`);
+  const camArgs = [];
+  if (cam.target === 'auto') camArgs.push('target: auto');
+  else if (Array.isArray(cam.target)) camArgs.push(`target: [${cam.target.map(fmtTimed).join(', ')}]`);
+  if (Array.isArray(cam.position)) camArgs.push(`position: [${cam.position.map(fmtTimed).join(', ')}]`);
+  for (const key of ['azimuth', 'elevation', 'distance', 'roll', 'focal']) {
+    if (cam[key] !== undefined) camArgs.push(`${key}: ${fmtTimed(cam[key])}`);
+  }
+  if (camArgs.length) lines.push(`camera(${camArgs.join(', ')})`);
 
   const anim = program.anim || {};
   if (anim.frames !== undefined) lines.push(`ANIM::frames = ${anim.frames}`);
