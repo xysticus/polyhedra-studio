@@ -370,8 +370,8 @@ def render_animation(scene, args, model_names, theme, scale_factor, set_lights, 
             obj = bpy.data.objects.get(name)
             if obj is None or obj.type in ("CAMERA", "LIGHT"):
                 continue
-            if is_table(obj) or obj.name.split(".")[0] == "Socle":
-                # out of the node of the model, which turns: the table and the socle stay still
+            if is_table(obj):
+                # out of the node of the model, which turns
                 placed = obj.matrix_world.copy()
                 obj.parent = None
                 obj.matrix_world = placed

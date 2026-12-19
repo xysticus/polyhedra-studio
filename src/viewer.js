@@ -179,17 +179,6 @@ export class PolyViewer {
     this.accessoryGroup.name = 'PoseAccessory';
     this.poseRoot.add(this.accessoryGroup);
 
-    // the socle: with the model in every traversal of poseRoot, but turned back as ANIM::turn turns poseRoot, so that
-    // it stays still under the model
-    this.socleGroup = new THREE.Group();
-    this.socleGroup.name = 'Socle';
-    this.poseRoot.add(this.socleGroup);
-    const updateSocle = this.socleGroup.updateMatrix.bind(this.socleGroup);
-    this.socleGroup.updateMatrix = () => {
-      this.socleGroup.rotation.y = -this.poseRoot.rotation.y;
-      updateSocle();
-    };
-
     // the light of what glows, at night: beside the model and its accessory, so that no export takes it
     this.nightLightGroup = new THREE.Group();
     this.nightLightGroup.name = 'NightLights';
@@ -390,7 +379,7 @@ export class PolyViewer {
     const m = new THREE.Matrix4();
     const [a, b, c] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
     const [ab, ac] = [new THREE.Vector3(), new THREE.Vector3()];
-    for (const group of [this.modelGroup, this.accessoryGroup, this.socleGroup]) {
+    for (const group of [this.modelGroup, this.accessoryGroup]) {
       group.traverse((mesh) => {
         const glow = mesh.userData?.glow;
         if (!mesh.isMesh || !(glow > 0)) return;
@@ -534,7 +523,7 @@ export class PolyViewer {
   /** What is under the pointer: { ruleKey, point }, the point in the coordinates of the model; or null. */
   _raycastHit() {
     const targets = [];
-    for (const group of [this.modelGroup, this.accessoryGroup, this.socleGroup, this.tableGroup]) {
+    for (const group of [this.modelGroup, this.accessoryGroup, this.tableGroup]) {
       group.traverse((obj) => {
         if (obj.isMesh && !obj.userData?.isWireOverlay && !obj.userData?.isVertexOverlay && obj.userData?.ruleKey) targets.push(obj);
       });
@@ -819,7 +808,7 @@ export class PolyViewer {
     this.activePose = poseData || null;
     this._shadowStale = true;
     this.poseOptions = { withRing: Boolean(options?.withRing) };
-    for (const group of [this.accessoryGroup, this.socleGroup, this.tableGroup, this.stageGroup]) this._disposeGroupChildren(group);
+    for (const group of [this.accessoryGroup, this.tableGroup, this.stageGroup]) this._disposeGroupChildren(group);
 
     if (!poseData) {
       this.modelGroup.position.set(0, 0, 0);
@@ -827,11 +816,10 @@ export class PolyViewer {
     } else {
       this.modelGroup.quaternion.copy(poseData.quaternion);
       this.modelGroup.position.copy(poseData.position);
-      if (poseData.socle) this._addMeshes(this.socleGroup, poseData.socle, { materials: this._customMaterials });
+      if (poseData.socle) this._addMeshes(this.accessoryGroup, poseData.socle, { materials: this._customMaterials });
       if (poseData.table) this.tableGroup.add(this._tableMesh(poseData.table));
       if (poseData.mode === 'hanging') this._addHanging(poseData);
       this._applyEnvironment(this.accessoryGroup);
-      this._applyEnvironment(this.socleGroup);
       this._applyEnvironment(this.tableGroup);
       if (this.focusRuleKey) this._syncRenderOverlays();
     }
@@ -861,7 +849,7 @@ export class PolyViewer {
     this._floorShadowKey = key;
     this.tableLook.shadeAll.value = sunless ? 0 : 1;
     const meshes = [];
-    for (const group of [this.modelGroup, this.accessoryGroup, this.socleGroup]) {
+    for (const group of [this.modelGroup, this.accessoryGroup]) {
       group.updateWorldMatrix(true, true);
       group.traverseVisible((obj) => {
         if (obj.isMesh && !obj.userData.isWireOverlay && !obj.userData.isVertexOverlay) meshes.push(obj);
@@ -892,7 +880,7 @@ export class PolyViewer {
       this._shadowExtent = resting ? this.modelExtent() : null;
       this._sunExtent = this._shadowExtent ?? (this.sunLight.visible ? this.modelExtent() : null);
       this._floorShadowKey = null;
-      if (this._sunExtent) for (const group of [this.modelGroup, this.accessoryGroup, this.socleGroup]) castShadows(group);
+      if (this._sunExtent) for (const group of [this.modelGroup, this.accessoryGroup]) castShadows(group);
       // a ball a little smaller than the one that holds the model, which corners alone reach
       const { centre: [x, y, z], radius } = this._shadowExtent ?? { centre: [0, 1, 0], radius: 0 };
       this.tableLook.occluder.value.set(x, y, z, 0.75 * radius);
@@ -1237,14 +1225,10 @@ export class PolyViewer {
       });
       for (const obj of toRemove) obj.parent?.remove(obj);
       parent.add(cloned);
-      return cloned;
     };
 
     addCleanBranch(this.modelGroup, turned);
-    addCleanBranch(this.accessoryGroup, turned);
-    // the socle does not turn
-    const socle = addCleanBranch(this.socleGroup, exportGroup);
-    if (socle) socle.rotation.y = 0;
+    addCleanBranch(this.accessoryGroup, turned, this.activePose?.socle ? 'Socle' : null);
     if (includeTable) addCleanBranch(this.tableGroup, exportGroup);
 
     if (includeHangingCord && this.activePose?.mode === 'hanging') {
@@ -1435,7 +1419,7 @@ export class PolyViewer {
   /** Where the model lies, as it is shown (pose and socle included): { centre, radius }, or null when empty. */
   modelExtent() {
     const meshes = [];
-    for (const group of [this.modelGroup, this.accessoryGroup, this.socleGroup]) {
+    for (const group of [this.modelGroup, this.accessoryGroup]) {
       group.updateMatrixWorld(true);
       group.traverse((c) => {
         if (c.isMesh && c.geometry?.getAttribute('position')) meshes.push(c);
