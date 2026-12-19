@@ -46,8 +46,11 @@ export function panelOfLamp(lamp, centre, radius, size) {
   return panel;
 }
 
-/** The scene to trace: the model with its real glass, the lamps as panels, the studio around. */
-export function photoScene(viewer) {
+/**
+ * The scene to trace: the model with its real glass, the lamps as panels, the studio around.
+ * `kept`, given by a film: the studio panorama of the image before, kept while nothing changes it (it takes some 0.2 s).
+ */
+export function photoScene(viewer, kept = null) {
   const scene = new THREE.Scene();
   const model = viewer.getExportGroup({ includeHangingCord: true });
   // the path tracer reorders the triangles of the geometries and adds attributes: copies, not those of the view
@@ -73,19 +76,27 @@ export function photoScene(viewer) {
   }
   const { hemiLight } = viewer;
   const ambient = (color) => color.toArray().map((c) => (c * hemiLight.intensity) / Math.PI);
-  const { data, width, height } = studioPanorama({
+  const settings = {
     theme: viewer.envGradient,
     keyPosition: viewer.keyLight.position.toArray(),
     intensity: viewer.scene.environmentIntensity,
     // the light that the box sends back up is traced from the box itself: not the stand-in of the view
     ambient: { sky: ambient(hemiLight.color), ground: ambient(viewer.studio?.bounce ? new THREE.Color(viewer.studio.ambient.ground) : hemiLight.groundColor) },
-  });
+  };
+  const key = JSON.stringify(settings);
+  if (kept?.key === key) {
+    scene.environment = kept.texture;
+    return scene;
+  }
+  const { data, width, height } = studioPanorama(settings);
   const panorama = new THREE.DataTexture(Uint16Array.from(data, THREE.DataUtils.toHalfFloat), width, height, THREE.RGBAFormat, THREE.HalfFloatType, THREE.EquirectangularReflectionMapping);
   panorama.wrapS = THREE.RepeatWrapping;
   panorama.minFilter = THREE.LinearFilter;
   panorama.magFilter = THREE.LinearFilter;
   panorama.needsUpdate = true;
   scene.environment = panorama;
+  // the one it replaces is still the tracer's until the new scene is given: the film frees it afterwards
+  if (kept) Object.assign(kept, { key, texture: panorama, stale: kept.texture });
   // no background: the image is transparent around the model, and laid on the exact colour of the theme
   return scene;
 }
@@ -113,9 +124,9 @@ export async function requireGraphicsCard(gpu = globalThis.navigator?.gpu) {
   }
 }
 
-/** Gives back the copies that photoScene() made. */
-function disposeScene(scene) {
-  scene?.environment.dispose();
+/** Gives back the copies that photoScene() made, but the panorama that a film keeps. */
+function disposeScene(scene, kept = null) {
+  if (!kept || ![kept.texture, kept.stale].includes(scene?.environment)) scene?.environment.dispose();
   scene?.traverse((obj) => {
     if (!obj.isMesh) return;
     obj.geometry.dispose();
@@ -156,16 +167,22 @@ export async function createFilmTracer(viewer, { width, height, samples = FILM_S
   await renderer.init();
   const { tracer, denoiser } = createTracer(renderer, samples);
   Object.assign(tracer, { dynamicLowRes: false, renderDelay: 0, fadeDuration: 1, minSamples: 0, targetFrameTime: 60 });
+  // a fixed share of the image per pass: the adaptive one doubles image after image while the tracer is kept, and the
+  // bigger passes are slower (0.83 s an image at 250 000 rays, 1.7 s by the 40th image with the adaptive share)
+  Object.assign(tracer, { adaptiveFrameBudget: false, frameBudget: 250000 });
   let lost = null;
   renderer.onDeviceLost = () => { lost = new Error(tr('la carte graphique a interrompu le calcul')); };
   let last = null;
+  const kept = { key: null, texture: null, stale: null };
   denoiser.addEventListener('error', () => tracer.setDenoiser(null));
   return {
     async draw(camera, ctx, signal) {
-      const scene = photoScene(viewer);
+      const scene = photoScene(viewer, kept);
       const backdrop = viewer.drawBackdrop(camera, width, height);
       await tracer.setScene(scene, camera);
-      disposeScene(last);
+      disposeScene(last, kept);
+      kept.stale?.dispose();
+      kept.stale = null;
       last = scene;
       while (!tracer.complete) {
         if (lost) throw lost;
@@ -183,7 +200,8 @@ export async function createFilmTracer(viewer, { width, height, samples = FILM_S
     dispose() {
       // the last measurements are still being read back from the card: freeing them now would be an error
       renderer.backend.device.queue.onSubmittedWorkDone().catch(() => {}).then(() => setTimeout(() => {
-        disposeScene(last);
+        disposeScene(last, kept);
+        kept.texture?.dispose();
         tracer.dispose();
         denoiser.dispose();
         renderer.dispose();
