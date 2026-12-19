@@ -1,6 +1,6 @@
 # Étude : la caméra et le studio, éléments du langage
 
-**État au 2026-12-18 : étude, rien n'est fait. Les six questions du paragraphe 9 sont tranchées, toutes comme recommandé. La mesure du paragraphe 5 est faite. L'étape 2, `camera(…)`, est faite le 2026-12-18 ; l'étape 3, `studio(…)` sans boîte, le 2026-12-19.**
+**État au 2026-12-18 : étude, rien n'est fait. Les six questions du paragraphe 9 sont tranchées, toutes comme recommandé. La mesure du paragraphe 5 est faite. L'étape 2, `camera(…)`, est faite le 2026-12-18 ; l'étape 3, `studio(…)` sans boîte, et l'étape 4, la boîte, le 2026-12-19.**
 
 **Conclusion.**
 
@@ -308,7 +308,15 @@ Aujourd'hui, le thème clair ou sombre de l'interface change : la couleur du fon
    dans Blender (son monde éclaire déjà), et le fond de Blender ne suit pas `t`. Vérifié par des rendus Blender 5.2 :
    `bright` plus clair et plus pâle, la température de la lampe, le fond à la couleur exacte, un lieu qui tourne dans un
    film. `distance` et `size` des lampes attendent la boîte.
-4. **`box(…)`** : la géométrie du cyclo, l'ombre au sol, la boîte dans le précalcul des reflets, Blender, la photo.
+4. ~~**`box(…)`**~~ : faite le 2026-12-19. Le module commun est [studioBox.js](../src/studioBox.js) : la géométrie du cyclo
+   (sol, courbe, mur, et avec `walls: 3` deux côtés aux coins arrondis), où il se place (`boxPlacement`) et son maillage
+   `StudioBox`, le même pour la vue, ◉ Photo, le GLB et Blender. Chaque sommet porte dans sa deuxième UV sa distance au bord :
+   la vue fond la boîte dans la couleur du fond, la photo et Blender la rendent transparente. Le mur fait face à la caméra
+   du code au temps 0 ; le sol passe sous le socle ou sous le pied de la table, sinon à un quart de rayon sous le modèle.
+   Une table y prend les formes de celle d'un lieu, et la hauteur du mur se compte au-dessus d'elle. La boîte reçoit
+   l'ombre de la lampe principale ; le précalcul des reflets la met dans sa scène, assombrie de moitié. Les réglages ne
+   suivent pas `t` ; une boîte exclut un lieu ; le STL et l'OBJ l'ignorent. Pas encore faits : la couleur `ground` de
+   l'ambiance prise au sol de la boîte, et `distance` et `size` des lampes. Vérifié par des rendus Blender 5.2.
 5. **Le jeu** lit `studio(bright)` au lieu de ses lampes à lui.
 6. À chaque étape, ce que demandent les [règles de conception](regles-de-conception.md) : référence, aide-mémoire, guide MCP,
    manuel, tutoriel et ses captures, infobulles, dix langues.

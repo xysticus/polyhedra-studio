@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseDSL } from '../src/dsl.js';
 import { serializeProgramToDSL } from '../src/visualSchema.js';
+import * as THREE from 'three';
 import { kelvinToHex, STUDIO_PRESETS, studioAtTime } from '../src/studio.js';
+import { BOX_DEFAULTS, boxPlacement, buildBoxGeometry, buildBoxMesh } from '../src/studioBox.js';
+import { hasScenery } from '../src/backgrounds.js';
 
 const CUBE = 'POLYHEDRA::base = Cube\nface(4) { color(#e63946) }\n';
 const at = (code, t = 0) => studioAtTime(parseDSL(CUBE + code), t);
@@ -60,7 +63,7 @@ test('72.6 What studio(…) refuses, and says so', () => {
   fails('studio { light(key) light(key, off) }', /light\(key, …\) écrit deux fois/);
   fails('studio { reflections(0.5) reflections(0.6) }', /un seul reflections/);
   fails('studio { background(blue) }', /une couleur #rrggbb/);
-  fails('studio { box(size: 6) }', /« box\(…\) » inconnu/);
+  fails('studio { floor(size: 6) }', /« floor\(…\) » inconnu/);
   fails('studio(bright)\nstudio(classic)', /Un seul studio\(…\) par modèle/);
 });
 
@@ -80,4 +83,82 @@ test('72.7 studio(…) is written back as it was read, and changes with t', () =
   assert.deepEqual(written.slice(written.indexOf('studio(bright) {'), written.indexOf('studio(bright) {') + code.length), code);
   assert.equal(studioAtTime(program, 0.5).reflections, 0.71);
   assert.deepEqual(serializeProgramToDSL(parseDSL(`${CUBE}studio(bright)`)).split('\n').filter((l) => l.startsWith('studio')), ['studio(bright)']);
+});
+
+test('72.8 box(…): read, written back, its colour that of the background by default', () => {
+  const code = ['studio(bright) {', '  box(color: #d9cfc0, material: satin, size: 8, height: 4, curve: 1.5, turn: -20, walls: 3)', '}'];
+  const program = parseDSL(CUBE + code.join('\n'));
+  assert.deepEqual(program.studio.box, { color: '#d9cfc0', material: 'satin', size: 8, height: 4, curve: 1.5, turn: -20, walls: 3 });
+  const written = serializeProgramToDSL(program).split('\n');
+  const start = written.indexOf('studio(bright) {');
+  assert.deepEqual(written.slice(start, start + code.length), code);
+  assert.ok(hasScenery(program), 'a table in the box takes the shapes of a place');
+  // without a colour, the box takes that of the background, which studio(…) fixes
+  assert.equal(at('studio { box() background(#123456) }').box.color, '#123456');
+  assert.equal(at('studio(bright) { box() }').box.color, STUDIO_PRESETS.bright.background);
+  assert.equal(at('studio { reflections(0.5) }').box, null);
+  // a number out of bounds is brought back within them
+  assert.equal(parseDSL(`${CUBE}studio { box(size: 100) }`).studio.box.size, 40);
+});
+
+test('72.9 What box(…) refuses, and says so', () => {
+  const fails = (code, message) => assert.throws(() => parseDSL(CUBE + code), message);
+  fails('studio { box(6) }', /box\(…\) : « 6 » sans nom/);
+  fails('studio { box(walls: 2) }', /walls vaut 1 \(le fond seul\) ou 3/);
+  fails('studio { box(size: 4 + 4 * t) }', /box\(…\) : size ne suit pas t/);
+  fails('studio { box(color: blue) }', /une couleur #rrggbb/);
+  fails('studio { box() place(snow) }', /box\(…\) et place\(…\) s’excluent/);
+});
+
+test('72.10 The box: a floor and a wall joined by a curve, all faces inward, fading towards its border', () => {
+  for (const walls of [1, 3]) {
+    const geometry = buildBoxGeometry({ ...BOX_DEFAULTS, walls });
+    geometry.computeBoundingBox();
+    const { min, max } = geometry.boundingBox;
+    assert.deepEqual([min.x, min.y, min.z, max.x, max.y, max.z].map((v) => Math.round(v * 1e6) / 1e6), [-3, 0, -3, 3, 3, 3]);
+    // every face looks towards the inside of the box: towards a point above the floor, in front of the wall
+    const pos = geometry.getAttribute('position');
+    const index = geometry.getIndex();
+    const [a, b, c] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+    const inside = new THREE.Vector3(0, 1.5, 0);
+    let outward = 0;
+    for (let i = 0; i < index.count; i += 3) {
+      a.fromBufferAttribute(pos, index.getX(i));
+      b.fromBufferAttribute(pos, index.getX(i + 1));
+      c.fromBufferAttribute(pos, index.getX(i + 2));
+      const normal = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a));
+      if (normal.lengthSq() > 1e-12 && normal.dot(inside.clone().sub(a)) < 0) outward++;
+    }
+    assert.equal(outward, 0, `walls: ${walls}`);
+    // uv1.x: 0 at the centre of the floor, 1 at the border
+    const border = geometry.getAttribute('uv1');
+    let centre = Infinity;
+    let far = 0;
+    for (let i = 0; i < border.count; i++) {
+      const x = pos.getX(i);
+      const z = pos.getZ(i);
+      if (Math.abs(x) < 0.2 && Math.abs(z) < 0.2 && pos.getY(i) === 0) centre = Math.min(centre, border.getX(i));
+      far = Math.max(far, border.getX(i));
+    }
+    assert.ok(centre < 0.1, `the centre is far from the border: ${centre}`);
+    assert.ok(far > 0.99);
+  }
+});
+
+test('72.11 The box stands under the model and behind it, as the camera of the code sees it', () => {
+  const program = parseDSL(`${CUBE}camera(azimuth: 30)\nstudio { box(turn: 10) }`);
+  // a model that rests on nothing: the floor a little under it
+  const free = boxPlacement(program, { extent: { centre: [0, 0, 0], radius: 2 } });
+  assert.deepEqual(free, { radius: 2, floorY: -2.5, rise: 0, turn: 40 });
+  // on a table on a foot: the floor under the foot, the wall grown by it
+  const resting = boxPlacement(program, { pose: { mode: 'resting', maxRadius: 1, table: { y: -1, foot: 3 } } });
+  assert.deepEqual(resting, { radius: 1, floorY: -4, rise: 3, turn: 40 });
+  const mesh = buildBoxMesh(program.studio.box, free, { background: '#123456' });
+  assert.equal(mesh.name, 'StudioBox');
+  assert.equal(mesh.scale.x, 2);
+  // the wall faces the camera: its normal points along the azimuth of the camera
+  const wall = new THREE.Vector3(0, 0, 1).applyEuler(mesh.rotation);
+  assert.ok(Math.abs(Math.atan2(wall.x, wall.z) * 180 / Math.PI - 40) < 1e-9);
+  assert.equal(`#${mesh.material.color.getHexString()}`, '#123456');
+  assert.equal(boxPlacement(parseDSL(CUBE), {}), null);
 });

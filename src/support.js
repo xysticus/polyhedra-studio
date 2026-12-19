@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { buildPolyhedronMesh, triangulateFaces } from './polyEngine.js';
 import { resolveCuts, resolveCutsNow } from './manifoldBuilder.js';
 import { collectVisibleSolids, computePose } from './poseSolver.js';
-import { hasPlace, PLACE_TABLES, STRAIGHT_REACH } from './backgrounds.js';
+import { hasScenery, PLACE_TABLES, STRAIGHT_REACH } from './backgrounds.js';
 import { cameraAtTime, USUAL_AZIMUTH } from './cameraFraming.js';
 import { modelUsesTime, programAtTime } from './timeExpr.js';
 import { hasSocle, hasSupport, hasTable } from './hasSupport.js';
@@ -131,7 +131,7 @@ async function buildTable(program, pose) {
   const { color, material } = mesh.faces.find((f) => f.indices.every((i) => mesh.vertices[i][1] > 0.05));
   const R = pose.maxRadius;
   const y = -0.001 * R;
-  if (!hasPlace(program)) return { color, material, radius: TABLE_RADIUS * R, thickness: 0, foot: 0, y };
+  if (!hasScenery(program)) return { color, material, radius: TABLE_RADIUS * R, thickness: 0, foot: 0, y };
   const { shape = 'round', edge = PLACE_TABLES[shape].radius, turn = 0 } = program.table;
   const { thickness, foot } = PLACE_TABLES[shape];
   // `reach`: as far as the shadow of the model is drawn on it

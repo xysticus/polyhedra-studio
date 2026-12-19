@@ -17,6 +17,7 @@ import { MORPH_DUAL, MORPH_MODES } from './morph.js';
 import { STANDS, takeFaceNumbers, takeWeight, takeZone, ZONE_SPECIFICITY } from './orientation.js';
 import { FOCAL_RANGE, focalOfFov } from './cameraFraming.js';
 import { LAMP_ROLES, STUDIO_PRESETS, TEMPERATURE_RANGE } from './studio.js';
+import { BOX_LIMITS } from './studioBox.js';
 
 export const PRESETS = [
   {
@@ -2480,6 +2481,10 @@ const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
 /** A value of studio(…): a number, a colour or a list [x, y, z], each of which may depend on t. */
 function studioValue(where, key, raw, kind) {
+  if (kind === 'name') {
+    if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(raw)) throw new Error(`${where} : ${key} invalide : « ${raw} » (attendu : un nom de matière)`);
+    return raw;
+  }
   if (kind === 'list') {
     const list = raw.match(/^\[([\s\S]*)\]$/);
     const xyz = list ? splitTopLevelCommas(list[1]).map((v) => timeExprOf(v, 'number') ?? Number(v)) : [];
@@ -2566,6 +2571,16 @@ function parseStudio(program, header, block) {
       if (parts.length !== 1) throw new Error(name === 'reflections' ? 'reflections(…) : un nombre, 0,42 dans le studio classic' : 'background(…) : une couleur #rrggbb');
       const value = studioValue(`${name}(…)`, name, parts[0], name === 'reflections' ? 'number' : 'color');
       studio[name] = typeof value === 'number' ? clampVal(value, 0, 3) : value;
+    } else if (name === 'box') {
+      once(name);
+      const { named, positional } = studioArgs('box(…)', argsStr, { color: 'color', material: 'name', size: 'number', height: 'number', curve: 'number', turn: 'number', walls: 'number' });
+      if (positional.length) throw new Error(`box(…) : « ${positional.join(', ')} » sans nom (attendu : color, material, size, height, curve, turn ou walls, suivis de « : »)`);
+      for (const [key, value] of Object.entries(named)) {
+        if (typeof value === 'object') throw new Error(`box(…) : ${key} ne suit pas t`);
+        if (BOX_LIMITS[key]) named[key] = clampVal(value, ...BOX_LIMITS[key]);
+      }
+      if (named.walls !== undefined && named.walls !== 1 && named.walls !== 3) throw new Error('box(…) : walls vaut 1 (le fond seul) ou 3 (le fond et les deux côtés)');
+      studio.box = named;
     } else if (name === 'place') {
       once(name);
       const { named, positional } = studioArgs('place(…)', argsStr, { turn: 'number', light: 'number', blur: 'number' });
@@ -2575,9 +2590,10 @@ function parseStudio(program, header, block) {
       if (typeof named.blur === 'number') named.blur = clampVal(named.blur, 0, 1);
       program.background = { place, ...named };
     } else {
-      throw new Error(`studio { … } : « ${raw}(…) » inconnu (attendu : light, ambient, reflections, background ou place)`);
+      throw new Error(`studio { … } : « ${raw}(…) » inconnu (attendu : light, ambient, reflections, background, box ou place)`);
     }
   }
+  if (studio.box && program.background.place) throw new Error('studio { … } : box(…) et place(…) s’excluent : garder l’un ou l’autre');
   for (const key of Object.keys(studio)) if (key.startsWith('_')) delete studio[key];
   program.studio = studio;
 }

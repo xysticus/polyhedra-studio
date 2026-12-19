@@ -4,6 +4,7 @@
 
 import { programAtTime } from './timeExpr.js';
 import { CLASSIC_REFLECTIONS, studioAtTime } from './studio.js';
+import { boxPlacement, buildBoxMesh, fadeBoxIntoBackground } from './studioBox.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
@@ -193,6 +194,13 @@ export class PolyViewer {
     this.tableGroup = new THREE.Group();
     this.tableGroup.name = 'TableGroup';
     this.scene.add(this.tableGroup);
+
+    // the box of the studio (studio { box(…) }), which stays still as the table does
+    this.boxGroup = new THREE.Group();
+    this.boxGroup.name = 'StudioBoxGroup';
+    this.scene.add(this.boxGroup);
+    this._boxKey = null;
+    this.boxPlace = null;
 
     // the ground of a place, under a socle without a table or the foot of one: only its shadow shows
     this.ground = groundMesh(this.groundShade);
@@ -462,6 +470,7 @@ export class PolyViewer {
       if (!this.place) this.scene.background = this.backgroundColor;
       this.tableLook.background.value = this.backgroundColor;
     }
+    this._updateBox?.();
     if (this.keyLight) this._rebuildEnvironment(this.keyLight.position.toArray());
   }
 
@@ -471,20 +480,20 @@ export class PolyViewer {
    * up. The last position asked for waits (_animate), but never for a picture (settleEnvironment).
    */
   _rebuildEnvironment(keyPosition) {
-    this._envWanted = { theme: this.envGradient, keyPosition };
+    this._envWanted = { theme: this.envGradient, keyPosition, box: this._bakedBox() };
     if (!this._envBaking || this.renderPaused) this.settleEnvironment();
   }
 
   /** Bakes now the studio that waits, if any. */
   settleEnvironment() {
     if (!this._envWanted) return;
-    const { theme, keyPosition } = this._envWanted;
+    const { theme, keyPosition, box } = this._envWanted;
     this._envWanted = null;
-    const key = `${theme} ${keyPosition.map((v) => v.toFixed(3)).join(' ')}`;
+    const key = `${theme} ${keyPosition.map((v) => v.toFixed(3)).join(' ')} ${JSON.stringify(box)}`;
     if (key === this._envKey) return;
     this._envKey = key;
     const old = this.envTexture;
-    this.envTexture = createStudioEnvironment(this.renderer, { theme, keyPosition });
+    this.envTexture = createStudioEnvironment(this.renderer, { theme, keyPosition, box });
     if (!this.place) this.scene.environment = this.envTexture;
     this._applyEnvironment(this.poseRoot);
     this._applyEnvironment(this.tableGroup);
@@ -845,7 +854,38 @@ export class PolyViewer {
       this._applyEnvironment(this.tableGroup);
       if (this.focusRuleKey) this._syncRenderOverlays();
     }
+    this._updateBox?.();
     if (this.night) this._buildNightLights();
+  }
+
+  /** What the studio bakes of the box, for metals to reflect it: in radii of the model; null without a box. */
+  _bakedBox() {
+    const { box } = this.studio;
+    const place = this.boxPlace;
+    if (!box || !place) return null;
+    return { ...box, color: box.color ?? `#${this.backgroundColor.getHexString()}`, floorY: place.floorY / place.radius, rise: place.rise / place.radius, turn: place.turn };
+  }
+
+  /** Builds the box of the studio again when it, the pose or the place of the model changed; takes it away without one. */
+  _updateBox() {
+    const box = this.place ? null : this.studio?.box;
+    if (!box && !this._boxKey) return;
+    const resting = this.activePose?.mode === 'resting';
+    const placement = box ? boxPlacement({ studio: { box }, camera: this._stageProgram?.camera }, { pose: this.activePose, extent: resting ? null : this.modelExtent() }) : null;
+    const background = `#${this.backgroundColor.getHexString()}`;
+    const key = placement ? JSON.stringify([box, placement, background, this._customMaterials ? Object.keys(this._customMaterials) : null]) : null;
+    if (key === this._boxKey) return;
+    this._boxKey = key;
+    this.boxPlace = placement;
+    this._disposeGroupChildren(this.boxGroup);
+    this._shadowStale = true;
+    if (placement) {
+      const mesh = fadeBoxIntoBackground(buildBoxMesh(box, placement, { background, customMaterials: this._customMaterials }), this.tableLook.background);
+      mesh.receiveShadow = true;
+      this.boxGroup.add(mesh);
+      this._applyEnvironment(this.boxGroup);
+    }
+    if (this.keyLight) this._rebuildEnvironment(this.keyLight.position.toArray());
   }
 
   _tableMesh(table) {
@@ -899,7 +939,8 @@ export class PolyViewer {
     if (this._shadowStale) {
       this._shadowStale = false;
       const resting = this.activePose?.mode === 'resting';
-      this._shadowExtent = resting ? this.modelExtent() : null;
+      // on a socle, a table or the floor of the box
+      this._shadowExtent = resting || this.boxPlace ? this.modelExtent() : null;
       this._sunExtent = this._shadowExtent ?? (this.sunLight.visible ? this.modelExtent() : null);
       this._floorShadowKey = null;
       if (this._sunExtent) for (const group of [this.modelGroup, this.accessoryGroup]) castShadows(group);
@@ -907,10 +948,11 @@ export class PolyViewer {
       const { centre: [x, y, z], radius } = this._shadowExtent ?? { centre: [0, 1, 0], radius: 0 };
       this.tableLook.occluder.value.set(x, y, z, 0.75 * radius);
     }
-    fitShadow(this.keyLight, this._shadowExtent, this.activePose?.table?.y ?? 0);
+    const floorY = Math.min(this.activePose?.table?.y ?? 0, this.boxPlace?.floorY ?? 0);
+    fitShadow(this.keyLight, this._shadowExtent, floorY);
     if (this.sunLight.visible) {
       const { spread } = this._placeShown.sun;
-      fitShadow(this.sunLight, this._sunExtent, this.activePose?.table?.y ?? 0, 3.5 + spread / 2);
+      fitShadow(this.sunLight, this._sunExtent, floorY, 3.5 + spread / 2);
     }
     this._updateFloorShadow();
   }
@@ -968,7 +1010,8 @@ export class PolyViewer {
   }
 
   getExportScaleRadius() {
-    return this.activePose ? this.activePose.maxRadius : null;
+    // the box would count in the size of the model
+    return this.activePose ? this.activePose.maxRadius : this.boxPlace?.radius ?? null;
   }
 
   setSmooth(enabled) {
@@ -990,6 +1033,7 @@ export class PolyViewer {
     if (this.focusRuleKey) {
       this._syncRenderOverlays();
     }
+    this._updateBox?.();
     if (this.night) this._buildNightLights();
   }
 
@@ -1251,7 +1295,18 @@ export class PolyViewer {
 
     addCleanBranch(this.modelGroup, turned);
     addCleanBranch(this.accessoryGroup, turned, this.activePose?.socle ? 'Socle' : null);
-    if (includeTable) addCleanBranch(this.tableGroup, exportGroup);
+    if (includeTable) {
+      addCleanBranch(this.tableGroup, exportGroup);
+      const box = this.boxGroup?.children[0];
+      if (box) {
+        // without the fade of the view, which each renderer makes its own way
+        const clean = box.clone();
+        clean.geometry = box.geometry.clone();
+        clean.geometry.deleteAttribute('boxBorder');
+        clean.material = box.material.clone();
+        exportGroup.add(clean);
+      }
+    }
 
     if (includeHangingCord && this.activePose?.mode === 'hanging') {
       const R = this.activePose.maxRadius || 1;
@@ -1397,6 +1452,7 @@ export class PolyViewer {
     if (reflectionsChange) {
       this._applyEnvironment(this.poseRoot);
       this._applyEnvironment(this.tableGroup);
+      this._applyEnvironment(this.boxGroup);
     }
     this._applyBackdrop();
   }

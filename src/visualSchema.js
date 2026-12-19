@@ -1322,7 +1322,7 @@ const LAMP_KEYS = ['azimuth', 'elevation', 'position', 'intensity', 'temperature
 
 /**
  * The studio of `program` as the code writes it (studio.js): studio(preset) { light(…) ambient(…) reflections(…)
- * background(…) place(…) }, its lines indented; [] when it has none. The old LIGHT:: and BACKGROUND:: lines come out so.
+ * background(…) box(…) place(…) }, its lines indented; [] when it has none. The old LIGHT:: and BACKGROUND:: lines come out so.
  */
 export function formatStudio(program) {
   const fmt = (v) => (typeof v === 'number' ? fmtNum(v) : Array.isArray(v) ? `[${v.map(fmt).join(', ')}]` : v?.src ?? String(v));
@@ -1339,6 +1339,7 @@ export function formatStudio(program) {
   if (studio.ambient) inside.push(`ambient(${named(studio.ambient, ['sky', 'ground', 'intensity']).join(', ')})`);
   if (studio.reflections !== undefined) inside.push(`reflections(${fmt(studio.reflections)})`);
   if (studio.background !== undefined) inside.push(`background(${fmt(studio.background)})`);
+  if (studio.box) inside.push(`box(${named(studio.box, ['color', 'material', 'size', 'height', 'curve', 'turn', 'walls']).join(', ')})`);
   const bg = program.background || {};
   if (bg.place) inside.push(`place(${[bg.place, ...named(bg, ['turn', 'light', 'blur'])].join(', ')})`);
   if (!program.studio && !inside.length) return [];

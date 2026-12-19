@@ -27,7 +27,7 @@ import { animateMenu } from './timeTracks.js';
 import { applyMaterial, definitionUsers } from './definitions.js';
 import { formatRuleLabel, programRules } from './inspector.js';
 import { DEFAULT_FOCAL, DEFAULT_FRAMING, FOCAL_RANGE, isFramed, keptCamera } from './cameraFraming.js';
-import { hasPlace, PLACE_TABLES, PLACES, placeName, placeOf, placePage, polyhavenAsset, TABLE_EDGE } from './backgrounds.js';
+import { hasScenery, PLACE_TABLES, PLACES, placeName, placeOf, placePage, polyhavenAsset, TABLE_EDGE } from './backgrounds.js';
 import { SOCLES, TABLES, presetBlock, supportCode } from './supportPresets.js';
 import { t, tr, tExtra, tFaceLabel, tFieldLabel, tFieldTip, tOpLabel, tOpTip } from './i18n.js';
 import { numberControl, sliderControl } from './sliderControl.js';
@@ -454,7 +454,7 @@ export class VisualEditor {
     } else if (kind === 'socle') {
       panel.append(this._socleFields(rule));
     } else if (kind === 'table') {
-      if (hasPlace(this.program)) panel.append(this._tableShape(rule));
+      if (hasScenery(this.program)) panel.append(this._tableShape(rule));
     } else {
       if (kind === 'face' && this.pickedFace) panel.append(this._pickedFaceRow(rule, rules));
       panel.append(this._zoneRow(rule, rules));
@@ -1979,6 +1979,8 @@ export class VisualEditor {
   _goToPlace(place) {
     // the settings stay: one compares places
     this.program.background = { ...this.program.background, place };
+    // a place takes the place of the box of the studio
+    if (this.program.studio?.box) delete this.program.studio.box;
     this._selectNew(this.program.background);
     this._emit(true);
   }
@@ -2066,7 +2068,7 @@ export class VisualEditor {
     }));
   }
 
-  /** In the inspector of the table, in a place only: elsewhere it has no edge. */
+  /** In the inspector of the table, in a place or a box only: elsewhere it has no edge. */
   _tableShape(table) {
     const box = document.createElement('div');
     box.className = 've-fields';

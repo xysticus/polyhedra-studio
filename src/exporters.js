@@ -78,7 +78,7 @@ function computeGroupMaxRadius(group) {
   const v = new THREE.Vector3();
   let maxR = 0;
   group.traverse((child) => {
-    if (!child.isMesh || !child.geometry) return;
+    if (!child.isMesh || !child.geometry || child.name === 'StudioBox') return;
     const pos = child.geometry.getAttribute('position');
     if (!pos) return;
     for (let i = 0; i < pos.count; i++) {

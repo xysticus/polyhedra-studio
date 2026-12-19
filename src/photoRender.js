@@ -11,6 +11,7 @@ import { WebGPURenderer } from 'three/webgpu';
 import { OIDNDenoiser, TRANSMISSIVE_BACKGROUND_ENVIRONMENT, WebGPUPathTracer } from 'three-gpu-pathtracer/webgpu';
 import { initUNetFromURL } from 'oidn-webgpu';
 import { fadeToTransparent } from './tableMesh.js';
+import { fadeBoxToTransparent } from './studioBox.js';
 import { studioPanorama } from './studioEnvironment.js';
 import { tr } from './i18n.js';
 
@@ -53,6 +54,8 @@ export function photoScene(viewer) {
   model.traverse((obj) => { if (obj.isMesh) obj.geometry = obj.geometry.clone(); });
   const table = model.getObjectByName('Table');
   if (table && !viewer.activePose?.table?.thickness) fadeToTransparent(table);
+  const box = model.getObjectByName('StudioBox');
+  if (box) fadeBoxToTransparent(box);
   scene.add(model);
   const extent = viewer.modelExtent();
   const centre = new THREE.Vector3(...(extent?.centre ?? [0, 0, 0]));

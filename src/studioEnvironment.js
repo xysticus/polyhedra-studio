@@ -5,6 +5,7 @@
  */
 
 import * as THREE from 'three';
+import { BOX_DEFAULTS, buildBoxGeometry } from './studioBox.js';
 
 /** Blender's colour ramp over the height of the view direction (0 = horizon and below, 1 = straight up). */
 const RAMP = [
@@ -51,7 +52,7 @@ function softbox(position, width, height, strength, color = [1, 1, 1]) {
 }
 
 /** The scene to bake: a gradient sphere around the origin and the three softboxes of the Blender render. */
-export function buildStudioScene({ theme = 'dark', keyPosition = DEFAULT_KEY_POSITION } = {}) {
+export function buildStudioScene({ theme = 'dark', keyPosition = DEFAULT_KEY_POSITION, box = null } = {}) {
   const scene = new THREE.Scene();
   const strength = GRADIENT_STRENGTH[theme] ?? GRADIENT_STRENGTH.dark;
 
@@ -68,7 +69,21 @@ export function buildStudioScene({ theme = 'dark', keyPosition = DEFAULT_KEY_POS
   scene.add(softbox(keyPosition, 5.0, 3.5, 6.0, [1.0, 0.97, 0.92]));
   scene.add(softbox(sphericalToThree(150, 25, 6), 1.2, 6.0, 9.0));
   scene.add(softbox([0, 7, 0.5], 6.0, 6.0, 3.0, [0.85, 0.92, 1.0]));
+  if (box) scene.add(bakedBox(box));
   return scene;
+}
+
+/**
+ * The box of the studio, as metals see it ({ …box(…), floorY, rise, turn }, in radii of the model, the model at the
+ * centre): its colour, dimmed as a lit matte surface looks, without its fade.
+ */
+function bakedBox(box) {
+  const geometry = buildBoxGeometry({ ...BOX_DEFAULTS, ...box });
+  const colour = new THREE.Color(box.color ?? '#808080').multiplyScalar(0.5);
+  const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: colour, side: THREE.DoubleSide, toneMapped: false }));
+  mesh.position.y = box.floorY ?? -1.25;
+  mesh.rotation.y = ((box.turn ?? 0) * Math.PI) / 180;
+  return mesh;
 }
 
 // one generator per renderer: a new one would compile its shaders again for each bake

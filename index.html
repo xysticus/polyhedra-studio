@@ -208,6 +208,7 @@ FILM::samples = 32        # ◉ Qualité photo du film : échantillons par pixel
 camera(target: auto, azimuth: 35, elevation: 28, focal: 35, format: wide) # la caméra, une par modèle : aussi distance, roll (inclinaison), position: [x, y, z] ; 35 + 360 * t tourne autour ; format : square, wide (16:9) ou tall (9:16), film et photo
 studio(bright) { light(key, azimuth: 45) reflections(0.7) } # le studio, classic ou bright : light(key, fill ou rim) avec elevation, intensity, temperature, color ou off ; ambient, background ; 360 * t tourne autour
 studio { place(meadow) }  # un vrai lieu autour : aussi chapel, cave, greenhouse, snow, ou une adresse https://polyhaven.com/a/… ; turn, light et blur le règlent
+studio { box(walls: 3) }  # une boîte de studio photo, sol et mur sans arête fondus dans le fond, à la place d'un lieu ; color, material, size, height, curve et turn la règlent
 PALETTE::chaud = #e63946, #f4a261, hue: 30  # toute la palette réglée
 ANIM::frames = 96         # film (▶ Film, --render film.mp4) : aussi fps, turn (tour sur soi), hue (teinte), loop
 MATERIAL::or_satine = metalness: 0.94, roughness: 0.22, clearcoat: 0.25

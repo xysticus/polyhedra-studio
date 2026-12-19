@@ -307,6 +307,44 @@ def is_table(obj):
     return obj.name.split(".")[0] == "Table"
 
 
+def is_box(obj):
+    """The box of the studio (studio { box(…) }), which stays still as the table does."""
+    return obj.name.split(".")[0] == "StudioBox"
+
+
+def is_scenery(obj):
+    """The table or the box: they neither turn with the model nor count in its size."""
+    return is_table(obj) or is_box(obj)
+
+
+# Where the box starts to fade and where it is gone, as a share of the way to its border (BOX_FADE in src/studioBox.js)
+BOX_FADE = (0.55, 0.98)
+
+
+def dress_box(obj):
+    """Make the box fade towards its borders, as in the studio: its second UV map (x) says how far a point is to the border."""
+    if obj.type != "MESH" or len(obj.data.uv_layers) < 2:
+        return
+    border_map = obj.data.uv_layers[1].name
+    for mat in obj.data.materials:
+        bsdf = mat and mat.node_tree and next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+        if not bsdf:
+            continue
+        nodes, links = mat.node_tree.nodes, mat.node_tree.links
+        uv = nodes.new("ShaderNodeUVMap")
+        uv.uv_map = border_map
+        split = nodes.new("ShaderNodeSeparateXYZ")
+        fade = nodes.new("ShaderNodeMapRange")
+        fade.interpolation_type = "SMOOTHSTEP"
+        fade.inputs["From Min"].default_value = BOX_FADE[0]
+        fade.inputs["From Max"].default_value = BOX_FADE[1]
+        fade.inputs["To Min"].default_value = 1.0
+        fade.inputs["To Max"].default_value = 0.0
+        links.new(uv.outputs["UV"], split.inputs[0])
+        links.new(split.outputs["X"], fade.inputs["Value"])
+        links.new(fade.outputs["Result"], bsdf.inputs["Alpha"])
+
+
 # Where the table starts to fade, as a share of its radius (FADE_START in src/tableMesh.js)
 TABLE_FADE_START = 0.3
 
@@ -370,7 +408,7 @@ def render_animation(scene, args, model_names, background, scale_factor, set_lig
             obj = bpy.data.objects.get(name)
             if obj is None or obj.type in ("CAMERA", "LIGHT"):
                 continue
-            if is_table(obj):
+            if is_scenery(obj):
                 # out of the node of the model, which turns
                 placed = obj.matrix_world.copy()
                 obj.parent = None
@@ -391,6 +429,8 @@ def render_animation(scene, args, model_names, background, scale_factor, set_lig
                 dress_cord(obj)
             elif obj.type == "MESH" and is_table(obj) and not set_place:
                 dress_table(obj)
+            elif obj.type == "MESH" and is_box(obj):
+                dress_box(obj)
         return names
 
     # the camera and lights of the GLB were replaced by the studio's, which may have taken their names
@@ -541,6 +581,9 @@ def main():
         if is_table(obj):
             if not place_settings:
                 dress_table(obj)
+            continue
+        if is_box(obj):
+            dress_box(obj)
             continue
         has_mesh = True
         for corner in obj.bound_box:

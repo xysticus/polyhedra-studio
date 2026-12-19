@@ -32,6 +32,7 @@ import { loadProgramMotifs, svgSearchDirs } from './svg-motifs.js';
 import { createThreeMaterial } from '../src/materials.js';
 import { paintColor, withSurfaceUVs } from '../src/surfaceTextures.js';
 import { buildTableMesh } from '../src/tableMesh.js';
+import { boxPlacement, buildBoxMesh } from '../src/studioBox.js';
 import { encodePNG } from '../scripts/png.mjs';
 import { filmSize, fovForAspect } from '../src/filmFormat.js';
 import { autoFraming, cameraAtTime, cameraFromFraming, extentOfPoints, heldFraming, isFramed } from '../src/cameraFraming.js';
@@ -172,7 +173,7 @@ function encodeManifoldToSTLBuffer(manifoldResult) {
   return buf;
 }
 
-function buildExportGroup(meshData, program, { smooth = false, poseData = null, poseOptions = null } = {}) {
+function buildExportGroup(meshData, program, { smooth = false, poseData = null, poseOptions = null, theme = 'dark' } = {}) {
   // the materials at the program's time (they may change over an animation: MATERIAL::x = wood: ease_in_out(0, 1))
   program = programAtTime(program, program.time ?? 0);
   const root = new THREE.Group();
@@ -296,6 +297,15 @@ function buildExportGroup(meshData, program, { smooth = false, poseData = null, 
   } else {
     root.add(polyGroup);
   }
+  // the box of the studio, its colour that of the background by default (the theme's without one)
+  const { box, background } = studioAtTime(program, program.time ?? 0);
+  if (box) {
+    const radius = poseData?.maxRadius || maxR || 1;
+    const centre = poseData && poseData.mode !== 'resting' ? poseData.position.toArray() : [0, 0, 0];
+    const placement = boxPlacement({ studio: { box }, camera: program.camera }, { pose: poseData, extent: { centre, radius } });
+    const fallback = background ?? (theme === 'light' ? '#e6edf6' : '#0f172a');
+    root.add(buildBoxMesh(box, placement, { background: fallback, customMaterials: program?.materials || null }));
+  }
 
   return { group: root, referenceMaxRadius: maxR || 1 };
 }
@@ -320,7 +330,7 @@ function groupExtent(group) {
   group.updateMatrixWorld(true);
   const meshes = [];
   group.traverse((c) => {
-    if (c.isMesh && c.name !== 'HangingCord' && c.name !== 'Table' && c.geometry?.getAttribute('position')) meshes.push(c);
+    if (c.isMesh && c.name !== 'HangingCord' && c.name !== 'Table' && c.name !== 'StudioBox' && c.geometry?.getAttribute('position')) meshes.push(c);
   });
   const v = new THREE.Vector3();
   return extentOfPoints((visit) => {
@@ -898,7 +908,7 @@ async function main() {
 
     const ensureGlbBuffer = async () => {
       if (!cachedExportGroup) {
-        cachedExportGroup = buildExportGroup(meshData, program, { smooth, poseData, poseOptions });
+        cachedExportGroup = buildExportGroup(meshData, program, { smooth, poseData, poseOptions, theme: values.theme });
       }
       cameraState ??= buildCameraStateFromCLI(values, program, poseTargetY, cachedExportGroup.group, { time: program.time });
       if (!cachedGlbBuf) {
@@ -940,11 +950,12 @@ async function main() {
         written.push({ format: 'glb', path: target.outPath, bytes: buf.byteLength });
       } else if (target.format === 'obj') {
         if (!cachedExportGroup) {
-          cachedExportGroup = buildExportGroup(meshData, program, { smooth, poseData, poseOptions });
+          cachedExportGroup = buildExportGroup(meshData, program, { smooth, poseData, poseOptions, theme: values.theme });
         }
         // an OBJ is for the model and its socle
         const solid = cachedExportGroup.group.clone(true);
         solid.remove(solid.getObjectByName('Table'));
+        solid.remove(solid.getObjectByName('StudioBox'));
         const text = encodeGroupToOBJString(solid, {
           diameterMM,
           referenceMaxRadius: cachedExportGroup.referenceMaxRadius,
@@ -1021,14 +1032,14 @@ async function main() {
             progress(`Modèle : image ${i + 1}/${moving ? frames : 1}`);
             const data = await resolveCuts(buildPolyhedronMesh(poly, { ...program, time: t }));
             const at = { ...program, time: t };
-            const exportGroup = buildExportGroup(data, at, { smooth, poseData: hold ? await poseOf(data, at) : poseData, poseOptions });
+            const exportGroup = buildExportGroup(data, at, { smooth, poseData: hold ? await poseOf(data, at) : poseData, poseOptions, theme: values.theme });
             if (!first) {
               // what unfolds is framed as the film of the studio is: so as to hold the first image and the last
               const framed = new THREE.Group().add(exportGroup.group.clone());
               if (moving && program.unfold) {
                 const end = { ...program, time: 1 };
                 const open = await resolveCuts(buildPolyhedronMesh(poly, end));
-                framed.add(buildExportGroup(open, end, { smooth, poseData: hold ? await poseOf(open, end) : poseData, poseOptions }).group);
+                framed.add(buildExportGroup(open, end, { smooth, poseData: hold ? await poseOf(open, end) : poseData, poseOptions, theme: values.theme }).group);
               }
               first = {
                 referenceMaxRadius: exportGroup.referenceMaxRadius,

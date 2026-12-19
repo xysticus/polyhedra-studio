@@ -9,12 +9,12 @@
  *     ambient(sky: #f8fafc, ground: #334155, intensity: 1)
  *     reflections(0.7)
  *     background(#eef2f7)
- *     place(meadow, turn: 90 * t)
+ *     box(color: #f1f5f9, size: 6)     (or, instead, place(meadow, turn: 90 * t))
  *   }
  *
  * The parser (dsl.js) keeps the lamps in program.lights ({ key, fill, rim }, each its settings), the place in
  * program.background ({ place, turn, light, blur }) and the rest in program.studio ({ preset, ambient, reflections,
- * background }); the old lines LIGHT:: and BACKGROUND:: fill the first two. studioAtTime() says what lights the model
+ * background, box }); the box itself is studioBox.js; the old lines LIGHT:: and BACKGROUND:: fill the first two. studioAtTime() says what lights the model
  * at a time t, for the view, the photo, the GLB and Blender alike.
  */
 
@@ -115,6 +115,7 @@ export function placeAtTime(background, t = 0) {
  *   ambient: { sky, ground, intensity (1 = that of classic) }
  *   reflections: how much of the studio a plastic reflects
  *   background, gradient, exposure: null when the code writes no studio(…): the theme of the interface decides
+ *   box: the settings of box(…), its colour that of the background unless written, or null
  *   place: the place around the model, or null
  *   written: whether the code writes studio(…)
  */
@@ -125,12 +126,14 @@ export function studioAtTime(program, t = 0) {
   const place = placeAtTime(program?.background, t);
   const written = Boolean(studio);
   const ambient = { ...preset.ambient, ...(studio?.ambient ?? {}) };
+  const background = written ? String(studio.background ?? preset.background) : null;
   ambient.intensity = Math.max(0, Number(ambient.intensity));
   return {
     lights: Object.fromEntries(LAMP_ROLES.map((role) => [role, lampOf(role, preset, lights[role], Boolean(place))])),
     ambient,
     reflections: clamp(Number(studio?.reflections ?? preset.reflections), 0, 3),
-    background: written ? String(studio.background ?? preset.background) : null,
+    background,
+    box: studio?.box ? { ...studio.box, color: studio.box.color ?? background } : null,
     gradient: written ? preset.gradient : null,
     exposure: written ? preset.exposure : null,
     place,
