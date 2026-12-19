@@ -232,6 +232,17 @@ test('E2E: the studio and its box set in the designer', async ({ page }) => {
   await inspector.locator('[data-setting="size"]').fill('8');
   await inspector.locator('.ve-box-fields select').last().selectOption('3');
   await expect(code).toHaveValue(/^  box\(size: 8, walls: 3\)$/m);
+  // from below, the ambient light takes the colour of the box, until one is chosen; ↺ gives it back
+  await studio.locator('.ve-rule-title').click();
+  const ground = inspector.locator('.ve-studio-fields .ve-hex-input').nth(1);
+  await expect(ground).toHaveValue('#eef2f7');
+  await ground.fill('#112233');
+  await ground.press('Tab');
+  await expect(code).toHaveValue(/^  ambient\(ground: #112233\)$/m);
+  await ground.locator('..').locator('.ve-icon-btn').click();
+  await expect(code).not.toHaveValue(/ambient\(/);
+  await expect(ground).toHaveValue('#eef2f7');
+  await box.locator('.ve-rule-title').click();
   await box.locator('.ve-rule-header .danger').click();
   await expect(code).not.toHaveValue(/box\(/);
 

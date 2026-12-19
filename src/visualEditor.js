@@ -27,7 +27,7 @@ import { animateMenu } from './timeTracks.js';
 import { applyMaterial, definitionUsers } from './definitions.js';
 import { formatRuleLabel, programRules } from './inspector.js';
 import { DEFAULT_FOCAL, DEFAULT_FRAMING, FOCAL_RANGE, isFramed, keptCamera } from './cameraFraming.js';
-import { LAMP_PLACE, LAMP_ROLES, STUDIO_PRESETS, TEMPERATURE_RANGE } from './studio.js';
+import { LAMP_PLACE, LAMP_ROLES, STUDIO_PRESETS, studioAtTime, TEMPERATURE_RANGE } from './studio.js';
 import { BOX_DEFAULTS, BOX_LIMITS } from './studioBox.js';
 import { hasScenery, PLACE_TABLES, PLACES, placeName, placeOf, placePage, polyhavenAsset, TABLE_EDGE } from './backgrounds.js';
 import { SOCLES, TABLES, presetBlock, supportCode } from './supportPresets.js';
@@ -1982,17 +1982,22 @@ export class VisualEditor {
     const ctrl = Object.assign(document.createElement('div'), { className: 've-field-ctrl' });
     const picker = Object.assign(document.createElement('input'), { type: 'color', className: 've-color-input', title: tr(tip) });
     const code = Object.assign(document.createElement('input'), { type: 'text', className: 've-val-input ve-hex-input', spellcheck: false, title: tr('Cliquer pour éditer le code couleur (#rrggbb)') });
+    // a colour written can go back to the usual one
+    const reset = Object.assign(document.createElement('button'), { type: 'button', className: 've-icon-btn', textContent: '↺', title: tr('Revenir à la couleur habituelle') });
     const show = () => {
-      const value = typeof holder[key] === 'string' ? holder[key] : usual;
-      picker.value = value;
-      code.value = value;
+      const written = typeof holder[key] === 'string';
+      picker.value = written ? holder[key] : usual;
+      code.value = picker.value;
+      reset.hidden = !written;
     };
     const set = (value) => {
       before?.();
-      holder[key] = value.toLowerCase();
+      if (value === undefined) delete holder[key];
+      else holder[key] = value.toLowerCase();
       show();
       this._emit(false);
     };
+    reset.addEventListener('click', () => set(undefined));
     show();
     picker.addEventListener('input', () => set(picker.value));
     code.addEventListener('focus', () => code.select());
@@ -2001,7 +2006,7 @@ export class VisualEditor {
       if (/^#[0-9a-f]{6}$/i.test(text)) set(text);
       else show();
     });
-    ctrl.append(picker, code);
+    ctrl.append(picker, code, reset);
     row.append(name, ctrl);
     return row;
   }
@@ -2077,7 +2082,21 @@ export class VisualEditor {
     }
     for (const field of STUDIO_FIELDS) box.append(this._usualSlider(studio, { ...field, usual: preset[field.key], before: attach }));
     const ambient = studio.ambient ?? {};
-    box.append(this._usualSlider(ambient, { ...AMBIENT_FIELD, before: () => { attach(); studio.ambient = ambient; } }));
+    const ownAmbient = () => {
+      attach();
+      studio.ambient = ambient;
+    };
+    box.append(this._usualSlider(ambient, { ...AMBIENT_FIELD, before: ownAmbient }));
+    // from below, the box sends back its own colour, unless one is written
+    const stage = studioAtTime(program, 0);
+    box.append(
+      this._plainColorRow(ambient, { key: 'sky', label: 'Ambiance du haut', tip: 'La couleur de la lumière d’ambiance qui vient d’en haut', usual: preset.ambient.sky, before: ownAmbient }),
+      this._plainColorRow(ambient, {
+        key: 'ground', label: 'Ambiance du bas', before: ownAmbient,
+        tip: stage.box ? 'La couleur de la lumière d’ambiance qui vient d’en bas : celle de la boîte, que son sol renvoie, tant qu’aucune n’est choisie' : 'La couleur de la lumière d’ambiance qui vient d’en bas',
+        usual: stage.bounce ?? preset.ambient.ground,
+      }),
+    );
     box.append(this._plainColorRow(studio, { key: 'background', label: 'Fond', tip: 'La couleur derrière le modèle, et celle de la boîte s’il y en a une', usual: preset.background, before: attach }));
     return box;
   }
