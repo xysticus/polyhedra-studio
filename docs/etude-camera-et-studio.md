@@ -319,8 +319,10 @@ Aujourd'hui, le thème clair ou sombre de l'interface change : la couleur du fon
    du code au temps 0 ; le sol passe sous le socle ou sous le pied de la table, sinon à un quart de rayon sous le modèle.
    Une table y prend les formes de celle d'un lieu, et la hauteur du mur se compte au-dessus d'elle. La boîte reçoit
    l'ombre de la lampe principale ; le précalcul des reflets la met dans sa scène, assombrie de moitié. Les réglages ne
-   suivent pas `t` ; une boîte exclut un lieu ; le STL et l'OBJ l'ignorent. Pas encore faits : la couleur `ground` de
-   l'ambiance prise au sol de la boîte, et `distance` et `size` des lampes. Vérifié par des rendus Blender 5.2.
+   suivent pas `t` ; une boîte exclut un lieu ; le STL et l'OBJ l'ignorent. La couleur `ground` de l'ambiance prise au sol de
+   la boîte : faite le 2026-12-19 (`bounce` dans `studioAtTime`), dans la vue seulement, sauf `ambient(ground: …)` écrit ;
+   la couleur pleine de la boîte (`BOX_BOUNCE` à 1), car à 0,6 elle ne se voyait pas. Pas encore faits : `distance` et
+   `size` des lampes. Vérifié par des rendus Blender 5.2.
    Le concepteur, le 2026-12-19 : dans le *Décor*, une carte *Studio* (studio tout fait, les trois lampes allumées ou
    non, leur intensité, leur direction et leur température, les reflets, la lumière d'ambiance, le fond) et une carte
    *Boîte* (la poser, sa couleur, sa matière, ses tailles, son orientation, ses côtés). Rien n'est écrit tant qu'aucun

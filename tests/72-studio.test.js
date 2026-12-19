@@ -181,3 +181,16 @@ test('72.12 The game lights its pieces as studio(bright) written its way: the la
     assert.equal(stage.background, dark ? '#0f172a' : '#eef2f7');
   }
 });
+
+test('72.13 In the view, the floor of the box lights the model from below, unless ambient(ground: …) is written', async () => {
+  const { viewLamps } = await import('../src/studio.js');
+  const stage = at('studio { box(color: #f5c211) }');
+  assert.equal(stage.bounce, '#f5c211');
+  assert.equal(viewLamps(stage).hemi.ground, '#f5c211');
+  // the colour from below of the ambient light stays the one written, and the one of the studio without a box
+  assert.equal(at('studio { box(color: #f5c211) ambient(ground: #123456) }').bounce, null);
+  assert.equal(viewLamps(at('studio { box(color: #f5c211) ambient(ground: #123456) }')).hemi.ground, '#123456');
+  assert.equal(viewLamps(at('studio(bright)')).hemi.ground, STUDIO_PRESETS.bright.ambient.ground);
+  // a box without a colour sends back that of the background
+  assert.equal(at('studio(bright) { box() }').bounce, STUDIO_PRESETS.bright.background);
+});

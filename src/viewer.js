@@ -1445,8 +1445,8 @@ export class PolyViewer {
       hemi: VIEW_LAMPS.hemi * studio.ambient.intensity,
     };
     if (this.hemiLight) {
-      this.hemiLight.color.set(studio.ambient.sky);
-      this.hemiLight.groundColor.set(studio.ambient.ground);
+      this.hemiLight.color.set(lamps.hemi.sky);
+      this.hemiLight.groundColor.set(lamps.hemi.ground);
     }
     if (!this.renderColors) this.renderer.toneMappingExposure = studio.exposure ?? 1.1;
     this._applyNightLamps();

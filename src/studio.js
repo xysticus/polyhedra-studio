@@ -116,6 +116,9 @@ export function placeAtTime(background, t = 0) {
  *   reflections: how much of the studio a plastic reflects
  *   background, gradient, exposure: null when the code writes no studio(…): the theme of the interface decides
  *   box: the settings of box(…), its colour that of the background unless written, or null
+ *   bounce: the light that the floor of the box sends back up, as the colour from below of the ambient light (#rrggbb),
+ *     unless the code writes ambient(ground: …); null without a box. The view has no light that bounces: this stands for
+ *     it. Blender and ◉ Photo compute it, from the box itself
  *   place: the place around the model, or null
  *   written: whether the code writes studio(…)
  */
@@ -128,12 +131,14 @@ export function studioAtTime(program, t = 0) {
   const ambient = { ...preset.ambient, ...(studio?.ambient ?? {}) };
   const background = written ? String(studio.background ?? preset.background) : null;
   ambient.intensity = Math.max(0, Number(ambient.intensity));
+  const box = studio?.box ? { ...studio.box, color: studio.box.color ?? background } : null;
   return {
     lights: Object.fromEntries(LAMP_ROLES.map((role) => [role, lampOf(role, preset, lights[role], Boolean(place))])),
     ambient,
     reflections: clamp(Number(studio?.reflections ?? preset.reflections), 0, 3),
     background,
-    box: studio?.box ? { ...studio.box, color: studio.box.color ?? background } : null,
+    box,
+    bounce: box && studio.ambient?.ground === undefined ? scaleHex(box.color, BOX_BOUNCE) : null,
     gradient: written ? preset.gradient : null,
     exposure: written ? preset.exposure : null,
     place,
@@ -168,8 +173,18 @@ export function viewLamps(stage) {
     key: lamp('key'),
     fill: lamp('fill'),
     rim: lamp('rim'),
-    hemi: { intensity: stage.place ? 0 : VIEW_LAMPS.hemi * stage.ambient.intensity, sky: stage.ambient.sky, ground: stage.ambient.ground },
+    hemi: { intensity: stage.place ? 0 : VIEW_LAMPS.hemi * stage.ambient.intensity, sky: stage.ambient.sky, ground: stage.bounce ?? stage.ambient.ground },
   };
+}
+
+/** How much of the colour of the box its floor sends back up, as the colour from below of the ambient light. */
+export const BOX_BOUNCE = 1;
+
+/** A colour #rrggbb, darker by this factor. */
+function scaleHex(hex, k) {
+  const n = parseInt(String(hex).slice(1), 16);
+  if (!Number.isFinite(n)) return hex;
+  return `#${[16, 8, 0].map((shift) => Math.round(((n >> shift) & 255) * k).toString(16).padStart(2, '0')).join('')}`;
 }
 
 function hasTime(val) {

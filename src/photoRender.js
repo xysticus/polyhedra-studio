@@ -77,7 +77,8 @@ export function photoScene(viewer) {
     theme: viewer.envGradient,
     keyPosition: viewer.keyLight.position.toArray(),
     intensity: viewer.scene.environmentIntensity,
-    ambient: { sky: ambient(hemiLight.color), ground: ambient(hemiLight.groundColor) },
+    // the light that the box sends back up is traced from the box itself: not the stand-in of the view
+    ambient: { sky: ambient(hemiLight.color), ground: ambient(viewer.studio?.bounce ? new THREE.Color(viewer.studio.ambient.ground) : hemiLight.groundColor) },
   });
   const panorama = new THREE.DataTexture(Uint16Array.from(data, THREE.DataUtils.toHalfFloat), width, height, THREE.RGBAFormat, THREE.HalfFloatType, THREE.EquirectangularReflectionMapping);
   panorama.wrapS = THREE.RepeatWrapping;
