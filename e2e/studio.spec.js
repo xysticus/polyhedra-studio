@@ -157,7 +157,7 @@ test('E2E: a place chosen from its picture in the designer, its settings, then t
   const place = page.locator('.ve-group-scenery [data-rule-key="place"]');
   await place.locator('.ve-support-gallery > summary').click();
   await place.locator('[data-preset="meadow"]').click();
-  await expect(code).toHaveValue(/BACKGROUND::place = meadow/);
+  await expect(code).toHaveValue(/^  place\(meadow\)$/m);
   await expect(place.locator('[data-preset="meadow"]')).toHaveClass(/is-active/);
 
   // its settings on the right; the usual value is not written, and they stay with another place
@@ -165,13 +165,13 @@ test('E2E: a place chosen from its picture in the designer, its settings, then t
   const turn = inspector.locator('.ve-field-row').first();
   await turn.locator('.ve-val-input').fill('-90');
   await turn.locator('.ve-val-input').press('Tab');
-  await expect(code).toHaveValue(/BACKGROUND::turn = -90/);
+  await expect(code).toHaveValue(/^  place\(meadow, turn: -90\)$/m);
   await inspector.locator('[data-setting="blur"]').fill('0.2');
-  await expect(code).toHaveValue(/BACKGROUND::blur = 0\.2/);
+  await expect(code).toHaveValue(/^  place\(meadow, turn: -90, blur: 0\.2\)$/m);
   await inspector.locator('[data-setting="blur"]').fill('0');
-  await expect(code).not.toHaveValue(/BACKGROUND::blur/);
+  await expect(code).not.toHaveValue(/blur:/);
   await place.locator('[data-preset="snow"]').click();
-  await expect(code).toHaveValue(/BACKGROUND::place = snow\nBACKGROUND::turn = -90/);
+  await expect(code).toHaveValue(/^  place\(snow, turn: -90\)$/m);
 
   // a table there has a shape, which another wood keeps
   const table = page.locator('.ve-group-support [data-rule-key="table"]');
@@ -192,13 +192,13 @@ test('E2E: a place chosen from its picture in the designer, its settings, then t
 
   // animated, then fixed again
   await turn.locator('.ve-anim-btn').click();
-  await expect(code).toHaveValue(/BACKGROUND::turn = [a-z_]+\(.*-90\)/);
+  await expect(code).toHaveValue(/^  place\(snow, turn: [a-z_]+\(.*-90\)\)$/m);
   await expect(page.locator('[data-track="background.turn"]')).toBeVisible();
   await turn.locator('.ve-anim-off').click();
-  await expect(code).toHaveValue(/BACKGROUND::turn = -90/);
+  await expect(code).toHaveValue(/^  place\(snow, turn: -90\)$/m);
 
   await place.locator('.ve-rule-header .danger').click();
-  await expect(code).not.toHaveValue(/BACKGROUND::/);
+  await expect(code).not.toHaveValue(/studio|place\(/);
   await expect(inspector).toHaveCount(0);
 });
 
@@ -219,18 +219,18 @@ test('E2E: a panorama of Poly Haven by its address: the small file, then the sha
   await address.fill('https://example.org/a/venice_sunset');
   await address.press('Enter');
   await expect(place.locator('.ve-place-wrong')).toBeVisible();
-  await expect(code).not.toHaveValue(/BACKGROUND/);
+  await expect(code).not.toHaveValue(/place\(/);
 
   await address.fill('https://polyhaven.com/a/venice_sunset?tab=1');
   await address.press('Enter');
-  await expect(code).toHaveValue(/^BACKGROUND::place = https:\/\/polyhaven\.com\/a\/venice_sunset$/m);
+  await expect(code).toHaveValue(/^  place\(https:\/\/polyhaven\.com\/a\/venice_sunset\)$/m);
   await expect(place.locator('.ve-rule-title')).toHaveText('Place — Venice Sunset');
   await expect(address).toHaveValue('https://polyhaven.com/a/venice_sunset');
   await expect(page.locator('.ve-place-page')).toHaveAttribute('href', 'https://polyhaven.com/a/venice_sunset');
   await expect.poll(() => asked).toEqual(['venice_sunset_1k.hdr', 'venice_sunset_4k.hdr']);
   await expect(page.locator('#error-box')).toBeHidden();
 
-  await setCode(page, 'POLYHEDRA::base = Cube\nBACKGROUND::place = https://polyhaven.com/a/nowhere\nface(4) {\n  color(#2f6bd6)\n}', 'Cube');
+  await setCode(page, 'POLYHEDRA::base = Cube\nstudio { place(https://polyhaven.com/a/nowhere) }\nface(4) {\n  color(#2f6bd6)\n}', 'Cube');
   await expect(page.locator('#error-box')).toContainText('nowhere');
 });
 
@@ -1621,7 +1621,7 @@ test('E2E: the Camera part keeps the view, comes back to it, and the film takes 
 test('E2E: the camera stays still in the film of a polyhedron that unfolds on a table', async ({ page }) => {
   test.setTimeout(120_000);
   await waitForStudioReady(page);
-  await setCode(page, 'POLYHEDRA::base = Cube\nPOLYHEDRA::unfold = linear(0, 1)\nBACKGROUND::place = chapel\ncamera(azimuth: 30, elevation: 20, distance: 9)\nANIM::frames = 3\nface(4) {\n  color(#e63946)\n}\ntable(straight) {\n  color(#c8995f)\n}', 'Cube');
+  await setCode(page, 'POLYHEDRA::base = Cube\nPOLYHEDRA::unfold = linear(0, 1)\nstudio { place(chapel) }\ncamera(azimuth: 30, elevation: 20, distance: 9)\nANIM::frames = 3\nface(4) {\n  color(#e63946)\n}\ntable(straight) {\n  color(#c8995f)\n}', 'Cube');
   await page.waitForTimeout(3000);
   await page.locator('#btn-film').click();
   const overlay = page.locator('.film-overlay');
@@ -1858,10 +1858,10 @@ test('E2E: a camera that moves (t in camera(…)) is followed by the time slider
   await expect.poll(async () => shareChanged(page, end, await canvas.screenshot())).toBeLessThan(0.005);
 });
 
-test('E2E: lights that change (t in LIGHT::*) are followed by the time slider, by ▶ and by the film', async ({ page }) => {
+test('E2E: lights that change (t in studio { light(…) }) are followed by the time slider, by ▶ and by the film', async ({ page }) => {
   test.setTimeout(180_000);
   await waitForStudioReady(page);
-  await setCode(page, 'POLYHEDRA::base = Cube\nANIM::frames = 12\nANIM::fps = 6\nLIGHT::key_color = linear(#ffffff, #ff0000)\nLIGHT::key_azimuth = linear(38, 120)\nLIGHT::key_intensity = linear(2, 4)\nface(4) {\n  color(#cccccc)\n}', 'Cube');
+  await setCode(page, 'POLYHEDRA::base = Cube\nANIM::frames = 12\nANIM::fps = 6\nstudio {\n  light(key, azimuth: linear(38, 120), intensity: linear(0.8, 1.7), color: linear(#ffffff, #ff0000))\n}\nface(4) {\n  color(#cccccc)\n}', 'Cube');
   const bar = page.locator('#time-bar');
   await expect(bar).toBeVisible();
   // what lies over the view and changes (time, build duration, badge) is hidden: only the model is compared
@@ -2234,7 +2234,7 @@ test('Morph: the menu of the designer takes the polyhedron to its dual or to ano
   if (process.env.SHOT) await page.locator('.ve-globals').screenshot({ path: `${process.env.SHOT}.pills.png` });
 });
 
-test('E2E: BACKGROUND::place puts a photographed place around the model, and the studio comes back without it', async ({ page }) => {
+test('E2E: studio { place(…) } puts a photographed place around the model, and the studio comes back without it', async ({ page }) => {
   test.setTimeout(90_000);
   await waitForStudioReady(page);
   const cube = 'POLYHEDRA::base = Cube\nface(4) {\n  color(#e63946)\n}';
@@ -2257,13 +2257,13 @@ test('E2E: BACKGROUND::place puts a photographed place around the model, and the
   };
   await setCode(page, cube, 'Cube');
   await expect.poll(topRow).toBe(1); // the plain colour of the theme
-  await setCode(page, `BACKGROUND::place = chapel\n${cube}`, 'Cube');
+  await setCode(page, `studio { place(chapel) }\n${cube}`, 'Cube');
   await expect.poll(topRow, { timeout: 30_000 }).toBeGreaterThan(50);
   await expect(page.locator('#error-box')).toBeHidden();
   await setCode(page, cube, 'Cube');
   await expect.poll(topRow, { timeout: 30_000 }).toBe(1);
   await page.route('**/backgrounds/cave.*', (route) => route.abort());
-  await setCode(page, `BACKGROUND::place = cave\n${cube}`, 'Cube');
+  await setCode(page, `studio { place(cave) }\n${cube}`, 'Cube');
   await expect(page.locator('#error-box')).toContainText(/cave/);
   expect(await topRow()).toBe(1);
 });
@@ -2271,7 +2271,7 @@ test('E2E: BACKGROUND::place puts a photographed place around the model, and the
 test('E2E: in the sun of a place, the model throws its shadow on its table or its socle', async ({ page }) => {
   test.setTimeout(90_000);
   await waitForStudioReady(page);
-  const code = (support) => `POLYHEDRA::base = Cube\nBACKGROUND::place = meadow\ncamera(azimuth: 40, elevation: 25, distance: 5)\nface(4) {\n  color(#e63946)\n}\n${support}\n`;
+  const code = (support) => `POLYHEDRA::base = Cube\nstudio { place(meadow) }\ncamera(azimuth: 40, elevation: 25, distance: 5)\nface(4) {\n  color(#e63946)\n}\n${support}\n`;
   /** The brightness of the exported image on both sides of the foot of the model: [left, right], from 0 to 255. */
   const sides = async () => {
     const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#btn-png').click()]);

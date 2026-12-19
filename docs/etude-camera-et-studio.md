@@ -1,6 +1,6 @@
 # Étude : la caméra et le studio, éléments du langage
 
-**État au 2026-12-18 : étude, rien n'est fait. Les six questions du paragraphe 9 sont tranchées, toutes comme recommandé. La mesure du paragraphe 5 est faite. L'étape 2, `camera(…)`, est faite le 2026-12-18.**
+**État au 2026-12-18 : étude, rien n'est fait. Les six questions du paragraphe 9 sont tranchées, toutes comme recommandé. La mesure du paragraphe 5 est faite. L'étape 2, `camera(…)`, est faite le 2026-12-18 ; l'étape 3, `studio(…)` sans boîte, le 2026-12-19.**
 
 **Conclusion.**
 
@@ -299,8 +299,15 @@ Aujourd'hui, le thème clair ou sombre de l'interface change : la couleur du fon
 
 1. ~~**Mesure**~~ : faite le 2026-12-18 (paragraphe 5) ; ce sont les reflets.
 2. ~~**`camera(…)`**~~ : faite le 2026-12-18. Langage, vue, photo, film, Blender, bouton du cadrage, concepteur (curseur et piste *Focale*), guide MCP, référence, manuel, README. Les lignes `CAMERA::` sont encore lues (`fov` devient `focal`), jamais mêlées à `camera(…)` ; un `CAMERA::fov` qui suit `t` est refusé, avec un message. Le dépôt est converti. Ajouté ensuite : `format` (square, wide, tall) dans `camera(…)`, à la place de `FILM::format` (encore lu) ; il vaut pour le film, la photo et l'image fixe de Blender. « Cadre du film » devient « Cadre de rendu », un bouton de la barre de la vue.
-3. **`studio(…)` sans boîte** : `light`, `ambient`, `reflections`, `background`, `place`, presets `classic` et `bright`,
-   température. Le thème n'agit plus quand le studio est écrit.
+3. ~~**`studio(…)` sans boîte**~~ : faite le 2026-12-19. `light(key | fill | rim, …)` (azimut, élévation ou position,
+   intensité, température ou couleur, `off`), `ambient`, `reflections`, `background`, `place`, presets `classic` et `bright`,
+   chaque valeur pouvant suivre `t`. Le module commun est [studio.js](../src/studio.js) (`studioAtTime`), lu par la vue, la
+   photo, le GLB, Blender et le film. Avec `studio(…)`, le fond, le dégradé reflété et l'exposition ne suivent plus le thème
+   (`classic` écrit prend le fond sombre). Les lignes `LIGHT::` et `BACKGROUND::` sont encore lues, jamais mêlées à
+   `studio(…)` ; le concepteur écrit la nouvelle forme ; le dépôt est converti. Limites : `rim` et `ambient` ne vont pas
+   dans Blender (son monde éclaire déjà), et le fond de Blender ne suit pas `t`. Vérifié par des rendus Blender 5.2 :
+   `bright` plus clair et plus pâle, la température de la lampe, le fond à la couleur exacte, un lieu qui tourne dans un
+   film. `distance` et `size` des lampes attendent la boîte.
 4. **`box(…)`** : la géométrie du cyclo, l'ombre au sol, la boîte dans le précalcul des reflets, Blender, la photo.
 5. **Le jeu** lit `studio(bright)` au lieu de ses lampes à lui.
 6. À chaque étape, ce que demandent les [règles de conception](regles-de-conception.md) : référence, aide-mémoire, guide MCP,

@@ -295,7 +295,7 @@ vertices(3, 4, 4, 5) {
   assert.deepEqual(ast2, ast1);
 });
 
-test('1.13 CAMERA::*, LIGHT::*, and BLENDER::samples directives parse & round-trip', () => {
+test('1.13 CAMERA::*, studio { light(…) }, and BLENDER::samples directives parse & round-trip', () => {
   const src = `
     POLYHEDRA::base = Cube
     BLENDER::smooth = true
@@ -304,14 +304,14 @@ test('1.13 CAMERA::*, LIGHT::*, and BLENDER::samples directives parse & round-tr
     CAMERA::elevation = 28
     CAMERA::distance = 4.2
     CAMERA::fov = 40
-    LIGHT::key_color = #fff8ee
-    LIGHT::key_intensity = 2.6
-    LIGHT::key_azimuth = 45
-    LIGHT::key_elevation = 50
-    LIGHT::fill_color = #93c5fd
-    LIGHT::fill_intensity = 1.2
-    LIGHT::fill_azimuth = -120
-    LIGHT::fill_elevation = 18
+    studio(bright) {
+      light(key, color: #fff8ee, intensity: 1.1, azimuth: 45, elevation: 50)
+      light(fill, color: #93c5fd, intensity: 1.2, azimuth: -120, elevation: 18)
+      light(rim, off)
+      ambient(sky: #ffffff, intensity: 0.8)
+      reflections(0.7)
+      background(#eef2f7)
+    }
     face(4) { color(#1e3a5f) }
   `;
   const ast1 = parseDSL(src);
@@ -319,15 +319,11 @@ test('1.13 CAMERA::*, LIGHT::*, and BLENDER::samples directives parse & round-tr
   // the old CAMERA:: lines: the field of view is read as a focal length
   assert.deepEqual(ast1.camera, { azimuth: 35, elevation: 28, distance: 4.2, focal: 33 });
   assert.deepEqual(ast1.lights, {
-    keyColor: '#fff8ee',
-    keyIntensity: 2.6,
-    keyAzimuth: 45,
-    keyElevation: 50,
-    fillColor: '#93c5fd',
-    fillIntensity: 1.2,
-    fillAzimuth: -120,
-    fillElevation: 18,
+    key: { color: '#fff8ee', intensity: 1.1, azimuth: 45, elevation: 50 },
+    fill: { color: '#93c5fd', intensity: 1.2, azimuth: -120, elevation: 18 },
+    rim: { off: true },
   });
+  assert.deepEqual(ast1.studio, { preset: 'bright', ambient: { sky: '#ffffff', intensity: 0.8 }, reflections: 0.7, background: '#eef2f7' });
   const ast2 = parseDSL(serializeProgramToDSL(ast1));
   assert.deepEqual(ast2, ast1);
 });

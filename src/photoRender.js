@@ -71,7 +71,7 @@ export function photoScene(viewer) {
   const { hemiLight } = viewer;
   const ambient = (color) => color.toArray().map((c) => (c * hemiLight.intensity) / Math.PI);
   const { data, width, height } = studioPanorama({
-    theme: viewer.theme,
+    theme: viewer.envGradient,
     keyPosition: viewer.keyLight.position.toArray(),
     intensity: viewer.scene.environmentIntensity,
     ambient: { sky: ambient(hemiLight.color), ground: ambient(hemiLight.groundColor) },

@@ -189,9 +189,9 @@ test('56.9b A setting left at its usual value, not written in the code, can be a
 
 test('56.10 The model itself: the turn, the hue and the stretch are animated and fixed again', () => {
   let p = parseDSL('POLYHEDRA::base = Cube\nface(4) { color(#e63946) }');
-  for (const id of ['anim.turn', 'anim.hue', 'scale.1', 'lights.keyIntensity']) p = animateSetting(p, rowOf(p, null, id));
+  for (const id of ['anim.turn', 'anim.hue', 'scale.1', 'lights.key.intensity']) p = animateSetting(p, rowOf(p, null, id));
   const code = serializeProgramToDSL(p);
-  for (const line of ['ANIM::turn = linear(0, 360)', 'ANIM::hue = ease_in_out(-180, 0)', 'POLYHEDRA::scale = 1, ease_in_out(2, 1), 1', 'LIGHT::key_intensity = ease_in_out(0, 2.4)']) assert.ok(code.includes(line), `${line}\n${code}`);
+  for (const line of ['ANIM::turn = linear(0, 360)', 'ANIM::hue = ease_in_out(-180, 0)', 'POLYHEDRA::scale = 1, ease_in_out(2, 1), 1', 'light(key, intensity: ease_in_out(0, 1))']) assert.ok(code.includes(line), `${line}\n${code}`);
   for (const id of ['anim.turn', 'anim.hue', 'scale.1']) p = fixSetting(p, rowOf(p, null, id));
   assert.deepEqual([p.anim, p.scale], [{}, null]);
 });

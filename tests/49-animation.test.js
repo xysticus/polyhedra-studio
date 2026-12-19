@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import { parseDSL } from '../src/dsl.js';
 import { buildPolyhedronMesh } from '../src/polyEngine.js';
 import { serializeProgramToDSL } from '../src/visualSchema.js';
-import { atTime, frameTime, lightsAtTime, lightsUseTime, modelUsesTime, parseTimeExpr, programAtTime, programUsesTime, turnAt } from '../src/timeExpr.js';
+import { atTime, frameTime, modelUsesTime, parseTimeExpr, programAtTime, programUsesTime, turnAt } from '../src/timeExpr.js';
+import { studioAtTime, studioUsesTime } from '../src/studio.js';
 import { ROOT_DIR, loadPoly } from './helpers.js';
 
 const at = (src, t) => atTime(parseTimeExpr(src), t);
@@ -78,29 +79,34 @@ test('49.4b ANIM::turn: a number of degrees from 0, or an expression of t that m
   assert.ok(serializeProgramToDSL(parseDSL('POLYHEDRA::base = Cube\nANIM::turn = ease_in_out(-90, 0)')).includes('ANIM::turn = ease_in_out(-90, 0)'));
 });
 
-test('49.4c Lights that change: expressions of t in LIGHT::*, read, written back and given their values', () => {
+test('49.4c Lights that change: expressions of t in studio { light(…) }, read, written back and given their values', () => {
   const lines = [
-    'LIGHT::key_color = linear(#000000, #ffffff)',
-    'LIGHT::key_intensity = ease_in_out(0, 3)',
-    'LIGHT::key_azimuth = 360 * t',
-    'LIGHT::key_elevation = linear(10, 50)',
-    'LIGHT::fill_color = #93c5fd',
-    'LIGHT::fill_intensity = 1 - 2 * t',
-    'LIGHT::fill_azimuth = -120',
-    'LIGHT::fill_elevation = 200 * t',
+    'studio {',
+    '  light(key, azimuth: 360 * t, elevation: linear(10, 50), intensity: ease_in_out(0, 3), color: linear(#000000, #ffffff))',
+    '  light(fill, azimuth: -120, elevation: 200 * t, intensity: 1 - 2 * t, color: #93c5fd)',
+    '}',
   ];
   const program = parseDSL(`POLYHEDRA::base = Cube\n${lines.join('\n')}`);
-  assert.deepEqual(serializeProgramToDSL(program).split('\n').filter((l) => l.startsWith('LIGHT::')), lines);
-  assert.deepEqual(lightsAtTime(program.lights, 0.5), {
-    keyColor: '#808080', keyIntensity: 1.5, keyAzimuth: 180, keyElevation: 30,
-    fillColor: '#93c5fd', fillIntensity: 0, fillAzimuth: -120, fillElevation: 89,
-  });
-  assert.equal(lightsAtTime(program.lights, 1).fillIntensity, 0, 'a lamp never takes light away');
-  assert.deepEqual(lightsAtTime(undefined, 0.5), {});
-  assert.deepEqual([programUsesTime(program), lightsUseTime(program), modelUsesTime(program)], [true, true, false]);
-  assert.equal(lightsUseTime(parseDSL('LIGHT::key_color = #fff8ee\nLIGHT::key_azimuth = 45')), false);
-  assert.throws(() => parseDSL('LIGHT::key_color = 2 * t'), /LIGHT::key_color invalide : .*une couleur/);
-  assert.throws(() => parseDSL('LIGHT::fill_intensity = linear(#000000, #ffffff)'), /LIGHT::fill_intensity invalide : .*un nombre/);
+  const code = serializeProgramToDSL(program).split('\n');
+  assert.deepEqual(code.slice(code.indexOf('studio {'), code.indexOf('studio {') + 4), lines);
+  const { key, fill } = studioAtTime(program, 0.5).lights;
+  assert.deepEqual([key.color, key.intensity, fill.color, fill.intensity], ['#808080', 1.5, '#93c5fd', 0]);
+  assert.ok(Math.abs(key.position[0]) < 1e-9 && key.position[2] < 0, 'the key light turned half round');
+  assert.ok(Math.abs(fill.position[1] - 6.2 * Math.sin((89 * Math.PI) / 180)) < 1e-9, 'an elevation stays within ±89°');
+  assert.equal(studioAtTime(program, 1).lights.fill.intensity, 0, 'a lamp never takes light away');
+  assert.deepEqual([programUsesTime(program), studioUsesTime(program), modelUsesTime(program)], [true, true, false]);
+  assert.equal(studioUsesTime(parseDSL('studio { light(key, color: #fff8ee, azimuth: 45) }')), false);
+  assert.throws(() => parseDSL('studio { light(key, color: 2 * t) }'), /light\(…\) : color invalide : .*une couleur/);
+  assert.throws(() => parseDSL('studio { light(fill, intensity: linear(#000000, #ffffff)) }'), /light\(…\) : intensity invalide : .*un nombre/);
+});
+
+test('49.4d The old LIGHT:: lines: still read, in the unit of studio(…), written as studio { light(…) }', () => {
+  const program = parseDSL('POLYHEDRA::base = Cube\nLIGHT::key_intensity = 4.8\nLIGHT::key_color = #ff0000\nLIGHT::fill_intensity = 1.1 + t\nLIGHT::fill_elevation = 30');
+  assert.deepEqual(program.lights.key, { intensity: 2, color: '#ff0000' });
+  assert.ok(Math.abs(studioAtTime(program, 1).lights.fill.intensity - 2.1 / 1.1) < 1e-6);
+  assert.ok(serializeProgramToDSL(program).includes('studio {\n  light(key, intensity: 2, color: #ff0000)\n  light(fill, elevation: 30, intensity: (1.1 + t) / 1.1)\n}'));
+  assert.throws(() => parseDSL('LIGHT::key_intensity = 3\nstudio(bright)'), /garder studio\(…\) seul/);
+  assert.throws(() => parseDSL('studio(bright)\nBACKGROUND::place = snow'), /garder studio\(…\) seul/);
 });
 
 test('49.5 The program at a time: only the time expressions change', () => {

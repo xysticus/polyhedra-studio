@@ -1,5 +1,5 @@
 /**
- * The shadow of the model in a place (BACKGROUND::place), in the view. The light comes from the whole image: from its
+ * The shadow of the model in a place (studio { place(…) }), in the view. The light comes from the whole image: from its
  * sun, if it has one, and from everywhere around. Two parts:
  *   - the sun is taken out of the image and becomes a lamp, which throws shadows of the model on itself (keyShadow.js);
  *   - on the table, or on the ground under a socle, the light of the place is followed from some hundred directions,

@@ -328,12 +328,14 @@ const MODEL_SETTINGS = [
   ...[['azimuth', 'Caméra : azimut', -360, 360, 1], ['elevation', 'Caméra : élévation', -89, 89, 1], ['distance', 'Caméra : distance', 0.5, 40, 0.1],
     ['roll', 'Caméra : roulis', -180, 180, 1], ['focal', 'Caméra : focale', 7, 300, 1]].map(([k, ...f]) => ({ path: ['camera', k], field: { ...num(k, ...f), far: k === 'distance' || k === 'focal' } })),
   ...['x', 'y', 'z'].map((axis, i) => ({ path: ['camera', 'target', i], field: num('target', `Caméra : point visé (${axis})`, -5, 5, 0.05) })),
-  ...[['key', 'Lumière principale', '#fff8ee', 2.4, 38, 43], ['fill', 'Lumière d’appoint', '#93c5fd', 1.1]].flatMap(([lamp, name, color, power, az, el]) => [
-    { path: ['lights', `${lamp}Color`], field: { key: 'color', label: `${name} : couleur`, type: 'color' }, start: color },
-    { path: ['lights', `${lamp}Intensity`], field: num('intensity', `${name} : intensité`, 0, 10, 0.1), start: power },
-    { path: ['lights', `${lamp}Azimuth`], field: num('azimuth', `${name} : azimut`, -360, 360, 1), start: az },
-    { path: ['lights', `${lamp}Elevation`], field: num('elevation', `${name} : élévation`, -89, 89, 1), start: el },
+  // the lamps of studio(…): intensity 1 is that of the classic studio
+  ...[['key', 'Lumière principale', '#fff8ee', 38, 43], ['fill', 'Lumière d’appoint', '#93c5fd']].flatMap(([lamp, name, color, az, el]) => [
+    { path: ['lights', lamp, 'color'], field: { key: 'color', label: `${name} : couleur`, type: 'color' }, start: color },
+    { path: ['lights', lamp, 'intensity'], field: num('intensity', `${name} : intensité`, 0, 4, 0.05), start: 1 },
+    { path: ['lights', lamp, 'azimuth'], field: num('azimuth', `${name} : azimut`, -360, 360, 1), start: az },
+    { path: ['lights', lamp, 'elevation'], field: num('elevation', `${name} : élévation`, -89, 89, 1), start: el },
   ]),
+  { path: ['studio', 'reflections'], field: num('reflections', 'Studio : reflets', 0, 3, 0.01), start: 0.42 },
   ...[['turn', 'Lieu : orientation', -360, 360, 1, 0], ['light', 'Lieu : lumière', 0, 10, 0.05, 1], ['blur', 'Lieu : flou', 0, 1, 0.01, 0]].map(([k, name, min, max, step, start]) => (
     { path: ['background', k], field: num(k, name, min, max, step), start, needs: 'background.place' })),
 ];

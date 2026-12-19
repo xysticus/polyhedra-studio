@@ -30,7 +30,8 @@ import { DEFAULT_FILM_SIZE, FILM_FORMATS, filmSize, fovForAspect, writeFilmLine 
 import { filmCode } from './standardFilm.js';
 import { TimeTracks } from './timeTracks.js';
 import { stageFor } from './backgrounds.js';
-import { cameraUsesTime, lightsAtTime, programUsesTime, stageAtTime, stageUsesTime, turnAt } from './timeExpr.js';
+import { cameraUsesTime, programUsesTime, turnAt } from './timeExpr.js';
+import { studioAtTime, studioUsesTime } from './studio.js';
 import { autoFraming, cameraAtTime, cameraFromFraming, DEFAULT_FOV, framingFromCamera, heldFraming, isFramed } from './cameraFraming.js';
 
 const workspaceEl = document.querySelector('.workspace');
@@ -1178,7 +1179,7 @@ async function playTime() {
       if (rest) viewer.placeModel(rest);
       turnModel(program);
       applyCameraFraming(program);
-      if (stageUsesTime(program)) viewer.applyStudioDirectives(program);
+      if (studioUsesTime(program)) viewer.applyStudioDirectives(program);
       await new Promise((ok) => requestAnimationFrame(ok));
     }
   } finally {
@@ -1500,8 +1501,7 @@ function glbExport() {
       diameterMM,
       referenceMaxRadius: viewer.getExportScaleRadius(),
       cameraState: viewer.getCameraState(),
-      lights: lightsAtTime(currentProgram?.lights, viewTime),
-      stage: stageFor(stageAtTime(currentProgram, viewTime), poseData),
+      stage: stageFor(studioAtTime(currentProgram, viewTime), poseData),
     },
   };
 }

@@ -1,10 +1,10 @@
 /**
- * The places that the code can put around the model (BACKGROUND::place): photographs taken all around, from Poly Haven
+ * The places that the code can put around the model (studio { place(…) }): photographs taken all around, from Poly Haven
  * (public domain, CC0; the authors are thanked in public/credits.html). Each has two files in public/backgrounds/:
  *   <id>.webp  what one sees, through the AgX view transform of Blender, which keeps the light of a sky in 8 bits:
  *              the view shows it as it is, Blender turns it back into light (scripts/export_blend.py)
  *   <id>.hdr   what lights the model, small but with the true strength of the sun and of the lamps
- * Their exposures were set so that BACKGROUND::light = 1 suits every place.
+ * Their exposures were set so that place(…, light: 1) suits every place.
  */
 export const PLACES = {
   meadow: { name: 'Pré', title: 'Meadow 2', author: 'Sergej Majboroda', asset: 'meadow_2' },
@@ -32,12 +32,12 @@ export const STRAIGHT_REACH = 12;
 export const TABLE_EDGE = [1.1, 12];
 
 /**
- * What the Blender render needs of stageAtTime() for a model in this pose: in a place, a socle without a table, or the
- * foot of a table, stands on the ground, which takes its shadow.
+ * What the Blender render needs of studioAtTime() (studio.js) for a model in this pose: in a place, a socle without a
+ * table, or the foot of a table, stands on the ground, which takes its shadow.
  */
 export function stageFor(stage, pose) {
   const ground = pose?.mode === 'resting' && (!pose.table || pose.table.foot > 0);
-  return stage.background && ground ? { ...stage, background: { ...stage.background, ground } } : stage;
+  return stage.place && ground ? { ...stage, place: { ...stage.place, ground } } : stage;
 }
 
 /** Whether the program puts a place around the model. */

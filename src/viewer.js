@@ -2,12 +2,13 @@
  * Three.js interactive studio viewer for polyhedron constructions.
  */
 
-import { lightsAtTime, programAtTime, stageAtTime } from './timeExpr.js';
+import { programAtTime } from './timeExpr.js';
+import { CLASSIC_REFLECTIONS, studioAtTime } from './studio.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { TrackballControls } from 'three/examples/jsm/controls/TrackballControls.js';
-import { createStudioEnvironment, DEFAULT_KEY_POSITION, ENV_INTENSITY_BASE, envIntensityFor } from './studioEnvironment.js';
+import { createStudioEnvironment, DEFAULT_KEY_POSITION, envIntensityFor } from './studioEnvironment.js';
 import { triangulateFaces } from './polyEngine.js';
 import { extentOfPoints, framingFromCamera, isRolled } from './cameraFraming.js';
 import { buildPoseAccessory } from './poseSolver.js';
@@ -41,6 +42,8 @@ const NIGHT_LIGHT_GAIN = 0.1;
 // The exposure under AgX that gives about the brightness of the Blender render: measured on a swatch of saturated
 // faces, the render lies between 1.1 and 1.5
 const RENDER_COLORS_EXPOSURE = 1.3;
+/** The lamps of the classic studio in the view: an intensity of 1 in studio(…) is these. */
+const LAMP_CLASSIC = { key: 1.6, keyColor: '#ffffff', fill: 0.65, fillColor: '#93c5fd', rim: 0.55, rimColor: '#fde68a', hemi: 0.85 };
 
 /**
  * The two images of a place (backgrounds.js), and its light in two parts, for the view: { seen, light, sun, sky, from }:
@@ -115,7 +118,7 @@ export class PolyViewer {
     this.tableLook.shade.value.needsUpdate = true;
 
     // The studio that metals and glass reflect: the same as in the Blender render (studioEnvironment.js)
-    // a place around the model instead (BACKGROUND::place): the images of those already loaded, the one shown, and the
+    // a place around the model instead (studio { place(…) }): the images of those already loaded, the one shown, and the
     // promise that the one asked for is there
     this._places = new Map(); // id → { images, stop, show }
     this._placeShown = null; // its images
@@ -123,8 +126,10 @@ export class PolyViewer {
     this.placeReady = Promise.resolve();
     this.onPlaceError = null;
     this.theme = 'dark';
+    // what studio(…) says at the time shown (studio.js); without it, the theme decides the background and the gradient
+    this.studio = studioAtTime(null);
     this._envKey = null;
-    this.scene.environmentIntensity = ENV_INTENSITY_BASE;
+    this.scene.environmentIntensity = this.studio.reflections;
     this._rebuildEnvironment(DEFAULT_KEY_POSITION);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -164,7 +169,7 @@ export class PolyViewer {
     this.sunLight.visible = false;
     this.scene.add(this.sunLight);
     // the lamps as the studio and the code set them, before the night turns them down
-    this.lampBase = { key: 1.6, keyColor: '#ffffff', fill: 0.65, fillColor: '#93c5fd' };
+    this.lampBase = { ...LAMP_CLASSIC };
     this.night = false;
 
     this.poseRoot = new THREE.Group();
@@ -320,7 +325,12 @@ export class PolyViewer {
   setRenderColors(enabled) {
     this.renderColors = Boolean(enabled);
     this.renderer.toneMapping = this.renderColors ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = this.renderColors ? RENDER_COLORS_EXPOSURE : 1.1;
+    this.renderer.toneMappingExposure = this.renderColors ? RENDER_COLORS_EXPOSURE : this.studio.exposure ?? 1.1;
+  }
+
+  /** The gradient of the studio that metals reflect, dark or light: that of studio(…), else that of the theme. */
+  get envGradient() {
+    return this.studio.gradient ?? this.theme;
   }
 
   /**
@@ -338,7 +348,7 @@ export class PolyViewer {
   _applyNightLamps() {
     const lamps = this.night ? NIGHT_LAMPS : 1;
     const sky = this.night ? NIGHT_SKY : 1;
-    const { key, keyColor, fill, fillColor } = this.lampBase;
+    const { key, keyColor, fill, fillColor, rim, rimColor, hemi } = this.lampBase;
     if (this.keyLight) {
       this.keyLight.intensity = key * lamps;
       if (this.night) this.keyLight.color.copy(MOONLIGHT);
@@ -349,9 +359,13 @@ export class PolyViewer {
       if (this.night) this.fillLight.color.copy(MOONLIGHT);
       else this.fillLight.color.set(fillColor);
     }
-    if (this.rimLight) this.rimLight.intensity = this.place ? 0 : 0.55 * lamps;
-    if (this.hemiLight) this.hemiLight.intensity = this.place ? 0 : 0.85 * sky;
-    this.scene.environmentIntensity = (this.place ? this.place.light : ENV_INTENSITY_BASE) * sky;
+    if (this.rimLight) {
+      this.rimLight.intensity = rim * lamps;
+      if (this.night) this.rimLight.color.copy(MOONLIGHT);
+      else this.rimLight.color.set(rimColor);
+    }
+    if (this.hemiLight) this.hemiLight.intensity = this.place ? 0 : hemi * sky;
+    this.scene.environmentIntensity = (this.place ? this.place.light : this.studio.reflections) * sky;
     const { sun } = this._placeShown ?? {};
     this.sunLight.visible = Boolean(sun);
     if (sun) {
@@ -436,11 +450,19 @@ export class PolyViewer {
 
   setTheme(theme) {
     this.theme = theme === 'light' ? 'light' : 'dark';
-    this.backgroundColor = new THREE.Color(this.theme === 'light' ? '#e6edf6' : '#0f172a');
-    if (!this.place) this.scene.background = this.backgroundColor;
-    this.tableLook.background.value = this.backgroundColor;
-    if (this.keyLight) this._rebuildEnvironment(this.keyLight.position.toArray());
+    this._applyBackdrop();
     this._syncRenderOverlays();
+  }
+
+  /** The colour behind the model and the gradient that metals reflect: those of studio(…), else those of the theme. */
+  _applyBackdrop() {
+    const colour = this.studio.background ?? (this.theme === 'light' ? '#e6edf6' : '#0f172a');
+    if (`#${this.backgroundColor.getHexString()}` !== colour.toLowerCase()) {
+      this.backgroundColor = new THREE.Color(colour);
+      if (!this.place) this.scene.background = this.backgroundColor;
+      this.tableLook.background.value = this.backgroundColor;
+    }
+    if (this.keyLight) this._rebuildEnvironment(this.keyLight.position.toArray());
   }
 
   /**
@@ -449,7 +471,7 @@ export class PolyViewer {
    * up. The last position asked for waits (_animate), but never for a picture (settleEnvironment).
    */
   _rebuildEnvironment(keyPosition) {
-    this._envWanted = { theme: this.theme, keyPosition };
+    this._envWanted = { theme: this.envGradient, keyPosition };
     if (!this._envBaking || this.renderPaused) this.settleEnvironment();
   }
 
@@ -495,7 +517,7 @@ export class PolyViewer {
       for (const mat of Array.isArray(obj.material) ? obj.material : [obj.material]) {
         if (!mat?.isMeshStandardMaterial || mat.userData.metal === undefined) continue;
         mat.envMap = this.place ? null : this.envTexture;
-        mat.envMapIntensity = envIntensityFor(mat.userData.metal) * (this.night ? NIGHT_SKY : 1);
+        mat.envMapIntensity = envIntensityFor(mat.userData.metal) * ((this.studio?.reflections ?? CLASSIC_REFLECTIONS) / CLASSIC_REFLECTIONS) * (this.night ? NIGHT_SKY : 1);
       }
     });
   }
@@ -839,7 +861,7 @@ export class PolyViewer {
     const resting = Boolean(this.place && this._shadowExtent);
     this.ground.visible = resting && (!table || table.foot > 0);
     if (!resting) return;
-    // a lamp that the code lights (LIGHT::*) throws its own shadow, and so does the sun then
+    // a lamp that the code lights (studio { light(…) }) throws its own shadow, and so does the sun then
     const lamps = this.keyLight.intensity > 0;
     const sunless = Boolean(table && lamps);
     for (const mesh of this.tableGroup.children) mesh.receiveShadow = lamps;
@@ -1341,44 +1363,42 @@ export class PolyViewer {
     });
   }
 
-  /** The lamps of the program (LIGHT::*) and its place (BACKGROUND::*) at time t, the time of the view by default. */
+  /** What studio(…) says at time t, the time of the view by default: the lamps, the reflections, the background, the place. */
   applyStudioDirectives(program, t = this.time ?? 0) {
     this._stageProgram = program;
-    const stage = stageAtTime(program, t);
-    this._showPlace(stage.background);
-    const lg = this.place ? stage.lights : lightsAtTime(program?.lights, t);
-    if (this.keyLight) {
-      this.keyLight.color.set(lg.keyColor || '#ffffff');
-      this.keyLight.intensity = lg.keyIntensity !== undefined ? lg.keyIntensity * 0.67 : 1.6;
-      if (lg.keyAzimuth !== undefined || lg.keyElevation !== undefined) {
-        const az = ((lg.keyAzimuth ?? 38) * Math.PI) / 180;
-        const el = ((lg.keyElevation ?? 43) * Math.PI) / 180;
-        const d = 8.8;
-        this.keyLight.position.set(d * Math.cos(el) * Math.sin(az), d * Math.sin(el), d * Math.cos(el) * Math.cos(az));
-      } else {
-        this.keyLight.position.set(4, 6, 5);
-      }
-    }
-    if (this.fillLight) {
-      this.fillLight.color.set(lg.fillColor || '#93c5fd');
-      this.fillLight.intensity = lg.fillIntensity !== undefined ? lg.fillIntensity * 0.6 : 0.65;
-      if (lg.fillAzimuth !== undefined || lg.fillElevation !== undefined) {
-        const az = ((lg.fillAzimuth ?? -121) * Math.PI) / 180;
-        const el = ((lg.fillElevation ?? 20) * Math.PI) / 180;
-        const d = 6.2;
-        this.fillLight.position.set(d * Math.cos(el) * Math.sin(az), d * Math.sin(el), d * Math.cos(el) * Math.cos(az));
-      } else {
-        this.fillLight.position.set(-5, 2, -3);
-      }
-    }
-    this.lampBase = {
-      key: this.keyLight?.intensity ?? 1.6,
-      keyColor: lg.keyColor || '#ffffff',
-      fill: this.fillLight?.intensity ?? 0.65,
-      fillColor: lg.fillColor || '#93c5fd',
+    const studio = studioAtTime(program, t);
+    const reflectionsChange = studio.reflections !== this.studio.reflections;
+    this.studio = studio;
+    this._showPlace(studio.place);
+    const lamps = studio.lights;
+    const placeLamp = (light, lamp, fallback) => {
+      if (lamp.position) light.position.set(...lamp.position);
+      else light.position.set(...fallback);
     };
+    if (this.keyLight) placeLamp(this.keyLight, lamps.key, DEFAULT_KEY_POSITION);
+    if (this.fillLight) placeLamp(this.fillLight, lamps.fill, [-5, 2, -3]);
+    if (this.rimLight) placeLamp(this.rimLight, lamps.rim, [0, -5, -4]);
+    this.lampBase = {
+      key: LAMP_CLASSIC.key * lamps.key.intensity,
+      keyColor: lamps.key.color ?? LAMP_CLASSIC.keyColor,
+      fill: LAMP_CLASSIC.fill * lamps.fill.intensity,
+      fillColor: lamps.fill.color ?? LAMP_CLASSIC.fillColor,
+      // the rim light goes out in a place, as the ambient light
+      rim: this.place ? 0 : LAMP_CLASSIC.rim * lamps.rim.intensity,
+      rimColor: lamps.rim.color ?? LAMP_CLASSIC.rimColor,
+      hemi: LAMP_CLASSIC.hemi * studio.ambient.intensity,
+    };
+    if (this.hemiLight) {
+      this.hemiLight.color.set(studio.ambient.sky);
+      this.hemiLight.groundColor.set(studio.ambient.ground);
+    }
+    if (!this.renderColors) this.renderer.toneMappingExposure = studio.exposure ?? 1.1;
     this._applyNightLamps();
-    if (this.keyLight && this._envKey !== undefined && !this.place) this._rebuildEnvironment(this.keyLight.position.toArray());
+    if (reflectionsChange) {
+      this._applyEnvironment(this.poseRoot);
+      this._applyEnvironment(this.tableGroup);
+    }
+    this._applyBackdrop();
   }
 
   /** The vertical field of view, in degrees (from the focal length of camera(…)); undefined leaves it as it is. */

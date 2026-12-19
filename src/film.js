@@ -9,7 +9,8 @@
 import * as THREE from 'three';
 import { buildPolyhedronMesh } from './polyEngine.js';
 import { resolveCuts, resolveCutsNow } from './manifoldBuilder.js';
-import { cameraUsesTime, parseTimeExpr, programUsesTime, stageUsesTime, turnAt } from './timeExpr.js';
+import { cameraUsesTime, parseTimeExpr, programUsesTime, turnAt } from './timeExpr.js';
+import { studioUsesTime } from './studio.js';
 import { autoFraming, cameraAtTime, cameraFromFraming, heldFraming, isFramed } from './cameraFraming.js';
 import { animate, STANDARD_TURN } from './standardFilm.js';
 import { hasSupport, restAtEnd, supportPose } from './support.js';
@@ -138,7 +139,7 @@ export async function renderFilm({ viewer, basePoly, program, followCamera = tru
       await showModel(viewer, basePoly, p, hold);
       viewer.poseRoot.rotation.y = THREE.MathUtils.degToRad(turnAt(plan.turn, t));
       if (moving) moveCamera(t);
-      if (stageUsesTime(program)) viewer.applyStudioDirectives(program, t);
+      if (studioUsesTime(program)) viewer.applyStudioDirectives(program, t);
       if (tracer) {
         await tracer.draw(camera, ctx, signal);
         stopIfCancelled();
@@ -161,7 +162,7 @@ export async function renderFilm({ viewer, basePoly, program, followCamera = tru
     throw err;
   } finally {
     viewer.poseRoot.rotation.y = saved.turn;
-    if (stageUsesTime(program)) viewer.applyStudioDirectives(program);
+    if (studioUsesTime(program)) viewer.applyStudioDirectives(program);
     camera.aspect = saved.aspect;
     camera.position.copy(saved.position);
     camera.quaternion.copy(saved.quaternion);

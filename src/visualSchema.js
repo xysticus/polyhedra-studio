@@ -1318,6 +1318,35 @@ export function formatCamera(program) {
   return args.length ? `camera(${args.join(', ')})` : '';
 }
 
+const LAMP_KEYS = ['azimuth', 'elevation', 'position', 'intensity', 'temperature', 'color'];
+
+/**
+ * The studio of `program` as the code writes it (studio.js): studio(preset) { light(…) ambient(…) reflections(…)
+ * background(…) place(…) }, its lines indented; [] when it has none. The old LIGHT:: and BACKGROUND:: lines come out so.
+ */
+export function formatStudio(program) {
+  const fmt = (v) => (typeof v === 'number' ? fmtNum(v) : Array.isArray(v) ? `[${v.map(fmt).join(', ')}]` : v?.src ?? String(v));
+  const named = (obj, keys) => keys.filter((k) => obj[k] !== undefined).map((k) => `${k}: ${fmt(obj[k])}`);
+  const studio = program.studio || {};
+  const inside = [];
+  for (const role of ['key', 'fill', 'rim']) {
+    const lamp = program.lights?.[role];
+    if (!lamp) continue;
+    if (lamp.off) inside.push(`light(${role}, off)`);
+    // a colour animated over a temperature replaces it, as a position the angles
+    else inside.push(`light(${[role, ...named(lamp, LAMP_KEYS.filter((k) => !(k === 'temperature' && lamp.color !== undefined) && !(lamp.position && (k === 'azimuth' || k === 'elevation'))))].join(', ')})`);
+  }
+  if (studio.ambient) inside.push(`ambient(${named(studio.ambient, ['sky', 'ground', 'intensity']).join(', ')})`);
+  if (studio.reflections !== undefined) inside.push(`reflections(${fmt(studio.reflections)})`);
+  if (studio.background !== undefined) inside.push(`background(${fmt(studio.background)})`);
+  const bg = program.background || {};
+  if (bg.place) inside.push(`place(${[bg.place, ...named(bg, ['turn', 'light', 'blur'])].join(', ')})`);
+  if (!program.studio && !inside.length) return [];
+  const preset = studio.preset && studio.preset !== 'classic' ? `(${studio.preset})` : '';
+  if (!inside.length) return [`studio${preset || '(classic)'}`];
+  return [`studio${preset} {`, ...inside.map((line) => `  ${line}`), '}'];
+}
+
 /**
  * The code with the camera of `program` (formatCamera) in place of the one it has: its camera(…), or its old CAMERA::
  * and FILM::format lines, at the place of the first; else after the last directive. The rest is left as it is.
@@ -1422,19 +1451,8 @@ export function serializeProgramToDSL(program) {
   if (anim.hue !== undefined) lines.push(`ANIM::hue = ${fmtTimed(anim.hue)}`);
   if (anim.loop !== undefined) lines.push(`ANIM::loop = ${anim.loop}`);
 
-  const lg = program.lights || {};
-  if (lg.keyColor) lines.push(`LIGHT::key_color = ${lg.keyColor.src ?? lg.keyColor}`);
-  if (lg.keyIntensity !== undefined) lines.push(`LIGHT::key_intensity = ${fmtTimed(lg.keyIntensity)}`);
-  if (lg.keyAzimuth !== undefined) lines.push(`LIGHT::key_azimuth = ${fmtTimed(lg.keyAzimuth)}`);
-  if (lg.keyElevation !== undefined) lines.push(`LIGHT::key_elevation = ${fmtTimed(lg.keyElevation)}`);
-  if (lg.fillColor) lines.push(`LIGHT::fill_color = ${lg.fillColor.src ?? lg.fillColor}`);
-  if (lg.fillIntensity !== undefined) lines.push(`LIGHT::fill_intensity = ${fmtTimed(lg.fillIntensity)}`);
-  if (lg.fillAzimuth !== undefined) lines.push(`LIGHT::fill_azimuth = ${fmtTimed(lg.fillAzimuth)}`);
-  if (lg.fillElevation !== undefined) lines.push(`LIGHT::fill_elevation = ${fmtTimed(lg.fillElevation)}`);
-
-  const bg = program.background || {};
-  if (bg.place) lines.push(`BACKGROUND::place = ${bg.place}`);
-  for (const key of ['turn', 'light', 'blur']) if (bg[key] !== undefined) lines.push(`BACKGROUND::${key} = ${fmtTimed(bg[key])}`);
+  const studioLines = formatStudio(program);
+  if (studioLines.length) lines.push(...studioLines);
 
   for (const shape of program.shapes || []) {
     lines.push('');

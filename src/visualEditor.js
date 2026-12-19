@@ -1843,6 +1843,9 @@ export class VisualEditor {
       del.addEventListener('click', (e) => {
         e.stopPropagation();
         this.program.background = {};
+        // a studio that held nothing but the place goes with it
+        const { studio, lights } = this.program;
+        if (studio && Object.keys(studio).every((k) => k === 'preset') && (studio.preset ?? 'classic') === 'classic' && !Object.keys(lights || {}).length) this.program.studio = null;
         this._emit(true);
       });
       actions.append(del);

@@ -152,7 +152,7 @@ def blurred_panorama(px, blur):
 
 
 class PlaceWorld:
-    """The place around the model (BACKGROUND::*): a photograph taken all around, which is seen and lights the model.
+    """The place around the model (studio { place(...) }): a photograph taken all around, which is seen and lights the model.
 
     What lights is a small HDR; what the camera sees, through glass too, and what shines in polished surfaces is a
     sharp image. set() follows an animation."""
@@ -353,7 +353,7 @@ def add_ground(scene, centre, height, radius):
     scene.collection.objects.link(ground)
 
 
-def render_animation(scene, args, model_names, theme, scale_factor, set_lights, set_place):
+def render_animation(scene, args, model_names, background, scale_factor, set_lights, set_place):
     """Render the images of an animation in this one Blender: the studio (world, and the camera and the lights unless
     they change) stays, the model of each image replaces the one before when it changes, and a turntable turns it on
     itself. set_lights(settings) sets the lamps, set_place(settings) the place around the model (None in the plain studio).
@@ -400,7 +400,6 @@ def render_animation(scene, args, model_names, theme, scale_factor, set_lights, 
     if not set_place:
         scene.render.film_transparent = True
         scene.render.image_settings.color_mode = "RGBA"
-    background = STUDIO_BACKGROUND.get(theme, STUDIO_BACKGROUND["dark"])
 
     for i, frame in enumerate(frames):
         glb = os.path.abspath(frame["glb"])
@@ -421,8 +420,8 @@ def render_animation(scene, args, model_names, theme, scale_factor, set_lights, 
             move_camera(scene.camera, frame["camera"], scale_factor)
         if frame.get("lights"):
             set_lights(frame["lights"])
-        if set_place and frame.get("background"):
-            set_place(frame["background"])
+        if set_place and frame.get("place"):
+            set_place(frame["place"])
         out = os.path.join(args.frames_dir, "frame_%04d.png" % i)
         scene.render.filepath = out
         bpy.ops.render.render(write_still=True)
@@ -491,14 +490,25 @@ def main():
         with open(args.meta, "r", encoding="utf-8") as f:
             meta = json.load(f)
 
-    # The place around the model, and the lamps that go with it: from the command line, else from a GLB of the studio
+    # What studio(...) says (studioAtTime in src/studio.js): the lamps, the reflections, the background, the place around
+    # the model; from the command line, else from a GLB of the studio. Before 2026-12-19, the place was "background".
     stage = meta if args.meta else stage_of_glb(args.glb)
-    place_settings = stage.get("background")
+    place_settings = stage.get("place")
+    if place_settings is None and isinstance(stage.get("background"), dict):
+        place_settings = stage["background"]
+    # how much more the studio reflects than the classic one (0.42 there)
+    reflections = float(stage.get("reflections", 0.42)) / 0.42
 
     diameter_mm = float(meta.get("diameterMM", 80.0))
     radius_m = (diameter_mm / 2.0) / 1000.0
     scale_factor = float(meta.get("scaleFactor", radius_m))
     theme = args.theme or meta.get("theme", "dark")
+    # studio(...) fixes the background and the gradient that metals reflect; without it, the theme decides
+    backdrop = stage.get("background") if isinstance(stage.get("background"), str) else None
+    gradient = stage.get("gradient") or theme
+    backdrop_hex = (backdrop or "#" + STUDIO_BACKGROUND.get(theme, STUDIO_BACKGROUND["dark"])).lstrip("#")
+    if len(backdrop_hex) == 3:
+        backdrop_hex = "".join(c * 2 for c in backdrop_hex)
     # Night: the lamps become a faint moonlight, the soft boxes and the sky are turned down. Emissive materials (windows,
     # lamps, neon) then light the model, and the background keeps the theme's colour.
     night = (args.lighting or meta.get("lighting", "studio")) == "night"
@@ -619,7 +629,7 @@ def main():
         mnodes.clear()
         emit = mnodes.new("ShaderNodeEmission")
         emit.inputs["Color"].default_value = (*color, 1.0)
-        emit.inputs["Strength"].default_value = strength * REFLECTION_DIM
+        emit.inputs["Strength"].default_value = strength * reflections * REFLECTION_DIM
         mout = mnodes.new("ShaderNodeOutputMaterial")
         mat.node_tree.links.new(emit.outputs["Emission"], mout.inputs["Surface"])
         me.materials.append(mat)
@@ -638,8 +648,10 @@ def main():
     add_softbox("SoftboxStrip", spherical_to_three(150.0, 25.0, 6.0), 1.2, 6.0, 9.0)
     add_softbox("SoftboxTop", [0.0, 7.0, 0.5], 6.0, 6.0, 3.0, (0.85, 0.92, 1.0))
 
-    def set_lights(lg):
-        """Place, colour and dim the two lamps as the LIGHT::* settings say (the key light's softbox follows it)."""
+    def set_lights(lamps):
+        """Place, colour and dim the two lamps as studio(...) says (the key light's softbox follows it): each lamp is
+        { on, intensity (1 = the classic studio), color, position (three.js axes, model radii) }, colour and position
+        missing for those of the studio."""
 
         def set_lamp(lo, pos_three, color_rgb, base_energy_at_1m):
             loc = target_bl + three_to_blender(pos_three) * mesh_radius
@@ -650,20 +662,14 @@ def main():
             look_at(lo, target_bl)
             lo.hide_render = lo.data.energy <= 0.0
 
-        key_pos = (
-            spherical_to_three(lg.get("keyAzimuth", 38.0), lg.get("keyElevation", 43.0), 8.8)
-            if ("keyAzimuth" in lg or "keyElevation" in lg)
-            else [4.0, 6.0, 5.0]
-        )
-        fill_pos = (
-            spherical_to_three(lg.get("fillAzimuth", -121.0), lg.get("fillElevation", 20.0), 6.2)
-            if ("fillAzimuth" in lg or "fillElevation" in lg)
-            else [-5.0, 2.5, -3.0]
-        )
-        key_energy = 18.0 * (float(lg["keyIntensity"]) / 2.4) if "keyIntensity" in lg else 18.0
-        fill_energy = 8.5 * (float(lg["fillIntensity"]) / 1.1) if "fillIntensity" in lg else 8.5
-        set_lamp(key_light, key_pos, hex_to_linear_rgb(lg.get("keyColor"), (1.0, 0.97, 0.92)), key_energy)
-        set_lamp(fill_light, fill_pos, hex_to_linear_rgb(lg.get("fillColor"), (0.72, 0.86, 1.0)), fill_energy)
+        key = lamps.get("key") or {}
+        fill = lamps.get("fill") or {}
+        key_pos = key.get("position") or [4.0, 6.0, 5.0]
+        fill_pos = fill.get("position") or [-5.0, 2.5, -3.0]
+        key_energy = 18.0 * float(key.get("intensity", 1.0)) if key.get("on", True) else 0.0
+        fill_energy = 8.5 * float(fill.get("intensity", 1.0)) if fill.get("on", True) else 0.0
+        set_lamp(key_light, key_pos, hex_to_linear_rgb(key.get("color"), (1.0, 0.97, 0.92)), key_energy)
+        set_lamp(fill_light, fill_pos, hex_to_linear_rgb(fill.get("color"), (0.72, 0.86, 1.0)), fill_energy)
         softbox_key.location = target_bl + three_to_blender(key_pos) * mesh_radius
         look_at(softbox_key, target_bl)
 
@@ -685,13 +691,14 @@ def main():
     # The background, seen by the camera and through glass: a glass plate in front of the light background shows it,
     # as in the studio. Calibrated so that AgX gives back the studio's colour (#e6edf6 comes out #e0e2e8, AgX keeps a
     # touch of grey; #0f172a comes out #0f1825). The image itself is laid on the exact colour (STUDIO_BACKGROUND).
+    # Another colour (background(...) of studio(...)) takes the calibration of the theme nearest it, in proportion.
     bg_cam = nodes.new("ShaderNodeBackground")
-    if theme == "light":
-        bg_cam.inputs[0].default_value = (0.605, 0.828, 1.127, 1.0)
-        bg_cam.inputs[1].default_value = 3.5
-    else:
-        bg_cam.inputs[0].default_value = (0.0052, 0.0080, 0.0232, 1.0)
-        bg_cam.inputs[1].default_value = 1.5
+    wanted = hex_to_linear_rgb(backdrop_hex, (0.0048, 0.0080, 0.0232))
+    light_backdrop = sum(wanted) / 3.0 > 0.2
+    calibration = ((0.605, 0.828, 1.127), 3.5, "e6edf6") if light_backdrop else ((0.0052, 0.0080, 0.0232), 1.5, "0f172a")
+    reference = hex_to_linear_rgb(calibration[2], (1.0, 1.0, 1.0))
+    bg_cam.inputs[0].default_value = (*[c * w / max(r, 1e-6) for c, w, r in zip(calibration[0], wanted, reference)], 1.0)
+    bg_cam.inputs[1].default_value = calibration[1]
 
     # Procedural studio softbox gradient for glossy/metallic & diffuse bounce rays
     tex_coord = nodes.new("ShaderNodeTexCoord")
@@ -705,7 +712,7 @@ def main():
     e_top.color = (0.52, 0.62, 0.78, 1.0)
 
     bg_env = nodes.new("ShaderNodeBackground")
-    bg_env.inputs[1].default_value = (0.85 if theme != "light" else 1.1) * REFLECTION_DIM
+    bg_env.inputs[1].default_value = (0.85 if gradient != "light" else 1.1) * reflections * REFLECTION_DIM
 
     links.new(tex_coord.outputs["Generated"], sep_xyz.inputs["Vector"])
     links.new(sep_xyz.outputs["Z"], ramp.inputs["Fac"])
@@ -771,7 +778,7 @@ def main():
     out_render = None
     frame_count = 0
     if args.frames:
-        frame_count = render_animation(scene, args, model_names, theme, scale_factor, set_lights, set_place)
+        frame_count = render_animation(scene, args, model_names, backdrop_hex, scale_factor, set_lights, set_place)
     elif args.render:
         out_render = os.path.abspath(args.render)
         os.makedirs(os.path.dirname(out_render), exist_ok=True)
@@ -782,7 +789,7 @@ def main():
             scene.render.image_settings.color_mode = "RGBA"
         bpy.ops.render.render(write_still=True)
         if not place_settings:
-            paint_background(out_render, STUDIO_BACKGROUND.get(theme, STUDIO_BACKGROUND["dark"]))
+            paint_background(out_render, backdrop_hex)
 
     mesh_count = sum(1 for o in bpy.data.objects if o.type == "MESH")
     light_count = sum(1 for o in bpy.data.objects if o.type == "LIGHT")

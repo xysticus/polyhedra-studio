@@ -1,0 +1,151 @@
+/**
+ * The studio around the model: its lamps, the light that comes from everywhere, what metals and glass reflect, the
+ * colour behind the model, or a place photographed all around. Written in the code as
+ *
+ *   studio(bright) {
+ *     light(key, azimuth: 38, elevation: 43, intensity: 1.2, temperature: 5600)
+ *     light(fill, color: #bae6fd)
+ *     light(rim, off)
+ *     ambient(sky: #f8fafc, ground: #334155, intensity: 1)
+ *     reflections(0.7)
+ *     background(#eef2f7)
+ *     place(meadow, turn: 90 * t)
+ *   }
+ *
+ * The parser (dsl.js) keeps the lamps in program.lights ({ key, fill, rim }, each its settings), the place in
+ * program.background ({ place, turn, light, blur }) and the rest in program.studio ({ preset, ambient, reflections,
+ * background }); the old lines LIGHT:: and BACKGROUND:: fill the first two. studioAtTime() says what lights the model
+ * at a time t, for the view, the photo, the GLB and Blender alike.
+ */
+
+import { valuesAtTime, isTimeNode } from './timeExpr.js';
+
+/** The three lamps, and where each stands when only some of its azimuth, elevation are written (model radii). */
+export const LAMP_ROLES = ['key', 'fill', 'rim'];
+export const LAMP_PLACE = {
+  key: { azimuth: 38, elevation: 43, distance: 8.8 },
+  fill: { azimuth: -121, elevation: 20, distance: 6.2 },
+  rim: { azimuth: 180, elevation: -51, distance: 6.4 },
+};
+
+/** The least and the most of a lamp's temperature, in kelvins. */
+export const TEMPERATURE_RANGE = [1000, 12000];
+
+/**
+ * The ready-made studios. classic is the studio as it always was; bright, that of the construction game: its
+ * reflections, 2.4 times stronger, make nearly all its light (docs/etude-camera-et-studio.md, paragraph 5).
+ * Intensities: 1 is that of classic, for each lamp and for the ambient light. reflections: how much of the studio a
+ * plastic reflects (three.js environmentIntensity). gradient and exposure are not written in the code: they go with
+ * the preset.
+ */
+export const STUDIO_PRESETS = {
+  classic: {
+    lights: { key: {}, fill: {}, rim: {} },
+    ambient: { sky: '#e0f2fe', ground: '#1e293b', intensity: 1 },
+    reflections: 0.42,
+    background: '#0f172a',
+    gradient: 'dark',
+    exposure: 1.1,
+  },
+  bright: {
+    lights: { key: { temperature: 6000, intensity: 1.3 }, fill: { color: '#bae6fd', intensity: 1.3 }, rim: { off: true } },
+    ambient: { sky: '#f8fafc', ground: '#334155', intensity: 1 },
+    reflections: 1,
+    background: '#eef2f7',
+    gradient: 'light',
+    exposure: 1.05,
+  },
+};
+
+/** The reflections of the classic studio: those of a model that writes no studio. */
+export const CLASSIC_REFLECTIONS = STUDIO_PRESETS.classic.reflections;
+
+/**
+ * The colour of a body heated to this temperature (kelvins), as #rrggbb: the approximation of Tanner Helland, fitted
+ * on the tables of Mitchell Charity. The same for the view, the photo and Blender, whatever the version of Blender.
+ */
+export function kelvinToHex(kelvin) {
+  const k = Math.max(TEMPERATURE_RANGE[0], Math.min(TEMPERATURE_RANGE[1], Number(kelvin) || 6500)) / 100;
+  const red = k <= 66 ? 255 : 329.698727446 * (k - 60) ** -0.1332047592;
+  const green = k <= 66 ? 99.4708025861 * Math.log(k) - 161.1195681661 : 288.1221695283 * (k - 60) ** -0.0755148492;
+  const blue = k >= 66 ? 255 : k <= 19 ? 0 : 138.5177312231 * Math.log(k - 10) - 305.0447927307;
+  const hex = (v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0');
+  return `#${hex(red)}${hex(green)}${hex(blue)}`;
+}
+
+function spherical(azimuth, elevation, distance) {
+  const az = (azimuth * Math.PI) / 180;
+  const el = (elevation * Math.PI) / 180;
+  return [distance * Math.cos(el) * Math.sin(az), distance * Math.sin(el), distance * Math.cos(el) * Math.cos(az)];
+}
+
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+/** A lamp as the code writes it, over the one of the preset: its colour or temperature replaces the other. */
+function lampOf(role, preset, written, inPlace) {
+  const base = preset.lights[role] || {};
+  const set = written || {};
+  const touched = Object.keys(set).length > 0;
+  // in a place, the lamps go out, but one that the code sets
+  if (set.off || (!touched && (base.off || inPlace))) return { on: false, intensity: 0 };
+  const tint = set.color !== undefined || set.temperature !== undefined;
+  const merged = { ...(tint ? { ...base, color: undefined, temperature: undefined } : base), ...set };
+  const lamp = { on: true, intensity: Math.max(0, Number(merged.intensity ?? 1)) };
+  if (merged.color !== undefined) lamp.color = String(merged.color);
+  else if (merged.temperature !== undefined) lamp.color = kelvinToHex(merged.temperature);
+  if (Array.isArray(merged.position)) lamp.position = merged.position.map(Number);
+  else if (merged.azimuth !== undefined || merged.elevation !== undefined) {
+    const place = LAMP_PLACE[role];
+    lamp.position = spherical(Number(merged.azimuth ?? place.azimuth), clamp(Number(merged.elevation ?? place.elevation), -89, 89), place.distance);
+  }
+  return lamp;
+}
+
+/** The place around the model at time t: { place, turn (degrees), light, blur }, or null in the studio. */
+export function placeAtTime(background, t = 0) {
+  if (!background?.place) return null;
+  const { place, turn = 0, light = 1, blur = 0 } = valuesAtTime(background, t);
+  return { place, turn, light: clamp(light, 0, 10), blur: clamp(blur, 0, 1) };
+}
+
+/**
+ * What lights the model at time t, all values plain:
+ *   lights: { key, fill, rim }, each { on, intensity (1 = that of classic), color (#rrggbb, or none: the renderer's
+ *     own), position ([x, y, z] in model radii, or none: the renderer's own) }
+ *   ambient: { sky, ground, intensity (1 = that of classic) }
+ *   reflections: how much of the studio a plastic reflects
+ *   background, gradient, exposure: null when the code writes no studio(…): the theme of the interface decides
+ *   place: the place around the model, or null
+ *   written: whether the code writes studio(…)
+ */
+export function studioAtTime(program, t = 0) {
+  const studio = valuesAtTime(program?.studio ?? null, t);
+  const lights = valuesAtTime(program?.lights ?? {}, t);
+  const preset = STUDIO_PRESETS[studio?.preset] ?? STUDIO_PRESETS.classic;
+  const place = placeAtTime(program?.background, t);
+  const written = Boolean(studio);
+  const ambient = { ...preset.ambient, ...(studio?.ambient ?? {}) };
+  ambient.intensity = Math.max(0, Number(ambient.intensity));
+  return {
+    lights: Object.fromEntries(LAMP_ROLES.map((role) => [role, lampOf(role, preset, lights[role], Boolean(place))])),
+    ambient,
+    reflections: clamp(Number(studio?.reflections ?? preset.reflections), 0, 3),
+    background: written ? String(studio.background ?? preset.background) : null,
+    gradient: written ? preset.gradient : null,
+    exposure: written ? preset.exposure : null,
+    place,
+    written,
+  };
+}
+
+function hasTime(val) {
+  if (isTimeNode(val)) return true;
+  if (Array.isArray(val)) return val.some(hasTime);
+  if (val && typeof val === 'object') return Object.values(val).some(hasTime);
+  return false;
+}
+
+/** Whether what lights the model changes over the animation: its lamps, the studio, or the place around it. */
+export function studioUsesTime(program) {
+  return hasTime(program?.lights) || hasTime(program?.studio) || Boolean(program?.background?.place && hasTime(program.background));
+}

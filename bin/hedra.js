@@ -36,7 +36,8 @@ import { encodePNG } from '../scripts/png.mjs';
 import { filmSize, fovForAspect } from '../src/filmFormat.js';
 import { autoFraming, cameraAtTime, cameraFromFraming, extentOfPoints, heldFraming, isFramed } from '../src/cameraFraming.js';
 import { stageFor } from '../src/backgrounds.js';
-import { cameraUsesTime, frameTime, lightsAtTime, modelUsesTime, programAtTime, stageAtTime, stageUsesTime, turnAt } from '../src/timeExpr.js';
+import { cameraUsesTime, frameTime, modelUsesTime, programAtTime, turnAt } from '../src/timeExpr.js';
+import { studioAtTime, studioUsesTime } from '../src/studio.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -905,8 +906,7 @@ async function main() {
           diameterMM,
           referenceMaxRadius: cachedExportGroup.referenceMaxRadius,
           cameraState,
-          lights: lightsAtTime(program.lights, program.time),
-          stage: stageFor(stageAtTime(program, program.time), poseData),
+          stage: stageFor(studioAtTime(program, program.time), poseData),
         });
       }
       return cachedGlbBuf;
@@ -977,7 +977,7 @@ async function main() {
           scaleFactor,
           theme: values.theme || 'dark',
           camera: cameraState,
-          ...stageFor(stageAtTime(program, program.time), poseData),
+          ...stageFor(studioAtTime(program, program.time), poseData),
         },
         values: { ...values, samples: String(effectiveSamples) },
       });
@@ -1008,11 +1008,11 @@ async function main() {
       if (!Number.isFinite(fps) || fps < 1 || fps > 120) throw new Error(`Cadence --fps invalide : "${values.fps}" (attendu : de 1 à 120)`);
       const moving = modelUsesTime(program);
       const cameraMoves = cameraUsesTime(program);
-      const stageMoves = stageUsesTime(program);
+      const stageMoves = studioUsesTime(program);
       const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hedra-video-'));
       try {
         // every image keeps the scale and the pose of the first one: the model grows and turns in a studio that stays
-        // put, camera and lights included, unless camera(…), LIGHT::* or BACKGROUND::* moves them
+        // put, camera and lights included, unless camera(…) or studio(…) moves them
         const frameList = [];
         let first = null;
         for (let i = 0; i < frames; i++) {
@@ -1039,7 +1039,7 @@ async function main() {
               diameterMM,
               referenceMaxRadius: first.referenceMaxRadius,
               cameraState: first.camera,
-              lights: lightsAtTime(program.lights, 0),
+              stage: studioAtTime(program, 0),
             });
             const glb = path.join(tmpDir, `model_${String(i).padStart(4, '0')}.glb`);
             fs.writeFileSync(glb, buf);
@@ -1050,7 +1050,10 @@ async function main() {
           if (cameraMoves) {
             frameList[i].camera = buildCameraStateFromCLI(values, program, poseTargetY, null, { time: t, held: first.camera.held });
           }
-          if (stageMoves) Object.assign(frameList[i], stageAtTime(program, t));
+          if (stageMoves) {
+            const { lights, place } = studioAtTime(program, t);
+            Object.assign(frameList[i], { lights, place });
+          }
         }
         const targetRadiusMeters = diameterMM / 2 / 1000;
         const framesDir = path.join(tmpDir, 'frames');
@@ -1062,7 +1065,7 @@ async function main() {
             scaleFactor: first.referenceMaxRadius > 1e-6 ? targetRadiusMeters / first.referenceMaxRadius : targetRadiusMeters,
             theme: values.theme || 'dark',
             camera: first.camera,
-            ...stageFor(stageAtTime(program, 0), poseData),
+            ...stageFor(studioAtTime(program, 0), poseData),
           },
           values: { ...values, samples: String(effectiveSamples) },
           animation: { frames: frameList, framesDir },

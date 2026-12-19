@@ -786,6 +786,7 @@ export class GameScene {
       renderer: this.renderer,
       scene: this.scene,
       theme: this.theme,
+      envGradient: this.theme,
       backgroundColor: this._studioBackground,
       hemiLight: this.hemiLight,
       keyLight: this.keyLight,

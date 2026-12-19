@@ -90,20 +90,13 @@ function computeGroupMaxRadius(group) {
   return maxR;
 }
 
-function sphericalToPos(azDeg, elDeg, dist) {
-  const az = (azDeg * Math.PI) / 180;
-  const el = (elDeg * Math.PI) / 180;
-  const cosEl = Math.cos(el);
-  return [dist * cosEl * Math.sin(az), dist * Math.sin(el), dist * cosEl * Math.cos(az)];
-}
-
 /**
  * Build a glTF-ready scene containing the scaled model, a matching perspective camera,
  * and 2 studio directional lights (exported via KHR_lights_punctual for Blender).
  */
 export function buildGLBExportScene(
   group,
-  { diameterMM = 80, referenceMaxRadius = null, cameraState = null, lights = null, stage = null } = {}
+  { diameterMM = 80, referenceMaxRadius = null, cameraState = null, stage = null } = {}
 ) {
   const maxR = referenceMaxRadius || computeGroupMaxRadius(group);
   const targetRadiusMeters = (diameterMM / 2) / 1000;
@@ -114,8 +107,8 @@ export function buildGLBExportScene(
 
   const exportScene = new THREE.Scene();
   exportScene.name = 'PolyhedraStudioScene';
-  // a GLB holds no place: its name goes along, for the Blender render (scripts/export_blend.py)
-  if (stage?.background) exportScene.userData.hedraStage = stage;
+  // a GLB holds no place nor studio: they go along, for the Blender render (scripts/export_blend.py)
+  if (stage) exportScene.userData.hedraStage = stage;
   exportScene.add(group);
 
   // Camera matching the active Three.js viewport (or default 3/4 view)
@@ -138,17 +131,11 @@ export function buildGLBExportScene(
   cam.updateMatrixWorld(true);
   exportScene.add(cam);
 
-  // 2 Studio lights (Key warm-white + Fill cool-blue, customizable via LIGHT::* directives)
+  // 2 Studio lights (Key warm-white + Fill cool-blue, as studio(…) sets them: studioAtTime() of studio.js)
   // For GLTFExporter KHR_lights_punctual, light.target must be a child at (0, 0, -1)
-  const lg = lights || {};
-  const keyPos =
-    lg.keyAzimuth !== undefined || lg.keyElevation !== undefined
-      ? sphericalToPos(lg.keyAzimuth ?? 38, lg.keyElevation ?? 43, 8.8)
-      : [4, 6, 5];
-  const fillPos =
-    lg.fillAzimuth !== undefined || lg.fillElevation !== undefined
-      ? sphericalToPos(lg.fillAzimuth ?? -121, lg.fillElevation ?? 20, 6.2)
-      : [-5, 2, -3];
+  const lamps = stage?.lights ?? {};
+  const keyPos = lamps.key?.position ?? [4, 6, 5];
+  const fillPos = lamps.fill?.position ?? [-5, 2, -3];
 
   const addDirLight = (name, color, intensity, pos) => {
     const light = new THREE.DirectionalLight(color, intensity);
@@ -160,9 +147,8 @@ export function buildGLBExportScene(
     light.updateMatrixWorld(true);
     exportScene.add(light);
   };
-
-  addDirLight('KeyLight', lg.keyColor || '#fff8ee', lg.keyIntensity ?? 2.4, keyPos);
-  addDirLight('FillLight', lg.fillColor || '#93c5fd', lg.fillIntensity ?? 1.1, fillPos);
+  addDirLight('KeyLight', lamps.key?.color || '#fff8ee', 2.4 * (lamps.key?.intensity ?? 1) * (lamps.key?.on === false ? 0 : 1), keyPos);
+  addDirLight('FillLight', lamps.fill?.color || '#93c5fd', 1.1 * (lamps.fill?.intensity ?? 1) * (lamps.fill?.on === false ? 0 : 1), fillPos);
 
   exportScene.updateMatrixWorld(true);
   return { exportScene, scaleFactor, targetRadiusMeters };
@@ -180,9 +166,9 @@ export async function exportGroupToGLB(group, filename = 'polyhedron.glb', optio
 /** The bytes of that GLB, for the MCP server to write to disk. */
 export function encodeGroupToGLB(
   group,
-  { diameterMM = 80, referenceMaxRadius = null, cameraState = null, lights = null, stage = null } = {}
+  { diameterMM = 80, referenceMaxRadius = null, cameraState = null, stage = null } = {}
 ) {
-  const { exportScene } = buildGLBExportScene(group, { diameterMM, referenceMaxRadius, cameraState, lights, stage });
+  const { exportScene } = buildGLBExportScene(group, { diameterMM, referenceMaxRadius, cameraState, stage });
   return new Promise((resolve, reject) => {
     new GLTFExporter().parse(exportScene, resolve, reject, { binary: true });
   });

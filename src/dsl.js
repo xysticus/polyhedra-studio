@@ -16,6 +16,7 @@ import { PLACE_TABLES, TABLE_EDGE, PLACES, placeOf } from './backgrounds.js';
 import { MORPH_DUAL, MORPH_MODES } from './morph.js';
 import { STANDS, takeFaceNumbers, takeWeight, takeZone, ZONE_SPECIFICITY } from './orientation.js';
 import { FOCAL_RANGE, focalOfFov } from './cameraFraming.js';
+import { LAMP_ROLES, STUDIO_PRESETS, TEMPERATURE_RANGE } from './studio.js';
 
 export const PRESETS = [
   {
@@ -1446,6 +1447,7 @@ export function parseDSL(source) {
     film: {},
     camera: {},
     lights: {},
+    studio: null,
     background: {},
     socle: null,
     table: null,
@@ -1505,6 +1507,22 @@ export function parseDSL(source) {
     cameraWriting = way;
   };
   const oldCamera = () => cameraBy('directive');
+  // studio(…) and the old LIGHT:: and BACKGROUND:: lines the same
+  let studioWriting = null;
+  const studioBy = (way) => {
+    if (studioWriting && studioWriting !== way) throw new Error('studio(…) et les lignes LIGHT:: ou BACKGROUND:: disent la même chose : garder studio(…) seul');
+    if (way === 'element' && studioWriting) throw new Error('Un seul studio(…) par modèle');
+    studioWriting = way;
+  };
+  /** An old LIGHT::key_… line: its lamp in program.lights, its intensity in the unit of studio(…), 1 being that of classic. */
+  const oldLight = (lamp, setting, value) => {
+    studioBy('directive');
+    const settings = (program.lights[lamp] ||= {});
+    if (setting === 'intensity') {
+      const unit = OLD_LIGHT_UNIT[lamp];
+      settings.intensity = typeof value === 'number' ? Math.round((value / unit) * 1000) / 1000 : timeExprOf(`(${value.src}) / ${unit}`, 'number');
+    } else settings[setting] = value;
+  };
   let cameraFormat = false;
 
   /** What is between the parentheses that start at pos, nested ones included; pos goes past them. */
@@ -1595,6 +1613,7 @@ export function parseDSL(source) {
     const placeMatch = rest.match(/^BACKGROUND::([a-z_]+)\s*=\s*([^\n;]+)/i);
     if (placeMatch) {
       const [key, raw] = [placeMatch[1].toLowerCase(), placeMatch[2].trim()];
+      studioBy('directive');
       if (key === 'place') {
         const place = placeOf(raw);
         if (!place) throw new Error(`Lieu inconnu : "${raw}" (attendu : ${Object.keys(PLACES).join(', ')}, https://polyhaven.com/a/…)`);
@@ -1621,7 +1640,7 @@ export function parseDSL(source) {
             ? `LIGHT::${lamp}_${setting} invalide : "${raw}" (attendu : une couleur)`
             : `LIGHT::${lamp}_${setting} invalide : "${raw}" (attendu : un nombre)`);
         }
-        program.lights[`${lamp}${setting[0].toUpperCase()}${setting.slice(1)}`] = node;
+        oldLight(lamp, setting, node);
         pos += lightTimeMatch[0].length;
         continue;
       }
@@ -1787,17 +1806,14 @@ export function parseDSL(source) {
         else if (key === 'fps') program.anim.fps = clampVal(num, 1, 120);
         else throw new Error(`Directive inconnue : ANIM::${key} (attendu : frames, fps, turn, hue ou loop)`);
       } else if (ns === 'LIGHT') {
-        if (key === 'key_color') program.lights.keyColor = rawVal;
-        else if (key === 'fill_color') program.lights.fillColor = rawVal;
-        else {
+        // the old writing of studio { light(…) }, still read
+        const old = key.match(/^(key|fill)_(color|intensity|azimuth|elevation)$/);
+        if (old && old[2] === 'color') oldLight(old[1], 'color', rawVal);
+        else if (old) {
           const num = parseFloat(rawVal);
           if (!Number.isNaN(num)) {
-            if (key === 'key_intensity' && num >= 0) program.lights.keyIntensity = num;
-            else if (key === 'key_azimuth') program.lights.keyAzimuth = num;
-            else if (key === 'key_elevation') program.lights.keyElevation = clampVal(num, -89, 89);
-            else if (key === 'fill_intensity' && num >= 0) program.lights.fillIntensity = num;
-            else if (key === 'fill_azimuth') program.lights.fillAzimuth = num;
-            else if (key === 'fill_elevation') program.lights.fillElevation = clampVal(num, -89, 89);
+            if (old[2] === 'intensity') oldLight(old[1], 'intensity', Math.max(0, num));
+            else oldLight(old[1], old[2], old[2] === 'elevation' ? clampVal(num, -89, 89) : num);
           }
         }
       } else if (ns === 'SOCLE') {
@@ -1973,6 +1989,19 @@ export function parseDSL(source) {
         program.film.format = format;
         cameraFormat = true;
       }
+      continue;
+    }
+
+    // studio(bright) { light(key, temperature: 5600) ambient(…) reflections(0.7) background(#eef2f7) place(meadow) }:
+    // what lights the model and what is around it (studio.js)
+    const studioMatch = rest.match(/^studio\b\s*/i);
+    if (studioMatch && /^\s*[({]/.test(rest.slice(studioMatch[0].length))) {
+      pos += studioMatch[0].length;
+      studioBy('element');
+      const header = cleaned[pos] === '(' ? readParens() : '';
+      skipWS();
+      const block = cleaned[pos] === '{' ? readBlock() : '';
+      parseStudio(program, header, block);
       continue;
     }
 
@@ -2442,6 +2471,115 @@ function parseOps(block, kind) {
     }
   }
   return ops;
+}
+
+/** The units of the old LIGHT::*_intensity lines, for each lamp: the intensity of the classic studio. */
+const OLD_LIGHT_UNIT = { key: 2.4, fill: 1.1 };
+
+const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+
+/** A value of studio(…): a number, a colour or a list [x, y, z], each of which may depend on t. */
+function studioValue(where, key, raw, kind) {
+  if (kind === 'list') {
+    const list = raw.match(/^\[([\s\S]*)\]$/);
+    const xyz = list ? splitTopLevelCommas(list[1]).map((v) => timeExprOf(v, 'number') ?? Number(v)) : [];
+    if (xyz.length !== 3 || !xyz.every((v) => typeof v === 'object' || Number.isFinite(v))) throw new Error(`${where} : ${key} invalide : « ${raw} » (attendu : [x, y, z])`);
+    return xyz;
+  }
+  const node = timeExprOf(raw, kind === 'color' ? 'string' : 'number');
+  if (node !== null) {
+    if (typeof node !== 'object') throw new Error(kind === 'color' ? `${where} : ${key} invalide : « ${raw} » (attendu : une couleur #rrggbb)` : `${where} : ${key} invalide : « ${raw} » (attendu : un nombre)`);
+    return node;
+  }
+  if (kind === 'color') {
+    if (!HEX_COLOR.test(raw)) throw new Error(`${where} : ${key} invalide : « ${raw} » (attendu : une couleur #rrggbb)`);
+    return raw.toLowerCase();
+  }
+  const num = Number(raw);
+  if (raw === '' || !Number.isFinite(num)) throw new Error(`${where} : ${key} invalide : « ${raw} » (attendu : un nombre)`);
+  return num;
+}
+
+/** The named settings of a call of studio(…), each of the kind given; the others, in order. */
+function studioArgs(where, text, kinds) {
+  const named = {};
+  const positional = [];
+  for (const part of splitTopLevelCommas(text)) {
+    // an address (https://…) is not a setting
+    const kv = part.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\s*:(?!\/\/)\s*([\s\S]+)$/);
+    if (!kv) {
+      positional.push(part);
+      continue;
+    }
+    const key = kv[1].toLowerCase();
+    if (!Object.hasOwn(kinds, key)) throw new Error(`${where} : réglage inconnu « ${kv[1]} » (attendu : ${Object.keys(kinds).join(', ')})`);
+    if (Object.hasOwn(named, key)) throw new Error(`${where} : ${key} écrit deux fois`);
+    named[key] = studioValue(where, key, kv[2].trim(), kinds[key]);
+  }
+  return { named, positional };
+}
+
+const LAMP_KINDS = { azimuth: 'number', elevation: 'number', position: 'list', intensity: 'number', temperature: 'number', color: 'color' };
+
+/** light(key, azimuth: 38, elevation: 43, intensity: 1, temperature: 5600), light(fill, color: #bae6fd), light(rim, off). */
+function parseLamp(text) {
+  const { named, positional } = studioArgs('light(…)', text, LAMP_KINDS);
+  const role = String(positional.shift() ?? '').toLowerCase();
+  if (!LAMP_ROLES.includes(role)) throw new Error(`light(…) : lampe inconnue « ${role} » (attendu : ${LAMP_ROLES.join(', ')})`);
+  const off = positional.length === 1 && /^off$/i.test(positional[0]);
+  if (positional.length > (off ? 1 : 0)) throw new Error(`light(${role}, …) : « ${positional.join(', ')} » sans nom (attendu : off, ou ${Object.keys(LAMP_KINDS).join(', ')}, suivis de « : »)`);
+  if (off) {
+    if (Object.keys(named).length) throw new Error(`light(${role}, off) : une lampe éteinte n’a pas de réglages`);
+    return [role, { off: true }];
+  }
+  if (named.color !== undefined && named.temperature !== undefined) throw new Error(`light(${role}, …) : color remplace temperature : garder l’une ou l’autre`);
+  if (named.position && (named.azimuth !== undefined || named.elevation !== undefined)) throw new Error(`light(${role}, …) : position remplace azimuth et elevation : garder l’une ou les autres`);
+  if (typeof named.elevation === 'number') named.elevation = clampVal(named.elevation, -89, 89);
+  if (typeof named.intensity === 'number') named.intensity = clampVal(named.intensity, 0, 20);
+  if (typeof named.temperature === 'number') named.temperature = clampVal(named.temperature, ...TEMPERATURE_RANGE);
+  return [role, named];
+}
+
+/** studio(preset) { … }: the lamps in program.lights, the place in program.background, the rest in program.studio. */
+function parseStudio(program, header, block) {
+  const presetName = header.trim().toLowerCase() || 'classic';
+  if (!Object.hasOwn(STUDIO_PRESETS, presetName)) throw new Error(`studio(…) : studio inconnu « ${header.trim()} » (attendu : ${Object.keys(STUDIO_PRESETS).join(', ')})`);
+  const studio = { preset: presetName };
+  const once = (name) => {
+    if (studio[`_${name}`]) throw new Error(`studio { … } : un seul ${name}(…)`);
+    studio[`_${name}`] = true;
+  };
+  for (const { name, raw, argsStr } of scanOpCalls(block)) {
+    if (name === 'light') {
+      const [role, settings] = parseLamp(argsStr);
+      if (program.lights[role]) throw new Error(`studio { … } : light(${role}, …) écrit deux fois`);
+      program.lights[role] = settings;
+    } else if (name === 'ambient') {
+      once(name);
+      const { named, positional } = studioArgs('ambient(…)', argsStr, { sky: 'color', ground: 'color', intensity: 'number' });
+      if (positional.length) throw new Error(`ambient(…) : « ${positional.join(', ')} » sans nom (attendu : sky, ground ou intensity, suivis de « : »)`);
+      if (typeof named.intensity === 'number') named.intensity = clampVal(named.intensity, 0, 20);
+      studio.ambient = named;
+    } else if (name === 'reflections' || name === 'background') {
+      once(name);
+      const parts = splitTopLevelCommas(argsStr);
+      if (parts.length !== 1) throw new Error(name === 'reflections' ? 'reflections(…) : un nombre, 0,42 dans le studio classic' : 'background(…) : une couleur #rrggbb');
+      const value = studioValue(`${name}(…)`, name, parts[0], name === 'reflections' ? 'number' : 'color');
+      studio[name] = typeof value === 'number' ? clampVal(value, 0, 3) : value;
+    } else if (name === 'place') {
+      once(name);
+      const { named, positional } = studioArgs('place(…)', argsStr, { turn: 'number', light: 'number', blur: 'number' });
+      const place = positional.length === 1 ? placeOf(positional[0]) : null;
+      if (!place) throw new Error(`Lieu inconnu : "${positional.join(', ')}" (attendu : ${Object.keys(PLACES).join(', ')}, https://polyhaven.com/a/…)`);
+      if (typeof named.light === 'number') named.light = clampVal(named.light, 0, 10);
+      if (typeof named.blur === 'number') named.blur = clampVal(named.blur, 0, 1);
+      program.background = { place, ...named };
+    } else {
+      throw new Error(`studio { … } : « ${raw}(…) » inconnu (attendu : light, ambient, reflections, background ou place)`);
+    }
+  }
+  for (const key of Object.keys(studio)) if (key.startsWith('_')) delete studio[key];
+  program.studio = studio;
 }
 
 /** The settings of camera(…), with their limits: a number, or an expression of t kept as it is (cameraAtTime keeps it within them). */

@@ -267,6 +267,10 @@ export function evalCalc(node, drawOf) {
 }
 
 /** The value itself, with every time node inside replaced by its value at time t. */
+export function valuesAtTime(val, t) {
+  return resolveDeep(val, t);
+}
+
 function resolveDeep(val, t) {
   if (isTimeNode(val)) return atTime(val, t);
   if (Array.isArray(val)) {
@@ -284,10 +288,10 @@ function resolveDeep(val, t) {
   return val;
 }
 
-// what a time expression may change in a program: the model, the camera that looks at it (camera(…)), its lights
-// (LIGHT::*) and the place around it (BACKGROUND::*); ANIM::hue turns the colours of the rules, shapes, palettes, socle and table
+// what a time expression may change in a program: the model, the camera that looks at it (camera(…)), its lights, the
+// studio and the place around it (studio(…), studio.js); ANIM::hue turns the colours of the rules, shapes, palettes, socle and table
 const MODEL_KEYS = ['morph', 'unfold', 'scale', 'shapes', 'faceRules', 'edgeRules', 'vertexRules', 'paletteAdjust', 'materials', 'socle', 'table'];
-const TIMED_KEYS = [...MODEL_KEYS, 'camera', 'lights', 'background'];
+const TIMED_KEYS = [...MODEL_KEYS, 'camera', 'lights', 'studio', 'background'];
 const COLOURED_KEYS = ['shapes', 'faceRules', 'edgeRules', 'vertexRules', 'palettes', 'socle', 'table'];
 
 function hasTime(val) {
@@ -297,7 +301,7 @@ function hasTime(val) {
   return false;
 }
 
-/** Whether the program has a value that changes with time: in the model, the camera, the lights or the place. */
+/** Whether the program has a value that changes with time: in the model, the camera, the lights, the studio or the place. */
 export function programUsesTime(program) {
   return TIMED_KEYS.some((k) => hasTime(program[k]));
 }
@@ -310,49 +314,6 @@ export function modelUsesTime(program) {
 /** Whether the camera moves over the animation: a time expression in camera(…). */
 export function cameraUsesTime(program) {
   return hasTime(program?.camera);
-}
-
-/** Whether a light changes over the animation: a time expression in a LIGHT::* directive. */
-export function lightsUseTime(program) {
-  return hasTime(program?.lights);
-}
-
-/** The LIGHT::* settings at time t, as plain values, kept within the limits of the directives. */
-export function lightsAtTime(lights = {}, t = 0) {
-  const out = { ...resolveDeep(lights, t) };
-  for (const lamp of ['key', 'fill']) {
-    const [intensity, elevation] = [`${lamp}Intensity`, `${lamp}Elevation`];
-    if (out[intensity] !== undefined) out[intensity] = Math.max(0, out[intensity]);
-    if (out[elevation] !== undefined) out[elevation] = Math.max(-89, Math.min(89, out[elevation]));
-  }
-  return out;
-}
-
-/** Whether what lights the model changes over the animation: its lamps, or the place around it (BACKGROUND::*). */
-export function stageUsesTime(program) {
-  return lightsUseTime(program) || Boolean(program?.background?.place && hasTime(program.background));
-}
-
-/** The place around the model at time t: { place, turn (degrees), light, blur }, or null in the plain studio. */
-export function backgroundAtTime(background, t = 0) {
-  if (!background?.place) return null;
-  const { place, turn = 0, light = 1, blur = 0 } = resolveDeep(background, t);
-  return { place, turn, light: Math.max(0, Math.min(10, light)), blur: Math.max(0, Math.min(1, blur)) };
-}
-
-/**
- * What lights the model at time t: { lights, background }. A place brings its own light: the lamps of the studio go
- * out, except one that a LIGHT::* line sets.
- */
-export function stageAtTime(program, t = 0) {
-  const lights = lightsAtTime(program?.lights, t);
-  const background = backgroundAtTime(program?.background, t);
-  if (background) {
-    for (const lamp of ['key', 'fill']) {
-      if (!Object.keys(lights).some((k) => k.startsWith(lamp))) lights[`${lamp}Intensity`] = 0;
-    }
-  }
-  return { lights, background };
 }
 
 /** POLYHEDRA::scale at time t: three plain numbers within the limits of the directive, or null without a stretch. */

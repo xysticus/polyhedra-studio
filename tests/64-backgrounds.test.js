@@ -14,13 +14,14 @@ import { developPanorama, placeGain } from '../src/polyhaven.js';
 import { computeGeometrySignature } from '../src/poseSolver.js';
 import { supportPose } from '../src/support.js';
 import { buildTableMesh } from '../src/tableMesh.js';
-import { backgroundAtTime, modelUsesTime, programUsesTime, stageAtTime, stageUsesTime } from '../src/timeExpr.js';
+import { modelUsesTime, programUsesTime } from '../src/timeExpr.js';
+import { placeAtTime, studioAtTime, studioUsesTime } from '../src/studio.js';
 import { settingGroups } from '../src/timeTrack.js';
 import { serializeProgramToDSL } from '../src/visualSchema.js';
 import { loadPoly, ROOT_DIR } from './helpers.js';
 
 const CUBE = 'POLYHEDRA::base = Cube\n';
-const backgroundLines = (program) => serializeProgramToDSL(program).split('\n').filter((l) => l.startsWith('BACKGROUND'));
+const placeLines = (program) => serializeProgramToDSL(program).split('\n').filter((l) => /^\s*place\(/.test(l)).map((l) => l.trim());
 
 test('64.1 Each place has its two images, the second one with a true sun, and its author in the credits', () => {
   const credits = fs.readFileSync(path.join(ROOT_DIR, 'public/credits.js'), 'utf8');
@@ -37,37 +38,44 @@ test('64.1 Each place has its two images, the second one with a true sun, and it
   assert.ok(2 ** (top - 128) > 10000);
 });
 
-test('64.2 BACKGROUND::* is read and written back, and refused when it makes no sense', () => {
-  const program = parseDSL(`${CUBE}BACKGROUND::place = Meadow  # sunny\nBACKGROUND::turn = 90 * t\nBACKGROUND::light = 1.5\nBACKGROUND::blur = 3\n`);
-  assert.deepEqual(backgroundLines(program), ['BACKGROUND::place = meadow', 'BACKGROUND::turn = 90 * t', 'BACKGROUND::light = 1.5', 'BACKGROUND::blur = 1']);
+test('64.2 studio { place(…) } is read and written back, and refused when it makes no sense', () => {
+  const program = parseDSL(`${CUBE}studio {\n  place(Meadow, turn: 90 * t, light: 1.5, blur: 3)  # sunny\n}\n`);
+  assert.deepEqual(placeLines(program), ['place(meadow, turn: 90 * t, light: 1.5, blur: 1)']);
   assert.deepEqual(parseDSL(serializeProgramToDSL(program)).background, program.background);
-  assert.deepEqual(backgroundLines(parseDSL(CUBE)), []);
-  assert.throws(() => parseDSL(`${CUBE}BACKGROUND::place = moon`), /Lieu inconnu : "moon".*meadow, chapel/);
-  assert.throws(() => parseDSL(`${CUBE}BACKGROUND::place = constructor`), /Lieu inconnu/);
+  assert.deepEqual(placeLines(parseDSL(CUBE)), []);
+  assert.throws(() => parseDSL(`${CUBE}studio { place(moon) }`), /Lieu inconnu : "moon".*meadow, chapel/);
+  assert.throws(() => parseDSL(`${CUBE}studio { place(constructor) }`), /Lieu inconnu/);
+  assert.throws(() => parseDSL(`${CUBE}studio { place(snow, blur: lots) }`), /place\(…\) : blur invalide/);
+  assert.throws(() => parseDSL(`${CUBE}studio { place(snow, colour: 3) }`), /place\(…\) : réglage inconnu « colour »/);
+  assert.throws(() => parseDSL(`${CUBE}studio { place(snow) place(cave) }`), /un seul place/);
+});
+
+test('64.2b The old BACKGROUND::* lines: still read, written as studio { place(…) }', () => {
+  const program = parseDSL(`${CUBE}BACKGROUND::place = Meadow  # sunny\nBACKGROUND::turn = 90 * t\nBACKGROUND::light = 1.5\nBACKGROUND::blur = 3\n`);
+  assert.deepEqual(placeLines(program), ['place(meadow, turn: 90 * t, light: 1.5, blur: 1)']);
   assert.throws(() => parseDSL(`${CUBE}BACKGROUND::blur = lots`), /BACKGROUND::blur/);
   assert.throws(() => parseDSL(`${CUBE}BACKGROUND::colour = 3`), /BACKGROUND::colour/);
 });
 
 test('64.3 A place puts the lamps out, except one that the code sets; without a place nothing changes', () => {
-  const at = (code, t = 0) => stageAtTime(parseDSL(CUBE + code), t);
-  assert.deepEqual(at(''), { lights: {}, background: null });
-  assert.deepEqual(at('BACKGROUND::turn = 40'), { lights: {}, background: null });
-  assert.deepEqual(at('BACKGROUND::place = cave'), {
-    lights: { keyIntensity: 0, fillIntensity: 0 }, background: { place: 'cave', turn: 0, light: 1, blur: 0 },
-  });
-  assert.deepEqual(at('BACKGROUND::place = cave\nLIGHT::key_azimuth = 20').lights, { keyAzimuth: 20, fillIntensity: 0 });
-  const moving = 'BACKGROUND::place = snow\nBACKGROUND::turn = 90 * t\nBACKGROUND::blur = linear(0, 2)\n';
-  assert.deepEqual(at(moving, 1).background, { place: 'snow', turn: 90, light: 1, blur: 1 });
+  const at = (code, t = 0) => studioAtTime(parseDSL(CUBE + code), t);
+  const on = (stage) => Object.values(stage.lights).map((l) => l.on);
+  assert.deepEqual([on(at('')), at('').place], [[true, true, true], null]);
+  assert.deepEqual(at('studio { place(cave) }').place, { place: 'cave', turn: 0, light: 1, blur: 0 });
+  assert.deepEqual(on(at('studio { place(cave) }')), [false, false, false]);
+  assert.deepEqual(on(at('studio {\n  light(key, azimuth: 20)\n  place(cave)\n}')), [true, false, false]);
+  const moving = 'studio { place(snow, turn: 90 * t, blur: linear(0, 2)) }\n';
+  assert.deepEqual(at(moving, 1).place, { place: 'snow', turn: 90, light: 1, blur: 1 });
 });
 
 test('64.4 A place that turns is an animation, but not one of the model', () => {
-  const still = parseDSL(`${CUBE}BACKGROUND::place = snow`);
-  const moving = parseDSL(`${CUBE}BACKGROUND::place = snow\nBACKGROUND::turn = 90 * t`);
+  const still = parseDSL(`${CUBE}studio { place(snow) }`);
+  const moving = parseDSL(`${CUBE}studio { place(snow, turn: 90 * t) }`);
   assert.deepEqual([still, moving].map(programUsesTime), [false, true]);
-  assert.deepEqual([still, moving].map(stageUsesTime), [false, true]);
+  assert.deepEqual([still, moving].map(studioUsesTime), [false, true]);
   assert.equal(modelUsesTime(moving), false);
   assert.equal(computeGeometrySignature(still), computeGeometrySignature(parseDSL(CUBE)));
-  assert.equal(backgroundAtTime(moving.background, 0.5).turn, 45);
+  assert.equal(placeAtTime(moving.background, 0.5).turn, 45);
   // its settings have tracks, once there is a place
   const ids = (program) => settingGroups(program)[0].rows.filter((r) => r.path[0] === 'background').map((r) => [r.path[1], r.animated]);
   assert.deepEqual(ids(moving), [['turn', true], ['light', false], ['blur', false]]);
@@ -75,7 +83,7 @@ test('64.4 A place that turns is an animation, but not one of the model', () => 
 });
 
 test('64.5 The table of a place is a closed round table, all its sides facing out', async () => {
-  const program = parseDSL(`${CUBE}BACKGROUND::place = chapel\nface(4) { color(#ff0000) }\ntable { color(#c8995f) }`);
+  const program = parseDSL(`${CUBE}studio { place(chapel) }\nface(4) { color(#ff0000) }\ntable { color(#c8995f) }`);
   const { table, maxRadius } = await supportPose(buildPolyhedronMesh(loadPoly('Cube'), program), program);
   assert.ok(Math.abs(table.radius - PLACE_TABLES.round.radius * maxRadius) < 1e-9);
   assert.ok(table.foot > table.thickness);
@@ -93,10 +101,11 @@ test('64.5 The table of a place is a closed round table, all its sides facing ou
   assert.ok(Math.abs(volume / expected - 1) < 0.01, `${volume} / ${expected}`);
 });
 
-test('64.6 The GLB tells Blender which place it was in, and says nothing of a plain studio', () => {
-  const sceneOf = (code) => buildGLBExportScene(new THREE.Group(), { stage: stageAtTime(parseDSL(CUBE + code), 0) }).exportScene;
-  assert.equal(sceneOf('BACKGROUND::place = chapel').userData.hedraStage.background.place, 'chapel');
-  assert.deepEqual(sceneOf('').userData, {});
+test('64.6 The GLB tells Blender which place and which studio it was in', () => {
+  const sceneOf = (code) => buildGLBExportScene(new THREE.Group(), { stage: studioAtTime(parseDSL(CUBE + code), 0) }).exportScene;
+  assert.equal(sceneOf('studio { place(chapel) }').userData.hedraStage.place.place, 'chapel');
+  assert.equal(sceneOf('studio(bright)').userData.hedraStage.reflections, 1);
+  assert.deepEqual(buildGLBExportScene(new THREE.Group()).exportScene.userData, {});
 });
 
 /** A panorama of one light everywhere, with a bright spot: RGBA half floats, its top first. */
@@ -135,10 +144,10 @@ test('64.8 The light of the floor: from everywhere under an even sky, mostly fro
 });
 
 test('64.9 Blender gives a ground to a socle without a table, in a place only', () => {
-  const stage = stageAtTime(parseDSL(`${CUBE}BACKGROUND::place = snow`), 0);
-  assert.equal(stageFor(stage, { mode: 'resting', table: null }).background.ground, true);
-  for (const pose of [null, { mode: 'hanging' }, { mode: 'resting', table: {} }]) assert.equal(stageFor(stage, pose).background.ground, undefined);
-  assert.equal(stageFor(stageAtTime(parseDSL(CUBE), 0), { mode: 'resting' }).background, null);
+  const stage = studioAtTime(parseDSL(`${CUBE}studio { place(snow) }`), 0);
+  assert.equal(stageFor(stage, { mode: 'resting', table: null }).place.ground, true);
+  for (const pose of [null, { mode: 'hanging' }, { mode: 'resting', table: {} }]) assert.equal(stageFor(stage, pose).place.ground, undefined);
+  assert.equal(stageFor(studioAtTime(parseDSL(CUBE), 0), { mode: 'resting' }).place, null);
 });
 
 test('64.10 Places in the designer: a picture and a translated name each, selected and animated like a rule', () => {
@@ -146,7 +155,7 @@ test('64.10 Places in the designer: a picture and a translated name each, select
     assert.ok(fs.existsSync(`public/backgrounds/thumbs/${id}.webp`), id);
     assert.ok(UI_TEXTS.has(name), name);
   }
-  const program = parseDSL('POLYHEDRA::base = Cube\nBACKGROUND::place = cave\nface(*) { color(#ffffff) }');
+  const program = parseDSL('POLYHEDRA::base = Cube\nstudio { place(cave) }\nface(*) { color(#ffffff) }');
   assert.deepEqual(programRules(program).map((e) => e.key), ['face:*', 'place', 'camera']);
   assert.deepEqual(programRules(parseDSL('POLYHEDRA::base = Cube\nBACKGROUND::turn = 40')).map((e) => e.key), ['camera']);
   const [group, ...others] = settingGroups(program, { key: 'place' });
@@ -158,9 +167,9 @@ test('64.11 An address of Poly Haven is a place, written back as the address of 
   const page = 'https://polyhaven.com/a/venice_sunset';
   for (const text of [page, `${page}/`, `${page}?x=1`, 'polyhaven.com/a/venice_sunset', 'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/venice_sunset_4k.hdr']) assert.equal(placeOf(text), page, text);
   for (const text of ['https://example.org/a/x', 'https://polyhaven.com/hdris', 'https://polyhaven.com/a/../x', 'https://polyhaven.com.example.org/a/x']) assert.equal(placeOf(text), null, text);
-  const program = parseDSL(`${CUBE}BACKGROUND::place = ${page} // a sunset\nBACKGROUND::turn = 30 // degrees\n`);
+  const program = parseDSL(`${CUBE}studio {\n  place(${page}, turn: 30) // a sunset\n}\n`);
   assert.deepEqual(program.background, { place: page, turn: 30 });
-  assert.deepEqual(backgroundLines(program), [`BACKGROUND::place = ${page}`, 'BACKGROUND::turn = 30']);
+  assert.deepEqual(placeLines(program), [`place(${page}, turn: 30)`]);
   assert.equal(placeName(page), 'Venice Sunset');
   assert.equal(placePage('meadow'), 'https://polyhaven.com/a/meadow_2');
 });
@@ -186,7 +195,7 @@ test('64.12 A panorama made into a place: a usual light is kept, a night is brig
 
 test('64.13 The foot of a round table goes down to the ground, closed, its sides facing out; a wide table has none', async () => {
   const tableOf = async (head) => {
-    const program = parseDSL(`${CUBE}BACKGROUND::place = chapel\nface(4) { color(#ff0000) }\n${head} { color(#c8995f) }`);
+    const program = parseDSL(`${CUBE}studio { place(chapel) }\nface(4) { color(#ff0000) }\n${head} { color(#c8995f) }`);
     return { program, pose: await supportPose(buildPolyhedronMesh(loadPoly('Cube'), program), program) };
   };
   const { program, pose } = await tableOf('table(round)');
@@ -210,20 +219,20 @@ test('64.13 The foot of a round table goes down to the ground, closed, its sides
   }
   assert.ok(volume > 0);
   for (const e of edges.keys()) assert.ok(edges.has(e.split('>').reverse().join('>')), e);
-  const stage = stageAtTime(program, 0);
-  assert.equal(stageFor(stage, pose).background.ground, true);
+  const stage = studioAtTime(program, 0);
+  assert.equal(stageFor(stage, pose).place.ground, true);
 
   const wide = await tableOf('table(wide)');
   assert.equal(wide.pose.table.foot, 0);
   assert.ok(wide.pose.table.radius > 3 * table.radius);
-  assert.equal(stageFor(stage, wide.pose).background.ground, undefined);
+  assert.equal(stageFor(stage, wide.pose).place.ground, undefined);
   assert.match(serializeProgramToDSL(wide.program), /^table\(wide\) \{$/m);
   assert.throws(() => parseDSL('table(long) { color(#ffffff) }'), /long/);
 });
 
 test('64.14 table(straight) has a straight edge, as far as asked, across the camera; closed, its sides facing out', async () => {
   const tableOf = async (head, camera = '') => {
-    const program = parseDSL(`${CUBE}${camera}BACKGROUND::place = chapel\nface(4) { color(#ff0000) }\n${head} { color(#c8995f) material(default, wood: 0.7, textureAngle: 30) }`);
+    const program = parseDSL(`${CUBE}${camera}studio { place(chapel) }\nface(4) { color(#ff0000) }\n${head} { color(#c8995f) material(default, wood: 0.7, textureAngle: 30) }`);
     const { table, maxRadius } = await supportPose(buildPolyhedronMesh(loadPoly('Cube'), program), program);
     return { program, table, R: maxRadius };
   };

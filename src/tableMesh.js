@@ -1,6 +1,6 @@
 /**
  * The table of the code (`table { … }`) as a mesh, the same in the view, the photo and the exports: a wide disc at the
- * foot of the model; in a place (BACKGROUND::place), a table of its own thickness, round on a foot, very wide, or with a straight edge behind the model. A wooden one is made of
+ * foot of the model; in a place (studio { place(…) }), a table of its own thickness, round on a foot, very wide, or with a straight edge behind the model. A wooden one is made of
  * boards, each cut elsewhere in the wood, so that the image does not show that it repeats; its veins are finer than on the model, and run towards the viewer (turned by textureAngle).
  */
 import * as THREE from 'three';

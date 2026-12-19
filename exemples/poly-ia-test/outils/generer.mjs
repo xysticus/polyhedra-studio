@@ -171,7 +171,7 @@ POLYHEDRA::seed = ${i + 2}
 MATERIAL::vitre = metalness: 0, roughness: 0.03, transmission: 1, ior: 1.31
 MATERIAL::glace = metalness: 0, roughness: 0.05, transmission: 1, ior: 1.31
 MATERIAL::neige = metalness: 0, roughness: 0.9
-LIGHT::key_color = #ffffff
+studio { light(key, color: #ffffff) }
 
 ${faces}
 
