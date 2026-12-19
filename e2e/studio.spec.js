@@ -223,6 +223,10 @@ test('E2E: the studio and its box set in the designer', async ({ page }) => {
   await expect(code).toHaveValue(/^  light\(rim, intensity: 1\)$/m);
   await inspector.locator('[data-setting="azimuth"]').first().fill('90');
   await expect(code).toHaveValue(/^  light\(key, azimuth: 90\)$/m);
+  // how far it stands, and the width of its panel
+  await inspector.locator('[data-setting="distance"]').first().fill('4');
+  await inspector.locator('[data-setting="size"]').first().fill('1.5');
+  await expect(code).toHaveValue(/^  light\(key, azimuth: 90, distance: 4, size: 1\.5\)$/m);
 
   // a box: added, set, then taken away
   const box = page.locator('.ve-group-scenery [data-rule-key="box"]');
@@ -232,6 +236,13 @@ test('E2E: the studio and its box set in the designer', async ({ page }) => {
   await inspector.locator('[data-setting="size"]').fill('8');
   await inspector.locator('.ve-box-fields select').last().selectOption('3');
   await expect(code).toHaveValue(/^  box\(size: 8, walls: 3\)$/m);
+  // the eye hides it and keeps its settings, then shows it again
+  await box.locator('.ve-eye-btn').click();
+  await expect(code).toHaveValue(/^  box\(size: 8, walls: 3, hidden: 1\)$/m);
+  await expect(box).toHaveClass(/is-hidden-item/);
+  await box.locator('.ve-eye-btn').click();
+  await expect(code).toHaveValue(/^  box\(size: 8, walls: 3\)$/m);
+  await box.locator('.ve-rule-title').click();
   // from below, the ambient light takes the colour of the box, until one is chosen; ↺ gives it back
   await studio.locator('.ve-rule-title').click();
   const ground = inspector.locator('.ve-studio-fields .ve-hex-input').nth(1);

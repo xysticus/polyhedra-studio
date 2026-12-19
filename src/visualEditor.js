@@ -27,7 +27,7 @@ import { animateMenu } from './timeTracks.js';
 import { applyMaterial, definitionUsers } from './definitions.js';
 import { formatRuleLabel, programRules } from './inspector.js';
 import { DEFAULT_FOCAL, DEFAULT_FRAMING, FOCAL_RANGE, isFramed, keptCamera } from './cameraFraming.js';
-import { LAMP_PLACE, LAMP_ROLES, STUDIO_PRESETS, studioAtTime, TEMPERATURE_RANGE } from './studio.js';
+import { LAMP_LIMITS, LAMP_PLACE, LAMP_ROLES, STUDIO_PRESETS, studioAtTime, TEMPERATURE_RANGE } from './studio.js';
 import { BOX_DEFAULTS, BOX_LIMITS } from './studioBox.js';
 import { hasScenery, PLACE_TABLES, PLACES, placeName, placeOf, placePage, polyhavenAsset, TABLE_EDGE } from './backgrounds.js';
 import { SOCLES, TABLES, presetBlock, supportCode } from './supportPresets.js';
@@ -250,8 +250,24 @@ const LAMP_FIELDS = [
   { key: 'intensity', label: 'Intensité', tip: 'La force de la lampe : 1 est celle du studio classique ; à 0, le studio autour éclaire encore un peu', min: 0, max: 4, dslMax: 20, step: 0.05 },
   { key: 'azimuth', label: 'Autour du modèle', tip: 'D’où vient la lampe, en degrés autour du modèle', min: -180, max: 180, dslMin: -360, dslMax: 360, step: 1 },
   { key: 'elevation', label: 'Hauteur', tip: 'La hauteur de la lampe, en degrés : 0 à la hauteur du modèle, 89 au-dessus, négatif par-dessous', min: -89, max: 89, step: 1 },
+  { key: 'distance', label: 'Éloignement', tip: 'L’éloignement de la lampe, en rayons du modèle. La lumière reste la même au centre du modèle ; plus près, elle faiblit plus vite d’un bout à l’autre du modèle, et ses ombres sont plus douces. Se voit dans ◉ Photo, le film en qualité photo et Blender', min: LAMP_LIMITS.distance[0], max: 20, dslMax: LAMP_LIMITS.distance[1], step: 0.1 },
+  { key: 'size', label: 'Taille du panneau', tip: 'La largeur du panneau de la lampe, en rayons du modèle : plus grand, il donne des ombres plus douces. Se voit dans ◉ Photo, le film en qualité photo et Blender', min: LAMP_LIMITS.size[0], max: 10, dslMax: LAMP_LIMITS.size[1], step: 0.1 },
   { key: 'temperature', label: 'Température', tip: 'La teinte de la lampe, en kelvins : 2700 une ampoule, 6500 un ciel couvert ; elle remplace une couleur écrite dans le code', min: TEMPERATURE_RANGE[0], max: TEMPERATURE_RANGE[1], step: 100 },
 ];
+
+/** A lamp put by its position, said by its angles and its distance instead, rounded as the sliders show them. */
+function lampAngles(lamp) {
+  const p = lamp.position;
+  delete lamp.position;
+  if (!Array.isArray(p) || !p.every((v) => typeof v === 'number')) return;
+  const [x, y, z] = p;
+  const d = Math.hypot(x, y, z);
+  if (d < 1e-9) return;
+  const round = (v, k) => Math.round(v * k) / k;
+  lamp.azimuth = round((Math.atan2(x, z) * 180) / Math.PI, 1);
+  lamp.elevation = round(Math.max(-89, Math.min(89, (Math.asin(y / d) * 180) / Math.PI)), 1);
+  lamp.distance = round(Math.max(LAMP_LIMITS.distance[0], Math.min(LAMP_LIMITS.distance[1], d)), 10);
+}
 const STUDIO_FIELDS = [
   { key: 'reflections', label: 'Reflets', tip: 'Ce que reflètent les plastiques et les métaux : le réglage qui éclaire le plus, car il débouche les ombres, au prix de couleurs plus pâles', min: 0, max: 3, step: 0.01 },
 ];
@@ -1955,6 +1971,13 @@ export class VisualEditor {
       } : null,
     });
     if (box) {
+      // hidden, the box keeps its settings in the code (box(hidden: 1, …)) and is shown nowhere
+      header.querySelector('.ve-op-actions').prepend(this._makeEyeButton(Boolean(box.hidden), tr('Boîte de studio'), () => {
+        if (box.hidden) delete box.hidden;
+        else box.hidden = 1;
+        this._emit(true);
+      }));
+      if (box.hidden) card.classList.add('is-hidden-item');
       this._selectsOnClick(header, title, 'box');
       return card;
     }
@@ -2072,11 +2095,20 @@ export class VisualEditor {
       head.append(label);
       box.append(head);
       if (!lit) continue;
-      const usual = { intensity: base.intensity ?? 1, azimuth: LAMP_PLACE[role].azimuth, elevation: LAMP_PLACE[role].elevation, temperature: base.temperature ?? 6500 };
+      const { azimuth, elevation, distance, size } = LAMP_PLACE[role];
+      const usual = { intensity: base.intensity ?? 1, azimuth, elevation, distance, size, temperature: base.temperature ?? 6500 };
+      // a lamp put by its position shows its angles and its distance, and is written so once one of them moves
+      const placed = Array.isArray(lamp.position) ? { ...lamp } : null;
+      if (placed) lampAngles(placed);
       for (const field of LAMP_FIELDS) {
-        // a lamp put by its position, or tinted by a colour, keeps it until its angles or its temperature move
+        const angle = ['azimuth', 'elevation', 'distance'].includes(field.key);
+        // a lamp tinted by a colour keeps it until its temperature moves
         const before = field.key === 'temperature' ? () => { own(); delete lamp.color; }
-          : field.key === 'azimuth' || field.key === 'elevation' ? () => { own(); delete lamp.position; } : own;
+          : angle ? () => { own(); if (lamp.position) lampAngles(lamp); } : own;
+        if (placed && angle) {
+          box.append(this._usualSlider(lamp, { ...field, usual: placed[field.key] ?? usual[field.key], before, always: true }));
+          continue;
+        }
         box.append(this._usualSlider(lamp, { ...field, usual: usual[field.key], before }));
       }
     }

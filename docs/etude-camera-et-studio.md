@@ -321,8 +321,12 @@ Aujourd'hui, le thème clair ou sombre de l'interface change : la couleur du fon
    l'ombre de la lampe principale ; le précalcul des reflets la met dans sa scène, assombrie de moitié. Les réglages ne
    suivent pas `t` ; une boîte exclut un lieu ; le STL et l'OBJ l'ignorent. La couleur `ground` de l'ambiance prise au sol de
    la boîte : faite le 2026-12-19 (`bounce` dans `studioAtTime`), dans la vue seulement, sauf `ambient(ground: …)` écrit ;
-   la couleur pleine de la boîte (`BOX_BOUNCE` à 1), car à 0,6 elle ne se voyait pas. Pas encore faits : `distance` et
-   `size` des lampes. Dans le concepteur, la carte *Studio* règle aussi les deux couleurs de l'ambiance ; celle du bas
+   la couleur pleine de la boîte (`BOX_BOUNCE` à 1), car à 0,6 elle ne se voyait pas. `distance` et `size` des lampes :
+   faits le 2026-12-19, en rayons du modèle (`distance` de 1,5 à 40, `size` de 0,1 à 20, 2,8 pour `key` et 3,6 pour les
+   autres par défaut). La lumière au centre du modèle reste la même quelle que soit la distance, comme le faisaient déjà
+   ◉ Photo et Blender ; les deux se voient dans ◉ Photo, le film en qualité photo et Blender, pas dans la vue, sauf le
+   reflet de la lampe principale, qui suit sa distance. `box(hidden: 1, …)` cache la boîte partout sans perdre ses
+   réglages : l'œil de la carte *Boîte* l'écrit, comme celui du socle et de la table. Dans le concepteur, la carte *Studio* règle aussi les deux couleurs de l'ambiance ; celle du bas
    montre la couleur de la boîte tant qu'aucune n'est écrite, et ↺ efface une couleur écrite. Vérifié par des rendus Blender 5.2.
    Le concepteur, le 2026-12-19 : dans le *Décor*, une carte *Studio* (studio tout fait, les trois lampes allumées ou
    non, leur intensité, leur direction et leur température, les reflets, la lumière d'ambiance, le fond) et une carte

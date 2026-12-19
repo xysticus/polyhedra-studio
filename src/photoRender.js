@@ -13,6 +13,7 @@ import { initUNetFromURL } from 'oidn-webgpu';
 import { fadeToTransparent } from './tableMesh.js';
 import { fadeBoxToTransparent } from './studioBox.js';
 import { studioPanorama } from './studioEnvironment.js';
+import { LAMP_LIMITS, LAMP_PLACE } from './studio.js';
 import { tr } from './i18n.js';
 
 /** The longer side of the image, in pixels. */
@@ -24,8 +25,6 @@ const DEFAULT_SAMPLES = 64;
 /** The same for each image of a film (FILM::samples). */
 const FILM_SAMPLES = 32;
 
-/** Size of each lamp, in model radii (those of the Blender render, scripts/export_blend.py): soft shadows. */
-const LAMP_SIZE = { key: 2.8, fill: 3.6, rim: 3.6 };
 
 /** The size of the photo: the proportions of the view, its longer side being `longest`. */
 export function photoSize(aspect, longest = PHOTO_SIZE) {
@@ -36,7 +35,7 @@ export function photoSize(aspect, longest = PHOTO_SIZE) {
 /** A lit panel that gives the model the light of a directional lamp: the same direction, colour and strength. */
 export function panelOfLamp(lamp, centre, radius, size) {
   const direction = lamp.position.clone().sub(lamp.target.position);
-  const distance = Math.max(direction.length(), 4) * radius;
+  const distance = Math.max(direction.length(), LAMP_LIMITS.distance[0]) * radius;
   const [w, h] = [size * radius, size * radius * 0.75];
   // a panel of luminance L and area A seen from afar lights as L × A / d²
   const panel = new THREE.RectAreaLight(lamp.color.clone(), (lamp.intensity * distance * distance) / (w * h), w, h);
@@ -65,7 +64,8 @@ export function photoScene(viewer, kept = null) {
   const radius = extent?.radius || 1;
   for (const name of ['key', 'fill', 'rim']) {
     const lamp = viewer[`${name}Light`];
-    if (lamp?.intensity > 0) scene.add(panelOfLamp(lamp, centre, radius, LAMP_SIZE[name]));
+    // the width of the panel, as light(…, size: …) says: the wider, the softer the shadows
+    if (lamp?.intensity > 0) scene.add(panelOfLamp(lamp, centre, radius, viewer.studio?.lights?.[name]?.size ?? LAMP_PLACE[name].size));
   }
   if (viewer.place) {
     // the place lights the model; its image is laid behind afterwards (drawBackdrop)

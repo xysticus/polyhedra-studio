@@ -43,8 +43,8 @@ export function stageFor(stage, pose) {
 /** Whether the program puts a place around the model. */
 export const hasPlace = (program) => Boolean(program?.background?.place);
 
-/** Whether the model stands in a place or in the box of the studio: its table then has a shape, a foot and an edge. */
-export const hasScenery = (program) => hasPlace(program) || Boolean(program?.studio?.box);
+/** Whether the model stands in a place or in the box of the studio (not hidden): its table then has a shape, a foot and an edge. */
+export const hasScenery = (program) => hasPlace(program) || Boolean(program?.studio?.box && !program.studio.box.hidden);
 
 const PAGE = 'https://polyhaven.com/a/';
 const ADDRESS = /^(?:https?:\/\/)?(?:www\.)?polyhaven\.com\/a\/([\w-]+)\/?(?:\?.*)?$/i;

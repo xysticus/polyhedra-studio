@@ -647,17 +647,23 @@ def main():
 
     # --- 2. Two calibrated studio AREA lights (Key warm + Fill cool) ---
     # Power scales with distance^2 so exposure stays consistent across any STL::size
+    def size_light(ld, size_mult):
+        """The panel of a lamp, size_mult model radii wide (light(..., size: ...)): the wider, the softer the shadows."""
+        ld.size = mesh_radius * size_mult
+        ld.size_y = mesh_radius * size_mult * 0.75
+
     def add_area_light(name, size_mult):
         ld = bpy.data.lights.new(name=name, type="AREA")
         ld.shape = "RECTANGLE"
-        ld.size = mesh_radius * size_mult
-        ld.size_y = mesh_radius * size_mult * 0.75
+        size_light(ld, size_mult)
         lo = bpy.data.objects.new(name=name, object_data=ld)
         scene.collection.objects.link(lo)
         return lo
 
-    key_light = add_area_light("KeyLight", 2.8)
-    fill_light = add_area_light("FillLight", 3.6)
+    # the widths of LAMP_PLACE in src/studio.js
+    KEY_SIZE, FILL_SIZE = 2.8, 3.6
+    key_light = add_area_light("KeyLight", KEY_SIZE)
+    fill_light = add_area_light("FillLight", FILL_SIZE)
 
     # Softboxes: bright panels seen only in reflections and through glass, as in a photo studio. Without them, glass and
     # polished metal mirror a dark, empty world and look dull. They light nothing directly: exposure stays the same.
@@ -693,8 +699,8 @@ def main():
 
     def set_lights(lamps):
         """Place, colour and dim the two lamps as studio(...) says (the key light's softbox follows it): each lamp is
-        { on, intensity (1 = the classic studio), color, position (three.js axes, model radii) }, colour and position
-        missing for those of the studio."""
+        { on, intensity (1 = the classic studio), color, position (three.js axes, model radii), size (model radii) },
+        colour, position and size missing for those of the studio."""
 
         def set_lamp(lo, pos_three, color_rgb, base_energy_at_1m):
             loc = target_bl + three_to_blender(pos_three) * mesh_radius
@@ -713,6 +719,8 @@ def main():
         fill_energy = 8.5 * float(fill.get("intensity", 1.0)) if fill.get("on", True) else 0.0
         set_lamp(key_light, key_pos, hex_to_linear_rgb(key.get("color"), (1.0, 0.97, 0.92)), key_energy)
         set_lamp(fill_light, fill_pos, hex_to_linear_rgb(fill.get("color"), (0.72, 0.86, 1.0)), fill_energy)
+        size_light(key_light.data, float(key.get("size", KEY_SIZE)))
+        size_light(fill_light.data, float(fill.get("size", FILL_SIZE)))
         softbox_key.location = target_bl + three_to_blender(key_pos) * mesh_radius
         look_at(softbox_key, target_bl)
 

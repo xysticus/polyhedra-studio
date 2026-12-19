@@ -16,7 +16,7 @@ import { PLACE_TABLES, TABLE_EDGE, PLACES, placeOf } from './backgrounds.js';
 import { MORPH_DUAL, MORPH_MODES } from './morph.js';
 import { STANDS, takeFaceNumbers, takeWeight, takeZone, ZONE_SPECIFICITY } from './orientation.js';
 import { FOCAL_RANGE, focalOfFov } from './cameraFraming.js';
-import { LAMP_ROLES, STUDIO_PRESETS, TEMPERATURE_RANGE } from './studio.js';
+import { LAMP_LIMITS, LAMP_ROLES, STUDIO_PRESETS, TEMPERATURE_RANGE } from './studio.js';
 import { BOX_LIMITS } from './studioBox.js';
 
 export const PRESETS = [
@@ -2524,7 +2524,7 @@ function studioArgs(where, text, kinds) {
   return { named, positional };
 }
 
-const LAMP_KINDS = { azimuth: 'number', elevation: 'number', position: 'list', intensity: 'number', temperature: 'number', color: 'color' };
+const LAMP_KINDS = { azimuth: 'number', elevation: 'number', distance: 'number', position: 'list', intensity: 'number', temperature: 'number', color: 'color', size: 'number' };
 
 /** light(key, azimuth: 38, elevation: 43, intensity: 1, temperature: 5600), light(fill, color: #bae6fd), light(rim, off). */
 function parseLamp(text) {
@@ -2538,10 +2538,11 @@ function parseLamp(text) {
     return [role, { off: true }];
   }
   if (named.color !== undefined && named.temperature !== undefined) throw new Error(`light(${role}, …) : color remplace temperature : garder l’une ou l’autre`);
-  if (named.position && (named.azimuth !== undefined || named.elevation !== undefined)) throw new Error(`light(${role}, …) : position remplace azimuth et elevation : garder l’une ou les autres`);
+  if (named.position && (named.azimuth !== undefined || named.elevation !== undefined || named.distance !== undefined)) throw new Error(`light(${role}, …) : position remplace azimuth, elevation et distance : garder l’une ou les autres`);
   if (typeof named.elevation === 'number') named.elevation = clampVal(named.elevation, -89, 89);
   if (typeof named.intensity === 'number') named.intensity = clampVal(named.intensity, 0, 20);
   if (typeof named.temperature === 'number') named.temperature = clampVal(named.temperature, ...TEMPERATURE_RANGE);
+  for (const key of ['distance', 'size']) if (typeof named[key] === 'number') named[key] = clampVal(named[key], ...LAMP_LIMITS[key]);
   return [role, named];
 }
 
@@ -2573,13 +2574,19 @@ function parseStudio(program, header, block) {
       studio[name] = typeof value === 'number' ? clampVal(value, 0, 3) : value;
     } else if (name === 'box') {
       once(name);
-      const { named, positional } = studioArgs('box(…)', argsStr, { color: 'color', material: 'name', size: 'number', height: 'number', curve: 'number', turn: 'number', walls: 'number' });
-      if (positional.length) throw new Error(`box(…) : « ${positional.join(', ')} » sans nom (attendu : color, material, size, height, curve, turn ou walls, suivis de « : »)`);
+      const { named, positional } = studioArgs('box(…)', argsStr, { color: 'color', material: 'name', size: 'number', height: 'number', curve: 'number', turn: 'number', walls: 'number', hidden: 'number' });
+      if (positional.length) throw new Error(`box(…) : « ${positional.join(', ')} » sans nom (attendu : color, material, size, height, curve, turn, walls ou hidden, suivis de « : »)`);
       for (const [key, value] of Object.entries(named)) {
         if (typeof value === 'object') throw new Error(`box(…) : ${key} ne suit pas t`);
         if (BOX_LIMITS[key]) named[key] = clampVal(value, ...BOX_LIMITS[key]);
       }
       if (named.walls !== undefined && named.walls !== 1 && named.walls !== 3) throw new Error('box(…) : walls vaut 1 (le fond seul) ou 3 (le fond et les deux côtés)');
+      // hidden: 1, the box is kept in the code and shown nowhere
+      if (named.hidden !== undefined) {
+        if (named.hidden !== 0 && named.hidden !== 1) throw new Error('box(…) : hidden vaut 1 (la boîte cachée) ou 0');
+        if (named.hidden) named.hidden = 1;
+        else delete named.hidden;
+      }
       studio.box = named;
     } else if (name === 'place') {
       once(name);

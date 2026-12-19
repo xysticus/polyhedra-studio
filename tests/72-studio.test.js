@@ -57,7 +57,8 @@ test('72.6 What studio(…) refuses, and says so', () => {
   fails('studio(dark)', /studio inconnu « dark » \(attendu : classic, bright\)/);
   fails('studio { light(top, intensity: 1) }', /lampe inconnue « top »/);
   fails('studio { light(key, color: #fff, temperature: 3000) }', /color remplace temperature/);
-  fails('studio { light(key, position: [1, 2, 3], azimuth: 10) }', /position remplace azimuth et elevation/);
+  fails('studio { light(key, position: [1, 2, 3], azimuth: 10) }', /position remplace azimuth, elevation et distance/);
+  fails('studio { light(key, position: [1, 2, 3], distance: 4) }', /position remplace azimuth, elevation et distance/);
   fails('studio { light(key, off, intensity: 1) }', /une lampe éteinte n’a pas de réglages/);
   fails('studio { light(key, power: 1) }', /réglage inconnu « power »/);
   fails('studio { light(key) light(key, off) }', /light\(key, …\) écrit deux fois/);
@@ -108,6 +109,7 @@ test('72.9 What box(…) refuses, and says so', () => {
   fails('studio { box(size: 4 + 4 * t) }', /box\(…\) : size ne suit pas t/);
   fails('studio { box(color: blue) }', /une couleur #rrggbb/);
   fails('studio { box() place(snow) }', /box\(…\) et place\(…\) s’excluent/);
+  fails('studio { box(hidden: 2) }', /hidden vaut 1 \(la boîte cachée\) ou 0/);
 });
 
 test('72.10 The box: a floor and a wall joined by a curve, all faces inward, fading towards its border', () => {
@@ -193,4 +195,36 @@ test('72.13 In the view, the floor of the box lights the model from below, unles
   assert.equal(viewLamps(at('studio(bright)')).hemi.ground, STUDIO_PRESETS.bright.ambient.ground);
   // a box without a colour sends back that of the background
   assert.equal(at('studio(bright) { box() }').bounce, STUDIO_PRESETS.bright.background);
+});
+
+test('72.14 light(…, distance: …, size: …): how far the lamp stands, and how wide its panel is', () => {
+  const length = (v) => Math.hypot(...v);
+  // the distance alone keeps the usual direction of the lamp
+  const near = at('studio { light(key, distance: 3) }').lights.key;
+  assert.ok(Math.abs(length(near.position) - 3) < 1e-9);
+  const usual = at('studio { light(key, azimuth: 38, elevation: 43) }').lights.key.position;
+  near.position.forEach((v, i) => assert.ok(Math.abs(v / 3 - usual[i] / length(usual)) < 1e-9));
+  assert.ok(Math.abs(length(at('studio { light(fill, azimuth: 0, elevation: 0, distance: 12) }').lights.fill.position) - 12) < 1e-9);
+  // the size goes to the renderers that draw panels; none written: theirs
+  assert.equal(at('studio { light(fill, size: 1.5) }').lights.fill.size, 1.5);
+  assert.equal(at('studio { light(fill, intensity: 2) }').lights.fill.size, undefined);
+  // out of bounds, brought back within them; with t, at each time
+  assert.equal(parseDSL(`${CUBE}studio { light(key, distance: 100, size: 0) }`).lights.key.distance, 40);
+  assert.equal(parseDSL(`${CUBE}studio { light(key, distance: 100, size: 0) }`).lights.key.size, 0.1);
+  assert.ok(Math.abs(length(at('studio { light(key, distance: 2 + 8 * t) }', 0.5).lights.key.position) - 6) < 1e-9);
+  // written back as it was read
+  const code = 'studio {\n  light(key, azimuth: 20, elevation: 30, distance: 4, size: 1.2)\n}';
+  assert.ok(serializeProgramToDSL(parseDSL(CUBE + code)).includes('light(key, azimuth: 20, elevation: 30, distance: 4, size: 1.2)'));
+});
+
+test('72.15 box(hidden: 1): the box keeps its settings in the code, and is nowhere', () => {
+  const program = parseDSL(`${CUBE}studio { box(color: #f5c211, size: 5, hidden: 1) }`);
+  assert.deepEqual(program.studio.box, { color: '#f5c211', size: 5, hidden: 1 });
+  const stage = studioAtTime(program, 0);
+  assert.equal(stage.box, null);
+  assert.equal(stage.bounce, null, 'a hidden box sends no light back');
+  assert.ok(serializeProgramToDSL(program).includes('box(color: #f5c211, size: 5, hidden: 1)'));
+  // hidden: 0 is the box shown, and is not written
+  assert.equal(parseDSL(`${CUBE}studio { box(hidden: 0) }`).studio.box.hidden, undefined);
+  assert.equal(at('studio { box(hidden: 0) }').box.color, STUDIO_PRESETS.classic.background);
 });
