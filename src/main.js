@@ -14,7 +14,8 @@ import { findIdleMaterialSettings } from './materialChecks.js';
 import { PolyViewer } from './viewer.js';
 import { DesignSubViewManager } from './designSubView.js';
 import { computeGeometrySignature, computePose } from './poseSolver.js';
-import { hasSupport, supportHold, supportPose } from './support.js';
+import { supportHold, supportPose } from './support.js';
+import { netStaysPut } from './hasSupport.js';
 import { SUPPORTED_LANGS, applyStaticI18n, getLang, onLangChange, setLang, t, tExtra, tr } from './i18n.js';
 import { analyzePrintabilityAsync, buildWatertightManifoldAsync } from './manifoldClient.js';
 import { downloadBlob, encodeGroupToGLB, exportGroupToGLB, exportGroupToOBJ, exportManifoldToSTL } from './exporters.js';
@@ -256,7 +257,7 @@ function holdTheNet(basePoly, program) {
   const { azimuth, elevation, roll } = framingFromCamera(viewer.getCameraState());
   const extent = viewer.modelExtent();
   if (!extent) return;
-  const radius = Math.max(extent.radius, netRadius(workingPolyhedron(basePoly, { ...program, time: 1 }), { centred: !hasSupport(program) }));
+  const radius = Math.max(extent.radius, netRadius(workingPolyhedron(basePoly, { ...program, time: 1 }), { centred: !netStaysPut(program) }));
   const framing = autoFraming({ azimuth, elevation, roll, target: 'auto' }, { ...extent, radius }, { fov: viewer.camera.fov, aspect: viewer.camera.aspect });
   viewer.setCameraView(cameraFromFraming(framing));
 }

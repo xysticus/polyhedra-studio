@@ -206,6 +206,7 @@ export class PolyViewer {
     this.scene.add(this.boxGroup);
     this._boxKey = null;
     this.boxPlace = null;
+    this.boxHeld = false; // a film holds the box still (film.js)
 
     // the ground of a place, under a socle without a table or the foot of one: only its shadow shows
     this.ground = groundMesh(this.groundShade);
@@ -875,6 +876,8 @@ export class PolyViewer {
   _updateBox() {
     const box = this.place ? null : this.studio?.box;
     if (!box && !this._boxKey) return;
+    // a film holds the box where the finished model put it: it must not move from one image to the next
+    if (this.boxHeld && box && this._boxKey) return;
     const resting = this.activePose?.mode === 'resting';
     const placement = box ? boxPlacement({ studio: { box }, camera: this._stageProgram?.camera }, { pose: this.activePose, extent: resting ? null : this.modelExtent() }) : null;
     const background = `#${this.backgroundColor.getHexString()}`;

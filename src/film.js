@@ -100,6 +100,8 @@ export async function renderFilm({ viewer, basePoly, program, followCamera = tru
       await showModel(viewer, basePoly, plan.at(t), hold);
       box.expandByObject(viewer.poseRoot);
     }
+    // the box of the studio stays where the finished model puts it: a model floating above it changes its size as it grows
+    viewer.boxHeld = true;
     const sphere = box.getBoundingSphere(new THREE.Sphere());
     const dir = camera.position.clone().sub(viewer.controls.target).normalize();
     const fov = THREE.MathUtils.degToRad(camera.fov);
@@ -161,6 +163,7 @@ export async function renderFilm({ viewer, basePoly, program, followCamera = tru
     encoder.close();
     throw err;
   } finally {
+    viewer.boxHeld = false;
     viewer.poseRoot.rotation.y = saved.turn;
     if (studioUsesTime(program)) viewer.applyStudioDirectives(program);
     camera.aspect = saved.aspect;

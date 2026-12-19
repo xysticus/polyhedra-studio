@@ -233,5 +233,6 @@ export async function supportPose(meshData, program, hold = null) {
     const tall = pose.boundsY.max - pose.boundsY.min;
     pose.position.y += Math.max(0, lift - Math.min(0.025 * pose.maxRadius, 0.45 * lift, 0.25 * tall));
   }
-  return { ...pose, steadyY: hold?.steadyY ?? pose.position.y, socle, table: hasTable(program) ? await buildTable(program, hold ?? pose) : null };
+  // steadyRadius: that of the finished model, for what is sized on it (the box of the studio) not to change size while it grows
+  return { ...pose, steadyY: hold?.steadyY ?? pose.position.y, steadyRadius: hold?.maxRadius ?? pose.maxRadius, socle, table: hasTable(program) ? await buildTable(program, hold ?? pose) : null };
 }

@@ -228,3 +228,21 @@ test('72.15 box(hidden: 1): the box keeps its settings in the code, and is nowhe
   assert.equal(parseDSL(`${CUBE}studio { box(hidden: 0) }`).studio.box.hidden, undefined);
   assert.equal(at('studio { box(hidden: 0) }').box.color, STUDIO_PRESETS.classic.background);
 });
+
+test('72.16 In a box, a model stood on a face or unfolding lies on the floor, and the box keeps its size while it changes', async () => {
+  const { hasSupport, netStaysPut } = await import('../src/hasSupport.js');
+  const program = (code) => parseDSL(`${CUBE}${code}`);
+  assert.equal(hasSupport(program('studio { box() }')), false, 'otherwise it floats above the floor');
+  assert.equal(hasSupport(program('POLYHEDRA::stand = face\nstudio { box() }')), true);
+  assert.equal(hasSupport(program('POLYHEDRA::unfold = t\nstudio { box() }')), true);
+  assert.equal(hasSupport(program('POLYHEDRA::stand = face\nstudio { box(hidden: 1) }')), false);
+  assert.equal(hasSupport(program('POLYHEDRA::stand = face')), false);
+  // on the wide floor, the net comes to the middle; on a socle it stays put
+  assert.equal(netStaysPut(program('POLYHEDRA::unfold = t\nstudio { box() }')), false);
+  assert.equal(netStaysPut(program('POLYHEDRA::unfold = t\nsocle(square) {}')), true);
+  // the box is sized on the finished model
+  const box = program('studio { box() }');
+  const pose = { mode: 'resting', maxRadius: 1, steadyRadius: 3 };
+  assert.equal(boxPlacement(box, { pose }).radius, 3);
+  assert.equal(boxPlacement(box, { pose }).floorY, 0);
+});

@@ -37,7 +37,8 @@ const FLOOR_STEPS = 32;
 export function boxPlacement(program, { pose = null, extent = null } = {}) {
   const box = program?.studio?.box;
   if (!box) return null;
-  const radius = pose?.maxRadius || extent?.radius || 1;
+  // a model that changes over time keeps one box: sized on the finished model
+  const radius = pose?.steadyRadius || pose?.maxRadius || extent?.radius || 1;
   let floorY;
   let rise = 0;
   if (pose?.mode === 'resting') {
