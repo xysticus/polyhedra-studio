@@ -237,8 +237,9 @@ test('72.16 In a box, a model stood on a face or unfolding lies on the floor, an
   assert.equal(hasSupport(program('POLYHEDRA::unfold = t\nstudio { box() }')), true);
   assert.equal(hasSupport(program('POLYHEDRA::stand = face\nstudio { box(hidden: 1) }')), false);
   assert.equal(hasSupport(program('POLYHEDRA::stand = face')), false);
-  // on the wide floor, the net comes to the middle; on a socle it stays put
-  assert.equal(netStaysPut(program('POLYHEDRA::unfold = t\nstudio { box() }')), false);
+  // the face down does not slide on the floor, nor on a socle
+  assert.equal(netStaysPut(program('POLYHEDRA::unfold = t\nstudio { box() }')), true);
+  assert.equal(netStaysPut(program('POLYHEDRA::unfold = t')), false);
   assert.equal(netStaysPut(program('POLYHEDRA::unfold = t\nsocle(square) {}')), true);
   // the box is sized on the finished model
   const box = program('studio { box() }');

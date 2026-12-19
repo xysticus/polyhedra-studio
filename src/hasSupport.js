@@ -10,5 +10,5 @@ export const hasTable = (program) => shown(program?.table);
 // otherwise it floats above it
 export const restsOnBox = (program) => shown(program?.studio?.box) && Boolean(program.stand || program.unfold);
 export const hasSupport = (program) => hasSocle(program) || hasTable(program) || restsOnBox(program);
-// on a socle or a table, an unfolding net must not slide: it is not brought to the middle; on the wide floor of a box it is
-export const netStaysPut = (program) => hasSocle(program) || hasTable(program);
+// a net that unfolds on what holds it must not slide: its face down stays where it is, it is not brought to the middle
+export const netStaysPut = hasSupport;

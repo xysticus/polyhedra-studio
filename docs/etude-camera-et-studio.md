@@ -328,8 +328,8 @@ Aujourd'hui, le thème clair ou sombre de l'interface change : la couleur du fon
    reflet de la lampe principale, qui suit sa distance. `box(hidden: 1, …)` cache la boîte partout sans perdre ses
    réglages : l'œil de la carte *Boîte* l'écrit, comme celui du socle et de la table.
    Le 2026-12-19 aussi : un modèle posé sur une face (`POLYHEDRA::stand`) ou qui se déplie est posé sur le sol de la
-   boîte, comme sur une table (`restsOnBox`, dans [hasSupport.js](../src/hasSupport.js)), et son filet s'ouvre au milieu
-   du sol. La boîte se mesure sur le modèle fini (`steadyRadius`) et un film la tient immobile : elle suivait la
+   boîte, comme sur une table (`restsOnBox`, dans [hasSupport.js](../src/hasSupport.js)), et sa face du bas ne glisse
+   pas pendant le dépliage. La boîte se mesure sur le modèle fini (`steadyRadius`) et un film la tient immobile : elle suivait la
    sphère du modèle à chaque image, et le film du dépliage clignotait. Dans le concepteur, la carte *Studio* règle aussi les deux couleurs de l'ambiance ; celle du bas
    montre la couleur de la boîte tant qu'aucune n'est écrite, et ↺ efface une couleur écrite. Vérifié par des rendus Blender 5.2.
    Le concepteur, le 2026-12-19 : dans le *Décor*, une carte *Studio* (studio tout fait, les trois lampes allumées ou
