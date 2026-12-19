@@ -27,6 +27,8 @@ import { animateMenu } from './timeTracks.js';
 import { applyMaterial, definitionUsers } from './definitions.js';
 import { formatRuleLabel, programRules } from './inspector.js';
 import { DEFAULT_FOCAL, DEFAULT_FRAMING, FOCAL_RANGE, isFramed, keptCamera } from './cameraFraming.js';
+import { LAMP_PLACE, LAMP_ROLES, STUDIO_PRESETS, TEMPERATURE_RANGE } from './studio.js';
+import { BOX_DEFAULTS, BOX_LIMITS } from './studioBox.js';
 import { hasScenery, PLACE_TABLES, PLACES, placeName, placeOf, placePage, polyhavenAsset, TABLE_EDGE } from './backgrounds.js';
 import { SOCLES, TABLES, presetBlock, supportCode } from './supportPresets.js';
 import { t, tr, tExtra, tFaceLabel, tFieldLabel, tFieldTip, tOpLabel, tOpTip } from './i18n.js';
@@ -237,6 +239,31 @@ const CAMERA_FIELDS = [
   { key: 'focal', label: 'Focale', tip: 'La focale de l’objectif, en millimètres : longue (85), elle rapproche et aplatit comme un téléobjectif ; courte (20), elle élargit ; 50 voit comme l’œil', min: 10, max: 200, dslMin: FOCAL_RANGE[0], dslMax: FOCAL_RANGE[1], step: 1, usual: DEFAULT_FOCAL },
   { key: 'roll', label: 'Inclinaison', tip: 'Penche la caméra, en degrés ; la vue passe alors en rotation libre', min: -45, max: 45, dslMin: -180, dslMax: 180, step: 1, usual: 0 },
 ];
+// the studio (studio(…)): its lamps, what plastics reflect, the light from everywhere
+const LAMP_NAMES = { key: 'Lumière principale', fill: 'Lumière d’appoint', rim: 'Contre-jour' };
+const LAMP_TIPS = {
+  key: 'La lampe qui éclaire le plus, et dont le modèle fait l’ombre',
+  fill: 'Une lampe plus douce, de l’autre côté, qui éclaircit les ombres',
+  rim: 'Une lampe par-dessous et derrière, qui détache le bord du modèle ; dans la vue seulement',
+};
+const LAMP_FIELDS = [
+  { key: 'intensity', label: 'Intensité', tip: 'La force de la lampe : 1 est celle du studio classique ; à 0, le studio autour éclaire encore un peu', min: 0, max: 4, dslMax: 20, step: 0.05 },
+  { key: 'azimuth', label: 'Autour du modèle', tip: 'D’où vient la lampe, en degrés autour du modèle', min: -180, max: 180, dslMin: -360, dslMax: 360, step: 1 },
+  { key: 'elevation', label: 'Hauteur', tip: 'La hauteur de la lampe, en degrés : 0 à la hauteur du modèle, 89 au-dessus, négatif par-dessous', min: -89, max: 89, step: 1 },
+  { key: 'temperature', label: 'Température', tip: 'La teinte de la lampe, en kelvins : 2700 une ampoule, 6500 un ciel couvert ; elle remplace une couleur écrite dans le code', min: TEMPERATURE_RANGE[0], max: TEMPERATURE_RANGE[1], step: 100 },
+];
+const STUDIO_FIELDS = [
+  { key: 'reflections', label: 'Reflets', tip: 'Ce que reflètent les plastiques et les métaux : le réglage qui éclaire le plus, car il débouche les ombres, au prix de couleurs plus pâles', min: 0, max: 3, step: 0.01 },
+];
+const AMBIENT_FIELD = { key: 'intensity', label: 'Lumière d’ambiance', tip: 'La lumière qui vient de partout : 1 est celle du studio classique', min: 0, max: 3, dslMax: 10, step: 0.05, usual: 1 };
+// the box of the studio (box(…)), in radii of the model
+const BOX_FIELDS = [
+  { key: 'size', label: 'Largeur', tip: 'La largeur et la profondeur de la boîte, en rayons du modèle', min: BOX_LIMITS.size[0], max: 20, dslMax: BOX_LIMITS.size[1], step: 0.5, usual: BOX_DEFAULTS.size },
+  { key: 'height', label: 'Hauteur du mur', tip: 'La hauteur du mur au-dessus du sol, ou de la table s’il y en a une, en rayons du modèle', min: BOX_LIMITS.height[0], max: 10, dslMax: BOX_LIMITS.height[1], step: 0.1, usual: BOX_DEFAULTS.height },
+  { key: 'curve', label: 'Courbe', tip: 'Le rayon de la courbe qui relie le sol au mur, en rayons du modèle : à 0, un angle', min: BOX_LIMITS.curve[0], max: 5, dslMax: BOX_LIMITS.curve[1], step: 0.05, usual: BOX_DEFAULTS.curve },
+  { key: 'turn', label: 'Orientation', tip: 'Tourne la boîte autour du modèle, en degrés ; à 0, le mur est face à la caméra du code', min: BOX_LIMITS.turn[0], max: BOX_LIMITS.turn[1], step: 1, usual: BOX_DEFAULTS.turn },
+];
+
 const CAMERA_AIM = { key: 1, label: 'Hauteur du point visé', tip: 'Monte ou descend le point que vise la caméra : le modèle descend ou monte dans l’image', min: -2, max: 2, dslMin: -50, dslMax: 50, step: 0.05 };
 
 export class VisualEditor {
@@ -451,6 +478,12 @@ export class VisualEditor {
     } else if (kind === 'camera') {
       panel.append(this._cameraFields());
       return;
+    } else if (kind === 'studio') {
+      panel.append(this._studioFields());
+      return;
+    } else if (kind === 'box') {
+      panel.append(this._boxFields(rule));
+      return;
     } else if (kind === 'socle') {
       panel.append(this._socleFields(rule));
     } else if (kind === 'table') {
@@ -590,8 +623,8 @@ export class VisualEditor {
         tr('Un socle, une table, les deux ou aucun. Dès qu’il y en a un, le modèle est posé dessus.'),
         [this._buildSupportSection('socle'), this._buildSupportSection('table')]),
       this._makeGroup('scenery', tr('Décor'), tr('ce qui entoure le modèle'),
-        tr('Un vrai lieu, photographié tout autour : il éclaire le modèle et s’y reflète. Sans lieu, le modèle est dans le studio.'),
-        [this._buildPlaceSection()]),
+        tr('Le studio et ses lampes ; une boîte de studio photo, derrière et sous le modèle ; ou un vrai lieu, photographié tout autour, qui éclaire le modèle et s’y reflète.'),
+        [this._buildStudioCard(), this._buildBoxCard(), this._buildPlaceSection()]),
       this._makeGroup('camera', tr('Caméra'), tr('d’où l’on regarde'),
         tr('Garder une vue l’écrit dans le code : le film, la photo, Blender et la réouverture du modèle la reprennent. Sans vue gardée, le film cadre tout seul.'),
         [this._buildCameraCard()]),
@@ -1863,6 +1896,216 @@ export class VisualEditor {
     fold.append(this._placeAddress(place));
     card.append(header, fold);
     return card;
+  }
+
+  /** A card of the Décor part: its title, its ✕ (`remove`, with its tooltip) when there is something to take away. */
+  _sceneryCard(key, on, text, { removeTip = null, remove = null } = {}) {
+    const { card, header } = this._makeRuleCard(key, on ? '' : 'is-off', false);
+    card.classList.add('ve-support-card');
+    const title = Object.assign(document.createElement('span'), { className: 've-rule-title', textContent: text });
+    const actions = Object.assign(document.createElement('span'), { className: 've-op-actions' });
+    header.append(title, actions);
+    if (remove) {
+      const del = Object.assign(document.createElement('button'), { type: 'button', className: 've-icon-btn danger', title: removeTip, textContent: '✕' });
+      del.addEventListener('click', (e) => {
+        e.stopPropagation();
+        remove();
+        this._emit(true);
+      });
+      actions.append(del);
+    }
+    card.append(header);
+    return { card, header, title };
+  }
+
+  /** A studio that holds nothing any more goes: the model is back in the usual studio, its background that of the theme. */
+  _dropEmptyStudio() {
+    const { studio } = this.program;
+    const lamps = Object.values(this.program.lights || {}).some((lamp) => lamp && Object.keys(lamp).length);
+    if (studio && Object.entries(studio).every(([k, v]) => v === undefined || (k === 'preset' && v === 'classic') || (k === 'ambient' && !Object.keys(v).length)) && !lamps) this.program.studio = null;
+  }
+
+  /** The studio: its name, and its settings in the inspector; ✕ brings back the usual studio. */
+  _buildStudioCard() {
+    const { program } = this;
+    const studio = program.studio;
+    const lamps = Object.values(program.lights || {}).some((lamp) => lamp && Object.keys(lamp).length);
+    const written = Boolean(studio && Object.keys(studio).some((k) => k !== 'box' && studio[k] !== undefined)) || lamps;
+    const name = studio?.preset === 'bright' ? tr('Lumineux') : tr('Classique');
+    const { card, header, title } = this._sceneryCard('studio', written, `${tr('Studio')} — ${name}`, {
+      removeTip: tr('Revenir au studio habituel : ses lampes, ses reflets, et le fond du thème'),
+      remove: written ? () => {
+        program.lights = {};
+        program.studio = studio?.box ? { box: studio.box } : null;
+      } : null,
+    });
+    this._selectsOnClick(header, title, 'studio');
+    return card;
+  }
+
+  /** The box of the studio: put the model in one, or take it away; its settings in the inspector. */
+  _buildBoxCard() {
+    const { program } = this;
+    const box = program.studio?.box;
+    const { card, header, title } = this._sceneryCard('box', Boolean(box), box ? tr('Boîte de studio') : tr('Pas de boîte'), {
+      removeTip: tr('Enlever la boîte : le modèle revient devant le fond'),
+      remove: box ? () => {
+        delete program.studio.box;
+        this._dropEmptyStudio();
+      } : null,
+    });
+    if (box) {
+      this._selectsOnClick(header, title, 'box');
+      return card;
+    }
+    const row = Object.assign(document.createElement('div'), { className: 've-camera-row' });
+    const add = Object.assign(document.createElement('button'), {
+      type: 'button', className: 'btn small ve-box-add', textContent: tr('Poser dans une boîte'),
+      title: tr('Met derrière et sous le modèle le fond des photographes : un sol et un mur sans arête, qui se fondent dans le fond, et où le modèle fait son ombre. Il remplace le lieu.'),
+    });
+    add.addEventListener('click', () => {
+      // a box takes the place of a place
+      if (program.background?.place) program.background = {};
+      program.studio = { ...program.studio, box: {} };
+      this._selectNew(program.studio.box);
+      this._emit(true);
+    });
+    row.append(add);
+    card.append(row);
+    return card;
+  }
+
+  /** A colour of the studio, written #rrggbb: its square and its code. `usual`: the colour shown when none is written. */
+  _plainColorRow(holder, { key, label, tip, usual, before = null }) {
+    const row = Object.assign(document.createElement('div'), { className: 've-field-row' });
+    const name = Object.assign(document.createElement('label'), { className: 've-field-label', textContent: tr(label), title: tr(tip) });
+    const ctrl = Object.assign(document.createElement('div'), { className: 've-field-ctrl' });
+    const picker = Object.assign(document.createElement('input'), { type: 'color', className: 've-color-input', title: tr(tip) });
+    const code = Object.assign(document.createElement('input'), { type: 'text', className: 've-val-input ve-hex-input', spellcheck: false, title: tr('Cliquer pour éditer le code couleur (#rrggbb)') });
+    const show = () => {
+      const value = typeof holder[key] === 'string' ? holder[key] : usual;
+      picker.value = value;
+      code.value = value;
+    };
+    const set = (value) => {
+      before?.();
+      holder[key] = value.toLowerCase();
+      show();
+      this._emit(false);
+    };
+    show();
+    picker.addEventListener('input', () => set(picker.value));
+    code.addEventListener('focus', () => code.select());
+    code.addEventListener('change', () => {
+      const text = code.value.trim();
+      if (/^#[0-9a-f]{6}$/i.test(text)) set(text);
+      else show();
+    });
+    ctrl.append(picker, code);
+    row.append(name, ctrl);
+    return row;
+  }
+
+  /** A menu of the inspector, in a row with its label. */
+  _selectRow(label, tip, options, value, onChange) {
+    const row = Object.assign(document.createElement('div'), { className: 've-field-row' });
+    const name = Object.assign(document.createElement('label'), { className: 've-field-label', textContent: tr(label), title: tr(tip) });
+    const select = Object.assign(document.createElement('select'), { className: 've-socle-outline', title: tr(tip) });
+    for (const [v, text] of options) select.add(new Option(text, v));
+    select.value = value;
+    select.addEventListener('change', () => onChange(select.value));
+    const ctrl = Object.assign(document.createElement('div'), { className: 've-field-ctrl' });
+    ctrl.append(select);
+    row.append(name, ctrl);
+    return row;
+  }
+
+  /**
+   * In the inspector of the studio: the ready-made studio, the three lamps, the reflections, the light from everywhere
+   * and the background. Nothing is written until a setting moves: the first one writes studio(…).
+   */
+  _studioFields() {
+    const { program } = this;
+    const studio = program.studio ?? {};
+    const attach = () => {
+      program.studio ??= studio;
+    };
+    const preset = STUDIO_PRESETS[studio.preset] ?? STUDIO_PRESETS.classic;
+    const box = document.createElement('div');
+    box.className = 've-fields ve-studio-fields';
+    box.append(this._selectRow('Studio tout fait', 'Classique : le studio habituel. Lumineux : celui du jeu de construction, aux reflets bien plus forts, sans contre-jour.',
+      [['classic', tr('Classique')], ['bright', tr('Lumineux')]], studio.preset ?? 'classic', (value) => {
+        attach();
+        if (value === 'classic') delete studio.preset;
+        else studio.preset = value;
+        this._selectNew(studio);
+        this._emit(true);
+      }));
+    for (const role of LAMP_ROLES) {
+      const lamp = program.lights?.[role] ?? {};
+      const own = () => {
+        attach();
+        program.lights ??= {};
+        program.lights[role] = lamp;
+      };
+      const base = preset.lights[role] ?? {};
+      const head = Object.assign(document.createElement('div'), { className: 've-field-row ve-lamp-head' });
+      const label = Object.assign(document.createElement('label'), { className: 've-field-label', title: tr(LAMP_TIPS[role]) });
+      const on = Object.assign(document.createElement('input'), { type: 'checkbox', title: tr('Allumer ou éteindre cette lampe') });
+      const lit = !(lamp.off || (!Object.keys(lamp).length && base.off));
+      on.checked = lit;
+      on.addEventListener('change', () => {
+        own();
+        for (const k of Object.keys(lamp)) delete lamp[k];
+        // a lamp that the studio puts out comes back at the usual intensity
+        if (!on.checked) lamp.off = true;
+        else if (base.off) lamp.intensity = 1;
+        this._selectNew(program.studio);
+        this._emit(true);
+      });
+      label.append(on, document.createTextNode(` ${tr(LAMP_NAMES[role])}`));
+      head.append(label);
+      box.append(head);
+      if (!lit) continue;
+      const usual = { intensity: base.intensity ?? 1, azimuth: LAMP_PLACE[role].azimuth, elevation: LAMP_PLACE[role].elevation, temperature: base.temperature ?? 6500 };
+      for (const field of LAMP_FIELDS) {
+        // a lamp put by its position, or tinted by a colour, keeps it until its angles or its temperature move
+        const before = field.key === 'temperature' ? () => { own(); delete lamp.color; }
+          : field.key === 'azimuth' || field.key === 'elevation' ? () => { own(); delete lamp.position; } : own;
+        box.append(this._usualSlider(lamp, { ...field, usual: usual[field.key], before }));
+      }
+    }
+    for (const field of STUDIO_FIELDS) box.append(this._usualSlider(studio, { ...field, usual: preset[field.key], before: attach }));
+    const ambient = studio.ambient ?? {};
+    box.append(this._usualSlider(ambient, { ...AMBIENT_FIELD, before: () => { attach(); studio.ambient = ambient; } }));
+    box.append(this._plainColorRow(studio, { key: 'background', label: 'Fond', tip: 'La couleur derrière le modèle, et celle de la boîte s’il y en a une', usual: preset.background, before: attach }));
+    return box;
+  }
+
+  /** In the inspector of the box: its colour, its material, its sizes, its sides. */
+  _boxFields(box) {
+    const { program } = this;
+    const preset = STUDIO_PRESETS[program.studio?.preset] ?? STUDIO_PRESETS.classic;
+    const fields = document.createElement('div');
+    fields.className = 've-fields ve-box-fields';
+    fields.append(this._plainColorRow(box, { key: 'color', label: 'Couleur', tip: 'La couleur de la boîte ; sans elle, celle du fond', usual: program.studio?.background ?? preset.background }));
+    const names = [
+      ...Object.entries(MATERIAL_PRESETS).filter(([name]) => name !== 'default').map(([name, { label }]) => [name, tr(label ?? name)]),
+      ...Object.keys(program.materials || {}).map((name) => [name, `✨ ${name}`]),
+    ];
+    fields.append(this._selectRow('Matière', 'La matière de la boîte : mate, par défaut, comme le papier des photographes', names, box.material ?? BOX_DEFAULTS.material, (value) => {
+      if (value === BOX_DEFAULTS.material) delete box.material;
+      else box.material = value;
+      this._emit(false);
+    }));
+    fields.append(...BOX_FIELDS.map((field) => this._usualSlider(box, field)));
+    fields.append(this._selectRow('Côtés', 'Le fond seul, ou le fond et deux côtés aux coins arrondis, qui renvoient plus de lumière',
+      [['1', tr('Le fond seul')], ['3', tr('Le fond et les deux côtés')]], String(box.walls ?? BOX_DEFAULTS.walls), (value) => {
+        if (value === '1') delete box.walls;
+        else box.walls = 3;
+        this._emit(false);
+      }));
+    return fields;
   }
 
   /** The camera of the code: keep the view, come back to it, see the frame of the film; its settings are in the inspector. */

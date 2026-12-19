@@ -317,6 +317,10 @@ Aujourd'hui, le thème clair ou sombre de l'interface change : la couleur du fon
    l'ombre de la lampe principale ; le précalcul des reflets la met dans sa scène, assombrie de moitié. Les réglages ne
    suivent pas `t` ; une boîte exclut un lieu ; le STL et l'OBJ l'ignorent. Pas encore faits : la couleur `ground` de
    l'ambiance prise au sol de la boîte, et `distance` et `size` des lampes. Vérifié par des rendus Blender 5.2.
+   Le concepteur, le 2026-12-19 : dans le *Décor*, une carte *Studio* (studio tout fait, les trois lampes allumées ou
+   non, leur intensité, leur direction et leur température, les reflets, la lumière d'ambiance, le fond) et une carte
+   *Boîte* (la poser, sa couleur, sa matière, ses tailles, son orientation, ses côtés). Rien n'est écrit tant qu'aucun
+   réglage ne bouge ; une boîte remplace le lieu, et un lieu la boîte.
 5. **Le jeu** lit `studio(bright)` au lieu de ses lampes à lui.
 6. À chaque étape, ce que demandent les [règles de conception](regles-de-conception.md) : référence, aide-mémoire, guide MCP,
    manuel, tutoriel et ses captures, infobulles, dix langues.

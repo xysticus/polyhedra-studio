@@ -202,6 +202,44 @@ test('E2E: a place chosen from its picture in the designer, its settings, then t
   await expect(inspector).toHaveCount(0);
 });
 
+test('E2E: the studio and its box set in the designer', async ({ page }) => {
+  await waitForStudioReady(page);
+  await setCode(page, 'POLYHEDRA::base = Cube\nface(4) {\n  color(#2f6bd6)\n}', 'Cube');
+  const code = page.locator('#code-editor');
+  const inspector = page.locator('.ve-inspector');
+  const studio = page.locator('.ve-group-scenery [data-rule-key="studio"]');
+
+  // nothing is written until a setting moves
+  await studio.locator('.ve-rule-title').click();
+  await expect(inspector.locator('.ve-studio-fields')).toBeVisible();
+  await expect(code).not.toHaveValue(/studio/);
+  await inspector.locator('[data-setting="reflections"]').fill('0.7');
+  await expect(code).toHaveValue(/^studio \{\n  reflections\(0\.7\)\n\}$/m);
+  await inspector.locator('select').first().selectOption('bright');
+  await expect(code).toHaveValue(/^studio\(bright\) \{$/m);
+  await expect(studio.locator('.ve-rule-title')).toContainText(/Bright|Lumineux/);
+  // the rim light, out in bright, is lit again; the key light is turned
+  await inspector.locator('.ve-lamp-head input').nth(2).check();
+  await expect(code).toHaveValue(/^  light\(rim, intensity: 1\)$/m);
+  await inspector.locator('[data-setting="azimuth"]').first().fill('90');
+  await expect(code).toHaveValue(/^  light\(key, azimuth: 90\)$/m);
+
+  // a box: added, set, then taken away
+  const box = page.locator('.ve-group-scenery [data-rule-key="box"]');
+  await box.locator('.ve-box-add').click();
+  await expect(code).toHaveValue(/^  box\(\)$/m);
+  await expect(inspector.locator('.ve-box-fields')).toBeVisible();
+  await inspector.locator('[data-setting="size"]').fill('8');
+  await inspector.locator('.ve-box-fields select').last().selectOption('3');
+  await expect(code).toHaveValue(/^  box\(size: 8, walls: 3\)$/m);
+  await box.locator('.ve-rule-header .danger').click();
+  await expect(code).not.toHaveValue(/box\(/);
+
+  // back to the usual studio
+  await studio.locator('.ve-rule-header .danger').click();
+  await expect(code).not.toHaveValue(/studio|light\(/);
+});
+
 test('E2E: a panorama of Poly Haven by its address: the small file, then the sharp one; an address that fails is told', async ({ page }) => {
   await waitForStudioReady(page);
   const asked = [];
