@@ -2236,13 +2236,13 @@ export class VisualEditor {
       Object.assign(camera, keptCamera(camera, framing));
     };
     for (const field of CAMERA_FIELDS) {
-      box.append(this._usualSlider(camera, { ...field, usual: view?.[field.key] ?? field.usual, before: field.key === 'focal' ? null : keep, always: field.always }));
+      box.append(this._usualSlider(camera, { ...field, usual: view?.[field.key] ?? field.usual, before: field.key === 'focal' ? null : keep, always: field.always, animatable: true }));
       if (field.key !== 'distance') continue;
       // the height of the point looked at, inside the target of camera(…)
       const target = Array.isArray(camera.target) ? camera.target : [0, 0, 0];
       const looked = this.camera?.framing()?.target ?? target;
       box.append(this._usualSlider(target, {
-        ...CAMERA_AIM, usual: camera.target === 'auto' || !isFramed(camera) ? looked[1] : 0, always: true,
+        ...CAMERA_AIM, usual: camera.target === 'auto' || !isFramed(camera) ? looked[1] : 0, always: true, animatable: true,
         before: () => {
           keep();
           if (camera.target === target) return;
@@ -2438,14 +2438,19 @@ export class VisualEditor {
    * A slider for a number of the socle, of the place or of the camera, which is not written in the code at its usual
    * value, unless `always`. before(): called before each change.
    */
-  _usualSlider(holder, { key, label, tip, min, max, dslMin = min, dslMax, step, usual, before = null, always = false }) {
+  _usualSlider(holder, { key, label, tip, min, max, dslMin = min, dslMax, step, usual, before = null, always = false, animatable = false }) {
     const row = document.createElement('div');
     row.className = 've-field-row has-slider';
     const name = document.createElement('label');
     name.className = 've-field-label';
     name.textContent = tr(label);
     name.title = tr(tip);
-    name.append(...this._animateButton(holder, key));
+    // animatable: a setting that is not written yet (the camera, as the view shows it) is written first, then animated
+    const prepare = animatable ? () => {
+      before?.();
+      if (holder[key] === undefined) holder[key] = usual;
+    } : null;
+    name.append(...this._animateButton(holder, key, prepare));
     const ctrl = document.createElement('div');
     ctrl.className = 've-field-ctrl';
     row.append(name, ctrl);
@@ -3603,9 +3608,11 @@ export class VisualEditor {
   }
 
   /** ⏱ beside the name of a fixed setting: animates it. Nothing for a setting that cannot be. */
-  _animateButton(target, key) {
-    const setting = this.onAnimate && this._settingOf(target, key);
-    if (!setting || !animateSetting(this.program, setting)) return [];
+  _animateButton(target, key, prepare = null) {
+    if (!this.onAnimate) return [];
+    const setting = this._settingOf(target, key);
+    // `prepare` writes the setting first: without it, a setting not written yet has no track to start from
+    if (prepare ? target[key]?.expr === 'time' : !setting || !animateSetting(this.program, setting)) return [];
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 've-anim-btn';
@@ -3613,11 +3620,13 @@ export class VisualEditor {
     btn.title = tr('Animer ce réglage : il part d’une autre valeur et arrive, à la fin, à celle qu’il a. Sa piste s’ouvre sous la vue.');
     btn.addEventListener('click', (e) => {
       e.preventDefault();
+      prepare?.();
       // the program as it is now: a slider may have moved since the button was drawn
       this._settings = null;
       const now = this._settingOf(target, key);
       const program = now && animateSetting(this.program, now);
       if (program) this.onAnimate(program, now.id);
+      else if (prepare) this._emit(true);
     });
     return [btn];
   }

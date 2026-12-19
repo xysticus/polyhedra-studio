@@ -18,6 +18,7 @@ import { MATERIAL_PRESETS, PBR_PROP_DEFS } from './materials.js';
 import { formatRandomExpr, isRandomExpr } from './rng.js';
 import { callsShape } from './shapes.js';
 import { startMode, valueText } from './standardFilm.js';
+import { LAMP_LIMITS, LAMP_PLACE } from './studio.js';
 import { atTime, evalCalc, parseTimeExpr } from './timeExpr.js';
 
 const isTime = (v) => Boolean(v && typeof v === 'object' && v.expr === 'time');
@@ -329,11 +330,13 @@ const MODEL_SETTINGS = [
     ['roll', 'Caméra : roulis', -180, 180, 1], ['focal', 'Caméra : focale', 7, 300, 1]].map(([k, ...f]) => ({ path: ['camera', k], field: { ...num(k, ...f), far: k === 'distance' || k === 'focal' } })),
   ...['x', 'y', 'z'].map((axis, i) => ({ path: ['camera', 'target', i], field: num('target', `Caméra : point visé (${axis})`, -5, 5, 0.05) })),
   // the lamps of studio(…): intensity 1 is that of the classic studio
-  ...[['key', 'Lumière principale', '#fff8ee', 38, 43], ['fill', 'Lumière d’appoint', '#93c5fd']].flatMap(([lamp, name, color, az, el]) => [
+  ...[['key', 'Lumière principale', '#fff8ee'], ['fill', 'Lumière d’appoint', '#93c5fd']].flatMap(([lamp, name, color]) => [
     { path: ['lights', lamp, 'color'], field: { key: 'color', label: `${name} : couleur`, type: 'color' }, start: color },
     { path: ['lights', lamp, 'intensity'], field: num('intensity', `${name} : intensité`, 0, 4, 0.05), start: 1 },
-    { path: ['lights', lamp, 'azimuth'], field: num('azimuth', `${name} : azimut`, -360, 360, 1), start: az },
-    { path: ['lights', lamp, 'elevation'], field: num('elevation', `${name} : élévation`, -89, 89, 1), start: el },
+    { path: ['lights', lamp, 'azimuth'], field: num('azimuth', `${name} : azimut`, -360, 360, 1), start: LAMP_PLACE[lamp].azimuth },
+    { path: ['lights', lamp, 'elevation'], field: num('elevation', `${name} : élévation`, -89, 89, 1), start: LAMP_PLACE[lamp].elevation },
+    { path: ['lights', lamp, 'distance'], field: { ...num('distance', `${name} : éloignement`, ...LAMP_LIMITS.distance, 0.1), far: true }, start: LAMP_PLACE[lamp].distance },
+    { path: ['lights', lamp, 'size'], field: num('size', `${name} : taille du panneau`, ...LAMP_LIMITS.size, 0.1), start: LAMP_PLACE[lamp].size },
   ]),
   { path: ['studio', 'reflections'], field: num('reflections', 'Studio : reflets', 0, 3, 0.01), start: 0.42 },
   ...[['turn', 'Lieu : orientation', -360, 360, 1, 0], ['light', 'Lieu : lumière', 0, 10, 0.05, 1], ['blur', 'Lieu : flou', 0, 1, 0.01, 0]].map(([k, name, min, max, step, start]) => (
@@ -413,7 +416,9 @@ export function settingGroups(program, selection = null) {
 }
 
 function modelGroups(program) {
-  const rows = MODEL_SETTINGS.filter((s) => !s.needs || getPath(program, s.needs.split('.'))).map((s) => {
+  // a lamp put by its position has no angles nor distance to animate: they would stand with it
+  const placed = (s) => s.path[0] === 'lights' && ['azimuth', 'elevation', 'distance'].includes(s.path[2]) && Boolean(program.lights?.[s.path[1]]?.position);
+  const rows = MODEL_SETTINGS.filter((s) => (!s.needs || getPath(program, s.needs.split('.'))) && !placed(s)).map((s) => {
     const value = getPath(program, s.path);
     const moves = s.path[0] === 'anim' && value !== undefined;
     return { path: s.path, field: s.field, value: value ?? s.start, animated: moves, text: s.text };

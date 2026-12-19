@@ -175,7 +175,7 @@ camera(position: [3, 2, 4], target: [0, 0.2, 0])   # Optional: position [x, y, z
 ANIM::frames = 96                        # Optional: images of the video made by \`hedra build x.hedra --render x.mp4\` (.mp4, .webm, .gif); default 96
 ANIM::fps = 24                           # Optional: images per second; default 24
 ANIM::turn = 360                         # Optional: the whole polyhedron turns on itself about the vertical, this many degrees over the animation (positive: anticlockwise seen from above); camera and lights stay put. Or the angle as an expression of t: ANIM::turn = ease_in_out(-90, 0) starts a quarter turn away and comes to rest on the studio's view
-ANIM::hue = ease_in_out(-180, 0)                # Optional: the hue of every colour turned, in degrees, as ANIM::turn turns the model
+ANIM::hue = ease_in_out(-180, 0)                # Optional: the hue of every colour of the model turned, in degrees, as ANIM::turn turns the model (the pedestal and the table keep theirs)
 ANIM::loop = true                        # Optional: for a looping video, t stops one step before 1 (the last image is not a copy of the first)
 
 ## Seeded random expressions (usable on any numeric or color parameter)
@@ -207,7 +207,7 @@ ANIM::loop = true                        # Optional: for a looping video, t stop
   color(linear(#e63946, #457b9d))             # colours in all of these
   extrude(height: rand(1.2e, 2.8e) * ease_in_out(0.02, 1, 0, 0.4))   # a draw (rand, rand_all, pick, pick_all of numbers) inside: drawn once per element, as alone; the same draw written twice is the same number
   MATERIAL::bois = wood: ease_in_out(0, 1, 0.15, 0.75)   # material settings animate too (and palette settings)
-ANIM::hue = ease_in_out(-180, 0, 0, 0.85)          # turns the hue of every colour of the model, in degrees (a number alone: that many degrees over the animation, like ANIM::turn)
+ANIM::hue = ease_in_out(-180, 0, 0, 0.85)          # turns the hue of every colour of the model, not of its pedestal and table, in degrees (a number alone: that many degrees over the animation, like ANIM::turn)
 POLYHEDRA::scale = 1, ease_in_out(0.3, 1), 1       # stretches the whole polyhedron over the animation (here it unfolds upwards): each number may be an expression of t, kept between 0.05 and 20. up/down/side follow the stretched faces, so a slanted face may change rule along the way
 POLYHEDRA::morph = Octahedron, ease_in_out(0, 1)   # turns the polyhedron into another one over the animation. Faces appear and vanish on the way, but each keeps the kind it has in the polyhedron it comes from, so no rule changes: give a rule to the kinds of both (cube to octahedron: 4 and 3, never 8 or 6), or face(*). In a blend, the faces that come from neither are face(4). The lengths of a small face grow with it.
 POLYHEDRA::unfold = ease_in_out(0, 1)              # opens the polyhedron flat over the animation (ease_in_out(1, 0) closes it). With an animated morph, the net stays the same all along

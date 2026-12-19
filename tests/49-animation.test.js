@@ -166,3 +166,12 @@ test('49.9 hedra build --render x.mp4: one image per frame, in one Blender', (t)
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('49.10 ANIM::hue turns the colours of the model, not those of its socle and its table', () => {
+  const program = parseDSL('POLYHEDRA::base = Cube\nANIM::hue = 180\nface(4) { color(#ff0000) }\nsocle(square) { color(#333399) }\ntable { color(#996633) }');
+  const half = programAtTime(program, 1);
+  const colour = (rule) => rule.ops.find((op) => op.type === 'color').value;
+  assert.notEqual(colour(half.faceRules[0]).toLowerCase(), '#ff0000');
+  assert.equal(colour(half.socle), '#333399');
+  assert.equal(colour(half.table), '#996633');
+});

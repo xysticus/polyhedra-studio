@@ -1676,6 +1676,13 @@ test('E2E: the Camera part keeps the view, comes back to it, and the film takes 
   // forgotten: the view goes, the format stays
   await card.locator('.ve-icon-btn.danger').click();
   await expect(code).toHaveValue(/^camera\(format: wide\)$/m);
+  // with no kept view, ⏱ keeps the view first, then animates the setting
+  await card.locator('.ve-rule-title').click();
+  await inspector.locator('.ve-field-row', { has: page.locator('[data-setting="azimuth"]') }).locator('.ve-anim-btn').click();
+  await expect(code).toHaveValue(/^camera\(target: \[[^\]]+\], azimuth: \w+\(.*\), elevation: [\d.-]+, distance: [\d.]+, format: wide\)$/m);
+  await card.locator('.ve-rule-title').click();
+  await inspector.locator('.ve-field-row', { has: page.locator('[data-setting="focal"]') }).locator('.ve-anim-btn').click();
+  await expect(code).toHaveValue(/^camera\(.*focal: \w+\(.*\)/m);
 });
 
 test('E2E: the camera stays still in the film of a polyhedron that unfolds on a table', async ({ page }) => {

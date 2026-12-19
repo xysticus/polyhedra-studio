@@ -289,10 +289,11 @@ function resolveDeep(val, t) {
 }
 
 // what a time expression may change in a program: the model, the camera that looks at it (camera(…)), its lights, the
-// studio and the place around it (studio(…), studio.js); ANIM::hue turns the colours of the rules, shapes, palettes, socle and table
+// studio and the place around it (studio(…), studio.js)
 const MODEL_KEYS = ['morph', 'unfold', 'scale', 'shapes', 'faceRules', 'edgeRules', 'vertexRules', 'paletteAdjust', 'materials', 'socle', 'table'];
 const TIMED_KEYS = [...MODEL_KEYS, 'camera', 'lights', 'studio', 'background'];
-const COLOURED_KEYS = ['shapes', 'faceRules', 'edgeRules', 'vertexRules', 'palettes', 'socle', 'table'];
+// what ANIM::hue turns: the colours of the model, not those of its socle and its table, which are not part of it
+const COLOURED_KEYS = ['shapes', 'faceRules', 'edgeRules', 'vertexRules', 'palettes'];
 
 function hasTime(val) {
   if (isTimeNode(val)) return true;
@@ -339,7 +340,7 @@ export function programAtTime(program, t = 0) {
     const r = resolveDeep(program[k], t);
     if (r !== program[k]) (out ||= { ...program })[k] = r;
   }
-  // ANIM::hue: every colour turned round the hue circle, once (the program given back no longer has it)
+  // ANIM::hue: every colour of the model turned round the hue circle, once (the program given back no longer has it)
   const hue = program.anim?.hue;
   if (hue !== undefined) {
     out ||= { ...program };
