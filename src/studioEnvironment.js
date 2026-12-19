@@ -6,6 +6,7 @@
 
 import * as THREE from 'three';
 import { BOX_DEFAULTS, buildBoxGeometry } from './studioBox.js';
+import { VIEW_LAMPS } from './studio.js';
 
 /** Blender's colour ramp over the height of the view direction (0 = horizon and below, 1 = straight up). */
 const RAMP = [
@@ -18,7 +19,7 @@ const RAMP = [
 const GRADIENT_STRENGTH = { dark: 0.85, light: 1.1 };
 
 /** Where the key light stands when the code says nothing (three.js axes, in model radii). */
-export const DEFAULT_KEY_POSITION = [4, 6, 5];
+export const DEFAULT_KEY_POSITION = VIEW_LAMPS.key.position;
 
 function rampColor(t) {
   if (t <= RAMP[0][0]) return RAMP[0][1];

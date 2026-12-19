@@ -9,6 +9,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { createStudioEnvironment } from '../studioEnvironment.js';
+import { studioAtTime, viewLamps } from '../studio.js';
+import { gameStudio } from './gameStudio.js';
 import { computePolygonNormal } from '../mccooey.js';
 import { computePose } from '../poseSolver.js';
 import { buildPiece } from './pieces.js';
@@ -259,11 +261,16 @@ export class GameScene {
     this.onPieceRightClick = onPieceRightClick;
     this.onPieceWheel = onPieceWheel;
 
+    // the studio of the game, read as the studio reads a model's (src/studio.js)
     const isDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
     this.theme = isDark ? 'dark' : 'light';
+    const stage = studioAtTime(gameStudio(isDark));
+    const lamps = viewLamps(stage);
+    this.envGradient = stage.gradient;
+    this._reflections = stage.reflections;
 
     this.scene = new THREE.Scene();
-    this._studioBackground = new THREE.Color(isDark ? 0x0f172a : 0xeef2f7);
+    this._studioBackground = new THREE.Color(stage.background);
     this.scene.background = this._studioBackground;
     this._playmat = null;
     this._playroom = null;
@@ -277,33 +284,33 @@ export class GameScene {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(w, h);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.toneMappingExposure = stage.exposure;
     container.appendChild(this.renderer.domElement);
 
-    // Reuse shared studio IBL for crisp plastic/toy reflections
-    try {
-      this._env = createStudioEnvironment(this.renderer, { theme: this.theme });
-      if (this._env?.texture) this.scene.environment = this._env.texture;
-    } catch {
-      // Fallback safely if PMREM is unavailable
+    // the studio that plastics and metals reflect, if the studio of the game has reflections
+    this._env = null;
+    if (stage.reflections > 0) {
+      try {
+        this._env = createStudioEnvironment(this.renderer, { theme: stage.gradient, keyPosition: lamps.key.position });
+        this.scene.environment = this._env;
+        this.scene.environmentIntensity = stage.reflections;
+      } catch {
+        // Fallback safely if PMREM is unavailable
+      }
     }
 
-    const hemi = new THREE.HemisphereLight(0xf8fafc, 0x334155, isDark ? 0.55 : 0.85);
+    const hemi = new THREE.HemisphereLight(lamps.hemi.sky, lamps.hemi.ground, lamps.hemi.intensity);
     this.scene.add(hemi);
     this.hemiLight = hemi;
-    const key = new THREE.DirectionalLight(0xfff7ed, 2.1);
-    key.position.set(5, 7, 6);
-    this.scene.add(key);
-    this.keyLight = key;
-    const fill = new THREE.DirectionalLight(0xbae6fd, 0.85);
-    fill.position.set(-5, 3, -4);
-    this.scene.add(fill);
-    this.fillLight = fill;
-    // Soft upward bounce light so steel magnetic balls on piece undersides catch crisp highlights when lifted
-    const bounce = new THREE.DirectionalLight(0xffffff, 0.65);
-    bounce.position.set(2, -6, 3);
-    this.scene.add(bounce);
-    this.rimLight = bounce;
+    const lamp = (role) => {
+      const light = new THREE.DirectionalLight(lamps[role].color, lamps[role].intensity);
+      light.position.set(...lamps[role].position);
+      this.scene.add(light);
+      return light;
+    };
+    this.keyLight = lamp('key');
+    this.fillLight = lamp('fill');
+    this.rimLight = lamp('rim');
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
@@ -562,12 +569,15 @@ export class GameScene {
       this.scene.backgroundBlurriness = 0.04;
       this.scene.backgroundIntensity = 0.85;
       if (this._playroom.envMap) this.scene.environment = this._playroom.envMap;
+      this.scene.environmentIntensity = 1;
       this._bgMode = 'playroom';
     } else {
       this.scene.background = this._studioBackground;
       this.scene.backgroundBlurriness = 0;
       this.scene.backgroundIntensity = 1;
-      if (this._env?.texture) this.scene.environment = this._env.texture;
+      // the studio's own, or none: not the room's any more
+      this.scene.environment = this._env;
+      this.scene.environmentIntensity = this._reflections;
       this._bgMode = 'studio';
     }
   }
@@ -786,7 +796,7 @@ export class GameScene {
       renderer: this.renderer,
       scene: this.scene,
       theme: this.theme,
-      envGradient: this.theme,
+      envGradient: this.envGradient,
       backgroundColor: this._studioBackground,
       hemiLight: this.hemiLight,
       keyLight: this.keyLight,

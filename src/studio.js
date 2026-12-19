@@ -141,6 +141,37 @@ export function studioAtTime(program, t = 0) {
   };
 }
 
+/**
+ * The lamps of a 3D view (three.js) for the studio of studioAtTime(): the light of the classic studio, in three.js
+ * units, and where each lamp stands when the code does not say (directional lamps: only their direction counts).
+ * The studio's view and the construction game share them.
+ */
+export const VIEW_LAMPS = {
+  key: { intensity: 1.6, color: '#ffffff', position: [4, 6, 5] },
+  fill: { intensity: 0.65, color: '#93c5fd', position: [-5, 2, -3] },
+  rim: { intensity: 0.55, color: '#fde68a', position: [0, -5, -4] },
+  hemi: 0.85,
+};
+
+/**
+ * What a 3D view sets from a stage (studioAtTime): for each lamp { intensity, color, position } in three.js units,
+ * and the hemisphere light { intensity, sky, ground }. In a place, the rim light and the ambient light go out.
+ */
+export function viewLamps(stage) {
+  const lamp = (role) => {
+    const { on, intensity, color, position } = stage.lights[role];
+    const base = VIEW_LAMPS[role];
+    const out = role === 'rim' && stage.place;
+    return { intensity: on && !out ? base.intensity * intensity : 0, color: color ?? base.color, position: position ?? base.position };
+  };
+  return {
+    key: lamp('key'),
+    fill: lamp('fill'),
+    rim: lamp('rim'),
+    hemi: { intensity: stage.place ? 0 : VIEW_LAMPS.hemi * stage.ambient.intensity, sky: stage.ambient.sky, ground: stage.ambient.ground },
+  };
+}
+
 function hasTime(val) {
   if (isTimeNode(val)) return true;
   if (Array.isArray(val)) return val.some(hasTime);

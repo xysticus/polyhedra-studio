@@ -3,7 +3,7 @@
  */
 
 import { programAtTime } from './timeExpr.js';
-import { CLASSIC_REFLECTIONS, studioAtTime } from './studio.js';
+import { CLASSIC_REFLECTIONS, studioAtTime, VIEW_LAMPS, viewLamps } from './studio.js';
 import { boxPlacement, buildBoxMesh, fadeBoxIntoBackground } from './studioBox.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -44,7 +44,12 @@ const NIGHT_LIGHT_GAIN = 0.1;
 // faces, the render lies between 1.1 and 1.5
 const RENDER_COLORS_EXPOSURE = 1.3;
 /** The lamps of the classic studio in the view: an intensity of 1 in studio(…) is these. */
-const LAMP_CLASSIC = { key: 1.6, keyColor: '#ffffff', fill: 0.65, fillColor: '#93c5fd', rim: 0.55, rimColor: '#fde68a', hemi: 0.85 };
+const LAMP_CLASSIC = {
+  key: VIEW_LAMPS.key.intensity, keyColor: VIEW_LAMPS.key.color,
+  fill: VIEW_LAMPS.fill.intensity, fillColor: VIEW_LAMPS.fill.color,
+  rim: VIEW_LAMPS.rim.intensity, rimColor: VIEW_LAMPS.rim.color,
+  hemi: VIEW_LAMPS.hemi,
+};
 
 /**
  * The two images of a place (backgrounds.js), and its light in two parts, for the view: { seen, light, sun, sky, from }:
@@ -1425,23 +1430,19 @@ export class PolyViewer {
     const reflectionsChange = studio.reflections !== this.studio.reflections;
     this.studio = studio;
     this._showPlace(studio.place);
-    const lamps = studio.lights;
-    const placeLamp = (light, lamp, fallback) => {
-      if (lamp.position) light.position.set(...lamp.position);
-      else light.position.set(...fallback);
-    };
-    if (this.keyLight) placeLamp(this.keyLight, lamps.key, DEFAULT_KEY_POSITION);
-    if (this.fillLight) placeLamp(this.fillLight, lamps.fill, [-5, 2, -3]);
-    if (this.rimLight) placeLamp(this.rimLight, lamps.rim, [0, -5, -4]);
+    const lamps = viewLamps(studio);
+    if (this.keyLight) this.keyLight.position.set(...lamps.key.position);
+    if (this.fillLight) this.fillLight.position.set(...lamps.fill.position);
+    if (this.rimLight) this.rimLight.position.set(...lamps.rim.position);
     this.lampBase = {
-      key: LAMP_CLASSIC.key * lamps.key.intensity,
-      keyColor: lamps.key.color ?? LAMP_CLASSIC.keyColor,
-      fill: LAMP_CLASSIC.fill * lamps.fill.intensity,
-      fillColor: lamps.fill.color ?? LAMP_CLASSIC.fillColor,
-      // the rim light goes out in a place, as the ambient light
-      rim: this.place ? 0 : LAMP_CLASSIC.rim * lamps.rim.intensity,
-      rimColor: lamps.rim.color ?? LAMP_CLASSIC.rimColor,
-      hemi: LAMP_CLASSIC.hemi * studio.ambient.intensity,
+      key: lamps.key.intensity,
+      keyColor: lamps.key.color,
+      fill: lamps.fill.intensity,
+      fillColor: lamps.fill.color,
+      // the rim light goes out in a place (once its images are there), as the ambient light
+      rim: this.place ? 0 : lamps.rim.intensity,
+      rimColor: lamps.rim.color,
+      hemi: VIEW_LAMPS.hemi * studio.ambient.intensity,
     };
     if (this.hemiLight) {
       this.hemiLight.color.set(studio.ambient.sky);

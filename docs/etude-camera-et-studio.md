@@ -1,6 +1,6 @@
 # Étude : la caméra et le studio, éléments du langage
 
-**État au 2026-12-18 : étude, rien n'est fait. Les six questions du paragraphe 9 sont tranchées, toutes comme recommandé. La mesure du paragraphe 5 est faite. L'étape 2, `camera(…)`, est faite le 2026-12-18 ; l'étape 3, `studio(…)` sans boîte, et l'étape 4, la boîte, le 2026-12-19.**
+**État au 2026-12-18 : étude, rien n'est fait. Les six questions du paragraphe 9 sont tranchées, toutes comme recommandé. La mesure du paragraphe 5 est faite. L'étape 2, `camera(…)`, est faite le 2026-12-18 ; l'étape 3, `studio(…)` sans boîte, l'étape 4, la boîte, et l'étape 5, le jeu, le 2026-12-19.**
 
 **Conclusion.**
 
@@ -274,6 +274,10 @@ thème clair (#e6edf6, presque le #eef2f7 du jeu).
 Méthode : un script Playwright ouvre la vue, injecte le modèle, change les lampes et les matières de la scène three.js, et lit
 l'image ; le masque du modèle vient d'une capture sur fond magenta. Il n'est pas dans le dépôt.
 
+**Correction du 2026-12-19** : le jeu n'avait en fait aucun reflet du studio (étape 5, paragraphe 8). Ces mesures valent
+pour la vue du studio avec les réglages que le jeu croyait avoir, et `bright` en reste le résultat ; le jeu, lui, garde
+son aspect sans reflets.
+
 Une fois `bright` fait, le jeu peut lire son studio dans le même module que le studio, au lieu de ses lampes écrites à la main :
 c'est l'objet « théâtre » commun prévu par [l'étude du jeu](etude-jeu-de-construction.md).
 
@@ -321,7 +325,16 @@ Aujourd'hui, le thème clair ou sombre de l'interface change : la couleur du fon
    non, leur intensité, leur direction et leur température, les reflets, la lumière d'ambiance, le fond) et une carte
    *Boîte* (la poser, sa couleur, sa matière, ses tailles, son orientation, ses côtés). Rien n'est écrit tant qu'aucun
    réglage ne bouge ; une boîte remplace le lieu, et un lieu la boîte.
-5. **Le jeu** lit `studio(bright)` au lieu de ses lampes à lui.
+5. ~~**Le jeu**~~ : fait le 2026-12-19. Le jeu lit son studio comme le studio lit celui d'un modèle (`studioAtTime`, puis
+   `viewLamps`, les lampes de la vue désormais communes, dans [studio.js](../src/studio.js)), au lieu de ses lampes écrites à
+   la main. **Découverte : le jeu n'a jamais eu les reflets du studio.** Il lisait `_env.texture`, alors que
+   `createStudioEnvironment` rend la texture elle-même : son environnement restait vide (sauf après la chambre d'enfant, dont
+   il gardait l'environnement). La mesure du paragraphe 5 prêtait donc au jeu des reflets à 1 qu'il n'avait pas. Décision :
+   le jeu garde son aspect. Son studio ([gameStudio.js](../src/jeu/gameStudio.js)) est `studio(bright)` avec
+   `reflections(0)`, ses lampes à leur place d'avant et une lumière blanche par-dessous (`rim`) pour les billes d'acier ;
+   page sombre : `ambient(intensity: 0.65)` et `background(#0f172a)`. Mesuré : l'image ne change pas (au plus 4 niveaux
+   sur 255). `bright` reste tel quel dans le studio. Changements visibles : revenir de la chambre d'enfant au studio ne
+   garde plus ses reflets, et ◉ Photo du jeu, qui traçait le studio à pleine force, suit maintenant la vue, sans reflets.
 6. À chaque étape, ce que demandent les [règles de conception](regles-de-conception.md) : référence, aide-mémoire, guide MCP,
    manuel, tutoriel et ses captures, infobulles, dix langues.
 

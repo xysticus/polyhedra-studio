@@ -162,3 +162,22 @@ test('72.11 The box stands under the model and behind it, as the camera of the c
   assert.equal(`#${mesh.material.color.getHexString()}`, '#123456');
   assert.equal(boxPlacement(parseDSL(CUBE), {}), null);
 });
+
+test('72.12 The game lights its pieces as studio(bright) written its way: the lamps it has always had, no reflections', async () => {
+  const { gameStudio } = await import('../src/jeu/gameStudio.js');
+  const { viewLamps } = await import('../src/studio.js');
+  const close = (a, b) => Math.abs(a - b) <= 0.025;
+  for (const dark of [false, true]) {
+    const stage = studioAtTime(gameStudio(dark), 0);
+    const lamps = viewLamps(stage);
+    // the lamps of the game before it read the studio: key 2.1, fill 0.85, a white bounce 0.65 from below
+    assert.ok(close(lamps.key.intensity, 2.1) && close(lamps.fill.intensity, 0.85) && close(lamps.rim.intensity, 0.65));
+    assert.deepEqual([lamps.key.color, lamps.fill.color, lamps.rim.color], [kelvinToHex(6000), '#bae6fd', '#ffffff']);
+    assert.deepEqual([lamps.key.position, lamps.fill.position, lamps.rim.position], [[5, 7, 6], [-5, 3, -4], [2, -6, 3]]);
+    assert.ok(close(lamps.hemi.intensity, dark ? 0.55 : 0.85));
+    assert.deepEqual([lamps.hemi.sky, lamps.hemi.ground], ['#f8fafc', '#334155']);
+    assert.equal(stage.reflections, 0);
+    assert.equal(stage.exposure, 1.05);
+    assert.equal(stage.background, dark ? '#0f172a' : '#eef2f7');
+  }
+});
